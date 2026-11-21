@@ -536,10 +536,28 @@ private fun WorkshopCalendarPage(orders: List<TailorOrder>, onOpenOrders: () -> 
         if (selectedOrders.isEmpty()) {
             InfoCard("سفارشی برای این روز نیست", "روز دیگری را انتخاب کن", "روزهایی که موعد تحویل دارند با نقطه قهوه‌ای مشخص شده‌اند.")
         } else selectedOrders.forEach { order ->
-            OrderCard(order = order, onStatusChange = { })
+            CalendarOrderItem(order)
         }
         Button(onClick = onOpenOrders, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(13.dp)) {
             Text("＋ ثبت یا مدیریت سفارش")
+        }
+    }
+}
+
+@Composable
+private fun CalendarOrderItem(order: TailorOrder) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(order.garmentType, color = DarkBrown, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(order.status, color = Brown, fontSize = 10.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(SoftGold).padding(horizontal = 9.dp, vertical = 5.dp))
+            }
+            Text(order.customerName, color = MutedBrown, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("مبلغ کل: " + moneyLabel(order.totalAmount), color = DarkBrown, fontSize = 10.sp)
+                Text("مانده: " + moneyLabel(order.remaining), color = Brown, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (order.description.isNotBlank()) Text(order.description, color = MutedBrown, fontSize = 10.sp)
         }
     }
 }
