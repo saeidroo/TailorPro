@@ -569,7 +569,7 @@ private fun FinancePage(
         Text("سوابق دریافت", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (payments.isEmpty()) InfoCard("هنوز دریافتی ثبت نشده", "اولین پرداخت را ثبت کن", "هر دریافت همراه با سفارش، تاریخ و روش پرداخت ذخیره می‌شود.")
         else payments.take(12).forEach { item ->
-            FinanceEntryCard(item.customerName.ifBlank { "مشتری ثبت‌نشده" }, item.method, moneyLabel(item.amount), item.notes)
+            FinanceEntryCard(item.customerName.ifBlank { "مشتری ثبت‌نشده" }, item.method + " • " + persianDate(item.paidAt), moneyLabel(item.amount), item.notes)
         }
     }
 }
@@ -987,6 +987,9 @@ private fun String.toLatinDigits(): String = map { ch ->
 
 private fun moneyLabel(amount: Long): String =
     NumberFormat.getIntegerInstance(Locale("fa", "IR")).format(amount) + " تومان"
+
+private fun persianDate(timestamp: Long): String =
+    SimpleDateFormat("yyyy/MM/dd", Locale("fa", "IR")).apply { calendar = PersianCalendar() }.format(Date(timestamp))
 
 @Composable
 private fun CustomersPage(
