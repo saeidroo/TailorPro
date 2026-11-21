@@ -447,6 +447,7 @@ private fun OrdersPage(
 ) {
     var selectedCustomer by remember { mutableStateOf<TailorCustomer?>(null) }
     var customerMenu by remember { mutableStateOf(false) }
+    var garmentMenu by remember { mutableStateOf(false) }
     var garment by remember { mutableStateOf("مانتو") }
     var description by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
@@ -487,9 +488,8 @@ private fun OrdersPage(
                     OutlinedTextField(
                         value = garment, onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth(),
                         label = { Text("نوع لباس") },
-                        trailingIcon = { Text("⌄", color = Brown, modifier = Modifier.clickable { customerMenu = true }.padding(8.dp)) }
+                        trailingIcon = { Text("⌄", color = Brown, modifier = Modifier.clickable { garmentMenu = true }.padding(8.dp)) }
                     )
-                    var garmentMenu by remember { mutableStateOf(false) }
                     Box(Modifier.matchParentSize().clickable { garmentMenu = true })
                     DropdownMenu(expanded = garmentMenu, onDismissRequest = { garmentMenu = false }) {
                         garments.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { garment = item; garmentMenu = false }) }
@@ -498,8 +498,8 @@ private fun OrdersPage(
                 OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("شرح سفارش / مدل") }, minLines = 2)
                 OutlinedTextField(dueDate, { dueDate = it }, Modifier.fillMaxWidth(), label = { Text("تاریخ تحویل (مثلاً ۱۴۰۵/۰۹/۱۵)") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(total, { total = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("مبلغ کل (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(deposit, { deposit = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("بیعانه (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(total, { total = it.toLatinDigits().filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("مبلغ کل (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(deposit, { deposit = it.toLatinDigits().filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("بیعانه (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
                 OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("یادداشت کارگاه") }, minLines = 2)
                 if (formError.isNotBlank()) Text(formError, color = Color(0xFFB3261E), fontSize = 11.sp)
@@ -580,6 +580,14 @@ private fun OrderCard(order: TailorOrder, onStatusChange: (String) -> Unit) {
         }
     }
 }
+
+private fun String.toLatinDigits(): String = map { ch ->
+    when (ch) {
+        in '۰'..'۹' -> ('0'.code + (ch.code - '۰'.code)).toChar()
+        in '٠'..'٩' -> ('0'.code + (ch.code - '٠'.code)).toChar()
+        else -> ch
+    }
+}.joinToString("")
 
 private fun moneyLabel(amount: Long): String =
     NumberFormat.getIntegerInstance(Locale("fa", "IR")).format(amount) + " تومان"
