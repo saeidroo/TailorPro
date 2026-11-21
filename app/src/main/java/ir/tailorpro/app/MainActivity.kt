@@ -67,12 +67,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CUSTOMERS, PROFILE }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CUSTOMERS, MEASUREMENTS, PROFILE }
 
 @Composable
 private fun TailorProApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tailorpro_user", 0) }
+    val database = remember { TailorDatabase(context) }
+    val customers = remember { mutableStateListOf<TailorCustomer>() }
+    LaunchedEffect(Unit) { customers.addAll(database.getCustomers()) }
+    var selectedCustomerId by remember { mutableLongStateOf(-1L) }
+    val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
     var firstName by remember { mutableStateOf(prefs.getString("first_name", "") ?: "") }
     var lastName by remember { mutableStateOf(prefs.getString("last_name", "") ?: "") }
     var phone by remember { mutableStateOf(prefs.getString("phone", "") ?: "") }
@@ -151,7 +156,31 @@ private fun TailorProApp() {
                     AppPage.SUPPORT -> SupportPage(userId)
                     AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
                     AppPage.ORDERS -> SimplePage("سفارش‌ها", "مدیریت و پیگیری سفارش‌های خیاطی")
-                    AppPage.CUSTOMERS -> SimplePage("مشتریان", "پرونده‌ها و سوابق مشتریان")
+                    AppPage.CUSTOMERS -> CustomersPage(
+                        customers = customers,
+                        onAddCustomer = { first, last, mobile, notes ->
+                            database.addCustomer(first, last, mobile, notes)
+                            customers.clear()
+                            customers.addAll(database.getCustomers())
+                        },
+                        onOpenCustomer = { customer ->
+                            selectedCustomerId = customer.id
+                            page = AppPage.MEASUREMENTS
+                        }
+                    )
+                    AppPage.MEASUREMENTS -> {
+                        val customer = selectedCustomer
+                        if (customer == null) SimplePage("پرونده مشتری", "مشتری انتخاب‌شده پیدا نشد")
+                        else MeasurementsPage(
+                            customer = customer,
+                            measurements = database.getMeasurements(customer.id),
+                            onSave = { bust, waist, hip, shoulder, sleeve, arm, neck, length, notes ->
+                                database.addMeasurement(customer.id, bust, waist, hip, shoulder, sleeve, arm, neck, length, notes)
+                                page = AppPage.MEASUREMENTS
+                            },
+                            onBack = { page = AppPage.CUSTOMERS }
+                        )
+                    }
                 }
             }
         }
@@ -385,6 +414,138 @@ private fun ProfilePage(firstName: String, lastName: String, phone: String, user
         Button(onClick = onRegister, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown)) { Text("ویرایش اطلاعات") }
         OutlinedButton(onClick = onSubscription, modifier = Modifier.fillMaxWidth()) { Text("مشاهده اشتراک ماهانه") }
     }
+}
+
+@Composable
+private fun CustomersPage(
+    customers: List<TailorCustomer>,
+    onAddCustomer: (String, String, String, String) -> Unit,
+    onOpenCustomer: (TailorCustomer) -> Unit
+) {
+    var first by remember { mutableStateOf("") }
+    var last by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle("دفتر مشتریان", "پرونده مشتری‌ها و سوابق اندازه‌گیری")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("ثبت مشتری جدید", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("نام") }, singleLine = true)
+                OutlinedTextField(last, { last = it }, Modifier.fillMaxWidth(), label = { Text("نام خانوادگی") }, singleLine = true)
+                OutlinedTextField(phone, { phone = it }, Modifier.fillMaxWidth(), label = { Text("شماره تماس") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("یادداشت اولیه (اختیاری)") }, minLines = 2)
+                Button(onClick = {
+                    if (first.isNotBlank() && last.isNotBlank()) {
+                        onAddCustomer(first.trim(), last.trim(), phone.trim(), notes.trim())
+                        first = ""; last = ""; phone = ""; notes = ""
+                    }
+                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
+                    Text("＋ ثبت مشتری")
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("مشتریان ثبت‌شده", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("${customers.size} پرونده", color = MutedBrown, fontSize = 11.sp)
+        }
+        if (customers.isEmpty()) {
+            InfoCard("هنوز مشتری ثبت نشده", "اولین پرونده را بساز", "بعد از ثبت مشتری، می‌توانی اندازه‌ها و سوابق او را نگهداری کنی.")
+        } else customers.forEach { customer ->
+            Card(Modifier.fillMaxWidth().clickable { onOpenCustomer(customer) }, shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(SoftGold), contentAlignment = Alignment.Center) { Text("♙", color = Brown, fontSize = 21.sp) }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(customer.fullName, color = DarkBrown, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(customer.phone.ifBlank { "شماره تماس ثبت نشده" }, color = MutedBrown, fontSize = 11.sp)
+                    }
+                    Text("پرونده و اندازه‌ها  ←", color = Brown, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeasurementsPage(
+    customer: TailorCustomer,
+    measurements: List<TailorMeasurement>,
+    onSave: (String, String, String, String, String, String, String, String, String) -> Unit,
+    onBack: () -> Unit
+) {
+    var bust by remember { mutableStateOf("") }
+    var waist by remember { mutableStateOf("") }
+    var hip by remember { mutableStateOf("") }
+    var shoulder by remember { mutableStateOf("") }
+    var sleeve by remember { mutableStateOf("") }
+    var arm by remember { mutableStateOf("") }
+    var neck by remember { mutableStateOf("") }
+    var dressLength by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("‹ بازگشت به مشتریان", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
+        PageTitle(customer.fullName, "دفتر اندازه‌گیری • مقادیر را بر حسب سانتی‌متر وارد کن")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("ثبت اندازه‌های جدید", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("هر بار اندازه‌گیری، به‌عنوان یک سابقه جداگانه ذخیره می‌شود.", color = MutedBrown, fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasurementField("دور سینه", bust, { bust = it }, Modifier.weight(1f))
+                    MeasurementField("دور کمر", waist, { waist = it }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasurementField("دور باسن", hip, { hip = it }, Modifier.weight(1f))
+                    MeasurementField("سرشانه", shoulder, { shoulder = it }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasurementField("قد آستین", sleeve, { sleeve = it }, Modifier.weight(1f))
+                    MeasurementField("دور بازو", arm, { arm = it }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MeasurementField("دور گردن", neck, { neck = it }, Modifier.weight(1f))
+                    MeasurementField("قد لباس", dressLength, { dressLength = it }, Modifier.weight(1f))
+                }
+                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("توضیحات اندازه‌گیری") }, minLines = 2)
+                Button(onClick = {
+                    onSave(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength, notes)
+                    bust = ""; waist = ""; hip = ""; shoulder = ""; sleeve = ""; arm = ""; neck = ""; dressLength = ""; notes = ""
+                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
+                    Text("ذخیره اندازه‌گیری")
+                }
+            }
+        }
+        Text("سوابق اندازه‌گیری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (measurements.isEmpty()) {
+            InfoCard("هنوز اندازه‌ای ثبت نشده", "اولین اندازه‌گیری را وارد کن", "سوابق قبلی پس از ذخیره در همین پرونده نمایش داده می‌شوند.")
+        } else measurements.forEach { item ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(persianDate(item.measuredAt), color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(listOf(
+                        "سینه: ${item.bust}", "کمر: ${item.waist}", "باسن: ${item.hip}",
+                        "سرشانه: ${item.shoulder}", "آستین: ${item.sleeve}",
+                        "بازو: ${item.arm}", "گردن: ${item.neck}", "قد لباس: ${item.dressLength}"
+                    ).filter { !it.endsWith(": ") }.joinToString("  •  "), color = DarkBrown, fontSize = 11.sp)
+                    if (item.notes.isNotBlank()) Text(item.notes, color = MutedBrown, fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeasurementField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    OutlinedTextField(value, onValueChange, modifier = modifier, label = { Text(label, fontSize = 10.sp) },
+        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+}
+
+private fun persianDate(timestamp: Long): String {
+    val calendar = PersianCalendar()
+    calendar.time = Date(timestamp)
+    val formatter = SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa", "IR"))
+    formatter.calendar = calendar
+    return formatter.format(calendar.time)
 }
 
 @Composable
