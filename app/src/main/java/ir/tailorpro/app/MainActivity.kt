@@ -1,5 +1,7 @@
 package ir.tailorpro.app
 
+import android.icu.text.SimpleDateFormat
+import android.icu.util.PersianCalendar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,47 +10,31 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 private val Cream = Color(0xFFF5EFE4)
 private val Paper = Color(0xFFFFFCF6)
@@ -59,32 +45,128 @@ private val Gold = Color(0xFFD6AD62)
 private val SoftGold = Color(0xFFF2E4C9)
 private val Line = Color(0xFFE9DFD1)
 
+// مقادیر تجاری پس از تعیین توسط مدیر در همین تنظیمات/سرور قرار می‌گیرند.
+private const val MONTHLY_PRICE_LABEL = "قیمت اشتراک به‌زودی اعلام می‌شود"
+private const val RUBIKA_SUPPORT_ID = "آیدی پشتیبانی هنوز تنظیم نشده"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             val showSplash = remember { mutableStateOf(true) }
-            MaterialTheme(
-                colorScheme = lightColorScheme(
-                    primary = Brown,
-                    onPrimary = Color.White,
-                    secondary = MutedBrown,
-                    background = Cream,
-                    surface = Paper,
-                    onSurface = DarkBrown
-                )
-            ) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    LocalLayoutDirection provides LayoutDirection.Rtl
-                ) {
-                    if (showSplash.value) {
-                        TailorProSplash(onFinished = { showSplash.value = false })
-                    } else {
-                        TailorProHome()
-                    }
+            MaterialTheme(colorScheme = lightColorScheme(
+                primary = Brown, onPrimary = Color.White, secondary = MutedBrown,
+                background = Cream, surface = Paper, onSurface = DarkBrown
+            )) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    if (showSplash.value) TailorProSplash { showSplash.value = false }
+                    else TailorProApp()
                 }
             }
         }
+    }
+}
+
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CUSTOMERS, PROFILE }
+
+@Composable
+private fun TailorProApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("tailorpro_user", 0) }
+    var firstName by remember { mutableStateOf(prefs.getString("first_name", "") ?: "") }
+    var lastName by remember { mutableStateOf(prefs.getString("last_name", "") ?: "") }
+    var phone by remember { mutableStateOf(prefs.getString("phone", "") ?: "") }
+    var userId by remember { mutableStateOf(prefs.getString("user_id", "") ?: "") }
+    var page by remember { mutableStateOf(AppPage.HOME) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = Paper,
+                drawerShape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Box(Modifier.size(58.dp).clip(CircleShape).background(SoftGold), contentAlignment = Alignment.Center) {
+                        Text("✂", color = Brown, fontSize = 29.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(if (firstName.isBlank()) "به TailorPro خوش آمدید" else "سلام، $firstName عزیز",
+                        color = DarkBrown, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("TailorPro  •  دستیار هوشمند خیاطی", color = MutedBrown, fontSize = 11.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Card(colors = CardDefaults.cardColors(containerColor = Cream), shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(persianToday(), color = Brown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("امروز", color = MutedBrown, fontSize = 10.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    DrawerEntry("⌂", "صفحه اصلی") { page = AppPage.HOME; scope.launch { drawerState.close() } }
+                    DrawerEntry("▣", "خرید اشتراک ماهانه") { page = AppPage.SUBSCRIPTION; scope.launch { drawerState.close() } }
+                    DrawerEntry("♙", "ثبت‌نام / اطلاعات حساب") { page = AppPage.REGISTER; scope.launch { drawerState.close() } }
+                    DrawerEntry("☏", "پشتیبانی روبیکا") { page = AppPage.SUPPORT; scope.launch { drawerState.close() } }
+                    Divider(color = Line, modifier = Modifier.padding(vertical = 8.dp))
+                    DrawerEntry("▤", "سفارش‌ها") { page = AppPage.ORDERS; scope.launch { drawerState.close() } }
+                    DrawerEntry("♧", "مشتریان") { page = AppPage.CUSTOMERS; scope.launch { drawerState.close() } }
+                    DrawerEntry("⚙", "حساب کاربری") { page = AppPage.PROFILE; scope.launch { drawerState.close() } }
+                    Spacer(Modifier.weight(1f))
+                    Text("نسخه ۰.۲.۰", color = MutedBrown, fontSize = 10.sp)
+                }
+            }
+        }
+    ) {
+        Scaffold(containerColor = Cream) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("☰", color = Brown, fontSize = 26.sp, modifier = Modifier.clickable { scope.launch { drawerState.open() } })
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(if (firstName.isBlank()) "TailorPro" else firstName, color = Brown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(persianToday(), color = MutedBrown, fontSize = 10.sp)
+                    }
+                }
+                when (page) {
+                    AppPage.HOME -> TailorProHome(
+                        firstName = firstName,
+                        onOpenPage = { page = it },
+                        onOpenDrawer = { scope.launch { drawerState.open() } }
+                    )
+                    AppPage.REGISTER -> RegistrationPage(
+                        firstName, lastName, phone, userId,
+                        onSave = { f, l, p ->
+                            val id = userId.ifBlank { "TP-" + UUID.randomUUID().toString().replace("-", "").take(10).uppercase(Locale.ROOT) }
+                            firstName = f; lastName = l; phone = p; userId = id
+                            prefs.edit().putString("first_name", f).putString("last_name", l)
+                                .putString("phone", p).putString("user_id", id).apply()
+                            page = AppPage.PROFILE
+                        }
+                    )
+                    AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { page = AppPage.REGISTER })
+                    AppPage.SUPPORT -> SupportPage(userId)
+                    AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
+                    AppPage.ORDERS -> SimplePage("سفارش‌ها", "مدیریت و پیگیری سفارش‌های خیاطی")
+                    AppPage.CUSTOMERS -> SimplePage("مشتریان", "پرونده‌ها و سوابق مشتریان")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerEntry(symbol: String, title: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(symbol, color = Gold, fontSize = 20.sp)
+        Text(title, color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -95,164 +177,105 @@ private fun TailorProSplash(onFinished: () -> Unit) {
         progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
         onFinished()
     }
-    Column(
-        modifier = Modifier.fillMaxSize().background(DarkBrown),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    Column(Modifier.fillMaxSize().background(DarkBrown), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(
             painter = painterResource(id = R.drawable.splash_tailorpro),
             contentDescription = "صفحه شروع TailorPro",
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentScale = ContentScale.Fit
         )
-        Box(
-            modifier = Modifier.fillMaxWidth(0.72f).padding(bottom = 30.dp)
-                .height(5.dp).clip(RoundedCornerShape(50)).background(Color(0xFF725A43))
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(progress.value).fillMaxSize()
-                    .clip(RoundedCornerShape(50)).background(Gold)
-            )
+        Box(Modifier.fillMaxWidth(0.72f).padding(bottom = 30.dp).height(5.dp)
+            .clip(RoundedCornerShape(50)).background(Color(0xFF725A43))) {
+            Box(Modifier.fillMaxWidth(progress.value).fillMaxSize().clip(RoundedCornerShape(50)).background(Gold))
         }
     }
 }
 
 @Composable
-private fun TailorProHome() {
-    val selectedNav = remember { mutableIntStateOf(0) }
-    val selectedModule = remember { mutableStateOf("") }
-
-    Scaffold(
-        containerColor = Cream,
-        bottomBar = {
-            NavigationBar(containerColor = Paper, tonalElevation = 8.dp) {
-                val items = listOf("خانه" to "⌂", "سفارش‌ها" to "▤", "مشتریان" to "♙", "پروفایل" to "◉")
-                items.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        selected = selectedNav.intValue == index,
-                        onClick = { selectedNav.intValue = index },
-                        icon = { Text(item.second, fontSize = 20.sp, color = if (selectedNav.intValue == index) Brown else MutedBrown) },
-                        label = { Text(item.first, fontSize = 10.sp) }
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(innerPadding)
-                .padding(horizontal = 18.dp)
-                .padding(top = 18.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            HomeHeader()
-            NewOrderBanner()
-            WorkshopOverview()
-            QuickAccessSection(onSelect = { selectedModule.value = it })
-            if (selectedModule.value.isNotEmpty()) {
-                Text(
-                    text = "«${selectedModule.value}» انتخاب شد؛ این بخش در مراحل بعدی به قابلیت‌های کامل متصل می‌شود.",
-                    color = Brown,
-                    fontSize = 12.sp,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                        .background(SoftGold).padding(12.dp)
-                )
-            }
-            RecentOrdersSection()
-            Text(
-                "TailorPro  •  نسخه ۰.۱.۰",
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                color = MutedBrown,
-                fontSize = 10.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeHeader() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+private fun TailorProHome(firstName: String, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("TailorPro", color = Brown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text("سلام، به کارگاهت خوش اومدی", color = DarkBrown, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (firstName.isBlank()) "سلام، به کارگاهت خوش اومدی" else "سلام $firstName جان، خوش اومدی",
+                color = DarkBrown, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             Text("امروز وقت خلق یک زیبایی تازه‌ست", color = MutedBrown, fontSize = 11.sp)
         }
-        Box(
-            modifier = Modifier.size(46.dp).clip(CircleShape).background(SoftGold),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("✂", color = Brown, fontSize = 23.sp)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DarkBrown)) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("شروع یک سفارش تازه", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("ایده‌ات رو به لباس تبدیل کن", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("ثبت مشتری، اندازه‌گیری و طراحی مدل در یک مسیر ساده", color = Color(0xFFE8DCCB), fontSize = 11.sp)
+                    Text("＋  سفارش جدید", color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Gold).clickable { onOpenPage(AppPage.ORDERS) }.padding(horizontal = 14.dp, vertical = 9.dp))
+                }
+                Text("🧵", fontSize = 38.sp)
+            }
         }
-    }
-}
-
-@Composable
-private fun NewOrderBanner() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkBrown),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("شروع یک سفارش تازه", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text("ایده‌ات رو به لباس تبدیل کن", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("ثبت مشتری، اندازه‌گیری و طراحی مدل در یک مسیر ساده", color = Color(0xFFE8DCCB), fontSize = 11.sp, lineHeight = 18.sp)
-                Box(
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Gold)
-                        .clickable { }.padding(horizontal = 14.dp, vertical = 9.dp)
-                ) {
-                    Text("＋  سفارش جدید", color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionHeading("نمای کلی کارگاه", "آمار کارگاه")
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                StatCard("مشتریان", "—", "پرونده ثبت‌شده", "♙", Modifier.weight(1f))
+                StatCard("سفارش فعال", "—", "در حال دوخت", "✂", Modifier.weight(1f))
+                StatCard("آماده تحویل", "—", "تکمیل‌شده", "✓", Modifier.weight(1f))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionHeading("دسترسی سریع", "ابزارهای خیاطی")
+            val modules = listOf(
+                ModuleItem("مشتریان", "پرونده و سوابق", "♙", AppPage.CUSTOMERS),
+                ModuleItem("اندازه‌گیری", "دفتر اندازه‌ها", "⌁", AppPage.CUSTOMERS),
+                ModuleItem("طراحی لباس", "مدل و جزئیات", "✧", AppPage.HOME),
+                ModuleItem("الگوسازی", "الگو و اصلاح", "⌗", AppPage.HOME),
+                ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.HOME),
+                ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧", AppPage.HOME),
+                ModuleItem("آموزش خیاطی", "یادگیری مرحله‌ای", "✎", AppPage.HOME),
+                ModuleItem("تقویم و سفارش‌ها", "پیگیری تحویل", "◷", AppPage.ORDERS)
+            )
+            modules.chunked(2).forEach { rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rowItems.forEach { item -> ModuleCard(item, Modifier.weight(1f)) { onOpenPage(item.page) } }
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier.size(66.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF59402F)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("🧵", fontSize = 34.sp)
+        }
+        Card(Modifier.fillMaxWidth().clickable { onOpenPage(AppPage.SUBSCRIPTION) }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = SoftGold)) {
+            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("اشتراک ماهانه TailorPro", color = DarkBrown, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("برای دسترسی به امکانات حرفه‌ای", color = Brown, fontSize = 11.sp)
+                }
+                Text("خرید اشتراک  ←", color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
+        RecentOrdersSection()
+        Text("TailorPro  •  نسخه ۰.۲.۰", Modifier.fillMaxWidth(), color = MutedBrown, fontSize = 10.sp)
     }
 }
 
+private data class ModuleItem(val title: String, val subtitle: String, val symbol: String, val page: AppPage)
+
 @Composable
-private fun WorkshopOverview() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeading("نمای کلی کارگاه", "آمار امروز")
-        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            StatCard("مشتریان", "۲۸", "پرونده ثبت‌شده", "♙", Modifier.weight(1f))
-            StatCard("سفارش فعال", "۰۶", "در حال دوخت", "✂", Modifier.weight(1f))
-            StatCard("آماده تحویل", "۰۳", "تکمیل‌شده", "✓", Modifier.weight(1f))
+private fun ModuleCard(item: ModuleItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(modifier.clickable(onClick = onClick), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper), elevation = CardDefaults.cardElevation(1.dp)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.size(39.dp).clip(RoundedCornerShape(12.dp)).background(SoftGold), contentAlignment = Alignment.Center) {
+                Text(item.symbol, color = Brown, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(item.title, color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(item.subtitle, color = MutedBrown, fontSize = 9.sp)
+            }
         }
     }
 }
 
 @Composable
 private fun StatCard(title: String, value: String, caption: String, symbol: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(containerColor = Paper),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
+    Card(modifier, shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper), elevation = CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(symbol, color = Gold, fontSize = 18.sp)
             Text(value, color = DarkBrown, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Text(title, color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -262,72 +285,22 @@ private fun StatCard(title: String, value: String, caption: String, symbol: Stri
 }
 
 @Composable
-private fun QuickAccessSection(onSelect: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeading("دسترسی سریع", "همه ابزارهای خیاطی")
-        val modules = listOf(
-            ModuleItem("مشتریان", "پرونده و سوابق", "♙"),
-            ModuleItem("اندازه‌گیری", "دفتر اندازه‌ها", "⌁"),
-            ModuleItem("طراحی لباس", "مدل و جزئیات", "✧"),
-            ModuleItem("الگوسازی", "الگو و اصلاح", "⌗"),
-            ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤"),
-            ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧"),
-            ModuleItem("آموزش خیاطی", "یادگیری مرحله‌ای", "✎"),
-            ModuleItem("تقویم و سفارش‌ها", "پیگیری تحویل", "◷")
-        )
-        modules.chunked(2).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowItems.forEach { item ->
-                    ModuleCard(item, Modifier.weight(1f)) { onSelect(item.title) }
-                }
-                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-private data class ModuleItem(val title: String, val subtitle: String, val symbol: String)
-
-@Composable
-private fun ModuleCard(item: ModuleItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(17.dp),
-        colors = CardDefaults.cardColors(containerColor = Paper),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            Box(
-                modifier = Modifier.size(39.dp).clip(RoundedCornerShape(12.dp)).background(SoftGold),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(item.symbol, color = Brown, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(item.title, color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text(item.subtitle, color = MutedBrown, fontSize = 9.sp)
-            }
-        }
+private fun SectionHeading(title: String, action: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(action, color = MutedBrown, fontSize = 10.sp)
     }
 }
 
 @Composable
 private fun RecentOrdersSection() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeading("پیگیری سفارش‌ها", "نمای نمونه")
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(17.dp),
-            colors = CardDefaults.cardColors(containerColor = Paper)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OrderRow("مانتو کتی", "مشتری: نمونه", "در حال دوخت", Gold)
+        SectionHeading("پیگیری سفارش‌ها", "آخرین فعالیت")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OrderRow("مانتو کتی", "مشتری: —", "در انتظار ثبت", Gold)
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-                OrderRow("پیراهن مجلسی", "مشتری: نمونه", "آماده پرو", Brown)
+                OrderRow("پیراهن مجلسی", "مشتری: —", "در انتظار ثبت", Brown)
             }
         }
     }
@@ -335,34 +308,116 @@ private fun RecentOrdersSection() {
 
 @Composable
 private fun OrderRow(name: String, customer: String, status: String, statusColor: Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(customer, color = MutedBrown, fontSize = 10.sp)
         }
-        Text(
-            status,
-            color = DarkBrown,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                .background(statusColor.copy(alpha = 0.22f)).padding(horizontal = 9.dp, vertical = 6.dp)
-        )
+        Text(status, color = DarkBrown, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(statusColor.copy(alpha = 0.22f)).padding(horizontal = 9.dp, vertical = 6.dp))
     }
 }
 
 @Composable
-private fun SectionHeading(title: String, action: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(action, color = MutedBrown, fontSize = 10.sp)
+private fun RegistrationPage(firstName: String, lastName: String, phone: String, userId: String, onSave: (String, String, String) -> Unit) {
+    var first by remember(firstName) { mutableStateOf(firstName) }
+    var last by remember(lastName) { mutableStateOf(lastName) }
+    var mobile by remember(phone) { mutableStateOf(phone) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageTitle("ثبت‌نام و ساخت شناسه", "برای ساخت حساب کاربری اطلاعات زیر را وارد کن")
+        OutlinedTextField(first, { first = it }, Modifier.fillMaxWidth(), label = { Text("نام") }, singleLine = true)
+        OutlinedTextField(last, { last = it }, Modifier.fillMaxWidth(), label = { Text("نام خانوادگی") }, singleLine = true)
+        OutlinedTextField(mobile, { mobile = it }, Modifier.fillMaxWidth(), label = { Text("شماره تلفن همراه") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+        if (userId.isNotBlank()) {
+            InfoCard("شناسه اختصاصی شما", userId, "این شناسه برای پیگیری حساب و اشتراک شماست.")
+        }
+        Button(
+            onClick = { if (first.isNotBlank() && last.isNotBlank() && mobile.length >= 10) onSave(first.trim(), last.trim(), mobile.trim()) },
+            modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown),
+            shape = RoundedCornerShape(13.dp)
+        ) { Text(if (userId.isBlank()) "ثبت اطلاعات و ساخت شناسه" else "ذخیره تغییرات") }
+        Text("اطلاعات حساب روی همین دستگاه ذخیره می‌شود. برای ثبت‌نام نهایی و بازیابی حساب روی دستگاه دیگر، اتصال به سرور لازم است.",
+            color = MutedBrown, fontSize = 11.sp)
     }
+}
+
+@Composable
+private fun SubscriptionPage(firstName: String, userId: String, onRegister: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageTitle("اشتراک ماهانه", if (firstName.isBlank()) "برای فعال‌سازی اشتراک ابتدا ثبت‌نام کن" else "اشتراک ویژه $firstName")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = DarkBrown)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("TAILORPRO PREMIUM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("یک ماه دسترسی حرفه‌ای", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                Text(MONTHLY_PRICE_LABEL, color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("پس از اتصال درگاه پرداخت، اشتراک فقط با تأیید موفق پرداخت از سمت سرور فعال خواهد شد.",
+                    color = Color(0xFFE8DCCB), fontSize = 11.sp)
+            }
+        }
+        InfoCard("وضعیت اشتراک", "غیرفعال", "تا زمان تأیید پرداخت، دسترسی اشتراکی فعال نمی‌شود.")
+        if (userId.isNotBlank()) InfoCard("شناسه کاربری", userId, "این شناسه را هنگام پیگیری پرداخت نگه دار.")
+        Button(onClick = onRegister, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(13.dp)) {
+            Text(if (userId.isBlank()) "ثبت‌نام برای خرید اشتراک" else "ویرایش اطلاعات ثبت‌نام")
+        }
+        Text("درگاه پرداخت و پنل تأیید تراکنش هنوز به پروژه متصل نشده‌اند؛ بنابراین در این نسخه پرداخت آزمایشی انجام نمی‌شود و اشتراکی به‌صورت صوری فعال نخواهد شد.",
+            color = MutedBrown, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun SupportPage(userId: String) {
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageTitle("پشتیبانی", "برای راهنمایی، مشکل حساب یا پیگیری اشتراک")
+        InfoCard("پشتیبانی در روبیکا", RUBIKA_SUPPORT_ID, "شناسه روبیکای رسمی پس از دریافت از مدیر در این قسمت قرار می‌گیرد.")
+        if (userId.isNotBlank()) InfoCard("شناسه کاربری شما", userId, "این شناسه را برای پیگیری سریع‌تر ارسال کن.")
+        Text("ساعات پاسخ‌گویی و راه ارتباطی تکمیلی بعداً از پنل مدیریت قابل تنظیم خواهد بود.", color = MutedBrown, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun ProfilePage(firstName: String, lastName: String, phone: String, userId: String, onRegister: () -> Unit, onSubscription: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle("حساب کاربری", "مشخصات و وضعیت اشتراک")
+        InfoCard("نام و نام خانوادگی", "$firstName $lastName".trim().ifBlank { "ثبت نشده" }, "اطلاعات حساب")
+        InfoCard("شماره تلفن", phone.ifBlank { "ثبت نشده" }, "شماره تماس ثبت‌شده")
+        InfoCard("شناسه کاربری", userId.ifBlank { "هنوز ساخته نشده" }, "شناسه اختصاصی TailorPro")
+        InfoCard("اشتراک", "غیرفعال", "پس از پرداخت تأییدشده فعال می‌شود.")
+        Button(onClick = onRegister, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown)) { Text("ویرایش اطلاعات") }
+        OutlinedButton(onClick = onSubscription, modifier = Modifier.fillMaxWidth()) { Text("مشاهده اشتراک ماهانه") }
+    }
+}
+
+@Composable
+private fun SimplePage(title: String, subtitle: String) {
+    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle(title, subtitle)
+        InfoCard("در حال آماده‌سازی", "این بخش در مرحله بعد تکمیل می‌شود", "ساختار صفحه اصلی و منو آماده شده است.")
+    }
+}
+
+@Composable
+private fun PageTitle(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(title, color = DarkBrown, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+        Text(subtitle, color = MutedBrown, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, value: String, description: String) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, color = MutedBrown, fontSize = 11.sp)
+            Text(value, color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(description, color = MutedBrown, fontSize = 10.sp)
+        }
+    }
+}
+
+private fun persianToday(): String {
+    val calendar = PersianCalendar()
+    calendar.time = Date()
+    val formatter = SimpleDateFormat("EEEE d MMMM yyyy", Locale("fa", "IR"))
+    formatter.calendar = calendar
+    return formatter.format(calendar.time)
 }
