@@ -289,12 +289,25 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
             put("method", method.trim())
             put("notes", notes.trim())
         }
-        val id = writableDatabase.insertOrThrow("payments", null, values)
-        if (orderId != null) {
-            val sum = readableDatabase.rawQuery("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ?", arrayOf(orderId.toString())).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-            writableDatabase.update("orders", ContentValues().apply { put("deposit", sum) }, "id = ?", arrayOf(orderId.toString()))
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val id = db.insertOrThrow("payments", null, values)
+            if (orderId != null) {
+                val sum = db.rawQuery(
+                    "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ?",
+                    arrayOf(orderId.toString())
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+                db.update(
+                    "orders", ContentValues().apply { put("deposit", sum) },
+                    "id = ?", arrayOf(orderId.toString())
+                )
+            }
+            db.setTransactionSuccessful()
+            return id
+        } finally {
+            db.endTransaction()
         }
-        return id
     }
 
     fun getPayments(): List<TailorPayment> {
