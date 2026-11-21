@@ -148,6 +148,8 @@ private fun TailorProApp() {
                         firstName = firstName,
                         customerCount = customers.size,
                         activeOrderCount = orders.count { it.status != "تحویل‌شده" && it.status != "لغوشده" },
+                        readyOrderCount = orders.count { it.status == "آماده تحویل" },
+                        recentOrders = orders.take(3),
                         onOpenPage = { page = it },
                         onOpenDrawer = { scope.launch { drawerState.open() } }
                     )
@@ -245,7 +247,7 @@ private fun TailorProSplash(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCount: Int, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
+private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCount: Int, readyOrderCount: Int, recentOrders: List<TailorOrder>, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -273,7 +275,7 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 StatCard("مشتریان", customerCount.toString(), "پرونده ثبت‌شده", "♙", Modifier.weight(1f))
                 StatCard("سفارش فعال", activeOrderCount.toString(), "در حال انجام", "✂", Modifier.weight(1f))
-                StatCard("آماده تحویل", "—", "تکمیل‌شده", "✓", Modifier.weight(1f))
+                StatCard("آماده تحویل", readyOrderCount.toString(), "منتظر تحویل", "✓", Modifier.weight(1f))
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -303,7 +305,7 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
                 Text("خرید اشتراک  ←", color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
-        RecentOrdersSection()
+        RecentOrdersSection(recentOrders, onOpenOrders = { onOpenPage(AppPage.ORDERS) })
         Text("TailorPro  •  نسخه ۰.۲.۰", Modifier.fillMaxWidth(), color = MutedBrown, fontSize = 10.sp)
     }
 }
@@ -346,19 +348,29 @@ private fun SectionHeading(title: String, action: String) {
 }
 
 @Composable
-private fun RecentOrdersSection() {
+private fun RecentOrdersSection(orders: List<TailorOrder>, onOpenOrders: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionHeading("پیگیری سفارش‌ها", "آخرین فعالیت")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("پیگیری سفارش‌ها", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("مشاهده همه  ←", color = MutedBrown, fontSize = 10.sp, modifier = Modifier.clickable(onClick = onOpenOrders))
+        }
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OrderRow("مانتو کتی", "مشتری: —", "در انتظار ثبت", Gold)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
-                OrderRow("پیراهن مجلسی", "مشتری: —", "در انتظار ثبت", Brown)
+            if (orders.isEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("هنوز سفارشی ثبت نشده", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("بعد از ثبت اولین سفارش، وضعیت آن را همین‌جا می‌بینی.", color = MutedBrown, fontSize = 10.sp)
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    orders.forEachIndexed { index, order ->
+                        OrderRow(order.garmentType, "مشتری: " + order.customerName, order.status, if (order.status == "آماده تحویل") Gold else Brown)
+                        if (index != orders.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+                    }
+                }
             }
         }
     }
 }
-
 @Composable
 private fun OrderRow(name: String, customer: String, status: String, statusColor: Color) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
