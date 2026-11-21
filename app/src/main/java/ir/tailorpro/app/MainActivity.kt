@@ -3,9 +3,15 @@ package ir.tailorpro.app
 import android.icu.text.SimpleDateFormat
 import android.icu.util.PersianCalendar
 import android.icu.util.Calendar as IcuCalendar
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -54,6 +60,7 @@ private const val RUBIKA_SUPPORT_ID = "آیدی پشتیبانی هنوز تنظ
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        TailorReminderScheduler.schedule(this)
         setContent {
             val showSplash = remember { mutableStateOf(true) }
             MaterialTheme(colorScheme = lightColorScheme(
@@ -69,16 +76,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, CUSTOMERS, MEASUREMENTS, PROFILE }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, CUSTOMERS, MEASUREMENTS, PROFILE }
 
 @Composable
 private fun TailorProApp() {
     val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val prefs = remember { context.getSharedPreferences("tailorpro_user", 0) }
     val database = remember { TailorDatabase(context) }
     val customers = remember { mutableStateListOf<TailorCustomer>() }
     val orders = remember { mutableStateListOf<TailorOrder>() }
     LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         customers.addAll(database.getCustomers())
         orders.addAll(database.getOrders())
     }
@@ -122,6 +133,7 @@ private fun TailorProApp() {
                     DrawerEntry("☏", "پشتیبانی روبیکا") { page = AppPage.SUPPORT; scope.launch { drawerState.close() } }
                     Divider(color = Line, modifier = Modifier.padding(vertical = 8.dp))
                     DrawerEntry("▤", "سفارش‌ها") { page = AppPage.ORDERS; scope.launch { drawerState.close() } }
+                    DrawerEntry("◷", "یادآوری‌ها") { page = AppPage.REMINDERS; scope.launch { drawerState.close() } }
                     DrawerEntry("♧", "مشتریان") { page = AppPage.CUSTOMERS; scope.launch { drawerState.close() } }
                     DrawerEntry("⚙", "حساب کاربری") { page = AppPage.PROFILE; scope.launch { drawerState.close() } }
                     Spacer(Modifier.weight(1f))
@@ -167,6 +179,7 @@ private fun TailorProApp() {
                     AppPage.SUPPORT -> SupportPage(userId)
                     AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
                     AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
+                    AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
                     AppPage.ORDERS -> OrdersPage(
                         customers = customers,
                         orders = orders,
@@ -449,6 +462,98 @@ private fun ProfilePage(firstName: String, lastName: String, phone: String, user
         InfoCard("اشتراک", "غیرفعال", "پس از پرداخت تأییدشده فعال می‌شود.")
         Button(onClick = onRegister, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown)) { Text("ویرایش اطلاعات") }
         OutlinedButton(onClick = onSubscription, modifier = Modifier.fillMaxWidth()) { Text("مشاهده اشتراک ماهانه") }
+    }
+}
+
+@Composable
+private fun ReminderCenterPage(orders: List<TailorOrder>, onOpenOrders: () -> Unit) {
+    val reminders = orders.filter { it.status != "تحویل‌شده" && it.status != "لغوشده" && reminderCategory(it.dueDate) != null }
+        .sortedBy { normalizeJalaliDate(it.dueDate) }
+    val overdue = reminders.count { reminderCategory(it.dueDate) == "overdue" }
+    val today = reminders.count { reminderCategory(it.dueDate) == "today" }
+    val upcoming = reminders.count { reminderCategory(it.dueDate) == "soon" }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageTitle("یادآوری‌های کارگاه", "موعد تحویل، سفارش‌های عقب‌افتاده و پیگیری کارها")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReminderCountCard("عقب‌افتاده", overdue.toString(), Color(0xFFF7DFDA), Modifier.weight(1f))
+            ReminderCountCard("امروز", today.toString(), SoftGold, Modifier.weight(1f))
+            ReminderCountCard("نزدیک", upcoming.toString(), Color(0xFFE5EBDD), Modifier.weight(1f))
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("اعلان‌های خودکار", color = DarkBrown, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("TailorPro برای موعد امروز، دو روز آینده و سفارش‌های عقب‌افتاده اعلان می‌فرستد. زمان اجرای اعلان‌ها به محدودیت‌های باتری و اعلان‌های گوشی بستگی دارد.", color = MutedBrown, fontSize = 11.sp)
+            }
+        }
+        Text("موعدهای نیازمند پیگیری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (reminders.isEmpty()) {
+            InfoCard("فعلاً یادآوری فعالی نداری", "همه‌چیز مرتب است", "برای سفارش‌ها تاریخ تحویل ثبت کن تا در این بخش پیگیری شوند.")
+        } else reminders.forEach { order ->
+            val category = reminderCategory(order.dueDate)
+            val label = when (category) {
+                "overdue" -> "عقب‌افتاده"
+                "today" -> "موعد امروز"
+                else -> "نزدیک به تحویل"
+            }
+            val tone = if (category == "overdue") Color(0xFFF7DFDA) else if (category == "today") SoftGold else Color(0xFFE5EBDD)
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(order.garmentType, color = DarkBrown, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = Brown, fontSize = 10.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(tone).padding(horizontal = 9.dp, vertical = 6.dp))
+                    }
+                    Text(order.customerName, color = MutedBrown, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("تحویل: " + order.dueDate, color = MutedBrown, fontSize = 10.sp)
+                        Text("مانده: " + moneyLabel(order.remaining), color = Brown, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        Button(onClick = onOpenOrders, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(13.dp)) {
+            Text("مدیریت سفارش‌ها")
+        }
+    }
+}
+
+@Composable
+private fun ReminderCountCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Card(modifier, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = color)) {
+        Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = Brown, fontSize = 10.sp)
+            Text(value, color = DarkBrown, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+private fun reminderCategory(value: String): String? {
+    val normalized = normalizeJalaliDate(value)
+    if (normalized.isBlank()) return null
+    val parts = normalized.split("/")
+    val due = PersianCalendar().apply {
+        clear()
+        set(IcuCalendar.YEAR, parts[0].toInt())
+        set(IcuCalendar.MONTH, parts[1].toInt() - 1)
+        set(IcuCalendar.DAY_OF_MONTH, parts[2].toInt())
+        set(IcuCalendar.HOUR_OF_DAY, 0)
+        set(IcuCalendar.MINUTE, 0)
+        set(IcuCalendar.SECOND, 0)
+        set(IcuCalendar.MILLISECOND, 0)
+    }
+    val now = PersianCalendar().apply {
+        time = Date()
+        set(IcuCalendar.HOUR_OF_DAY, 0)
+        set(IcuCalendar.MINUTE, 0)
+        set(IcuCalendar.SECOND, 0)
+        set(IcuCalendar.MILLISECOND, 0)
+    }
+    val diff = ((due.timeInMillis - now.timeInMillis) / 86_400_000L).toInt()
+    return when {
+        diff < 0 -> "overdue"
+        diff == 0 -> "today"
+        diff <= 2 -> "soon"
+        else -> null
     }
 }
 
