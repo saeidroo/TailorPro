@@ -197,8 +197,7 @@ private fun TailorProApp() {
                             expenses.clear(); expenses.addAll(database.getExpenses())
                         }
                     )
-                    AppPage.ORDERS -> OrdersPage(
-                        customers = customers,
+                    AppPage.ORDERS -> OrdersPage(                        customers = customers,
                         orders = orders,
                         onAddOrder = { customerId, customerName, garment, description, dueDate, total, deposit, notes ->
                             database.addOrder(customerId, customerName, garment, description, dueDate, total, deposit, notes)
@@ -397,8 +396,7 @@ private fun RecentOrdersSection(orders: List<TailorOrder>, onOpenOrders: () -> U
                         if (index != orders.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
                     }
                 }
-            }
-        }
+            }        }
     }
 }
 @Composable
@@ -503,7 +501,7 @@ private fun FinancePage(
 
     val income = payments.sumOf { it.amount }
     val expenseTotal = expenses.sumOf { it.amount }
-    val outstanding = orders.filter { it.status != "لغوشده" && it.status != "تحویل‌شده" }.sumOf { it.remaining }
+    val outstanding = orders.filter { it.status != "لغوشده" }.sumOf { it.remaining }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         PageTitle("دفتر مالی کارگاه", "دریافت‌ها، هزینه‌ها و مانده حساب سفارش‌ها")
@@ -597,8 +595,7 @@ private fun FinancePage(
         Text("آخرین هزینه‌ها", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (expenses.isEmpty()) InfoCard("هنوز هزینه‌ای ثبت نشده", "هزینه‌های کارگاه را وارد کن", "پارچه، خرج‌کار، اجاره و سایر هزینه‌ها در گزارش مالی جمع می‌شوند.")
         else expenses.take(8).forEach { item ->
-            FinanceEntryCard(item.category, item.expenseDate, moneyLabel(item.amount), item.notes)
-        }
+            FinanceEntryCard(item.category, item.expenseDate, moneyLabel(item.amount), item.notes)        }
     }
 }
 
@@ -797,8 +794,7 @@ private fun WorkshopCalendarPage(orders: List<TailorOrder>, onOpenOrders: () -> 
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("● موعد سفارش", color = Brown, fontSize = 10.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {                    Text("● موعد سفارش", color = Brown, fontSize = 10.sp)
                     Text("امروز: ${today.get(IcuCalendar.DAY_OF_MONTH).toString().toPersianDigits()}", color = MutedBrown, fontSize = 10.sp)
                 }
             }
@@ -1098,88 +1094,3 @@ private fun MeasurementsPage(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MeasurementField("دور باسن", hip, { hip = it }, Modifier.weight(1f))
                     MeasurementField("سرشانه", shoulder, { shoulder = it }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MeasurementField("قد آستین", sleeve, { sleeve = it }, Modifier.weight(1f))
-                    MeasurementField("دور بازو", arm, { arm = it }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MeasurementField("دور گردن", neck, { neck = it }, Modifier.weight(1f))
-                    MeasurementField("قد لباس", dressLength, { dressLength = it }, Modifier.weight(1f))
-                }
-                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("توضیحات اندازه‌گیری") }, minLines = 2)
-                Button(onClick = {
-                    onSave(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength, notes)
-                    bust = ""; waist = ""; hip = ""; shoulder = ""; sleeve = ""; arm = ""; neck = ""; dressLength = ""; notes = ""
-                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
-                    Text("ذخیره اندازه‌گیری")
-                }
-            }
-        }
-        Text("سوابق اندازه‌گیری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        if (measurements.isEmpty()) {
-            InfoCard("هنوز اندازه‌ای ثبت نشده", "اولین اندازه‌گیری را وارد کن", "سوابق قبلی پس از ذخیره در همین پرونده نمایش داده می‌شوند.")
-        } else measurements.forEach { item ->
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
-                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(persianDate(item.measuredAt), color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(listOf(
-                        "سینه: ${item.bust}", "کمر: ${item.waist}", "باسن: ${item.hip}",
-                        "سرشانه: ${item.shoulder}", "آستین: ${item.sleeve}",
-                        "بازو: ${item.arm}", "گردن: ${item.neck}", "قد لباس: ${item.dressLength}"
-                    ).filter { !it.endsWith(": ") }.joinToString("  •  "), color = DarkBrown, fontSize = 11.sp)
-                    if (item.notes.isNotBlank()) Text(item.notes, color = MutedBrown, fontSize = 10.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MeasurementField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(value, onValueChange, modifier = modifier, label = { Text(label, fontSize = 10.sp) },
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-}
-
-private fun persianDate(timestamp: Long): String {
-    val calendar = PersianCalendar()
-    calendar.time = Date(timestamp)
-    val formatter = SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa", "IR"))
-    formatter.calendar = calendar
-    return formatter.format(calendar.time)
-}
-
-@Composable
-private fun SimplePage(title: String, subtitle: String) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageTitle(title, subtitle)
-        InfoCard("در حال آماده‌سازی", "این بخش در مرحله بعد تکمیل می‌شود", "ساختار صفحه اصلی و منو آماده شده است.")
-    }
-}
-
-@Composable
-private fun PageTitle(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(title, color = DarkBrown, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-        Text(subtitle, color = MutedBrown, fontSize = 12.sp)
-    }
-}
-
-@Composable
-private fun InfoCard(title: String, value: String, description: String) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
-        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, color = MutedBrown, fontSize = 11.sp)
-            Text(value, color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(description, color = MutedBrown, fontSize = 10.sp)
-        }
-    }
-}
-
-private fun persianToday(): String {
-    val calendar = PersianCalendar()
-    calendar.time = Date()
-    val formatter = SimpleDateFormat("EEEE d MMMM yyyy", Locale("fa", "IR"))
-    formatter.calendar = calendar
-    return formatter.format(calendar.time)
-}
