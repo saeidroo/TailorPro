@@ -88,6 +88,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         )
         db.execSQL("CREATE INDEX index_measurements_customer ON measurements(customer_id, measured_at DESC)")
         createOrdersTable(db)
+        createFinanceTables(db)
     }
 
     private fun createOrdersTable(db: SQLiteDatabase) {
