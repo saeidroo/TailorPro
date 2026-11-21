@@ -77,6 +77,7 @@ private fun TailorProApp() {
     val customers = remember { mutableStateListOf<TailorCustomer>() }
     LaunchedEffect(Unit) { customers.addAll(database.getCustomers()) }
     var selectedCustomerId by remember { mutableLongStateOf(-1L) }
+    var measurementRefresh by remember { mutableIntStateOf(0) }
     val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
     var firstName by remember { mutableStateOf(prefs.getString("first_name", "") ?: "") }
     var lastName by remember { mutableStateOf(prefs.getString("last_name", "") ?: "") }
@@ -139,6 +140,7 @@ private fun TailorProApp() {
                 when (page) {
                     AppPage.HOME -> TailorProHome(
                         firstName = firstName,
+                        customerCount = customers.size,
                         onOpenPage = { page = it },
                         onOpenDrawer = { scope.launch { drawerState.open() } }
                     )
@@ -173,9 +175,10 @@ private fun TailorProApp() {
                         if (customer == null) SimplePage("پرونده مشتری", "مشتری انتخاب‌شده پیدا نشد")
                         else MeasurementsPage(
                             customer = customer,
-                            measurements = database.getMeasurements(customer.id),
+                            measurements = if (measurementRefresh >= 0) database.getMeasurements(customer.id) else emptyList(),
                             onSave = { bust, waist, hip, shoulder, sleeve, arm, neck, length, notes ->
                                 database.addMeasurement(customer.id, bust, waist, hip, shoulder, sleeve, arm, neck, length, notes)
+                                measurementRefresh++
                                 page = AppPage.MEASUREMENTS
                             },
                             onBack = { page = AppPage.CUSTOMERS }
@@ -221,7 +224,7 @@ private fun TailorProSplash(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun TailorProHome(firstName: String, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
+private fun TailorProHome(firstName: String, customerCount: Int, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -247,7 +250,7 @@ private fun TailorProHome(firstName: String, onOpenPage: (AppPage) -> Unit, onOp
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionHeading("نمای کلی کارگاه", "آمار کارگاه")
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                StatCard("مشتریان", "—", "پرونده ثبت‌شده", "♙", Modifier.weight(1f))
+                StatCard("مشتریان", customerCount.toString(), "پرونده ثبت‌شده", "♙", Modifier.weight(1f))
                 StatCard("سفارش فعال", "—", "در حال دوخت", "✂", Modifier.weight(1f))
                 StatCard("آماده تحویل", "—", "تکمیل‌شده", "✓", Modifier.weight(1f))
             }
