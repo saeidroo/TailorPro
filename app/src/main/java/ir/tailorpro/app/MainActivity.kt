@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.text.NumberFormat
 
 private val Cream = Color(0xFFF5EFE4)
 private val Paper = Color(0xFFFFFCF6)
@@ -75,7 +76,11 @@ private fun TailorProApp() {
     val prefs = remember { context.getSharedPreferences("tailorpro_user", 0) }
     val database = remember { TailorDatabase(context) }
     val customers = remember { mutableStateListOf<TailorCustomer>() }
-    LaunchedEffect(Unit) { customers.addAll(database.getCustomers()) }
+    val orders = remember { mutableStateListOf<TailorOrder>() }
+    LaunchedEffect(Unit) {
+        customers.addAll(database.getCustomers())
+        orders.addAll(database.getOrders())
+    }
     var selectedCustomerId by remember { mutableLongStateOf(-1L) }
     var measurementRefresh by remember { mutableIntStateOf(0) }
     val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
@@ -141,6 +146,7 @@ private fun TailorProApp() {
                     AppPage.HOME -> TailorProHome(
                         firstName = firstName,
                         customerCount = customers.size,
+                        activeOrderCount = orders.count { it.status != "تحویل‌شده" && it.status != "لغوشده" },
                         onOpenPage = { page = it },
                         onOpenDrawer = { scope.launch { drawerState.open() } }
                     )
@@ -157,7 +163,20 @@ private fun TailorProApp() {
                     AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { page = AppPage.REGISTER })
                     AppPage.SUPPORT -> SupportPage(userId)
                     AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
-                    AppPage.ORDERS -> SimplePage("سفارش‌ها", "مدیریت و پیگیری سفارش‌های خیاطی")
+                    AppPage.ORDERS -> OrdersPage(
+                        customers = customers,
+                        orders = orders,
+                        onAddOrder = { customerId, customerName, garment, description, dueDate, total, deposit, notes ->
+                            database.addOrder(customerId, customerName, garment, description, dueDate, total, deposit, notes)
+                            orders.clear()
+                            orders.addAll(database.getOrders())
+                        },
+                        onStatusChange = { order, status ->
+                            database.updateOrderStatus(order.id, status)
+                            orders.clear()
+                            orders.addAll(database.getOrders())
+                        }
+                    )
                     AppPage.CUSTOMERS -> CustomersPage(
                         customers = customers,
                         onAddCustomer = { first, last, mobile, notes ->
@@ -224,7 +243,7 @@ private fun TailorProSplash(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun TailorProHome(firstName: String, customerCount: Int, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
+private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCount: Int, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -251,7 +270,7 @@ private fun TailorProHome(firstName: String, customerCount: Int, onOpenPage: (Ap
             SectionHeading("نمای کلی کارگاه", "آمار کارگاه")
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 StatCard("مشتریان", customerCount.toString(), "پرونده ثبت‌شده", "♙", Modifier.weight(1f))
-                StatCard("سفارش فعال", "—", "در حال دوخت", "✂", Modifier.weight(1f))
+                StatCard("سفارش فعال", activeOrderCount.toString(), "در حال انجام", "✂", Modifier.weight(1f))
                 StatCard("آماده تحویل", "—", "تکمیل‌شده", "✓", Modifier.weight(1f))
             }
         }
@@ -418,6 +437,152 @@ private fun ProfilePage(firstName: String, lastName: String, phone: String, user
         OutlinedButton(onClick = onSubscription, modifier = Modifier.fillMaxWidth()) { Text("مشاهده اشتراک ماهانه") }
     }
 }
+
+@Composable
+private fun OrdersPage(
+    customers: List<TailorCustomer>,
+    orders: List<TailorOrder>,
+    onAddOrder: (Long?, String, String, String, String, Long, Long, String) -> Unit,
+    onStatusChange: (TailorOrder, String) -> Unit
+) {
+    var selectedCustomer by remember { mutableStateOf<TailorCustomer?>(null) }
+    var customerMenu by remember { mutableStateOf(false) }
+    var garment by remember { mutableStateOf("مانتو") }
+    var description by remember { mutableStateOf("") }
+    var dueDate by remember { mutableStateOf("") }
+    var total by remember { mutableStateOf("") }
+    var deposit by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var formError by remember { mutableStateOf("") }
+    val garments = listOf("مانتو", "شلوار", "پیراهن", "لباس مجلسی", "کت و دامن", "لباس کودک", "سایر")
+    val activeCount = orders.count { it.status != "تحویل‌شده" && it.status != "لغوشده" }
+    val remainingTotal = orders.filter { it.status != "لغوشده" }.sumOf { it.remaining }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageTitle("مدیریت سفارش‌ها", "ثبت سفارش، زمان تحویل و حساب مالی هر کار")
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            SummaryMiniCard("سفارش‌های فعال", activeCount.toString(), Modifier.weight(1f))
+            SummaryMiniCard("مانده دریافتی", moneyLabel(remainingTotal), Modifier.weight(1f))
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("ثبت سفارش تازه", color = DarkBrown, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    OutlinedTextField(
+                        value = selectedCustomer?.fullName ?: "بدون پرونده مشتری",
+                        onValueChange = {},
+                        modifier = Modifier.fillMaxWidth().clickable { customerMenu = true },
+                        readOnly = true,
+                        label = { Text("مشتری") },
+                        trailingIcon = { Text("⌄", color = Brown, modifier = Modifier.clickable { customerMenu = true }.padding(8.dp)) }
+                    )
+                    DropdownMenu(expanded = customerMenu, onDismissRequest = { customerMenu = false }) {
+                        DropdownMenuItem(text = { Text("بدون پرونده مشتری") }, onClick = { selectedCustomer = null; customerMenu = false })
+                        customers.forEach { customer ->
+                            DropdownMenuItem(text = { Text(customer.fullName) }, onClick = { selectedCustomer = customer; customerMenu = false })
+                        }
+                    }
+                }
+                Box {
+                    OutlinedTextField(
+                        value = garment, onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("نوع لباس") },
+                        trailingIcon = { Text("⌄", color = Brown, modifier = Modifier.clickable { customerMenu = true }.padding(8.dp)) }
+                    )
+                    var garmentMenu by remember { mutableStateOf(false) }
+                    Box(Modifier.matchParentSize().clickable { garmentMenu = true })
+                    DropdownMenu(expanded = garmentMenu, onDismissRequest = { garmentMenu = false }) {
+                        garments.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { garment = item; garmentMenu = false }) }
+                    }
+                }
+                OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("شرح سفارش / مدل") }, minLines = 2)
+                OutlinedTextField(dueDate, { dueDate = it }, Modifier.fillMaxWidth(), label = { Text("تاریخ تحویل (مثلاً ۱۴۰۵/۰۹/۱۵)") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(total, { total = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("مبلغ کل (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(deposit, { deposit = it.filter(Char::isDigit) }, Modifier.weight(1f), label = { Text("بیعانه (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("یادداشت کارگاه") }, minLines = 2)
+                if (formError.isNotBlank()) Text(formError, color = Color(0xFFB3261E), fontSize = 11.sp)
+                Button(
+                    onClick = {
+                        val totalValue = total.toLongOrNull()
+                        val depositValue = deposit.toLongOrNull() ?: 0L
+                        when {
+                            garment.isBlank() -> formError = "نوع لباس را مشخص کن."
+                            totalValue == null || totalValue <= 0L -> formError = "مبلغ کل سفارش را به تومان وارد کن."
+                            depositValue > totalValue -> formError = "بیعانه نمی‌تواند بیشتر از مبلغ کل باشد."
+                            else -> {
+                                onAddOrder(selectedCustomer?.id, selectedCustomer?.fullName ?: "مشتری ثبت‌نشده", garment, description, dueDate, totalValue, depositValue, notes)
+                                description = ""; dueDate = ""; total = ""; deposit = ""; notes = ""; formError = ""
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brown),
+                    shape = RoundedCornerShape(13.dp)
+                ) { Text("＋ ثبت سفارش") }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("فهرست سفارش‌ها", color = DarkBrown, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("${orders.size} سفارش", color = MutedBrown, fontSize = 11.sp)
+        }
+        if (orders.isEmpty()) {
+            InfoCard("هنوز سفارشی ثبت نشده", "اولین سفارش کارگاه را بساز", "سفارش‌ها همراه با مبلغ، بیعانه و موعد تحویل در اینجا نگهداری می‌شوند.")
+        } else orders.forEach { order ->
+            OrderCard(order = order, onStatusChange = { next -> onStatusChange(order, next) })
+        }
+    }
+}
+
+@Composable
+private fun SummaryMiniCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier, shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = SoftGold)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = Brown, fontSize = 10.sp)
+            Text(value, color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+private fun OrderCard(order: TailorOrder, onStatusChange: (String) -> Unit) {
+    val statuses = listOf("ثبت‌شده", "در حال برش", "در حال دوخت", "آماده پرو", "آماده تحویل", "تحویل‌شده", "لغوشده")
+    var menuExpanded by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper), elevation = CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(order.garmentType, color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(order.customerName, color = MutedBrown, fontSize = 11.sp)
+                }
+                Box {
+                    Text(order.status + "  ⌄", color = Brown, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(SoftGold).clickable { menuExpanded = true }.padding(horizontal = 10.dp, vertical = 8.dp))
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        statuses.forEach { status ->
+                            DropdownMenuItem(text = { Text(status) }, onClick = { onStatusChange(status); menuExpanded = false })
+                        }
+                    }
+                }
+            }
+            if (order.description.isNotBlank()) Text(order.description, color = DarkBrown, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("تحویل: " + order.dueDate.ifBlank { "تعیین نشده" }, color = MutedBrown, fontSize = 10.sp)
+                Text("کل: ${moneyLabel(order.totalAmount)}", color = DarkBrown, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Divider(color = Line)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("بیعانه: ${moneyLabel(order.deposit)}", color = MutedBrown, fontSize = 10.sp)
+                Text("مانده: ${moneyLabel(order.remaining)}", color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+            if (order.notes.isNotBlank()) Text("یادداشت: ${order.notes}", color = MutedBrown, fontSize = 10.sp)
+        }
+    }
+}
+
+private fun moneyLabel(amount: Long): String =
+    NumberFormat.getIntegerInstance(Locale("fa", "IR")).format(amount) + " تومان"
 
 @Composable
 private fun CustomersPage(
