@@ -2,6 +2,7 @@ package ir.tailorpro.app
 
 import android.icu.text.SimpleDateFormat
 import android.icu.util.PersianCalendar
+import android.icu.util.Calendar as IcuCalendar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CUSTOMERS, MEASUREMENTS, PROFILE }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, CUSTOMERS, MEASUREMENTS, PROFILE }
 
 @Composable
 private fun TailorProApp() {
@@ -163,6 +164,7 @@ private fun TailorProApp() {
                     AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { page = AppPage.REGISTER })
                     AppPage.SUPPORT -> SupportPage(userId)
                     AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
+                    AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
                     AppPage.ORDERS -> OrdersPage(
                         customers = customers,
                         orders = orders,
@@ -284,7 +286,7 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
                 ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.HOME),
                 ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧", AppPage.HOME),
                 ModuleItem("آموزش خیاطی", "یادگیری مرحله‌ای", "✎", AppPage.HOME),
-                ModuleItem("تقویم و سفارش‌ها", "پیگیری تحویل", "◷", AppPage.ORDERS)
+                ModuleItem("تقویم و سفارش‌ها", "برنامه تحویل", "◷", AppPage.CALENDAR)
             )
             modules.chunked(2).forEach { rowItems ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -437,6 +439,134 @@ private fun ProfilePage(firstName: String, lastName: String, phone: String, user
         OutlinedButton(onClick = onSubscription, modifier = Modifier.fillMaxWidth()) { Text("مشاهده اشتراک ماهانه") }
     }
 }
+
+@Composable
+private fun WorkshopCalendarPage(orders: List<TailorOrder>, onOpenOrders: () -> Unit) {
+    val initial = remember {
+        PersianCalendar().apply { time = Date(); set(IcuCalendar.DAY_OF_MONTH, 1) }.timeInMillis
+    }
+    var monthMillis by remember { mutableLongStateOf(initial) }
+    val monthCalendar = remember(monthMillis) {
+        PersianCalendar().apply { timeInMillis = monthMillis; set(IcuCalendar.DAY_OF_MONTH, 1) }
+    }
+    val year = monthCalendar.get(IcuCalendar.YEAR)
+    val month = monthCalendar.get(IcuCalendar.MONTH)
+    val daysInMonth = monthCalendar.getActualMaximum(IcuCalendar.DAY_OF_MONTH)
+    val firstDayOffset = (monthCalendar.get(IcuCalendar.DAY_OF_WEEK) + 5) % 7
+    val today = remember {
+        PersianCalendar().apply { time = Date() }
+    }
+    var selectedDay by remember { mutableIntStateOf(today.get(IcuCalendar.DAY_OF_MONTH)) }
+    val monthTitle = remember(monthMillis) {
+        android.icu.text.SimpleDateFormat("MMMM yyyy", Locale("fa", "IR")).apply {
+            calendar = monthCalendar
+        }.format(monthCalendar.time)
+    }
+    val selectedKey = jalaliDateKey(year, month + 1, selectedDay)
+    val selectedOrders = orders.filter { normalizeJalaliDate(it.dueDate) == selectedKey }
+    val scheduledCount = orders.count { normalizeJalaliDate(it.dueDate).startsWith("%04d/%02d".format(Locale.ROOT, year, month + 1)) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageTitle("تقویم کارگاه", "برنامه تحویل و زمان‌بندی سفارش‌ها")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("‹", color = Brown, fontSize = 26.sp, modifier = Modifier.clip(CircleShape).clickable {
+                        val c = PersianCalendar().apply { timeInMillis = monthMillis; add(IcuCalendar.MONTH, -1); set(IcuCalendar.DAY_OF_MONTH, 1) }
+                        monthMillis = c.timeInMillis
+                        selectedDay = 1
+                    }.padding(horizontal = 12.dp, vertical = 2.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(monthTitle, color = DarkBrown, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("$scheduledCount سفارش با موعد این ماه", color = MutedBrown, fontSize = 10.sp)
+                    }
+                    Text("›", color = Brown, fontSize = 26.sp, modifier = Modifier.clip(CircleShape).clickable {
+                        val c = PersianCalendar().apply { timeInMillis = monthMillis; add(IcuCalendar.MONTH, 1); set(IcuCalendar.DAY_OF_MONTH, 1) }
+                        monthMillis = c.timeInMillis
+                        selectedDay = 1
+                    }.padding(horizontal = 12.dp, vertical = 2.dp))
+                }
+                val weekDays = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
+                Row(Modifier.fillMaxWidth()) {
+                    weekDays.forEach { day ->
+                        Box(Modifier.weight(1f).height(30.dp), contentAlignment = Alignment.Center) {
+                            Text(day, color = MutedBrown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                val cells = (0 until firstDayOffset).map { 0 } + (1..daysInMonth).toList()
+                cells.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        week.forEach { day ->
+                            val hasOrder = day > 0 && orders.any { normalizeJalaliDate(it.dueDate) == jalaliDateKey(year, month + 1, day) }
+                            val isSelected = day == selectedDay
+                            Box(
+                                Modifier.weight(1f).padding(2.dp).height(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) Brown else if (hasOrder) SoftGold else Color.Transparent)
+                                    .then(if (day > 0) Modifier.clickable { selectedDay = day } else Modifier),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (day > 0) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(day.toString().toPersianDigits(), color = if (isSelected) Color.White else DarkBrown, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
+                                        if (hasOrder) Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) Gold else Brown))
+                                    }
+                                }
+                            }
+                        }
+                        repeat(7 - week.size) {
+                            Spacer(Modifier.weight(1f).height(42.dp))
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("● موعد سفارش", color = Brown, fontSize = 10.sp)
+                    Text("امروز: ${today.get(IcuCalendar.DAY_OF_MONTH).toString().toPersianDigits()}", color = MutedBrown, fontSize = 10.sp)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("سفارش‌های روز انتخاب‌شده", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(jalaliDateKey(year, month + 1, selectedDay).toPersianDigits(), color = MutedBrown, fontSize = 11.sp)
+            }
+            TextButton(onClick = onOpenOrders) { Text("همه سفارش‌ها") }
+        }
+        if (selectedOrders.isEmpty()) {
+            InfoCard("سفارشی برای این روز نیست", "روز دیگری را انتخاب کن", "روزهایی که موعد تحویل دارند با نقطه قهوه‌ای مشخص شده‌اند.")
+        } else selectedOrders.forEach { order ->
+            OrderCard(order = order, onStatusChange = { })
+        }
+        Button(onClick = onOpenOrders, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(13.dp)) {
+            Text("＋ ثبت یا مدیریت سفارش")
+        }
+    }
+}
+
+private fun jalaliDateKey(year: Int, month: Int, day: Int): String =
+    "%04d/%02d/%02d".format(Locale.ROOT, year, month, day)
+
+private fun normalizeJalaliDate(value: String): String {
+    val digits = value.map { ch ->
+        when (ch) {
+            in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
+            in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
+            else -> ch
+        }
+    }.joinToString("")
+    val parts = digits.split('/', '-', '.', ' ').filter { it.isNotBlank() }
+    if (parts.size != 3) return ""
+    val year = parts[0].toIntOrNull() ?: return ""
+    val month = parts[1].toIntOrNull() ?: return ""
+    val day = parts[2].toIntOrNull() ?: return ""
+    if (year !in 1300..1500 || month !in 1..12 || day !in 1..31) return ""
+    return jalaliDateKey(year, month, day)
+}
+
+private fun String.toPersianDigits(): String = map { ch ->
+    if (ch in '0'..'9') ('۰'.code + ch.code - '0'.code).toChar() else ch
+}.joinToString("")
 
 @Composable
 private fun OrdersPage(
