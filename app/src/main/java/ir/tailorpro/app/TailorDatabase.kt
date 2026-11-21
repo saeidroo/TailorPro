@@ -238,20 +238,27 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
             put("notes", notes.trim())
             put("created_at", System.currentTimeMillis())
         }
-        val orderId = writableDatabase.insertOrThrow("orders", null, values)
-        if (deposit > 0L) {
-            val payment = ContentValues().apply {
-                put("order_id", orderId)
-                if (customerId == null) putNull("customer_id") else put("customer_id", customerId)
-                put("customer_name", customerName.trim())
-                put("amount", deposit)
-                put("paid_at", System.currentTimeMillis())
-                put("method", "بیعانه اولیه")
-                put("notes", "بیعانه هنگام ثبت سفارش")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val orderId = db.insertOrThrow("orders", null, values)
+            if (deposit > 0L) {
+                val payment = ContentValues().apply {
+                    put("order_id", orderId)
+                    if (customerId == null) putNull("customer_id") else put("customer_id", customerId)
+                    put("customer_name", customerName.trim())
+                    put("amount", deposit)
+                    put("paid_at", System.currentTimeMillis())
+                    put("method", "بیعانه اولیه")
+                    put("notes", "بیعانه هنگام ثبت سفارش")
+                }
+                db.insertOrThrow("payments", null, payment)
             }
-            writableDatabase.insertOrThrow("payments", null, payment)
+            db.setTransactionSuccessful()
+            return orderId
+        } finally {
+            db.endTransaction()
         }
-        return orderId
     }
 
     fun getOrders(): List<TailorOrder> {
