@@ -46,7 +46,7 @@ private val SoftGold = Color(0xFFF2E4C9)
 private val Line = Color(0xFFE9DFD1)
 
 // مقادیر تجاری پس از تعیین توسط مدیر در همین تنظیمات/سرور قرار می‌گیرند.
-private const val MONTHLY_PRICE_LABEL = "قیمت اشتراک به‌زودی اعلام می‌شود"
+private const val MONTHLY_PRICE_LABEL = "۲۰۰٬۰۰۰ تومان / ماه"
 private const val RUBIKA_SUPPORT_ID = "آیدی پشتیبانی هنوز تنظیم نشده"
 
 class MainActivity : ComponentActivity() {
