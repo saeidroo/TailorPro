@@ -186,15 +186,11 @@ private fun TailorProApp() {
                     AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
                     AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
                     AppPage.FINANCE -> FinancePage(
-                        orders = orders, payments = payments, expenses = expenses,
+                        customers = customers, orders = orders, payments = payments,
                         onAddPayment = { order, amount, method, notes ->
-                            database.addPayment(order?.id, order?.customerId, order?.customerName ?: "مشتری ثبت‌نشده", amount, method, notes)
+                            database.addPayment(order.id, order.customerId, order.customerName, amount, method, notes)
                             orders.clear(); orders.addAll(database.getOrders())
                             payments.clear(); payments.addAll(database.getPayments())
-                        },
-                        onAddExpense = { category, amount, date, notes ->
-                            database.addExpense(category, amount, date, notes)
-                            expenses.clear(); expenses.addAll(database.getExpenses())
                         }
                     )
                     AppPage.ORDERS -> OrdersPage(                        customers = customers,
@@ -482,56 +478,65 @@ private fun ProfilePage(firstName: String, lastName: String, phone: String, user
 
 @Composable
 private fun FinancePage(
+    customers: List<TailorCustomer>,
     orders: List<TailorOrder>,
     payments: List<TailorPayment>,
-    expenses: List<TailorExpense>,
-    onAddPayment: (TailorOrder?, Long, String, String) -> Unit,
-    onAddExpense: (String, Long, String, String) -> Unit
+    onAddPayment: (TailorOrder, Long, String, String) -> Unit
 ) {
     var selectedOrder by remember { mutableStateOf<TailorOrder?>(null) }
     var orderMenu by remember { mutableStateOf(false) }
     var paymentAmount by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("نقدی") }
     var paymentNotes by remember { mutableStateOf("") }
-    var expenseCategory by remember { mutableStateOf("پارچه و خرج‌کار") }
-    var expenseAmount by remember { mutableStateOf("") }
-    var expenseDate by remember { mutableStateOf(persianToday()) }
-    var expenseNotes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-
-    val income = payments.sumOf { it.amount }
-    val expenseTotal = expenses.sumOf { it.amount }
     val outstanding = orders.filter { it.status != "لغوشده" }.sumOf { it.remaining }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        PageTitle("دفتر مالی کارگاه", "دریافت‌ها، هزینه‌ها و مانده حساب سفارش‌ها")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FinanceSummaryCard("دریافتی کل", moneyLabel(income), Color(0xFFE5EBDD), Modifier.weight(1f))
-                FinanceSummaryCard("هزینه کل", moneyLabel(expenseTotal), Color(0xFFF7DFDA), Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FinanceSummaryCard("مانده سفارش‌ها", moneyLabel(outstanding), SoftGold, Modifier.weight(1f))
-                FinanceSummaryCard("خالص دریافتی", moneyLabel(income - expenseTotal), Paper, Modifier.weight(1f))
+        PageTitle("حساب مشتریان", "ثبت دریافت‌ها و پیگیری مانده هر سفارش")
+        FinanceSummaryCard("مجموع مانده قابل دریافت", moneyLabel(outstanding), SoftGold, Modifier.fillMaxWidth())
+
+        Text("مانده حساب مشتریان", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        val customersWithBalance = customers.mapNotNull { customer ->
+            val customerOrders = orders.filter { it.customerId == customer.id && it.status != "لغوشده" }
+            val balance = customerOrders.sumOf { it.remaining }
+            if (balance > 0L || customerOrders.isNotEmpty()) Triple(customer, customerOrders, balance) else null
+        }
+        if (customersWithBalance.isEmpty()) {
+            InfoCard("هنوز حسابی برای نمایش نیست", "بعد از ثبت سفارش اینجا می‌بینی", "مانده هر مشتری از روی سفارش‌ها و پرداخت‌های ثبت‌شده محاسبه می‌شود.")
+        } else customersWithBalance.forEach { (customer, customerOrders, balance) ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(customer.fullName, color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(moneyLabel(balance), color = if (balance > 0L) Brown else MutedBrown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("${customerOrders.size} سفارش • ${customer.phone.ifBlank { "بدون شماره تماس" }}", color = MutedBrown, fontSize = 10.sp)
+                    customerOrders.filter { it.remaining > 0L }.forEach { order ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(order.garmentType + " • " + order.status, color = MutedBrown, fontSize = 10.sp)
+                            Text(moneyLabel(order.remaining), color = Brown, fontSize = 10.sp)
+                        }
+                    }
+                }
             }
         }
+
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("ثبت دریافت از مشتری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Box {
                     OutlinedTextField(
-                        value = selectedOrder?.let { "${it.garmentType} • ${it.customerName} • مانده ${moneyLabel(it.remaining)}" } ?: "بدون اتصال به سفارش",
+                        value = selectedOrder?.let { "${it.garmentType} • ${it.customerName} • مانده ${moneyLabel(it.remaining)}" } ?: "انتخاب سفارش",
                         onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth(),
-                        label = { Text("اتصال به سفارش (اختیاری)") },
+                        label = { Text("سفارش مربوط به پرداخت") },
                         trailingIcon = { Text("⌄", color = Brown, modifier = Modifier.clickable { orderMenu = true }.padding(8.dp)) }
                     )
                     Box(Modifier.matchParentSize().clickable { orderMenu = true })
                     DropdownMenu(expanded = orderMenu, onDismissRequest = { orderMenu = false }) {
-                        DropdownMenuItem(text = { Text("بدون اتصال به سفارش") }, onClick = { selectedOrder = null; orderMenu = false })
-                        orders.filter { it.status != "لغوشده" }.forEach { order ->
+                        orders.filter { it.status != "لغوشده" && it.remaining > 0L }.forEach { order ->
                             DropdownMenuItem(
                                 text = { Text("${order.garmentType} • ${order.customerName} • ${moneyLabel(order.remaining)}") },
-                                onClick = { selectedOrder = order; orderMenu = false }
+                                onClick = { selectedOrder = order; orderMenu = false; error = "" }
                             )
                         }
                     }
@@ -547,12 +552,12 @@ private fun FinancePage(
                 Button(onClick = {
                     val amount = paymentAmount.toLongOrNull()
                     when {
+                        selectedOrder == null -> error = "ابتدا سفارش مربوط به پرداخت را انتخاب کن."
                         amount == null || amount <= 0L -> error = "مبلغ دریافتی را درست وارد کن."
-                        selectedOrder != null && amount > selectedOrder!!.remaining -> error = "مبلغ از مانده سفارش بیشتر است."
+                        amount > (selectedOrder?.remaining ?: 0L) -> error = "مبلغ از مانده سفارش بیشتر است."
                         else -> {
-                            onAddPayment(selectedOrder, amount, paymentMethod, paymentNotes)
-                            paymentAmount = ""; paymentNotes = ""; error = ""
-                            selectedOrder = null
+                            onAddPayment(selectedOrder!!, amount, paymentMethod, paymentNotes)
+                            paymentAmount = ""; paymentNotes = ""; error = ""; selectedOrder = null
                         }
                     }
                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
@@ -560,42 +565,12 @@ private fun FinancePage(
                 }
             }
         }
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("ثبت هزینه کارگاه", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                val categories = listOf("پارچه و خرج‌کار", "اجاره", "قبوض", "دستمزد", "تعمیرات", "سایر")
-                var categoryMenu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedTextField(expenseCategory, {}, Modifier.fillMaxWidth(), readOnly = true, label = { Text("دسته هزینه") }, trailingIcon = { Text("⌄", modifier = Modifier.clickable { categoryMenu = true }.padding(8.dp)) })
-                    Box(Modifier.matchParentSize().clickable { categoryMenu = true })
-                    DropdownMenu(expanded = categoryMenu, onDismissRequest = { categoryMenu = false }) {
-                        categories.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { expenseCategory = item; categoryMenu = false }) }
-                    }
-                }
-                OutlinedTextField(expenseAmount, { expenseAmount = it.toLatinDigits().filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("مبلغ هزینه (تومان)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                OutlinedTextField(expenseDate, { expenseDate = it }, Modifier.fillMaxWidth(), label = { Text("تاریخ هزینه شمسی") }, singleLine = true)
-                OutlinedTextField(expenseNotes, { expenseNotes = it }, Modifier.fillMaxWidth(), label = { Text("شرح هزینه") }, singleLine = true)
-                Button(onClick = {
-                    val amount = expenseAmount.toLongOrNull()
-                    if (amount == null || amount <= 0L) error = "مبلغ هزینه را درست وارد کن."
-                    else {
-                        onAddExpense(expenseCategory, amount, expenseDate, expenseNotes)
-                        expenseAmount = ""; expenseNotes = ""; error = ""
-                    }
-                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
-                    Text("＋ ثبت هزینه")
-                }
-            }
+
+        Text("سوابق دریافت", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (payments.isEmpty()) InfoCard("هنوز دریافتی ثبت نشده", "اولین پرداخت را ثبت کن", "هر دریافت همراه با سفارش، تاریخ و روش پرداخت ذخیره می‌شود.")
+        else payments.take(12).forEach { item ->
+            FinanceEntryCard(item.customerName.ifBlank { "مشتری ثبت‌نشده" }, item.method, moneyLabel(item.amount), item.notes)
         }
-        Text("آخرین دریافت‌ها", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        if (payments.isEmpty()) InfoCard("هنوز دریافتی ثبت نشده", "اولین پرداخت را ثبت کن", "دریافت‌ها با تاریخ، روش پرداخت و مشتری نگهداری می‌شوند.")
-        else payments.take(8).forEach { item ->
-            FinanceEntryCard(item.customerName.ifBlank { "دریافت متفرقه" }, item.method, moneyLabel(item.amount), item.notes)
-        }
-        Text("آخرین هزینه‌ها", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        if (expenses.isEmpty()) InfoCard("هنوز هزینه‌ای ثبت نشده", "هزینه‌های کارگاه را وارد کن", "پارچه، خرج‌کار، اجاره و سایر هزینه‌ها در گزارش مالی جمع می‌شوند.")
-        else expenses.take(8).forEach { item ->
-            FinanceEntryCard(item.category, item.expenseDate, moneyLabel(item.amount), item.notes)        }
     }
 }
 
