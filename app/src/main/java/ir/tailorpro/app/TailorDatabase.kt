@@ -47,7 +47,17 @@ data class TailorOrder(
     val remaining: Long get() = (totalAmount - deposit).coerceAtLeast(0L)
 }
 
-class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 2) {
+data class TailorPayment(
+    val id: Long, val orderId: Long?, val customerId: Long?, val customerName: String,
+    val amount: Long, val paidAt: Long, val method: String, val notes: String
+)
+
+data class TailorExpense(
+    val id: Long, val category: String, val amount: Long, val expenseDate: String,
+    val notes: String, val createdAt: Long
+)
+
+class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE customers (
@@ -100,8 +110,45 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         db.execSQL("CREATE INDEX IF NOT EXISTS index_orders_status ON orders(status, due_date)")
     }
 
+    private fun createFinanceTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS payments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id INTEGER,
+                customer_id INTEGER,
+                customer_name TEXT NOT NULL DEFAULT '',
+                amount INTEGER NOT NULL,
+                paid_at INTEGER NOT NULL,
+                method TEXT NOT NULL DEFAULT 'نقدی',
+                notes TEXT NOT NULL DEFAULT '',
+                FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE SET NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE SET NULL
+            )"""
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_payments_order ON payments(order_id, paid_at DESC)")
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS expenses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category TEXT NOT NULL,
+                amount INTEGER NOT NULL,
+                expense_date TEXT NOT NULL DEFAULT '',
+                notes TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL
+            )"""
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_expenses_date ON expenses(created_at DESC)")
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createOrdersTable(db)
+        if (oldVersion < 3) {
+            createFinanceTables(db)
+            db.execSQL(
+                """INSERT INTO payments(order_id, customer_id, customer_name, amount, paid_at, method, notes)
+                   SELECT id, customer_id, customer_name, deposit, created_at, 'ثبت اولیه', 'انتقال بیعانه ثبت‌شده از نسخه قبلی'
+                   FROM orders WHERE deposit > 0"""
+            )
+        }
     }
 
     fun getCustomers(): List<TailorCustomer> {
@@ -207,6 +254,61 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                 cursor.getString(2), cursor.getString(3), cursor.getString(4), cursor.getString(5),
                 cursor.getLong(6), cursor.getLong(7), cursor.getString(8), cursor.getString(9), cursor.getLong(10)
             )
+        }
+        return result
+    }
+
+    fun addPayment(orderId: Long?, customerId: Long?, customerName: String, amount: Long, method: String, notes: String): Long {
+        val values = ContentValues().apply {
+            if (orderId == null) putNull("order_id") else put("order_id", orderId)
+            if (customerId == null) putNull("customer_id") else put("customer_id", customerId)
+            put("customer_name", customerName.trim())
+            put("amount", amount)
+            put("paid_at", System.currentTimeMillis())
+            put("method", method.trim())
+            put("notes", notes.trim())
+        }
+        val id = writableDatabase.insertOrThrow("payments", null, values)
+        if (orderId != null) {
+            val sum = readableDatabase.rawQuery("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ?", arrayOf(orderId.toString())).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+            writableDatabase.update("orders", ContentValues().apply { put("deposit", sum) }, "id = ?", arrayOf(orderId.toString()))
+        }
+        return id
+    }
+
+    fun getPayments(): List<TailorPayment> {
+        val result = mutableListOf<TailorPayment>()
+        readableDatabase.rawQuery(
+            "SELECT id, order_id, customer_id, customer_name, amount, paid_at, method, notes FROM payments ORDER BY paid_at DESC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) result += TailorPayment(
+                c.getLong(0), if (c.isNull(1)) null else c.getLong(1),
+                if (c.isNull(2)) null else c.getLong(2), c.getString(3),
+                c.getLong(4), c.getLong(5), c.getString(6), c.getString(7)
+            )
+        }
+        return result
+    }
+
+    fun addExpense(category: String, amount: Long, expenseDate: String, notes: String): Long {
+        val values = ContentValues().apply {
+            put("category", category.trim())
+            put("amount", amount)
+            put("expense_date", expenseDate.trim())
+            put("notes", notes.trim())
+            put("created_at", System.currentTimeMillis())
+        }
+        return writableDatabase.insertOrThrow("expenses", null, values)
+    }
+
+    fun getExpenses(): List<TailorExpense> {
+        val result = mutableListOf<TailorExpense>()
+        readableDatabase.rawQuery(
+            "SELECT id, category, amount, expense_date, notes, created_at FROM expenses ORDER BY created_at DESC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) result += TailorExpense(c.getLong(0), c.getString(1), c.getLong(2), c.getString(3), c.getString(4), c.getLong(5))
         }
         return result
     }
