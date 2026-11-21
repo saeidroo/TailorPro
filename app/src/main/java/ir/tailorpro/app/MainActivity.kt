@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -38,23 +39,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 
 private val Cream = Color(0xFFF5EFE4)
 private val Paper = Color(0xFFFFFCF6)
 private val Brown = Color(0xFF6F4E37)
 private val DarkBrown = Color(0xFF3E2B20)
 private val MutedBrown = Color(0xFF9B8069)
+private val Gold = Color(0xFFD6AD62)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             val showSplash = remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) {
-                delay(2200)
-                showSplash.value = false
-            }
 
             MaterialTheme(
                 colorScheme = lightColorScheme(
@@ -70,7 +69,7 @@ class MainActivity : ComponentActivity() {
                     LocalLayoutDirection provides LayoutDirection.Rtl
                 ) {
                     if (showSplash.value) {
-                        TailorProSplash()
+                        TailorProSplash(onFinished = { showSplash.value = false })
                     } else {
                         TailorProHome()
                     }
@@ -81,19 +80,48 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TailorProSplash() {
-    Box(
+private fun TailorProSplash(onFinished: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 2600)
+        )
+        onFinished()
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBrown),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
             painter = painterResource(id = R.drawable.splash_tailorpro),
             contentDescription = "صفحه شروع TailorPro",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
             contentScale = ContentScale.Fit
         )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.72f)
+                .padding(bottom = 30.dp)
+                .height(5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xFF725A43))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress.value)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(50))
+                    .background(Gold)
+            )
+        }
     }
 }
 
