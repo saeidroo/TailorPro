@@ -186,6 +186,7 @@ object GarmentCatalog {
             GarmentMeasurementKey.CHILD_HEIGHT,
             GarmentMeasurementKey.BUST,
             GarmentMeasurementKey.SHOULDER,
+            GarmentMeasurementKey.NECK,
             GarmentMeasurementKey.SLEEVE_LENGTH,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
             GarmentMeasurementKey.ARMHOLE_DEPTH
