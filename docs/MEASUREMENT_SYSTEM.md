@@ -4171,3 +4171,73 @@ Branch بررسی‌شده: `setup/android-foundation`
 - متن کامل Annex C و ردیف‌های جدول‌های C.1 تا C.4 هنوز از نسخه در دسترس استخراج نشده‌اند؛ هیچ ادعایی درباره تأیید mapping از Annex C مطرح نمی‌شود.
 - عنوان‌های نزدیک صرفاً `CANDIDATE_REFERENCE_ONLY` هستند؛ وضعیت‌های `NEEDS_VALIDATION`، `NO_DEFAULT_METHOD` و `NO_DEFAULT_LANDMARK_MAPPING` بدون تغییر باقی می‌مانند.
 - هیچ ID، alias، migration، روش پیش‌فرض، داده یا کد اجرایی تغییر نکرد.
+
+
+---
+## 31.46 ممیزی تعاریف کامل بندهای 5.1 تا 5.4 در ISO 8559-1:2017
+
+تاریخ بررسی: 2026-11-22  
+منبع بررسی: متن قابل جست‌وجوی ISO 8559-1:2017(E)، بندهای 3، 4، 5.1 تا 5.4. این ثبت، تطبیق مستنداتی است و جایگزین بررسی متخصص و آزمون فیزیکی نیست.
+
+### 31.46.1 شرایط عمومی اندازه‌گیری که باید به رکورد متصل شوند
+
+- بند 4.1.1 می‌گوید بدن بدون کفش و با لباس چسبان، بدون چین و گشادی اندازه‌گیری شود. برای اندازه‌گیری bust، نوع سوتین اثرگذار است؛ استاندارد سوتین کلاسیک، اندازه و بدون پد و تکیه‌گاه اضافی را توصیف می‌کند.
+- وضعیت بدن در هر اندازه مستقل است؛ «ایستاده» را نمی‌توان به همه فیلدها تعمیم داد. بعضی اندازه‌ها نشسته یا ایستاده‌اند و برخی زاویه بازو، وضعیت سر یا فاصله پاها را مشخص می‌کنند.
+- ابزار نیز جزئی از تعریف روش است: anthropometer، tape measure، sliding calliper، large sliding calliper و chainette قابل جایگزینی فرض نمی‌شوند.
+- برای رکورد اندازه‌گیری باید دست‌کم posture، clothing/context، instrument، operator، timestamp و روش/نسخه روش قابل ثبت باشد؛ نبود هر داده باید صریحاً unknown بماند.
+
+### 31.46.2 دورها: تطبیق‌های روشن و موارد حل‌نشده
+
+| شناسه فعلی | بند استاندارد | نتیجه ممیزی |
+|---|---|---|
+| `HEAD_CIRC` | 5.3.1 Head girth | عنوان و نوع اندازه منطبق‌اند؛ تعریف شامل بیشترین دور تقریباً افقی، بالای centre point of brow ridge و عبور از عقب‌ترین نقطه سر است؛ مو در اندازه‌گیری منظور می‌شود. |
+| `NECK_CIRC` | 5.3.2 Neck girth | عنوان منطبق است؛ محل دقیق زیر برجستگی غضروف تیروئید و عمود بر محور طولی گردن است؛ با دور پایه گردن یکی نیست. |
+| `NECK_BASE_CIRC` | 5.3.3 Neck base girth | عنوان منطبق است؛ مسیر از روی back neck point و front neck point می‌گذرد؛ ابزار tape یا chainette و مقیاس ذکر شده است. |
+| `CHEST_BUST_CIRC` | 5.3.4 و 5.3.5 | یک ID برای دو تعریف کافی نیست: bust girth در سطح bust point به‌صورت افقی اندازه‌گیری می‌شود؛ bust girth contoured نیز در سطح bust point اما با تماس نوار با بدن تعریف شده است. شناسه فعلی مبهم و بدون انتخاب روش باقی می‌ماند. |
+| `UPPER_CHEST_CIRC` | 5.3.7 | تعریف استاندارد مسیر پشت از سطح bust، زیر زیربغل و بالای bust به جلو را بیان می‌کند. وضعیت تعلیق شناسه حفظ می‌شود؛ آن را با chest girth at axilla یا bust girth ادغام نکنید. |
+| `UNDER_BUST_CIRC` | 5.3.8 | اندازه افقی در under-bust level است؛ شرط لباس/سوتین و رضایت/حریم خصوصی همچنان لازم است. |
+| `ABDOMEN_CIRC` | 5.3.9 | Midriff girth اندازه افقی در midriff level است؛ midriff level طبق 3.1.21 نیمه فاصله بین under-bust level و waist level است. نام داخلی «شکم» به‌تنهایی هم‌ارزی را ثابت نمی‌کند. |
+| `WAIST_CIRC_NATURAL` | 5.3.10 | Waist girth در waist level اندازه افقی است؛ waist level طبق 3.1.22 بین lowest rib point و highest point of hip bone در پهلوی بدن تعریف شده است. نیازمند تطبیق روش داخلی و landmark است. |
+| `HIP_CIRC_HIGH` | 5.3.11 | Upper hip girth در upper hip level است؛ upper hip level میان top-hip و waist levels قرار دارد. |
+| `HIP_CIRC_LOW` | 5.3.12 | Top hip girth در top hip level است؛ top hip level میان waist و hip levels قرار دارد. |
+| `HIP_CIRC_FULL` | 5.3.13 | Hip girth در hip level، یعنی بیشترین برجستگی پشت بدن، تعریف شده است. |
+| `SEAT_CIRC` | 5.3.14 | Maximum hip girth در پایین‌تر از hip level تعریف شده است. وضعیت تعلیق حفظ می‌شود؛ با hip girth یکی نیست. |
+| `LOWER_ABDOMEN_CIRC` | — | در بندهای بررسی‌شده معادل یکتایی احراز نشد؛ نامزد مستقل/سفارشی باقی بماند. |
+
+### 31.46.3 فاصله‌ها و پهناها: تمایزهای قطعی
+
+- `SHOULDER_WIDTH` با 5.4.2 Back shoulder width تطبیق عنوانی و دو نقطه انتهایی روشن دارد: فاصله بین راست و چپ shoulder point. استاندارد ابزار tape را مشخص می‌کند، اما شکل/مسیر تماس باید جداگانه بررسی شود.
+- 5.4.3 Across back shoulder width اندازه دیگری است: از shoulder point چپ، از روی back neck point، تا shoulder point راست. این اندازه نباید با `SHOULDER_WIDTH` ادغام شود.
+- `BACK_WIDTH` با 5.4.4 Across back width نامزد قوی است: بین دو armscye line در تراز میانی shoulder point و armpit back fold point.
+- `FRONT_CHEST_WIDTH` با 5.4.7 Across front width نامزد قوی است: بین دو armscye line در تراز میانی shoulder point و armpit front fold point.
+- `ARMHOLE_DEPTH` با 5.4.6 Scye depth length نامزد قوی است؛ تعریف صریحاً فاصله عمودی روی بدن از back neck point تا لبه بالایی نوار افقی زیر بازوها در axilla است. نوع هندسه باید `VERTICAL_DISTANCE` بماند.
+- `BACK_NECK_TO_WAIST` با دو تعریف متفاوت روبه‌روست: 5.4.5 فاصله back neck point تا waist level؛ 5.4.13 مسیر از back neck point در امتداد neck base line تا side neck point، از روی bust point و سپس مستقیم تا waist level. شناسه فعلی باید `METHOD_DECISION_REQUIRED` باقی بماند.
+- `FRONT_NECK_TO_WAIST` با 5.4.8 تطبیق عنوانی دارد؛ تعریف استاندارد فاصله عمودی از front neck point تا waist level است. این مسیر را نباید با اندازه سطحی/منحنی جایگزین کرد.
+- `SIDE_LENGTH_ARMHOLE_WAIST` ممکن است با 5.4.9 Side waist length اشتباه گرفته شود؛ آن تعریف از نقطه میانی armpit front fold point و armpit back fold point تا waist level است و بازو در زاویه 20 درجه قرار می‌گیرد. شناسه داخلی باید تا تأیید مبدأ/مسیر مبهم بماند.
+- `SHOULDER_TO_BUST` با 5.4.10 Side neck point to bust point فقط در صورتی قابل تطبیق است که مبدأ واقعاً side neck point باشد؛ نام داخلی «شانه» برای اثبات این موضوع کافی نیست.
+- `WAIST_TO_HIP` با 5.4.21 Side waist to hip تطبیق عنوانی دارد: فاصله در امتداد پهلوی بدن از waist level تا hip level؛ وضعیت بازو 20 درجه و شکم relaxed ذکر شده است. side-aware بودن در نرم‌افزار باید حفظ شود.
+- `BUST_POINT_DISTANCE` ممکن است با 5.2.3 Bust point width مرتبط باشد؛ تعریف استاندارد فاصله بین bust points و ابزار tape است، نه الزاماً یک مسیر منحنی. نام داخلی و مسیر فعلی باید با هم تطبیق داده شوند.
+
+### 31.46.4 اصلاح طبقه‌بندی مفهومی، بدون تغییر رجیستری
+
+- 5.4 عنوان کلی «فاصله‌های اندازه‌گیری‌شده روی سطح بدن» دارد، اما 5.4.6 صریحاً `VERTICAL_DISTANCE` است و 5.4.8 نیز صریحاً vertical تعریف شده است. طبقه‌بندی هندسی باید از تعریف اختصاصی هر اندازه پیروی کند، نه صرفاً عنوان خانواده 5.4.
+- 5.3.4 bust girth و 5.3.5 bust girth contoured هر دو افقی‌اند، اما شرط تماس نوار متفاوت است؛ در صورت نیاز محصول به هر دو، باید دو شناسه مستقل با provenance و روش مستقل تعریف شود، نه یک مقدار مشترک.
+- Hip girth (5.3.13) و Maximum hip girth (5.3.14) ترازهای متفاوت دارند؛ هرگونه ادغام legacy data ممنوع است.
+- Body height در صورت تطبیق با 5.1.1 باید stature باشد: عمودی از بالاترین نقطه سر تا زمین، پاها کنار هم، سر در Frankfurt plane و ابزار anthropometer. «قد نشسته/طول خوابیده» همان فیلد نیست.
+
+### 31.46.5 اقدام‌های باز برای رجیستری Category A
+
+1. تصمیم روش مستقل برای `CHEST_BUST_CIRC` (5.3.4 یا 5.3.5 یا دو شناسه مجزا).
+2. تعیین اینکه `BACK_NECK_TO_WAIST` کدام تعریف 5.4.5 یا 5.4.13 را نمایندگی می‌کند؛ در صورت نیاز هر دو باید شناسه جدا داشته باشند.
+3. تعیین اینکه `SHOULDER_TO_BUST` واقعاً از side neck point شروع می‌شود یا نقطه دیگری.
+4. تعیین اینکه `SIDE_LENGTH_ARMHOLE_WAIST` با تعریف 5.4.9 مطابقت دارد یا خیر.
+5. تطبیق عملی مسیرهای `WAIST_CIRC_NATURAL`، `HIP_CIRC_HIGH`، `HIP_CIRC_LOW` و `ABDOMEN_CIRC` با landmarkهای استاندارد و الگوی خیاطی مورد استفاده.
+6. بررسی تصاویر اصلی شکل‌های 57 تا 107 و Annex C؛ استخراج متنی به‌تنهایی برای تأیید محل تماس نوار و سطح کافی نیست.
+7. تعریف اندازه مستقل برای `LOWER_ABDOMEN_CIRC` فقط در صورت نیاز واقعی و پس از تعریف روش و landmark؛ فعلاً بدون alias.
+
+### 31.46.6 وضعیت
+
+- متن بندهای 5.1 تا 5.4 برای موارد مرتبط Category A مرور شد.
+- چند تعریف و تراز استاندارد اکنون به‌صورت دقیق‌تر مستند شده‌اند؛ موارد دارای بیش از یک روش عمداً مبهم باقی ماندند.
+- هیچ شناسه‌ای به `VERIFIED` یا `APPROVED` ارتقا نیافت؛ همه 40 شناسه Category A همچنان نیازمند اعتبارسنجی‌اند.
+- هیچ ID، alias، migration، schema، کد اجرایی یا داده‌ای تغییر نکرد.
