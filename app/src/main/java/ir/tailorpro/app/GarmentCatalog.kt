@@ -44,6 +44,7 @@ enum class GarmentMeasurementKey(val label: String) {
     UPPER_ARM("دور بازو"),
     WRIST("دور مچ"),
     ARMHOLE("دور حلقه آستین"),
+    ARMHOLE_DEPTH("عمق حلقه آستین"),
     TROUSER_OUTSEAM("قد بیرون پا"),
     TROUSER_INSEAM("قد داخل پا"),
     CROTCH_DEPTH("بلندی فاق"),
