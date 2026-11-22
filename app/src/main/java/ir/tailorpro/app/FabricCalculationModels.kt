@@ -76,21 +76,6 @@ data class GarmentMeasurementValues(
         }
 }
 
-data class PhotoScanReference(
-    val imageUri: String,
-    val detectedGarmentId: String? = null,
-    val confidence: Double? = null,
-    val requiresTailorConfirmation: Boolean = true
-) {
-    fun validate(): List<String> = buildList {
-        if (imageUri.isBlank()) add("نشانی تصویر لباس معتبر نیست.")
-        if (detectedGarmentId != null && detectedGarmentId.isBlank()) add("شناسه مدل تشخیص‌داده‌شده معتبر نیست.")
-        if (confidence != null && (!confidence.isFinite() || confidence !in 0.0..1.0)) {
-            add("میزان اطمینان تشخیص تصویر باید بین صفر و یک باشد.")
-        }
-    }
-}
-
 data class FabricCalculationRequest(
     val garmentId: String,
     val inputMode: GarmentInputMode,
@@ -98,8 +83,7 @@ data class FabricCalculationRequest(
     val sizeQuantities: List<GarmentSizeQuantity>,
     val mainFabric: FabricMaterialSpec,
     val liningFabric: FabricMaterialSpec? = null,
-    val cuttingAllowancePercent: Double = 0.0,
-    val photoScan: PhotoScanReference? = null
+    val cuttingAllowancePercent: Double = 0.0
 ) {
     fun validate(garment: GarmentDefinition): List<String> = buildList {
         if (garmentId != garment.id) add("مدل انتخاب‌شده با اطلاعات لباس مطابقت ندارد.")
@@ -115,15 +99,6 @@ data class FabricCalculationRequest(
         val missing = measurements.missing(garment.measurementKeys)
         if (missing.isNotEmpty()) {
             add("اندازه‌های لازم ثبت نشده‌اند: " + missing.joinToString("، ") { it.label })
-        }
-        if (inputMode == GarmentInputMode.PHOTO_SCAN && photoScan == null) {
-            add("برای روش اسکن، تصویر لباس باید انتخاب شود.")
-        }
-        photoScan?.let {
-            addAll(it.validate())
-            if (!it.detectedGarmentId.isNullOrBlank() && it.detectedGarmentId != garmentId) {
-                add("مدل تشخیص‌داده‌شده از تصویر با مدل انتخاب‌شده مطابقت ندارد.")
-            }
         }
     }
 }
