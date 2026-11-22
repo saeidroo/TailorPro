@@ -110,4 +110,12 @@ class CatalogValidationTest {
         assertTrue(withLayout.validate().isEmpty())
     }
 
+    @Test
+    fun childBodysuitDoesNotRequireSeparateTrouserMeasurements() {
+        val garment = requireNotNull(GarmentCatalog.findById("k_bodysuit"))
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in garment.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_OUTSEAM in garment.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+    }
+
 }
