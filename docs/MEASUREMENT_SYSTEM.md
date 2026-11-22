@@ -3758,3 +3758,96 @@
    https://rosgosts.ru/file/gost/61/020/gost_r_iso_8559-1-2020.pdf
 2. ISO 8559-1:2017، صفحه رسمی ISO؛ وضعیت جاری و تأیید در بازبینی 2026:
    https://www.iso.org/standard/61686.html
+
+
+---
+## 31.40 ممیزی Landmarkهای گردن، شانه و زیربغل بر پایه ISO 8559-1:2017
+
+تاریخ بررسی: 2026-11-22  
+دامنه: Landmarkها و Lineهای مرتبط با کارت‌های 31.37 تا 31.39 و شناسه‌های داخلی موجود. این بخش فقط نگاشت مستنداتی را تعیین می‌کند؛ هیچ alias داده‌ای یا مهاجرتی را فعال نمی‌کند.
+
+### 31.40.1 جدول تعریف‌های استانداردی
+
+| اصطلاح استاندارد | تعریف قابل استناد | رابطه هندسی/عملیاتی |
+|---|---|---|
+| Shoulder point | جانبی‌ترین نقطه لبه زائده آکرومیون کتف که عموداً به سطح پوست منتقل می‌شود | Landmark مستقل؛ معادل اصطلاح Acromion در ISO 7250-1 |
+| Back neck point | نوک برجستگی استخوانی در پایه پشت گردن، زائده خاری مهره هفتم گردنی، در صفحه میانی بدن و منتقل‌شده به سطح پوست | Landmark مستقل؛ معادل Cervicale در ISO 7250-1 |
+| Side neck point | محل تقاطع Neck base line با مرز قدامی عضله تراپزیوس | نقطه تقاطع خط و مرز عضله؛ نه خود نقطه استخوانی شانه |
+| Front neck point | محل تقاطع خط متصل‌کننده لبه‌های فوقانی-داخلی ترقوه‌های چپ و راست با خط میانی جلوی بدن | Landmark مستقل در جلوی گردن |
+| Armpit front fold point | چین جلویی زیربغل روی Armscye line؛ با خط‌کش زیر بازو تعیین می‌شود | لبه بالایی خط‌کش سطح تراز را مشخص می‌کند |
+| Armpit back fold point | چین پشتی زیربغل روی Armscye line؛ با خط‌کش زیر بازو تعیین می‌شود | لبه بالایی خط‌کش سطح تراز را مشخص می‌کند |
+
+### 31.40.2 Lineهای استاندارد و وابستگی آن‌ها
+
+**Neck base line**
+- با chainette تعریف می‌شود.
+- از Back neck point و Front neck point عبور می‌کند.
+- Side neck points هنگام تعیین همین خط مشخص می‌شوند.
+- Side neck point نباید با Back neck point یا Front neck point ادغام شود.
+
+**Shoulder line**
+- خط اتصال Side neck point به Shoulder point است.
+- این خط با Armscye line یکسان نیست.
+
+**Armscye line**
+- از Shoulder point عبور می‌کند و از زیر بازو می‌گذرد.
+- با chainette یا narrow tape تعریف می‌شود.
+- Armpit front fold point و Armpit back fold point هنگام تعیین این خط مشخص می‌شوند.
+- نقاط چین زیربغل، نقاط مستقل‌اند؛ خود خط حلقه نیستند.
+
+### 31.40.3 نگاشت مستنداتی به شناسه‌های داخلی
+
+| شناسه/مفهوم داخلی | مرجع استاندارد | وضعیت نگاشت |
+|---|---|---|
+| SHOULDER_POINT | Shoulder point / Acromion | تطبیق واژگانی پشتیبانی‌شده؛ alias اجرایی نیازمند بازبینی رجیستری |
+| BACK_NECK_POINT | Back neck point / Cervicale | تطبیق واژگانی پشتیبانی‌شده؛ شناسه‌های قدیمی CERVICAL_POINT و NECK_BASE_BACK خودکار ادغام نمی‌شوند |
+| AXILLA_FRONT | Armpit front fold point | نامزد قوی؛ بازبینی بصری و تطبیق تعریف داخلی لازم |
+| AXILLA_BACK | Armpit back fold point | نامزد قوی؛ بازبینی بصری و تطبیق تعریف داخلی لازم |
+| SIDE_NECK_POINT | Side neck point | تنها در صورت وجود شناسه داخلی متناظر؛ شناسه جدید بدون نیازسنجی ایجاد نشود |
+| FRONT_NECK_POINT | Front neck point | تنها در صورت وجود شناسه داخلی متناظر؛ شناسه جدید بدون نیازسنجی ایجاد نشود |
+| NECK_BASE_LINE | Neck base line | Line مستقل، نه Landmark نقطه‌ای |
+| SHOULDER_LINE | Shoulder line | Line مستقل، نه Landmark نقطه‌ای |
+| ARMSCYE_LINE | Armscye line | Line مستقل، نه Landmark نقطه‌ای |
+
+### 31.40.4 تصمیم درباره تعارض CERVICAL_POINT و NECK_BASE_BACK
+
+ISO 8559-1:2017 در تعریف Back neck point صریحاً می‌گوید این نقطه با Cervicale در ISO 7250-1 یکسان است. بنابراین:
+- اگر CERVICAL_POINT در داده قدیمی دقیقاً به زائده خاری مهره C7 در صفحه میانی پشت گردن و انتقال آن به سطح پوست اشاره کند، از نظر تعریف استانداردی نامزد تطبیق با Back neck point است.
+- نام NECK_BASE_BACK صرفاً به دلیل نامش معادل نیست؛ ممکن است به خط پایه گردن، سطح اتصال گردن یا نقطه دیگری اشاره کرده باشد.
+- هر دو شناسه قدیمی تا بررسی schema، توضیحات، داده‌های نمونه و کاربردشان مستقل باقی می‌مانند.
+- اگر دو شناسه در سیستم به یک مفهوم واحد اشاره کنند، ادغام فقط از مسیر تصمیم نسخه‌دار، حفظ provenance و مهاجرت کنترل‌شده مجاز است؛ این بخش چنین مهاجرتی را اجرا نمی‌کند.
+
+### 31.40.5 پیامد برای کارت‌های تصویری
+
+1. در کارت ARMHOLE_DEPTH، Back neck point باید روی خط میانی پشت گردن و متناظر با C7 تعریف شود؛ محل تقریبی پایه گردن بدون Landmark استاندارد کافی نیست.
+2. در کارت BACK_WIDTH و FRONT_CHEST_WIDTH، دو Armpit fold point فقط برای تعیین تراز به‌کار می‌روند؛ مرز عرض، دو Armscye line هستند.
+3. در هر کارت، Armscye line باید از Shoulder point عبور کند؛ Shoulder line نباید به‌جای آن ترسیم شود.
+4. اگر Neck base line نمایش داده می‌شود، ابتدا و انتهای آن Back neck point و Front neck point هستند و Side neck points محل تقاطع با مرز قدامی تراپزیوس‌اند.
+5. رنگ/نماد Landmark، Line و ابزار کمکی باید در legend جدا باشد؛ chainette/narrow tape که برای تعریف خط به‌کار می‌رود نباید با متر ثبت مقدار اشتباه گرفته شود.
+
+### 31.40.6 کنترل‌های داده‌ای
+
+- Landmark، Line، Plane و Measurement چهار نوع موجودیت متفاوت‌اند و نباید در یک جدول یا نوع داده بدون discriminator ذخیره شوند.
+- برای Landmark نقطه‌ای، تعریف، سمت بدن، صفحه/جهت انتقال به پوست، روش لمس/علامت‌گذاری، منبع و نسخه تعریف باید ثبت شود.
+- برای Line، نقاط/مرزهای سازنده، ابزار تعریف خط، وضعیت بدن و روش تثبیت ثبت شود.
+- برای Armpit fold point، ثبت نوع چین (front/back) و تراز لبه بالایی خط‌کش ضروری است.
+- وجود واژه‌های مشابه یا ترجمه نزدیک، مجوز alias یا ادغام شناسه نیست.
+- هیچ وضعیت NEEDS_VALIDATION به VERIFIED یا APPROVED ارتقا نمی‌یابد.
+
+### 31.40.7 وضعیت
+
+- تعریف استانداردی Shoulder point و Back neck point و تمایز آن‌ها از Side neck point و Front neck point مستند شد.
+- تفکیک Armpit front fold point، Armpit back fold point و Armscye line مستند شد.
+- Neck base line، Shoulder line و Armscye line به‌عنوان Lineهای مستقل مشخص شدند.
+- نگاشت CERVICALE به Back neck point در سطح تعریف استانداردی پشتیبانی می‌شود؛ ادغام شناسه‌های داخلی هنوز مجاز/اجرا نشده است.
+- هیچ alias، migration، Method پیش‌فرض یا تغییر کد اپلیکیشن انجام نشد.
+- وضعیت اندازه‌های وابسته همچنان NEEDS_VALIDATION است.
+
+### 31.40.8 منابع
+
+1. ISO 8559-1:2017، بندهای 3.1.1 تا 3.1.8، 3.1.13، 3.1.14 و 3.2.1 تا 3.2.3؛ پیش‌نمایش رسمی متن استاندارد:
+   https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso%3A8559%3A-6%3Adis%3Aed-1%3Av1%3Aen
+2. ISO 7250-1:2008، تعریف‌های Acromion و Cervicale:
+   https://www.iso.org/obp/ui/?_escaped_fragment_=iso%3Astd%3Aiso%3A7250%3A-1%3Aed-1%3Av1%3Aen
+3. نسخه SIST ISO 8559-1:2017، تعاریف Landmark و Line:
+   https://www.standards.iteh.ai/catalog/standards/sist/6669fe48-e5ae-4ce4-b87b-a8e5b15c91a4/sist-iso-8559-1-2017
