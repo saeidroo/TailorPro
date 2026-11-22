@@ -154,6 +154,30 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun womensTopsAndOuterwearUseGarmentAppropriateMeasurements() {
+        listOf("w_blouse", "w_shirt", "w_tunic", "w_crop_top", "w_top", "w_tshirt")
+            .forEach { id ->
+                val garment = requireNotNull(GarmentCatalog.findById(id))
+                assertTrue(GarmentMeasurementKey.NECK in garment.measurementKeys)
+                assertTrue(GarmentMeasurementKey.WRIST in garment.measurementKeys)
+                assertTrue(GarmentMeasurementKey.ARMHOLE in garment.measurementKeys)
+                assertFalse(GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
+                assertFalse(GarmentMeasurementKey.BUST_HEIGHT in garment.measurementKeys)
+            }
+
+        val bodysuit = requireNotNull(GarmentCatalog.findById("w_bodysuit"))
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in bodysuit.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in bodysuit.measurementKeys)
+
+        listOf("w_manteau_simple", "w_manteau_coat", "w_abaya", "w_coat", "w_raincoat", "w_jacket")
+            .forEach { id ->
+                val garment = requireNotNull(GarmentCatalog.findById(id))
+                assertTrue(GarmentMeasurementKey.HIP in garment.measurementKeys)
+                assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+            }
+    }
+
+    @Test
     fun specialGarmentModelsUseTheirOwnMeasurementProfiles() {
         val school = requireNotNull(GarmentCatalog.findById("s_school"))
         assertTrue(GarmentMeasurementKey.CHILD_HEIGHT in school.measurementKeys)
