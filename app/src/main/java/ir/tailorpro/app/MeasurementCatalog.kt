@@ -53,6 +53,10 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش.")
     )
 
+    /** فیلدهای قابل ثبت جدید؛ کلیدهای legacy فقط برای خواندن سوابق حفظ می‌شوند. */
+    val entryFields: List<MeasurementFieldDefinition> =
+        fields.filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK }
+
     private val byKey = fields.associateBy { it.key }
 
     fun definition(key: GarmentMeasurementKey): MeasurementFieldDefinition =
