@@ -143,4 +143,52 @@ class CatalogValidationTest {
         assertTrue(layout.validate().isNotEmpty())
     }
 
+    @Test
+    fun childBodyReferenceTableContainsOnlySuppliedAgesAndValidMeasurements() {
+        assertEquals(listOf(2, 4, 6, 8, 10, 12), ChildSizingCatalog.bodyReferences.map { it.ageYears })
+        assertTrue(ChildSizingCatalog.bodyReferences.all {
+            listOf(it.bustCm, it.waistCm, it.hipCm, it.backBodiceLengthCm,
+                it.armholeDepthCm, it.headCircumferenceCm).all { value -> value > 0.0 }
+        })
+        assertEquals(null, ChildSizingCatalog.bodyReferenceForAge(14))
+    }
+
+    @Test
+    fun childEaseMustStayWithinGarmentSpecificRange() {
+        assertEquals(62.0, ChildSizingCatalog.finishedBustReference(
+            58.0, ChildEaseGarmentType.EVERYDAY_TOP, 4.0
+        )!!, 0.0001)
+        assertEquals(null, ChildSizingCatalog.finishedBustReference(
+            58.0, ChildEaseGarmentType.EVERYDAY_TOP, 12.0
+        ))
+    }
+
+    @Test
+    fun childQuickFabricEstimatesAreSeparateFromBodyMeasurements() {
+        assertEquals(0.70, ChildFabricReferenceCatalog.quickEstimate("trousers", 6)!!, 0.0001)
+        assertEquals(1.80, ChildFabricReferenceCatalog.quickEstimate("pajama_set", 14)!!, 0.0001)
+        assertEquals(null, ChildFabricReferenceCatalog.quickEstimate("trousers", 5))
+        assertEquals(150.0, ChildFabricReferenceCatalog.REFERENCE_FABRIC_WIDTH_CM, 0.0001)
+    }
+
+    @Test
+    fun classicChildFabricFormulaRejectsInvalidInputs() {
+        assertEquals(1.0, ChildFabricReferenceCatalog.classicEstimateMeters(
+            60.0, 60.0, 30.0, 150.0
+        )!!, 0.0001)
+        assertEquals(null, ChildFabricReferenceCatalog.classicEstimateMeters(
+            60.0, 60.0, 30.0, 0.0
+        ))
+    }
+
+    @Test
+    fun childFabricAdjustmentAndSeamReferenceRangesAreComplete() {
+        assertEquals(FabricAdjustmentType.entries.toSet(),
+            ChildFabricReferenceCatalog.adjustmentPercentByType.keys)
+        assertEquals(ChildFabricType.entries.toSet(),
+            ChildFabricReferenceCatalog.shrinkagePercentByFabric.keys)
+        assertEquals(SeamAllowancePart.entries.toSet(),
+            ChildFabricReferenceCatalog.seamAllowanceCm.keys)
+    }
+
 }
