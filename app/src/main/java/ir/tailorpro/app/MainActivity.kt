@@ -1661,6 +1661,14 @@ private fun MeasurementField(
     )
 }
 
+private fun persianDate(timestamp: Long): String {
+    val calendar = PersianCalendar()
+    calendar.time = Date(timestamp)
+    val formatter = SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa", "IR"))
+    formatter.calendar = calendar
+    return formatter.format(calendar.time)
+}
+
 @Composable
 private fun SimplePage(title: String, subtitle: String) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
