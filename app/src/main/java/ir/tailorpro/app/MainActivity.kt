@@ -1349,7 +1349,6 @@ private fun CustomersPage(
     var last by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
-    var measurementError by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageTitle("دفتر مشتریان", "پرونده مشتری‌ها و سوابق اندازه‌گیری")
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
@@ -1556,6 +1555,7 @@ private fun MeasurementsPage(
     var neck by remember { mutableStateOf("") }
     var dressLength by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+    var measurementError by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹ بازگشت به مشتریان", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
         PageTitle(customer.fullName, "دفتر اندازه‌گیری • مقادیر را بر حسب سانتی‌متر وارد کن")
