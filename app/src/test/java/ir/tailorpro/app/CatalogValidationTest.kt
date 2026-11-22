@@ -389,6 +389,28 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun childOnePieceSleepwearAndRomperDoNotAskForSeparateTrouserLegLengths() {
+        listOf("k_romper", "k_sleepwear_baby").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs crotch depth", GarmentMeasurementKey.CROTCH_DEPTH in garment.measurementKeys)
+            assertTrue("$id needs finished garment length", GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+            assertFalse("$id must not ask for trouser inseam", GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+            assertFalse("$id must not ask for trouser outseam", GarmentMeasurementKey.TROUSER_OUTSEAM in garment.measurementKeys)
+            assertFalse("$id must not ask for ankle circumference", GarmentMeasurementKey.ANKLE in garment.measurementKeys)
+        }
+    }
+
+    @Test
+    fun childFullLengthTrousersIncludeKneeAndAnkleCircumferences() {
+        listOf("k_pants_baby", "k_trousers").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs knee circumference", GarmentMeasurementKey.KNEE in garment.measurementKeys)
+            assertTrue("$id needs ankle circumference", GarmentMeasurementKey.ANKLE in garment.measurementKeys)
+            assertTrue("$id needs inseam", GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun childBodysuitDoesNotRequireSeparateTrouserMeasurements() {
         val garment = requireNotNull(GarmentCatalog.findById("k_bodysuit"))
         assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in garment.measurementKeys)
