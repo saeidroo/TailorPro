@@ -74,6 +74,19 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun primaryGarmentGroupsAreOnlyWomenMenAndChildren() {
+        assertEquals(
+            setOf(GarmentGroup.WOMENS, GarmentGroup.MENS, GarmentGroup.KIDS),
+            GarmentCatalog.categories.toSet()
+        )
+        assertEquals(GarmentGroup.KIDS, requireNotNull(GarmentCatalog.findById("f_formal_girl")).group)
+        assertEquals(GarmentGroup.MENS, requireNotNull(GarmentCatalog.findById("t_kurdi_men")).group)
+        assertTrue(GarmentCatalog.subcategories(GarmentGroup.WOMENS).contains("عروس"))
+        assertTrue(GarmentCatalog.subcategories(GarmentGroup.WOMENS).contains("مجلسی"))
+        assertTrue(GarmentCatalog.subcategories(GarmentGroup.WOMENS).contains("کردی و محلی"))
+    }
+
+    @Test
     fun everyCategoryAndGarmentHasAUsableMeasurementMapping() {
         assertTrue(GarmentCatalog.categories.all { GarmentCatalog.inGroup(it).isNotEmpty() })
         assertEquals(
