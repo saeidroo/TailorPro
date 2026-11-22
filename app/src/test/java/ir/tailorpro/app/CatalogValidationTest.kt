@@ -240,12 +240,18 @@ class CatalogValidationTest {
         assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in bodysuit.measurementKeys)
         assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in bodysuit.measurementKeys)
 
-        listOf("w_manteau_simple", "w_manteau_coat", "w_abaya", "w_coat", "w_raincoat", "w_jacket")
-            .forEach { id ->
-                val garment = requireNotNull(GarmentCatalog.findById(id))
-                assertTrue(GarmentMeasurementKey.HIP in garment.measurementKeys)
-                assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
-            }
+        listOf(
+            "w_manteau_simple", "w_manteau_coat", "w_manteau_abaya",
+            "w_manteau_poncho", "w_manteau_open", "w_manteau_belted",
+            "w_manteau_flared", "w_abaya", "w_poncho", "w_coat",
+            "w_raincoat", "w_jacket"
+        ).forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs hip circumference", GarmentMeasurementKey.HIP in garment.measurementKeys)
+            assertTrue("$id needs finished length", GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+            assertFalse("$id is not a trouser garment",
+                GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+        }
     }
 
     @Test
