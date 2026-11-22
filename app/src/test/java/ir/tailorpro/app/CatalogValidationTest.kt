@@ -126,6 +126,13 @@ class CatalogValidationTest {
             val garment = requireNotNull(GarmentCatalog.findById(id))
             assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
         }
+        val kurdiMens = requireNotNull(GarmentCatalog.findById("t_kurdi_men"))
+        listOf(
+            GarmentMeasurementKey.TROUSER_OUTSEAM,
+            GarmentMeasurementKey.TROUSER_INSEAM,
+            GarmentMeasurementKey.CROTCH_DEPTH,
+            GarmentMeasurementKey.THIGH
+        ).forEach { key -> assertTrue(key in kurdiMens.measurementKeys) }
     }
 
     @Test
