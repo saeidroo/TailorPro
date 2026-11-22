@@ -138,6 +138,11 @@ object GarmentCatalog {
         GarmentMeasurementKey.ANKLE,
         GarmentMeasurementKey.HEM
     )
+    /** شلوارک: قدهای داخل/بیرون پا حفظ می‌شوند، اما اندازه زانو و مچ لازم نیست. */
+    private val shortsMeasurements = trouserMeasurements - setOf(
+        GarmentMeasurementKey.KNEE,
+        GarmentMeasurementKey.ANKLE
+    )
     /** اندازه‌های پایه برای کت و لباس بیرونی مردانه، بدون اندازه‌های تخصصی فرم‌دهی سینه. */
     private val mensTailoredUpperBodyMeasurements = upperBodyMeasurements + setOf(
         GarmentMeasurementKey.NECK,
@@ -238,9 +243,10 @@ object GarmentCatalog {
             }
             id.contains("skirt") ->
                 skirtMeasurements
+            id.contains("shorts") ->
+                shortsMeasurements
             id.contains("trousers") || id.contains("jeans") || id.contains("chino") ||
-                id.contains("jogger") || id.contains("baggy") || id.contains("shorts") ||
-                id.contains("kurdi_trousers") ->
+                id.contains("jogger") || id.contains("baggy") || id.contains("kurdi_trousers") ->
                 trouserMeasurements
             id == "t_jafi" ->
                 trouserMeasurements
