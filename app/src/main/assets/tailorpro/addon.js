@@ -69,6 +69,8 @@
   add(KD, 'مانتو دخترانه', TF, m => top(m, { L: Lc(m), fl: 4, open: 1.5, id: 'kmanto', n: 'مانتو' }, {}, 'shirt'), { ...KID, len: 62, ease: 12 }, 1);
   add(KD, 'شلوار دخترانه', FT, m => trs(m, { id: 'ktrg', n: 'شلوار دخترانه' }), KID, 1);
   add(KD, 'هودی بچگانه', TF, m => [...top(m, { L: Lc(m), fl: 0, tk: 1, id: 'khoodie', n: 'هودی' }, { k: 'long' }), ...hood(m)], { ...KID, len: 50, ease: 14 }, 1);
+  add(KD, 'شلوار بچگانه', FT, m => trs(m, { id: 'childtr', n: 'شلوار بچگانه' }), KID, 1);
+  add(KD, 'شلوار نوزادی', FT, m => trs(m, { id: 'babytr2', n: 'شلوار نوزادی' }), BABY, 1);
   add(IR, 'روسری مربع', [], () => [rc('scarf', 'روسری', 100, 100, '۱ عدد · لبه‌ها رولد')]);
   add(IR, 'شال', [], () => [rc('shawl', 'شال', 70, 180, '۱ عدد · لبه‌ها رولد')]);
   add(IR, 'شلوار گشاد محلی (تقریبی)', FT, m => trs(m, { ee: 20, rr: 6, hm: 32, kn: 0, id: 'folktr', n: 'شلوار محلی' }), { hem: 32 });
