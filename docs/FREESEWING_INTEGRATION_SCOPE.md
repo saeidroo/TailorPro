@@ -239,3 +239,59 @@ If the product's first demonstrator must be a men's upper-body garment, retain S
 - FreeSewing Sarah block and required measurements: https://freesewing.eu/docs/designs/sarah/
 - FreeSewing Penelope design and required measurements: https://freesewing.eu/docs/designs/penelope/
 - FreeSewing measurement troubleshooting/landmark guidance (natural waist, hips vs seat, waist-to-armpit): https://freesewing.eu/docs/about/faq/measurements-issues/
+
+
+## 13. Sandy input-definition audit (2026-11-22)
+
+### 13.1 Verified required inputs
+
+The current FreeSewing Sandy documentation lists exactly four required inputs:
+- `waist` — Waist circumference
+- `waistToFloor` — Waist to floor
+- `waistToHips` — Waist to hips
+- `hips` — Hips circumference
+
+Source: https://freesewing.eu/docs/designs/sandy/
+
+### 13.2 Definition-level review
+
+| FreeSewing key | Published definition | TailorPro status |
+|---|---|---|
+| `waist` | Circumference below the ribcage, around the narrowest/natural waist; tape kept horizontal | `WAIST_CIRC_NATURAL` is a plausible candidate only. The measurement card must be checked for the same natural-waist level and horizontal tape protocol before mapping approval. |
+| `hips` | Circumference at the top of the hip bones, with tape around the body at that height | `HIP_CIRC_HIGH` is not automatically equivalent. Compare its exact landmark/level definition with FreeSewing's top-of-hip-bone level. Do not substitute `HIP_CIRC_FULL` or seat/fullest-buttock girth. |
+| `waistToHips` | From the waist down to the top of the hip bone, measured at the side | `WAIST_TO_HIGH_HIP` and `WAIST_TO_HIP` remain unresolved candidates. Confirm that the destination landmark and path/vertical convention match. The waist reference plane must be the same as the one used for waist circumference and waist-to-floor. |
+| `waistToFloor` | From the waist down to the floor; easiest to measure at the side | No validated current TailorPro ID represents this complete measurement. `BODY_HEIGHT` is not a substitute. A new dedicated measurement may be required if Sandy remains the pilot. |
+
+Official measurement definitions:
+- Waist circumference: https://freesewing.eu/docs/measurements/waist/
+- Hips circumference: https://freesewing.eu/docs/measurements/hips/
+- Waist to hips: https://freesewing.eu/docs/measurements/waisttohips/
+- Waist to floor: https://freesewing.eu/docs/measurements/waisttofloor/
+- Measurement troubleshooting and consistent waist reference plane; hips-vs-seat distinction: https://freesewing.eu/docs/about/faq/measurements-issues/
+
+### 13.3 Important semantic findings
+
+1. FreeSewing's `hips` means the top of the hip bones (often called high hip elsewhere), not the fullest seat/buttock circumference. FreeSewing explicitly warns that `seat` is lower than `hips`.
+2. FreeSewing's `waist` is the natural waist, not necessarily the location where ordinary trousers sit.
+3. All waist-related vertical measurements should use one consistent horizontal waist reference plane.
+4. FreeSewing defines `waistToFloor` as waist-to-floor height. It must not be derived from stature/body height.
+5. The documentation's short text descriptions do not by themselves prove equivalence to an ISO-based TailorPro method. Exact endpoint and path comparison remains mandatory.
+
+### 13.4 Pilot readiness decision
+
+Sandy remains the lowest-input-count candidate identified so far, but it is **not ready for a safe integration proof-of-concept** using the current TailorPro measurement registry.
+
+Minimum outstanding work before implementation:
+- Review the exact current TailorPro method cards for `WAIST_CIRC_NATURAL`, `HIP_CIRC_HIGH`, `WAIST_TO_HIGH_HIP`, and `WAIST_TO_HIP`.
+- Decide whether a dedicated `WAIST_TO_FLOOR` measurement is necessary and define it with an explicit waist reference plane, side location, vertical direction, footwear/floor conditions, and repeatability instructions.
+- Confirm the exact Sandy package/design version and measurement-key contract.
+- Only then create a mapping table with approved, rejected, and new-measurement entries.
+
+### 13.5 Scope guardrails
+
+- No mapping is approved by name similarity alone.
+- No existing measurement ID is renamed, merged, aliased, or marked validated.
+- No new measurement ID is created in the application.
+- No code, database, schema, migration, UI, or runtime architecture is changed.
+- The Category A measurement review remains in force; this research does not bypass it.
+- This section records official FreeSewing definitions, not a claim that the generated skirt has been fit-tested.
