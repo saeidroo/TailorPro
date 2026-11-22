@@ -84,9 +84,11 @@ class TailorProPatternActivity : ComponentActivity() {
                                 }
                             }
                         }.onFailure {
+                            view.evaluateJavascript("window.tpConfigure && window.tpConfigure(null)", null)
                             Toast.makeText(this@TailorProPatternActivity, "اطلاعات ورودی الگو قابل خواندن نیست.", Toast.LENGTH_LONG).show()
                         }
                     } else {
+                        view.evaluateJavascript("window.tpConfigure && window.tpConfigure(null)", null)
                         Toast.makeText(this@TailorProPatternActivity, "مدل یا اندازه‌های الگو ارسال نشده‌اند.", Toast.LENGTH_LONG).show()
                     }
                 }
