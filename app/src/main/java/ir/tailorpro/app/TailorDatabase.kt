@@ -54,13 +54,14 @@ data class TailorMeasurement(
     val measurementValuesJson: String = "{}"
 ) {
     fun detailedValues(): Map<GarmentMeasurementKey, Double> {
-        val json = JSONObject(measurementValuesJson)
+        val json = runCatching { JSONObject(measurementValuesJson) }.getOrNull()
+            ?: return emptyMap()
         return GarmentMeasurementKey.entries.mapNotNull { key ->
             if (!json.has(key.name)) {
                 null
             } else {
                 val value = json.optDouble(key.name, Double.NaN)
-                if (value.isFinite()) key to value else null
+                if (value.isFinite() && value > 0.0 && value <= 500.0) key to value else null
             }
         }.toMap()
     }
@@ -312,6 +313,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         values: Map<GarmentMeasurementKey, Double>,
         notes: String = ""
     ): Long {
+        require(values.isNotEmpty()) { "حداقل یک اندازه باید برای ذخیره ثبت شود." }
         require(values.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
             "تمام اندازه‌ها باید عدد معتبر بر حسب سانتی‌متر باشند."
         }
