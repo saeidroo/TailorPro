@@ -39,7 +39,7 @@ object PatternSvgRenderer {
 
             document.pieces.forEach { piece ->
                 piece.edges.forEach { edge ->
-                    append("<path data-piece=\\"${xml(piece.id)}\\" data-edge=\\"${xml(edge.id)}\\" d=\\"")
+                    append("<path data-piece=\"${xml(piece.id)}\" data-edge=\"${xml(edge.id)}\" d=\"")
                     edge.segments.forEachIndexed { index, segment ->
                         if (index == 0) append("M ${point(segment.start)} ")
                         when (segment) {
