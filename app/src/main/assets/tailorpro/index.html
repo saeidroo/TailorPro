@@ -377,14 +377,22 @@ window.tpSetModel=function(k){const i=typeof k==='number'?k:MODELS.findIndex(x=>
   cur=i;cat=MODELS[i].cat;Object.assign(M,DEF,MD().p);$('#fw').value=MD().p.fw||150;tabs();fields();render();return true};
 window.tpSetMeasurements=function(o){Object.keys(o||{}).forEach(k=>{if(k in M&&isFinite(+o[k]))M[k]=+o[k]});fields();render()};
 window.tpConfigure=function(c){
-  if(!c||typeof c.model!=='string'||!c.measurements||typeof c.measurements!=='object')return {ok:false,error:'درخواست الگو ناقص است'};
+  const fail=message=>{
+    last=null;$('#paper').textContent=message;$('#stats').textContent='';
+    $('#tbl').textContent='';$('#qc').textContent=message;
+    ['#bSvg','#bPrint','#bJson'].forEach(id=>$(id).disabled=true);
+    return {ok:false,error:message};
+  };
+  if(!c||typeof c.model!=='string'||!c.measurements||typeof c.measurements!=='object')
+    return fail('درخواست الگو ناقص است');
   const i=MODELS.findIndex(x=>x.name===c.model);
-  if(i<0)return {ok:false,error:'مدل متناظر در موتور رسم پیدا نشد'};
+  if(i<0)return fail('مدل متناظر در موتور رسم پیدا نشد');
   cur=i;cat=MODELS[i].cat;Object.assign(M,DEF,MD().p);
   const required=MD().f.filter(k=>k!=='ease');
   const missing=required.filter(k=>!Number.isFinite(Number(c.measurements[k]))||Number(c.measurements[k])<=0);
-  if(missing.length)return {ok:false,error:'اندازه‌های لازم ارسال نشده‌اند: '+missing.join(', ')};
+  if(missing.length)return fail('اندازه‌های لازم ارسال نشده‌اند: '+missing.join(', '));
   required.forEach(k=>M[k]=Number(c.measurements[k]));
+  $('#bSvg').disabled=false;$('#bPrint').disabled=false;$('#bJson').disabled=false;
   $('#fw').value=MD().p.fw||150;tabs();fields();render();
   return {ok:true,model:MD().name,required:required};
 };
