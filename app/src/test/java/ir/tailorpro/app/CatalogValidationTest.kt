@@ -81,6 +81,7 @@ class CatalogValidationTest {
         )
         assertEquals(GarmentGroup.KIDS, requireNotNull(GarmentCatalog.findById("f_formal_girl")).group)
         assertEquals(GarmentGroup.MENS, requireNotNull(GarmentCatalog.findById("t_kurdi_men")).group)
+        assertEquals(GarmentGroup.MENS, requireNotNull(GarmentCatalog.findById("t_jafi")).group)
         assertTrue(GarmentCatalog.subcategories(GarmentGroup.WOMENS).contains("عروس"))
         assertTrue(GarmentCatalog.subcategories(GarmentGroup.WOMENS).contains("مجلسی"))
         assertTrue(GarmentCatalog.subcategories(GarmentGroup.WOMENS).contains("کردی و محلی"))
@@ -191,6 +192,13 @@ class CatalogValidationTest {
         assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in mensKurdi.measurementKeys)
         assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in mensKurdi.measurementKeys)
         assertTrue(GarmentMeasurementKey.DRESS_LENGTH in mensKurdi.measurementKeys)
+        listOf(
+            GarmentMeasurementKey.NECK,
+            GarmentMeasurementKey.ARMHOLE,
+            GarmentMeasurementKey.WRIST,
+            GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+            GarmentMeasurementKey.BACK_BODICE_LENGTH
+        ).forEach { key -> assertTrue(key in mensKurdi.measurementKeys) }
 
         listOf("t_sakhmeh", "t_local_vest").forEach { id ->
             val vest = requireNotNull(GarmentCatalog.findById(id))
