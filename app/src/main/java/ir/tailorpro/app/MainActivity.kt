@@ -367,7 +367,7 @@ private fun FabricCalculatorPage(
     var sizeLabel by remember { mutableStateOf("سایز سفارشی") }
     var validationMessages by remember { mutableStateOf<List<String>>(emptyList()) }
     var validationPassed by remember { mutableStateOf(false) }
-    val measurementValues = remember(selectedCustomerId, selectedGarment.id, measurementRefresh) {
+    val measurementValues = remember(selectedCustomerId, measurementRefresh) {
         val storedBodyValues = selectedCustomer?.let { customer ->
             database.getMeasurements(customer.id).asReversed()
                 .flatMap { it.detailedValues().entries }
@@ -453,6 +453,9 @@ private fun FabricCalculatorPage(
                                 onClick = {
                                     selectedGroup = group
                                     selectedGarment = GarmentCatalog.inGroup(group).first()
+                                    measurementValues.keys
+                                        .filter { MeasurementCatalog.definition(it).kind != MeasurementValueKind.BODY }
+                                        .forEach { measurementValues.remove(it) }
                                     validationMessages = emptyList()
                                     validationPassed = false
                                     groupMenuExpanded = false
@@ -497,6 +500,9 @@ private fun FabricCalculatorPage(
                                         text = { Text(garment.name, color = DarkBrown) },
                                         onClick = {
                                             selectedGarment = garment
+                                            measurementValues.keys
+                                                .filter { MeasurementCatalog.definition(it).kind != MeasurementValueKind.BODY }
+                                                .forEach { measurementValues.remove(it) }
                                             validationMessages = emptyList()
                                             validationPassed = false
                                             garmentMenuExpanded = false
