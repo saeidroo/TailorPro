@@ -269,6 +269,12 @@ object GarmentCatalog {
                 womensShirtMeasurements
             id == "w_bodysuit" ->
                 womensShirtMeasurements + GarmentMeasurementKey.CROTCH_DEPTH
+            // جامپسوت تمام‌قد و اورال کوتاه پروفایل پایین‌تنه متفاوت دارند؛
+            // این شرط باید پیش از contains("suit") باشد چون هر دو شناسه شامل suit هستند.
+            id == "w_jumpsuit" ->
+                dressMeasurements + trouserMeasurements
+            id == "w_playsuit" ->
+                dressMeasurements + shortsMeasurements
             id.contains("suit") || id.contains("three_piece") ->
                 fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
             id.contains("shirt_formal") || id.contains("shirt_casual") ||
