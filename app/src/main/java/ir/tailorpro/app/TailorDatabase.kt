@@ -173,6 +173,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
 
     /** انتقال مقادیر قدیمی به ساختار توسعه‌یافته بدون حذف یا تغییر رکوردها. */
     private fun migrateLegacyMeasurementValues(db: SQLiteDatabase) {
+        val rows = mutableListOf<Pair<Long, String>>()
         db.rawQuery(
             "SELECT id, bust, waist, hip, shoulder, sleeve, arm, neck, dress_length FROM measurements",
             null
@@ -194,13 +195,16 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                         json.put(key.name, it)
                     }
                 }
-                db.update(
-                    "measurements",
-                    ContentValues().apply { put("measurement_values", json.toString()) },
-                    "id = ?",
-                    arrayOf(cursor.getLong(0).toString())
-                )
+                rows += cursor.getLong(0) to json.toString()
             }
+        }
+        rows.forEach { (id, json) ->
+            db.update(
+                "measurements",
+                ContentValues().apply { put("measurement_values", json) },
+                "id = ?",
+                arrayOf(id.toString())
+            )
         }
     }
 
