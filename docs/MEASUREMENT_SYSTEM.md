@@ -60,7 +60,7 @@
 | FRONT_CHEST_WIDTH | پهنای جلوی سینه |
 | UPPER_BACK_WIDTH | پهنای بالای پشت، در صورت نیاز |
 | BUST_POINT_DISTANCE | فاصله دو نقطه برجسته سینه |
-| SHOULDER_TO_BUST_L/R | فاصله نقطه شانه تا نقطه برجسته سینه |
+| SHOULDER_TO_BUST | فاصله نقطه شانه تا نقطه برجسته سینه؛ سمت در فیلد side |
 | NECK_POINT_DISTANCE | فاصله نقاط پایه گردن در جلو/پشت، طبق روش |
 | ARMHOLE_DEPTH | عمق حلقه آستین؛ مستقیم یا محاسبه‌شده با ثبت روش |
 | FRONT_ARMSCYE_DEPTH | عمق/کنترل حلقه جلو، در صورت اندازه‌گیری مستقیم |
@@ -70,70 +70,78 @@
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
-| FRONT_LENGTH_NECK_WAIST | قد جلو از نقطه پایه گردن تا کمر |
-| BACK_LENGTH_NECK_WAIST | قد پشت از مهره/نقطه گردنی مرجع تا کمر |
+| FRONT_NECK_TO_WAIST | قد جلو از نقطه پایه گردن تا کمر؛ نام قدیمی FRONT_LENGTH_NECK_WAIST فقط alias مشروط |
+| BACK_NECK_TO_WAIST | قد پشت از نقطه گردنی مرجع تا کمر؛ نام قدیمی BACK_LENGTH_NECK_WAIST فقط alias مشروط |
 | SIDE_LENGTH_ARMHOLE_WAIST | قد پهلو از زیر بغل تا کمر |
 | FRONT_LENGTH_SHOULDER_WAIST | طول جلو از نقطه شانه تا کمر |
 | BACK_LENGTH_SHOULDER_WAIST | طول پشت از نقطه شانه تا کمر |
-| BUST_HEIGHT_L/R | بلندی نقطه برجسته سینه از نقطه مرجع |
+| BUST_HEIGHT | بلندی نقطه برجسته سینه از نقطه مرجع؛ سمت در فیلد side |
 | WAIST_TO_HIP | فاصله کمر تا خط باسن |
 | WAIST_TO_HIGH_HIP | فاصله کمر تا باسن بالا |
 | TORSO_LENGTH | طول تنه با نقاط ابتدا و انتهای انتخابی |
-| GARMENT_BODY_LENGTH_REF | طول بدن تا نقطه مرجع سفارشی؛ نام نقطه الزامی |
+| CUSTOM_REFERENCE_LENGTH | طول بدن تا نقطه مرجع سفارشی؛ نام نقطه، مبدأ و مسیر الزامی؛ GARMENT_BODY_LENGTH_REF نام قدیمی/گمراه‌کننده است |
 
 ### 2.5 شانه، بازو و دست
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
-| ARM_LENGTH_SHOULDER_WRIST_L/R | قد آستین بدن از نقطه شانه تا مچ |
-| ARM_LENGTH_NECK_WRIST_L/R | طول از نقطه گردن تا مچ؛ فقط برای روش‌هایی که نیاز دارند |
-| UPPER_ARM_CIRC_L/R | دور بازو در برجسته‌ترین بخش |
-| BICEPS_CIRC_RELAXED_L/R | دور بازو در حالت رها |
-| ELBOW_CIRC_L/R | دور آرنج |
-| FOREARM_CIRC_L/R | دور ساعد |
-| WRIST_CIRC_L/R | دور مچ |
-| ARMHOLE_CIRC_L/R | دور حلقه بدن؛ مسیر دقیق و وضعیت دست باید تعریف شود |
-| ELBOW_TO_WRIST_L/R | طول آرنج تا مچ |
-| SHOULDER_TO_ELBOW_L/R | طول شانه تا آرنج |
-| ARM_LENGTH_INNER_L/R | طول داخل بازو، در صورت نیاز |
-| HAND_CIRC_L/R | دور دست |
-| PALM_WIDTH_L/R | پهنای کف دست |
-| HAND_LENGTH_L/R | طول دست |
-| THUMB_CIRC_L/R | دور شست، برای دستکش |
-| FINGER_LENGTHS_L/R | طول انگشتان، برای دستکش‌های تخصصی |
+| ARM_LENGTH_SHOULDER_TO_WRIST | طول بدن از نقطه شانه تا مچ؛ سمت در فیلد side |
+| ARM_LENGTH_NECK_WRIST | طول از نقطه گردن تا مچ؛ فعلاً NEEDS_CONFIRMATION تا تعریف نقطه شروع و مسیر |
+| UPPER_ARM_CIRC | دور بازو در سطح تعریف‌شده؛ سمت در فیلد side |
+| BICEPS_CIRC_RELAXED | دور بازو در حالت رها؛ مستقل از UPPER_ARM_CIRC تا تطبیق روش |
+| ELBOW_CIRC | دور آرنج با ثبت زاویه مفصل؛ سمت در فیلد side |
+| FOREARM_CIRC | دور ساعد در سطح تعریف‌شده؛ سمت در فیلد side |
+| WRIST_CIRC | دور مچ؛ سمت در فیلد side |
+| MID_UPPER_ARM_CIRC | دور بخش میانی بازو؛ مستقل از دور بیشینه بازو |
+| ELBOW_TO_WRIST | طول آرنج تا مچ؛ سمت در فیلد side |
+| FOREARM_CIRC | دور ساعد در سطح تعریف‌شده؛ سمت در فیلد side |
+| MID_FOREARM_CIRC | دور ساعد در سطح میانی؛ فقط پس از تعریف روش مستقل |
+| ARMHOLE_CIRC | دور حلقه بدن؛ مسیر دقیق و وضعیت دست باید تعریف شود؛ سمت در فیلد side |
+| ELBOW_TO_WRIST | طول آرنج تا مچ؛ سمت در فیلد side |
+| SHOULDER_TO_ELBOW | طول شانه تا آرنج؛ سمت در فیلد side |
+| ARM_INNER_LENGTH | طول داخل بازو، در صورت نیاز؛ سمت در فیلد side |
+| HAND_GIRTH | محیط دست با مسیر مشخص؛ HAND_CIRC نام قدیمی/معلق تا تعیین شمول شست است |
+| PALM_WIDTH | پهنای کف دست؛ سمت در فیلد side |
+| HAND_LENGTH | طول دست؛ سمت در فیلد side |
+| THUMB_CIRC | دور شست، برای دستکش؛ سمت در فیلد side |
+| FINGER_LENGTH | طول هر انگشت برای دستکش؛ side و digit الزامی، هر انگشت رکورد مستقل |
 
 ### 2.6 پایین‌تنه — محیط‌ها
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
-| THIGH_CIRC_L/R | دور ران در سطح تعریف‌شده |
-| UPPER_THIGH_CIRC_L/R | دور بالای ران |
-| MID_THIGH_CIRC_L/R | دور میانه ران |
-| KNEE_CIRC_L/R | دور زانو |
-| CALF_CIRC_L/R | دور ساق در برجسته‌ترین بخش |
-| LOWER_LEG_CIRC_L/R | دور پایین ساق در سطح تعریف‌شده |
-| ANKLE_CIRC_L/R | دور مچ پا |
-| LEG_OPENING_CIRC_L/R | دور محل موردنظر پا؛ برای لباس‌های خاص و با محل دقیق |
+| THIGH_CIRC_UPPER / THIGH_CIRC_MID / THIGH_CIRC_LOWER | دور ران در سه سطح مستقل؛ side در فیلد جداگانه |
+| (alias) UPPER_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_UPPER؛ نگاشت فقط پس از تطبیق سطح |
+| (alias) MID_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_MID؛ نگاشت فقط پس از تطبیق سطح |
+| KNEE_CIRC | دور زانو؛ وضعیت خمیدگی و مسیر در Method ثبت شود |
+| CALF_CIRC | بیشترین دور ساق؛ ارتفاع محل بیشینه ثبت شود |
+| LOWER_LEG_CIRC | دور پایین ساق در سطح تعریف‌شده؛ سمت در فیلد side |
+| THIGH_CIRC_LOWER | دور پایین ران؛ فاصله از مرکز زانو باید در Method تعیین شود |
+| ABOVE_KNEE_CIRC | دور بالای زانو در فاصله تعریف‌شده از مرکز زانو |
+| BELOW_KNEE_CIRC | دور زیر زانو در فاصله تعریف‌شده از مرکز زانو |
+| MID_CALF_CIRC | دور ساق در سطح میانی؛ مستقل از بیشترین دور ساق |
+| ANKLE_CIRC | دور مچ پا؛ مسیر باریک‌ترین بخش یا عبور از قوزک باید در Method مشخص شود |
+| LEG_OPENING_CIRC | محیط بدن در محل تعریف‌شده؛ اندازه دهانه لباس در داده لباس جداست |
 
 ### 2.7 پایین‌تنه — طول‌ها و ارتفاع‌ها
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
-| OUTSEAM_WAIST_ANKLE_L/R | قد بیرونی پا از کمر تا مچ |
-| OUTSEAM_WAIST_FLOOR_L/R | قد بیرونی پا از کمر تا زمین |
-| INSEAM_CROTCH_ANKLE_L/R | قد داخل پا از محل اتصال فاق تا مچ |
-| INSEAM_CROTCH_FLOOR_L/R | قد داخل پا تا زمین |
-| CROTCH_DEPTH_SITTING | بلندی/عمق فاق در حالت نشسته با پروتکل مشخص |
-| CROTCH_LENGTH_TOTAL | طول مسیر فاق از جلو به پشت؛ مسیر و نقاط ابتدا/انتها الزامی |
+| OUTSEAM_WAIST_TO_ANKLE | قد بیرونی پا از کمر تا قوزک مشخص؛ side و نقطه پایان الزامی |
+| OUTSEAM_WAIST_TO_FLOOR | قد بیرونی پا از کمر تا زمین؛ side و نوع مسیر (سطحی/عمودی) الزامی |
+| INSEAM_CROTCH_TO_ANKLE | قد داخل پا از فاق تا قوزک مشخص؛ side و مسیر الزامی |
+| INSEAM_CROTCH_TO_FLOOR | قد داخل پا از فاق تا زمین؛ side و مسیر الزامی |
+| SITTING_CROTCH_DEPTH | عمق عمودی فاق در حالت نشسته؛ با مسیر کامل فاق متفاوت است |
+| CROTCH_PATH_TOTAL | طول مسیر سطحی فاق از جلو به پشت؛ نقاط ابتدا/انتها الزامی |
 | FRONT_RISE | قد فاق جلو، طبق روش مشخص |
 | BACK_RISE | قد فاق پشت، طبق روش مشخص |
 | SIDE_WAIST_TO_KNEE_L/R | فاصله کمر تا زانو از مسیر پهلو |
 | WAIST_TO_FLOOR_L/R | فاصله کمر تا زمین |
 | KNEE_HEIGHT_L/R | ارتفاع زانو از زمین |
-| HIP_TO_KNEE_L/R | فاصله خط باسن تا زانو |
-| KNEE_TO_ANKLE_L/R | فاصله زانو تا مچ |
+| HIP_TO_KNEE_LENGTH | فاصله خط باسن تا مرکز زانو؛ سمت و مسیر الزامی |
+| KNEE_TO_ANKLE_LENGTH | فاصله مرکز زانو تا قوزک مشخص؛ سمت و مسیر الزامی |
 | LEG_LENGTH_L/R | طول پا با نقاط مرجع ثبت‌شده |
-| BODY_RISE_SITTING | ارتفاع تنه در حالت نشسته؛ تعریف نقاط الزامی |
+| SITTING_TORSO_RISE | ارتفاع/طول تنه در حالت نشسته؛ نقاط ابتدا/انتها باید با SITTING_CROTCH_DEPTH تطبیق داده شوند |
 
 ### 2.8 پا و اندازه‌های کفش/جوراب
 
@@ -141,11 +149,16 @@
 |---|---|
 | FOOT_LENGTH_L/R | طول پا از پاشنه تا بلندترین انگشت |
 | FOOT_WIDTH_L/R | پهنای پا در ناحیه پنجه |
+| INSTEP_HEIGHT | ارتفاع عمودی روی پا از زمین؛ نقطه طولی مرجع الزامی |
+| ARCH_HEIGHT | ارتفاع عمودی قوس کف پا؛ نقطه مرجع الزامی |
+| HEEL_INSTEP_GIRTH | محیط ترکیبی پاشنه و روی پا؛ مسیر کامل باید در Method تعریف شود |
+| HEEL_TO_ANKLE_LENGTH | طول پاشنه تا قوزک مشخص؛ مسیر مستقیم/سطحی باید تعیین شود |
+| TOE_LENGTH | طول انگشت مشخص؛ side و digit الزامی |
 | BALL_GIRTH_L/R | محیط پنجه پا |
 | INSTEP_GIRTH_L/R | محیط روی پا |
-| HEEL_GIRTH_L/R | محیط پاشنه و روی پا طبق مسیر تعریف‌شده |
-| ANKLE_HEIGHT_L/R | ارتفاع مچ از زمین |
-| FOOT_ARCH_LENGTH_L/R | طول قوس پا، در صورت نیاز محصول |
+| HEEL_GIRTH | محیط پاشنه؛ مسیر مستقل از HEEL_INSTEP_GIRTH و نقاط عبور الزامی |
+| ANKLE_HEIGHT_INNER / ANKLE_HEIGHT_OUTER | ارتفاع قوزک داخلی و خارجی از زمین؛ سمت در فیلد جداگانه |
+| MEDIAL_ARCH_LENGTH | طول سطحی قوس داخلی؛ side در فیلد جداگانه |
 
 ### 2.9 اندازه‌های ویژه پوشش سر، لباس زیر و لباس‌های تخصصی
 
