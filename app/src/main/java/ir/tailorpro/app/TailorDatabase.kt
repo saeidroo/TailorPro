@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import org.json.JSONObject
 
 data class TailorCustomer(
     val id: Long,
@@ -29,8 +30,16 @@ data class TailorMeasurement(
     val arm: String,
     val neck: String,
     val dressLength: String,
-    val notes: String
-)
+    val notes: String,
+    val measurementValuesJson: String = "{}"
+) {
+    fun detailedValues(): Map<GarmentMeasurementKey, Double> {
+        val json = JSONObject(measurementValuesJson)
+        return GarmentMeasurementKey.entries.mapNotNull { key ->
+            if (!json.has(key.name)) null else key to json.optDouble(key.name).takeIf { it.isFinite() }
+        }.toMap()
+    }
+}
 
 data class TailorOrder(
     val id: Long,
@@ -58,7 +67,7 @@ data class TailorExpense(
     val notes: String, val createdAt: Long
 )
 
-class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 4) {
+class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE customers (
@@ -85,6 +94,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                 neck TEXT NOT NULL DEFAULT '',
                 dress_length TEXT NOT NULL DEFAULT '',
                 notes TEXT NOT NULL DEFAULT '',
+                measurement_values TEXT NOT NULL DEFAULT '{}',
                 FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE CASCADE
             )"""
         )
@@ -155,6 +165,9 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         if (oldVersion < 4) {
             db.execSQL("ALTER TABLE customers ADD COLUMN photo_path TEXT NOT NULL DEFAULT ''")
         }
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE measurements ADD COLUMN measurement_values TEXT NOT NULL DEFAULT '{}'")
+        }
     }
 
     fun getCustomers(): List<TailorCustomer> {
@@ -222,15 +235,67 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
             put("bust", bust.trim()); put("waist", waist.trim()); put("hip", hip.trim())
             put("shoulder", shoulder.trim()); put("sleeve", sleeve.trim()); put("arm", arm.trim())
             put("neck", neck.trim()); put("dress_length", dressLength.trim()); put("notes", notes.trim())
+            put("measurement_values", legacyMeasurementJson(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength))
         }
         return writableDatabase.insertOrThrow("measurements", null, values)
     }
+
+    /**
+     * ذخیره اندازه‌های توسعه‌یافته. ستون‌های قدیمی نیز برای اندازه‌های مشترک
+     * پر می‌شوند تا صفحه‌های قبلی همچنان سازگار بمانند.
+     */
+    fun addDetailedMeasurement(
+        customerId: Long,
+        values: Map<GarmentMeasurementKey, Double>,
+        notes: String = ""
+    ): Long {
+        require(values.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
+            "تمام اندازه‌ها باید عدد معتبر بر حسب سانتی‌متر باشند."
+        }
+        val json = JSONObject().apply {
+            values.forEach { (key, value) -> put(key.name, value) }
+        }
+        val content = ContentValues().apply {
+            put("customer_id", customerId)
+            put("measured_at", System.currentTimeMillis())
+            put("measurement_values", json.toString())
+            put("bust", values[GarmentMeasurementKey.BUST]?.toString() ?: "")
+            put("waist", values[GarmentMeasurementKey.WAIST]?.toString() ?: "")
+            put("hip", values[GarmentMeasurementKey.HIP]?.toString() ?: "")
+            put("shoulder", values[GarmentMeasurementKey.SHOULDER]?.toString() ?: "")
+            put("sleeve", values[GarmentMeasurementKey.SLEEVE_LENGTH]?.toString() ?: "")
+            put("arm", values[GarmentMeasurementKey.UPPER_ARM]?.toString() ?: "")
+            put("neck", values[GarmentMeasurementKey.NECK]?.toString() ?: "")
+            put("dress_length", values[GarmentMeasurementKey.DRESS_LENGTH]?.toString() ?: "")
+            put("notes", notes.trim())
+        }
+        return writableDatabase.insertOrThrow("measurements", null, content)
+    }
+
+    private fun legacyMeasurementJson(
+        bust: String, waist: String, hip: String, shoulder: String,
+        sleeve: String, arm: String, neck: String, dressLength: String
+    ): String = JSONObject().apply {
+        val legacy = mapOf(
+            GarmentMeasurementKey.BUST to bust,
+            GarmentMeasurementKey.WAIST to waist,
+            GarmentMeasurementKey.HIP to hip,
+            GarmentMeasurementKey.SHOULDER to shoulder,
+            GarmentMeasurementKey.SLEEVE_LENGTH to sleeve,
+            GarmentMeasurementKey.UPPER_ARM to arm,
+            GarmentMeasurementKey.NECK to neck,
+            GarmentMeasurementKey.DRESS_LENGTH to dressLength
+        )
+        legacy.forEach { (key, raw) ->
+            raw.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let { put(key.name, it) }
+        }
+    }.toString()
 
     fun getMeasurements(customerId: Long): List<TailorMeasurement> {
         val result = mutableListOf<TailorMeasurement>()
         readableDatabase.rawQuery(
             """SELECT id, customer_id, measured_at, bust, waist, hip, shoulder,
-                sleeve, arm, neck, dress_length, notes
+                sleeve, arm, neck, dress_length, notes, measurement_values
                 FROM measurements WHERE customer_id = ? ORDER BY measured_at DESC""",
             arrayOf(customerId.toString())
         ).use { cursor ->
@@ -238,7 +303,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                 cursor.getLong(0), cursor.getLong(1), cursor.getLong(2),
                 cursor.getString(3), cursor.getString(4), cursor.getString(5),
                 cursor.getString(6), cursor.getString(7), cursor.getString(8),
-                cursor.getString(9), cursor.getString(10), cursor.getString(11)
+                cursor.getString(9), cursor.getString(10), cursor.getString(11), cursor.getString(12)
             )
         }
         return result
