@@ -192,7 +192,17 @@ object GarmentCatalog {
             GarmentMeasurementKey.TROUSER_INSEAM,
             GarmentMeasurementKey.CROTCH_DEPTH,
             GarmentMeasurementKey.THIGH,
+            GarmentMeasurementKey.KNEE,
+            GarmentMeasurementKey.ANKLE,
             GarmentMeasurementKey.HEM
+        )
+        // سرهمی و لباس یک‌تکه کودک: قد لباس و فاق لازم است، نه قد داخل/بیرون شلوار.
+        val childOnePiece = childUpper + setOf(
+            GarmentMeasurementKey.NECK,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.HIP,
+            GarmentMeasurementKey.CROTCH_DEPTH,
+            GarmentMeasurementKey.DRESS_LENGTH
         )
         val childDress = childUpper + setOf(
             GarmentMeasurementKey.WAIST,
@@ -215,14 +225,14 @@ object GarmentCatalog {
             id == "k_skirt" -> childSkirt
             id.startsWith("k_") -> when {
                 id.contains("pants") || id.contains("trousers") -> childLower
-                id.contains("bodysuit") ->
-                    childUpper + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.CROTCH_DEPTH)
-                id.contains("suit") || id.contains("romper") || id.contains("sleepwear") ||
-                    id.contains("pajamas") || id.contains("school_uniform") -> childUpper + childLower
+                id.contains("bodysuit") -> childOnePiece - GarmentMeasurementKey.DRESS_LENGTH
+                id == "k_romper" || id == "k_sleepwear_baby" -> childOnePiece
+                id == "k_boy_suit" || id == "k_school_uniform" || id == "k_pajamas" ->
+                    childUpper + childLower + GarmentMeasurementKey.DRESS_LENGTH
                 id.contains("dress") || id.contains("sundress") || id.contains("manteau") ||
                     id == "k_coat" -> childDress
                 id.contains("shirt") || id.contains("top") ->
-                    childUpper + GarmentMeasurementKey.NECK
+                    childUpper + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.DRESS_LENGTH)
                 else -> childUpper
             }
             id.contains("skirt") ->
