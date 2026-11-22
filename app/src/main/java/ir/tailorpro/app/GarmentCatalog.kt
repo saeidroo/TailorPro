@@ -231,7 +231,8 @@ object GarmentCatalog {
                 trouserMeasurements
             id == "w_vest" || id == "m_vest" || id == "t_local_vest" || id == "t_sakhmeh" ->
                 sleevelessVestMeasurements
-            id == "m_tshirt" ->
+            id == "m_tshirt" || id == "m_polo" || id == "m_hoodie" ||
+                id == "m_sweatshirt" || id == "m_sweater" ->
                 mensTshirtMeasurements
             id == "m_work_uniform" ->
                 mensTailoredUpperBodyMeasurements + trouserMeasurements
