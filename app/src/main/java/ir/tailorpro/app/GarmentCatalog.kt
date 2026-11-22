@@ -221,6 +221,8 @@ object GarmentCatalog {
                 dressMeasurements + trouserMeasurements
             id.startsWith("w_") && (id.contains("dress") || id.contains("sundress")) ->
                 dressMeasurements
+            id == "f_formal_girl" ->
+                childDress
             id == "f_train" ->
                 dressMeasurements + setOf(GarmentMeasurementKey.TRAIN_LENGTH, GarmentMeasurementKey.WAIST_TO_FLOOR)
             id.startsWith("f_") || id.startsWith("b_") ->
