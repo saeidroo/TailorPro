@@ -4858,3 +4858,120 @@ Branch بررسی‌شده: `setup/android-foundation`
 - هیچ ID، alias، migration، default method، schema، داده یا کد اجرایی تغییر نکرد.
 - واحد ورودی و نمایش اندازه‌ها cm باقی می‌ماند؛ فقط مقدار نهایی پارچه m خواهد بود.
 - همه 40 شناسه Category A همچنان `NEEDS_VALIDATION` هستند؛ شناسه معلق `FRONT_ARMSCYE_DEPTH` نیز همچنان معلق است.
+
+
+---
+## 31.58 ممیزی تجمیعی رجیستری Category A پس از بررسی‌های استاندارد
+
+تاریخ: 2026-11-22  
+دامنه: فقط 40 شناسه فعلی Category A؛ بدون افزودن اندازه‌های بازو، دست یا سایر گروه‌های خارج از دامنه.
+
+### 31.58.1 شمارش وضعیت‌ها
+
+| وضعیت بررسی | تعداد | معنای وضعیت |
+|---|---:|---|
+| `STRUCTURE_ONLY` | 2 | ساختار شناسه موجود است، روش اندازه‌گیری تثبیت نشده |
+| `METHOD_CANDIDATE` | 14 | نامزد متنی/روش وجود دارد، اما تأیید محصولی و فیزیکی نشده |
+| `LANDMARK_BLOCKED` | 12 | نقطه یا خط مرجع/روش تعیین‌کننده هنوز مسدودکننده است |
+| `METHOD_DECISION_REQUIRED` | 8 | چند مفهوم یا مسیر محتمل وجود دارد و تصمیم محصولی لازم است |
+| `SUSPENDED` | 3 | فعلاً نباید در فرم اجرایی استفاده شود |
+| `CONDITIONAL_PRIVATE` | 1 | فقط با کنترل حریم خصوصی و دلیل روشن قابل استفاده است |
+| **مجموع** | **40** | همه همچنان `NEEDS_VALIDATION` |
+
+### 31.58.2 فهرست کامل 40 شناسه و وضعیت جاری
+
+**الف) ساختار تنها — 2**
+- `BODY_WEIGHT`
+- `CUSTOM_REFERENCE_LENGTH`
+
+**ب) نامزد روش — 14**
+- `BODY_HEIGHT`
+- `NECK_BASE_CIRC`
+- `HIGH_BUST_CIRC`
+- `WAIST_CIRC_NATURAL`
+- `WAIST_CIRC_DESIGN`
+- `HIP_CIRC_FULL`
+- `SHOULDER_WIDTH`
+- `BUST_POINT_DISTANCE`
+- `BACK_ARMSCYE_DEPTH`
+- `FRONT_NECK_TO_WAIST`
+- `BACK_NECK_TO_WAIST`
+- `FRONT_LENGTH_SHOULDER_WAIST`
+- `BACK_LENGTH_SHOULDER_WAIST`
+- `WAIST_TO_HIP`
+
+**پ) مسدود به‌علت landmark یا مسیر — 12**
+- `HEAD_WIDTH`
+- `HEAD_CIRC`
+- `NECK_CIRC`
+- `ABDOMEN_CIRC`
+- `LOWER_ABDOMEN_CIRC`
+- `HIP_CIRC_HIGH`
+- `HIP_CIRC_LOW`
+- `BACK_WIDTH`
+- `FRONT_CHEST_WIDTH`
+- `SHOULDER_TO_BUST`
+- `SIDE_LENGTH_ARMHOLE_WAIST`
+- `BUST_HEIGHT`
+
+**ت) نیازمند تصمیم روش — 8**
+- `HEAD_LENGTH`
+- `NECK_LENGTH_SIDE`
+- `CHEST_BUST_CIRC`
+- `UPPER_BACK_WIDTH`
+- `NECK_POINT_DISTANCE`
+- `ARMHOLE_DEPTH`
+- `WAIST_TO_HIGH_HIP`
+- `TORSO_LENGTH`
+
+**ث) معلق — 3**
+- `UPPER_CHEST_CIRC`
+- `SEAT_CIRC`
+- `FRONT_ARMSCYE_DEPTH`
+
+**ج) مشروط به حریم خصوصی — 1**
+- `UNDER_BUST_CIRC`
+
+### 31.58.3 تعارض‌ها و تصمیم‌های مسدودکننده اصلی
+
+1. **نام یکسان، روش متفاوت:** `SHOULDER_WIDTH` دو روش 5.4.2 و 5.4.3 دارد؛ `BACK_NECK_TO_WAIST` دو مسیر 5.4.5 و 5.4.13 دارد؛ `SIDE_LENGTH_ARMHOLE_WAIST` با 5.4.9 و 5.4.11 نیازمند تطبیق است.
+2. **نام محصولی و landmark ناسازگار:** `SHOULDER_TO_BUST` در روش نامزد 5.4.10 از side neck point آغاز می‌شود، نه shoulder point؛ `BUST_HEIGHT` در 5.1.7 ارتفاع عمودی bust point تا زمین است، نه طول شانه تا سینه.
+3. **محیط‌های غیرقابل ادغام:** bust girth، contoured bust girth، chest girth at axilla، upper chest girth و underbust girth روش‌های مجزا هستند؛ `CHEST_BUST_CIRC` هنوز چند مفهوم را مخلوط می‌کند.
+4. **باسن و کمر:** upper hip، top hip، hip و maximum hip girth سطوح/محیط‌های متفاوت‌اند؛ `WAIST_TO_HIGH_HIP` و `WAIST_TO_HIP` هنوز مقصد و مسیر قطعی ندارند.
+5. **عرض‌ها:** across back width، across front width و armscye front-to-back width سه مفهوم جدا هستند؛ مشابهت واژه width مجوز ادغام نیست.
+6. **اندازه‌های معلق:** `UPPER_CHEST_CIRC`، `SEAT_CIRC` و `FRONT_ARMSCYE_DEPTH` تا تعریف مستقل و منبع روش قابل اتکا وارد فرم اجرایی نمی‌شوند.
+7. **حریم خصوصی:** `UNDER_BUST_CIRC` باید فقط در پروفایل/گروه مناسب و با نمایش حداقلی، کنترل دسترسی و توضیح علت جمع‌آوری ارائه شود.
+
+### 31.58.4 کنترل Side-aware
+
+شناسه‌های دارای سیاست سمت چپ/راست در رجیستری فعلی:
+- `SHOULDER_TO_BUST`
+- `SIDE_LENGTH_ARMHOLE_WAIST`
+- `FRONT_LENGTH_SHOULDER_WAIST`
+- `BACK_LENGTH_SHOULDER_WAIST`
+- `BUST_HEIGHT`
+- `WAIST_TO_HIP`
+
+شناسه‌های فوق در وضعیت فعلی `NOT_APPLICABLE` هستند؛ این مقدار صرفاً وضعیت رجیستری است و به معنی اثبات عدم نیاز فیزیکی به سمت چپ/راست نیست. به‌ویژه اگر روش نهایی یک اندازه را در هر دو سمت بخواهد، سیاست باید با داده واقعی و تصمیم محصولی بازنگری شود. هیچ سمت یا مقدار پیش‌فرضی به داده‌ها اضافه نشد.
+
+### 31.58.5 چک‌لیست لازم پیش از هر تأیید نهایی
+
+برای هر شناسه، پیش از تغییر وضعیت از `NEEDS_VALIDATION` باید همه موارد زیر مستند شوند:
+1. تعریف کاربردی خیاطی با واژگان روشن و بدون ابهام.
+2. نقطه/خط شروع و پایان و سمت بدن.
+3. مسیر اندازه‌گیری: مستقیم، افقی، عمودی، محیطی، سطحی یا محاسبه‌شده.
+4. وضعیت بدن، تنفس، لباس زیر/لباس مجاز و حالت دست‌ها.
+5. ابزار، محل تماس، کشش متر و ممنوعیت فشردن بافت نرم.
+6. واحد UI برابر cm و دقت/گردکردن تعریف‌شده؛ فقط خروجی نهایی پارچه به m.
+7. منبع استاندارد و نسخه/بند/شکل، یا پروتکل مستقل خیاطی در صورت نبود تطبیق استاندارد.
+8. آزمون تکرارپذیری با چند خیاط/اندازه‌گیر و ثبت اختلاف‌ها.
+9. تأیید متخصص خیاطی و ثبت تاریخ، نسخه روش و شواهد.
+10. کنترل حریم خصوصی و سطح دسترسی برای اندازه‌های حساس.
+
+### 31.58.6 تصمیم این مرحله
+
+- این بخش فقط snapshot تجمیعی وضعیت فعلی است؛ هیچ وضعیت شناسه‌ای به `VERIFIED` یا `APPROVED` تغییر نکرد.
+- هنوز بررسی تصویری همه شکل‌های استاندارد و استخراج مستقیم Annex C انجام نشده است؛ این دو مانع باید پیش از ادعای تطبیق کامل با ISO برطرف شوند.
+- اندازه‌های جدید بازو/دست به Category A افزوده نشدند؛ دامنه فعلی حفظ شد.
+- هیچ ID، alias، migration، default method، schema، داده یا کد اجرایی تغییر نکرد.
+- همه 40 شناسه همچنان `NEEDS_VALIDATION` هستند.
