@@ -77,7 +77,7 @@ class TailorProPatternActivity : ComponentActivity() {
                                 .put("measurements", org.json.JSONObject(measurements))
                         }.onSuccess { config ->
                             view.evaluateJavascript("window.tpConfigure && window.tpConfigure($config)") { result ->
-                                if (result == null || result == "null" || result.contains("\\\"ok\\\":false")) {
+                                if (result == null || result == "null" || result.contains("\"ok\":false")) {
                                     runOnUiThread {
                                         Toast.makeText(this@TailorProPatternActivity, "اتصال مدل و اندازه‌ها به موتور الگو ناموفق بود.", Toast.LENGTH_LONG).show()
                                     }
