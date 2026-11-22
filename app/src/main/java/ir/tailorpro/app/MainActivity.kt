@@ -47,6 +47,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.io.File
+import org.json.JSONObject
 import java.text.NumberFormat
 
 private val Cream = Color(0xFFF5EFE4)
@@ -1465,7 +1466,28 @@ private fun CustomerProfilePage(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("اندازه‌گیری‌های اخیر", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = onOpenMeasurements) { Text("ثبت / مشاهده همه") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onOpenMeasurements) { Text("ثبت / مشاهده همه") }
+                TextButton(onClick = {
+                    val latest = measurements.firstOrNull()?.detailedValues().orEmpty()
+                    val engineValues = JSONObject().apply {
+                        latest[GarmentMeasurementKey.BUST]?.let { put("bust", it) }
+                        latest[GarmentMeasurementKey.WAIST]?.let { put("waist", it) }
+                        latest[GarmentMeasurementKey.HIP]?.let { put("hip", it) }
+                        latest[GarmentMeasurementKey.SHOULDER]?.let { put("shoulder", it) }
+                        latest[GarmentMeasurementKey.BACK_BODICE_LENGTH]?.let { put("back", it) }
+                        latest[GarmentMeasurementKey.SKIRT_LENGTH]?.let { put("skirtLen", it) }
+                        latest[GarmentMeasurementKey.CROTCH_DEPTH]?.let { put("rise", it) }
+                        latest[GarmentMeasurementKey.TROUSER_INSEAM]?.let { put("inseam", it) }
+                        latest[GarmentMeasurementKey.HEM]?.let { put("hem", it) }
+                        latest[GarmentMeasurementKey.SLEEVE_LENGTH]?.let { put("sleeve", it) }
+                        latest[GarmentMeasurementKey.UPPER_ARM]?.let { put("arm", it) }
+                        latest[GarmentMeasurementKey.WRIST]?.let { put("wrist", it) }
+                        latest[GarmentMeasurementKey.DRESS_LENGTH]?.let { put("len", it) }
+                    }.toString()
+                    context.startActivity(TailorProPatternActivity.intent(context, engineValues))
+                }) { Text("ساخت الگو") }
+            }
         }
         if (measurements.isEmpty()) InfoCard("اندازه‌ای ثبت نشده", "دفتر اندازه‌گیری خالی است", "اندازه‌های جدید را از همین پرونده ثبت کن.")
         else measurements.take(3).forEach { item ->

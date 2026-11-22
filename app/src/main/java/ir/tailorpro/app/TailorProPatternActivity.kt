@@ -1,0 +1,91 @@
+package ir.tailorpro.app
+import android.content.Context
+import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+
+/** موتور الگوسازی محلی؛ فایل‌ها از assets خوانده می‌شوند و هیچ درخواست شبکه‌ای مجاز نیست. */
+class TailorProPatternActivity : ComponentActivity() {
+    private var webView: WebView? = null
+    private var pendingText: String? = null
+    private val documentSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val content = pendingText
+        pendingText = null
+        if (uri == null || content == null) return@registerForActivityResult
+        runCatching {
+            contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                ?: error("فایل ذخیره نشد")
+        }.onSuccess { Toast.makeText(this, "فایل ذخیره شد", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(this, "ذخیره فایل انجام نشد", Toast.LENGTH_LONG).show() }
+    }
+    inner class AndroidBridge {
+        @JavascriptInterface fun saveText(name: String, content: String) {
+            runOnUiThread {
+                pendingText = content
+                documentSaver.launch(name.substringAfterLast('/').ifBlank { "tailorpro-pattern.txt" })
+            }
+        }
+        @JavascriptInterface fun printPage() {
+            runOnUiThread {
+                val view = webView ?: return@runOnUiThread
+                val manager = getSystemService(Context.PRINT_SERVICE) as PrintManager
+                val attrs = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
+                manager.print("TailorPro-Pattern", view.createPrintDocumentAdapter("TailorPro-Pattern"), attrs)
+            }
+        }
+        @JavascriptInterface fun close() = runOnUiThread { finish() }
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        val model = intent.getStringExtra(EXTRA_MODEL)
+        val measurements = intent.getStringExtra(EXTRA_MEASUREMENTS)
+        val addon = runCatching { assets.open("tailorpro/addon.js").bufferedReader().use { it.readText() } }.getOrNull()
+        val view = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            addJavascriptInterface(AndroidBridge(), "Android")
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                    if (request.url.host == ASSET_HOST) loader.shouldInterceptRequest(request.url)
+                    else WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                    request.url.host != ASSET_HOST
+                override fun onPageFinished(view: WebView, url: String?) {
+                    addon?.let { view.evaluateJavascript(it, null) }
+                    if (!model.isNullOrBlank()) view.evaluateJavascript("window.tpSetModel && tpSetModel(" + org.json.JSONObject.quote(model) + ")", null)
+                    if (!measurements.isNullOrBlank()) view.evaluateJavascript("window.tpSetMeasurements && tpSetMeasurements($measurements)", null)
+                }
+            }
+        }
+        webView = view
+        setContentView(view)
+        view.loadUrl("https://$ASSET_HOST/assets/tailorpro/index.html")
+    }
+    override fun onDestroy() {
+        webView?.apply { stopLoading(); removeJavascriptInterface("Android"); destroy() }
+        webView = null
+        super.onDestroy()
+    }
+    companion object {
+        private const val ASSET_HOST = "appassets.androidplatform.net"
+        private const val EXTRA_MODEL = "tailorpro.pattern.model"
+        private const val EXTRA_MEASUREMENTS = "tailorpro.pattern.measurements"
+        fun intent(context: Context, measurementsJson: String, model: String? = null) =
+            android.content.Intent(context, TailorProPatternActivity::class.java)
+                .putExtra(EXTRA_MODEL, model).putExtra(EXTRA_MEASUREMENTS, measurementsJson)
+    }
+}
