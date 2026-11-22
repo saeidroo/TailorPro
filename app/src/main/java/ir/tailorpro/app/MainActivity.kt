@@ -168,7 +168,7 @@ private fun TailorProApp() {
                 }
                 when (page) {
                     AppPage.TRAINING -> TrainingPage()
-                    AppPage.FABRIC_CALCULATOR -> FabricCalculatorPage()
+                    AppPage.FABRIC_CALCULATOR -> FabricCalculatorPage(customers = customers, database = database)
                     AppPage.HOME -> TailorProHome(
                         firstName = firstName,
                         customerCount = customers.size,
@@ -348,7 +348,17 @@ private fun TrainingPage() {
     }
 }
 @Composable
-private fun FabricCalculatorPage() {
+private fun FabricCalculatorPage(
+    customers: List<TailorCustomer>,
+    database: TailorDatabase
+) {
+    var selectedCustomerId by remember(customers) {
+        mutableStateOf(customers.firstOrNull()?.id)
+    }
+    var customerMenuExpanded by remember { mutableStateOf(false) }
+    var measurementRefresh by remember { mutableIntStateOf(0) }
+    var saveMessage by remember { mutableStateOf("") }
+    val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
     var selectedGroup by remember { mutableStateOf(GarmentGroup.WOMENS) }
     var selectedGarment by remember { mutableStateOf(GarmentCatalog.inGroup(GarmentGroup.WOMENS).first()) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
@@ -357,14 +367,66 @@ private fun FabricCalculatorPage() {
     var sizeLabel by remember { mutableStateOf("سایز سفارشی") }
     var validationMessages by remember { mutableStateOf<List<String>>(emptyList()) }
     var validationPassed by remember { mutableStateOf(false) }
-    val measurementValues = remember(selectedGarment.id) {
-        mutableStateMapOf<GarmentMeasurementKey, String>()
+    val measurementValues = remember(selectedCustomerId, selectedGarment.id, measurementRefresh) {
+        val storedBodyValues = selectedCustomer?.let { customer ->
+            database.getMeasurements(customer.id).firstOrNull()?.detailedValues().orEmpty()
+                .filterKeys { MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY }
+        }.orEmpty()
+        mutableStateMapOf<GarmentMeasurementKey, String>().apply {
+            storedBodyValues.forEach { (key, value) -> put(key, value.toString()) }
+        }
     }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        PageTitle("محاسبه‌گر متراژ پارچه", "انتخاب مدل و ثبت اندازه‌های اختصاصی لباس")
+        PageTitle("محاسبه‌گر متراژ پارچه", "ابتدا مشتری، سپس گروه و مدل لباس را انتخاب کنید")
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Paper)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("۱. انتخاب مشتری", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                if (customers.isEmpty()) {
+                    Text("هنوز مشتری ثبت نشده است. ابتدا از بخش مشتریان، پرونده مشتری را ایجاد کنید.", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+                } else {
+                    Box {
+                        OutlinedButton(
+                            onClick = { customerMenuExpanded = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(selectedCustomer?.fullName ?: "انتخاب مشتری", modifier = Modifier.weight(1f), color = DarkBrown)
+                            Text("⌄", color = Brown)
+                        }
+                        DropdownMenu(
+                            expanded = customerMenuExpanded,
+                            onDismissRequest = { customerMenuExpanded = false },
+                            modifier = Modifier.heightIn(max = 320.dp)
+                        ) {
+                            customers.forEach { customer ->
+                                DropdownMenuItem(
+                                    text = { Text(customer.fullName, color = DarkBrown) },
+                                    onClick = {
+                                        selectedCustomerId = customer.id
+                                        saveMessage = ""
+                                        validationMessages = emptyList()
+                                        validationPassed = false
+                                        customerMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "اندازه‌های بدنی ذخیره‌شدهٔ این مشتری، در صورت وجود، برای مدل انتخابی بارگذاری می‌شوند.",
+                        color = MutedBrown, fontSize = 10.sp
+                    )
+                }
+            }
+        }
 
         Card(
             Modifier.fillMaxWidth(),
@@ -500,11 +562,25 @@ private fun FabricCalculatorPage() {
                             raw.toDoubleOrNull()?.let { key to it }
                         }.toMap()
                         val errors = MeasurementCatalog.validate(selectedGarment, parsedValues).toMutableList()
+                        if (selectedCustomer == null) errors.add("ابتدا مشتری را انتخاب کنید.")
                         val quantity = quantityText.toIntOrNull()
                         if (sizeLabel.isBlank()) errors.add("عنوان سایز را وارد کنید.")
                         if (quantity == null || quantity <= 0) errors.add("تعداد لباس باید حداقل یک عدد باشد.")
                         validationMessages = errors
                         validationPassed = errors.isEmpty()
+                        saveMessage = ""
+                        if (errors.isEmpty() && selectedCustomer != null) {
+                            val bodyValues = parsedValues.filterKeys {
+                                MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY
+                            }
+                            if (bodyValues.isNotEmpty()) {
+                                database.addDetailedMeasurement(selectedCustomer.id, bodyValues)
+                                measurementRefresh++
+                                saveMessage = "اندازه‌های بدنی این مشتری در پرونده‌اش ذخیره شد."
+                            } else {
+                                saveMessage = "این مدل فقط اندازه‌های مخصوص لباس دارد؛ چیزی به‌عنوان اندازه بدن مشتری ذخیره نشد."
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Brown),
@@ -512,6 +588,7 @@ private fun FabricCalculatorPage() {
                 ) { Text("بررسی کامل بودن اطلاعات") }
                 if (validationPassed) {
                     Text("اندازه‌ها و تعداد ورودی معتبر هستند. هنوز متراژ محاسبه نشده؛ برای آن به الگوی تأییدشده و مشخصات پارچه نیاز است.", color = Brown, fontSize = 11.sp)
+                    Text(saveMessage, color = Brown, fontSize = 11.sp)
                 }
                 validationMessages.forEach { message ->
                     Text("• $message", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
