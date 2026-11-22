@@ -153,6 +153,13 @@ object GarmentCatalog {
         GarmentMeasurementKey.WRIST,
         GarmentMeasurementKey.ARMHOLE
     )
+    /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
+    private val mensTshirtMeasurements = upperBodyMeasurements + setOf(
+        GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.ARMHOLE,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH
+    )
     private val skirtMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
@@ -224,6 +231,8 @@ object GarmentCatalog {
                 trouserMeasurements
             id == "w_vest" || id == "m_vest" || id == "t_local_vest" || id == "t_sakhmeh" ->
                 sleevelessVestMeasurements
+            id == "m_tshirt" ->
+                mensTshirtMeasurements
             id == "m_work_uniform" ->
                 mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "m_suit" || id == "m_three_piece" ->
