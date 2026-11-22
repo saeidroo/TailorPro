@@ -1573,3 +1573,49 @@
 9. اندازه‌های تخصصی دستکش ممکن است به دور بندها، عرض مفاصل یا طول قطعات انگشت نیاز داشته باشند؛ این اندازه‌ها تا تعریف مسیر و کاربرد، به‌عنوان فیلدهای سفارشی تأییدنشده باقی می‌مانند.
 10. شناسه `ARM_LENGTH_NECK_WRIST` از فهرست اولیه فعلاً وارد رجیستری فعال نمی‌شود؛ نقطه آغاز «گردن» مبهم است و باید با تعیین landmark و کاربرد دقیق، یا به شناسه مشخص تبدیل شود یا به‌عنوان alias کنار گذاشته شود.
 11. همه مدخل‌های این دسته `NEEDS_VALIDATION` هستند؛ وجود دستورالعمل متنی در فصل 17 به معنی تأیید نهایی Method یا تصویر راهنما نیست.
+
+### 31.9 رجیستری ساختاریافته — دسته C: پایین‌تنه، لگن و پاها
+
+این دسته اندازه‌های لگن، ران، زانو، ساق و طول‌های پا را پوشش می‌دهد. شناسه‌های canonical بدون پسوند سمت هستند و سمت در فیلد `side` ذخیره می‌شود. برای اندازه‌های طولی، تفاوت مسیر سطحی، فاصله مستقیم و ارتفاع عمودی باید در Method روشن باشد. تمام روش‌های این جدول تا بررسی کامل در وضعیت `NEEDS_VALIDATION` هستند.
+
+| measurementId canonical | نام فارسی | نام انگلیسی | نوع | ناحیه بدن | sidePolicy | روش/نقاط و وضعیت |
+|---|---|---|---|---|---|---|
+| `THIGH_CIRC_UPPER` | دور بالای ران | Upper thigh circumference | CIRCUMFERENCE | ران | LEFT/RIGHT | سطح بالای ران با مرجع HIP_SIDE و بدون ورود به ناحیه حساس؛ NEEDS_VALIDATION |
+| `THIGH_CIRC_MID` | دور میانه ران | Mid-thigh circumference | CIRCUMFERENCE | ران | LEFT/RIGHT | سطح میانی با فاصله/درصد مشخص از لگن و KNEE_CENTER؛ NEEDS_VALIDATION |
+| `THIGH_CIRC_LOWER` | دور پایین ران | Lower thigh circumference | CIRCUMFERENCE | ران | LEFT/RIGHT | سطح تعریف‌شده بالای زانو؛ فاصله از KNEE_CENTER ثبت شود؛ NEEDS_VALIDATION |
+| `KNEE_CIRC` | دور زانو | Knee circumference | CIRCUMFERENCE | زانو | LEFT/RIGHT | مسیر از مرکز زانو/کشکک؛ وضعیت و زاویه زانو ثبت شود؛ NEEDS_VALIDATION |
+| `ABOVE_KNEE_CIRC` | دور بالای زانو | Above-knee circumference | CIRCUMFERENCE | ران/زانو | LEFT/RIGHT | فاصله ثابت بالاتر از KNEE_CENTER؛ NEEDS_VALIDATION |
+| `BELOW_KNEE_CIRC` | دور زیر زانو | Below-knee circumference | CIRCUMFERENCE | زانو/ساق | LEFT/RIGHT | فاصله ثابت پایین‌تر از KNEE_CENTER؛ با دور ساق اشتباه نشود؛ NEEDS_VALIDATION |
+| `CALF_CIRC` | دور ساق در برجسته‌ترین قسمت | Maximum calf circumference | CIRCUMFERENCE | ساق | LEFT/RIGHT | بیشترین محیط واقعی ساق؛ ارتفاع محل از زمین یا زانو ذخیره شود؛ NEEDS_VALIDATION |
+| `MID_CALF_CIRC` | دور میانه ساق | Mid-calf circumference | CIRCUMFERENCE | ساق | LEFT/RIGHT | سطح میانی با مرجع و فاصله مشخص؛ با بیشترین دور ساق متفاوت؛ NEEDS_VALIDATION |
+| `LOWER_LEG_CIRC` | دور پایین ساق | Lower-leg circumference | CIRCUMFERENCE | ساق | LEFT/RIGHT | سطح مشخص بالاتر از قوزک؛ فاصله از زمین/قوزک ثبت شود؛ NEEDS_VALIDATION |
+| `ANKLE_CIRC` | دور مچ پا | Ankle circumference | CIRCUMFERENCE | مچ پا | LEFT/RIGHT | مسیر باریک‌ترین مچ یا مسیر روی قوزک‌ها باید با Method مشخص شود؛ NEEDS_VALIDATION |
+| `LEG_OPENING_CIRC` | دور پا در سطح انتهایی موردنظر | Leg opening body circumference | CIRCUMFERENCE | ساق/مچ پا | LEFT/RIGHT | فقط اندازه بدن در ارتفاع مشخص؛ اندازه دهانه لباس جداست؛ NEEDS_VALIDATION |
+| `OUTSEAM_WAIST_TO_FLOOR` | قد بیرونی کمر تا زمین | Waist-to-floor outseam | LENGTH | پایین‌تنه | LEFT/RIGHT | خط کمر طبیعی پهلو تا FLOOR_PLANE؛ مسیر عمودی/سطحی در Method تعیین شود؛ NEEDS_VALIDATION |
+| `OUTSEAM_WAIST_TO_ANKLE` | قد بیرونی کمر تا مچ پا | Waist-to-ankle outseam | LENGTH | پایین‌تنه | LEFT/RIGHT | خط کمر طبیعی پهلو تا سطح قوزک همان سمت؛ سطح پایان دقیق شود؛ NEEDS_VALIDATION |
+| `INSEAM_CROTCH_TO_ANKLE` | قد داخل پا تا مچ | Crotch-to-ankle inseam | CUSTOM_PATH | پایین‌تنه | LEFT/RIGHT | CROTCH_LEVEL تا سطح مچ همان سمت روی مسیر داخلی پا؛ NEEDS_VALIDATION |
+| `INSEAM_CROTCH_TO_FLOOR` | قد داخل پا تا زمین | Crotch-to-floor inseam | CUSTOM_PATH | پایین‌تنه | LEFT/RIGHT | CROTCH_LEVEL تا FLOOR_PLANE در امتداد داخل پا؛ NEEDS_VALIDATION |
+| `SITTING_CROTCH_DEPTH` | عمق فاق در حالت نشسته | Sitting crotch depth | DEPTH | فاق/لگن | NOT_APPLICABLE | سطح نشیمن افقی تا CROTCH_LEVEL با ارتفاع صندلی و وضعیت نشستن ثبت‌شده؛ NEEDS_VALIDATION |
+| `CROTCH_PATH_TOTAL` | طول مسیر کامل فاق | Total crotch path length | CUSTOM_PATH | فاق/لگن | NOT_APPLICABLE | خط کمر جلو، مسیر بین‌پا و خط کمر پشت؛ مسیر سطحی و نقاط ابتدا/انتها اجباری؛ NEEDS_VALIDATION |
+| `FRONT_RISE` | قد فاق جلو | Front rise | CUSTOM_PATH | جلوی لگن/فاق | NOT_APPLICABLE | خط کمر جلو تا CROTCH_LEVEL؛ عمق عمودی و مسیر سطحی باید Method جدا داشته باشند؛ NEEDS_VALIDATION |
+| `BACK_RISE` | قد فاق پشت | Back rise | CUSTOM_PATH | پشت لگن/فاق | NOT_APPLICABLE | خط کمر پشت تا CROTCH_LEVEL؛ عمق عمودی و مسیر سطحی باید Method جدا داشته باشند؛ NEEDS_VALIDATION |
+| `SIDE_WAIST_TO_KNEE` | فاصله کمر پهلو تا زانو | Side waist-to-knee length | CUSTOM_PATH | پهلو/پا | LEFT/RIGHT | خط کمر پهلو تا KNEE_CENTER همان سمت؛ مسیر سطحی یا عمودی در Method تعیین شود؛ NEEDS_VALIDATION |
+| `KNEE_HEIGHT` | ارتفاع زانو از زمین | Knee height from floor | HEIGHT | زانو | LEFT/RIGHT | KNEE_CENTER تا FLOOR_PLANE در وضعیت ایستاده مشخص؛ NEEDS_VALIDATION |
+| `HIP_TO_KNEE_LENGTH` | فاصله باسن تا زانو | Hip-to-knee length | LENGTH | ران | LEFT/RIGHT | نقطه HIP_SIDE تا KNEE_CENTER؛ فاصله مستقیم یا مسیر سطحی باید مشخص شود؛ NEEDS_VALIDATION |
+| `KNEE_TO_ANKLE_LENGTH` | فاصله زانو تا مچ پا | Knee-to-ankle length | LENGTH | ساق | LEFT/RIGHT | KNEE_CENTER تا سطح قوزک تعریف‌شده؛ مسیر مستقیم یا سطحی باید مشخص شود؛ NEEDS_VALIDATION |
+| `LEG_LENGTH` | طول پا با نقاط مرجع مشخص | Leg length | LENGTH | پایین‌تنه | LEFT/RIGHT | بدون نقاط آغاز/پایان و صفحه مرجع قابل ثبت نیست؛ NEEDS_VALIDATION |
+| `SITTING_TORSO_RISE` | طول/ارتفاع تنه تا فاق در حالت نشسته | Sitting torso rise | CUSTOM_PATH | تنه/فاق | NOT_APPLICABLE | خط کمر/نقطه مرجع تنه تا سطح نشیمن یا فاق طبق Method؛ با عمق فاق نشسته یکی فرض نشود؛ NEEDS_VALIDATION |
+
+#### 31.9.1 قواعد تکمیلی دسته C
+1. `THIGH_CIRC_UPPER`، `THIGH_CIRC_MID` و `THIGH_CIRC_LOWER` سه سطح متفاوت‌اند؛ شناسه عمومی `THIGH_CIRC` فقط alias مبهم قدیمی است و برای داده جدید مجاز نیست مگر سطح آن مشخص و به یکی از این سه مفهوم تطبیق داده شود.
+2. `CALF_CIRC`، `MID_CALF_CIRC` و `LOWER_LEG_CIRC` قابل جایگزینی نیستند. بیشترین دور ساق، دور میانه ساق و دور پایین ساق باید جدا بمانند.
+3. `ABOVE_KNEE_CIRC` و `BELOW_KNEE_CIRC` با `KNEE_CIRC` متفاوت‌اند؛ فاصله اندازه‌گیری از KNEE_CENTER باید در متادیتای رکورد یا Method ذخیره شود.
+4. `ANKLE_CIRC` فقط با تعیین مسیر فعال می‌شود؛ باریک‌ترین مچ و مسیر عبوری از قوزک‌ها دو Method متفاوت‌اند و نباید بدون تطبیق در یک سری زمانی ترکیب شوند.
+5. `OUTSEAM_WAIST_TO_FLOOR`، `OUTSEAM_WAIST_TO_ANKLE`، `INSEAM_CROTCH_TO_FLOOR` و `INSEAM_CROTCH_TO_ANKLE` چهار مفهوم مجزا هستند. اندازه از لباس آماده نیز داده اندازه لباس است، نه اندازه بدن.
+6. `SITTING_CROTCH_DEPTH`، `CROTCH_PATH_TOTAL`، `FRONT_RISE` و `BACK_RISE` مستقل‌اند. نام «قد فاق» به‌تنهایی برای انتخاب شناسه کافی نیست؛ باید مشخص شود مقدار عمودی، فاصله مستقیم یا مسیر سطحی است.
+7. `FRONT_RISE` و `BACK_RISE` تا زمان تعیین قرارداد روش، شناسه‌های مفهومی‌اند؛ اگر در یک منبع کارگاهی نام آن‌ها برای عمق عمودی و در منبع دیگر برای مسیر سطحی استفاده شود، باید با Method جدا ثبت شوند و داده‌های قدیمی بدون بررسی مهاجرت نکنند.
+8. `SIDE_WAIST_TO_KNEE`، `HIP_TO_KNEE_LENGTH` و `KNEE_TO_ANKLE_LENGTH` باید سمت را مستقل ثبت کنند؛ نقطه پایان مچ پا با قوزک داخلی/خارجی در صورت نیاز کاربردی مشخص شود.
+9. `LEG_LENGTH` یک عنوان عمومی و تا تعیین نقاط مرجع، غیرفعال/نیازمند تعریف است؛ نباید به‌صورت خودکار از جمع چند طول ناهم‌روش ساخته شود.
+10. `SITTING_TORSO_RISE` با `SITTING_CROTCH_DEPTH` یکی نیست مگر نقاط و مسیر دقیقاً یکسان و مستند باشند.
+11. اندازه‌گیری‌های فاق و بین‌پا حساس‌اند؛ هدف، ضرورت، رضایت صریح و سطح دسترسی باید ثبت شود. امتناع از این اندازه‌ها نباید مانع ثبت سایر اندازه‌های غیرمرتبط شود.
+12. همه ردیف‌های دسته C در وضعیت `NEEDS_VALIDATION` باقی می‌مانند؛ دستورالعمل موجود در فصل 19 هنوز جایگزین بررسی تخصصی، راهنمای تصویری و آزمون تکرارپذیری نیست.
