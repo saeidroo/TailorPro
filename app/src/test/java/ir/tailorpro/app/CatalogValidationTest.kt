@@ -22,6 +22,36 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun legacyMeasurementRecordsRemainReadableThroughDetailedValues() {
+        val measurement = TailorMeasurement(
+            id = 1L,
+            customerId = 2L,
+            measuredAt = 3L,
+            bust = "۹۲٫۵",
+            waist = "۷۴",
+            hip = "۱۰۱",
+            shoulder = "",
+            sleeve = "",
+            arm = "",
+            neck = "",
+            dressLength = "",
+            notes = "",
+            measurementValuesJson = "{}"
+        )
+
+        assertEquals(92.5, measurement.detailedValues()[GarmentMeasurementKey.BUST]!!, 0.0001)
+        assertEquals(74.0, measurement.detailedValues()[GarmentMeasurementKey.WAIST]!!, 0.0001)
+        assertEquals(101.0, measurement.detailedValues()[GarmentMeasurementKey.HIP]!!, 0.0001)
+    }
+
+    @Test
+    fun activeMeasurementEntryCatalogExcludesLegacyOnlyCombinedField() {
+        assertFalse(MeasurementCatalog.fields
+            .filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK }
+            .any { it.key == GarmentMeasurementKey.FRONT_CROSS_BACK })
+    }
+
+    @Test
     fun everyMeasurementKeyHasExactlyOneDefinition() {
         val keys = GarmentMeasurementKey.entries.toSet()
         val definedKeys = MeasurementCatalog.fields.map { it.key }
