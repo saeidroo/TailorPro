@@ -6,6 +6,26 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONObject
 
+private fun parseMeasurementCentimeters(raw: String?): Double? {
+    if (raw.isNullOrBlank()) return null
+    val normalized = buildString {
+        raw.trim().forEach { char ->
+            when (char) {
+                in '۰'..'۹' -> append(('0'.code + (char.code - '۰'.code)).toChar())
+                in '٠'..'٩' -> append(('0'.code + (char.code - '٠'.code)).toChar())
+                '٫', ',' -> append('.')
+                '٬', ' ' -> Unit
+                else -> if (char.isDigit() || char == '.') append(char)
+            }
+        }
+    }
+    val firstDot = normalized.indexOf('.')
+    val decimalNormalized = if (firstDot < 0) normalized else {
+        normalized.substring(0, firstDot + 1) + normalized.substring(firstDot + 1).replace(".", "")
+    }
+    return decimalNormalized.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 && it <= 500.0 }
+}
+
 data class TailorCustomer(
     val id: Long,
     val firstName: String,
@@ -196,7 +216,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                     GarmentMeasurementKey.DRESS_LENGTH to cursor.getString(8)
                 )
                 legacy.forEach { (key, raw) ->
-                    raw?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
+                    parseMeasurementCentimeters(raw)?.takeIf { it > 0.0 }?.let {
                         json.put(key.name, it)
                     }
                 }
@@ -330,7 +350,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
             GarmentMeasurementKey.DRESS_LENGTH to dressLength
         )
         legacy.forEach { (key, raw) ->
-            raw.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let { put(key.name, it) }
+            parseMeasurementCentimeters(raw)?.takeIf { it > 0.0 }?.let { put(key.name, it) }
         }
     }.toString()
 
