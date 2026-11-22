@@ -61,7 +61,7 @@
   add(OP, 'لباس شب بلند (ماهی)', [...TS, 'skirtLen'], m => dress(m, { sl: 1, nk: 'v', id: 'night', n: 'بالاتنه شب' }, null, { t: 'mermaid', fl: 18, n: 'دامن ماهی' }), { skirtLen: 130 });
   add(OP, 'لباس عروس ساده (پرنسسی)', [...TS, 'skirtLen'], m => dress(m, { sl: 1, nk: 'boat', id: 'bride', n: 'بالاتنه عروس' }, null, { t: 'aline', fl: 28, n: 'دامن عروس' }), { skirtLen: 140, fw: 170 });
   add(MD_, 'شلوار فرم مردانه (پنس‌دار)', FT, m => [...pleat(m, { ee: 6, hm: 22, id: 'mpl', n: 'شلوار فرم' }), wb(m)], MAN);
-  add(MD_, 'شلوار جین مردانه', FT, m => [...trs(m, { hm: 19, kn: 2, id: 'mjeans', n: 'شلوار جین مردانه' }), wb(m), rc('pk', 'جیب پشت', 14, 16, '۲ عدد')], MAN);
+  add(MD_, 'شلوار جین مردانه', FT, m => [...trs(m, { kn: 2, id: 'mjeans', n: 'شلوار جین مردانه' }), wb(m), rc('pk', 'جیب پشت', 14, 16, '۲ عدد')], MAN);
   add(MD_, 'کاپشن مردانه', TF, m => [...top(m, { L: Lc(m), fl: 3, open: 3, id: 'mparka', n: 'کاپشن' }, { k: 'long' }, 'band'), ...hood(m)], { ...MAN, len: 76, ease: 24 });
   add(MD_, 'هودی مردانه', TF, m => [...top(m, { L: Lc(m), fl: 0, tk: 1, id: 'mhoodie', n: 'هودی' }, { k: 'long' }), ...hood(m), kang(34, 20)], { ...MAN, len: 70, ease: 18 });
   add(MD_, 'کت مردانه (یقهٔ برگردان)', TF, m => [...top(m, { L: Lc(m), fl: 3, open: 3, id: 'mcoat2', n: 'کت' }, {}), ...lapel(m)], { ...MAN, len: 78, ease: 14 });
