@@ -1,0 +1,189 @@
+package ir.tailorpro.app
+
+/**
+ * مدل‌های دامنه‌ای محاسبه متراژ.
+ *
+ * این مدل‌ها مستقل از Compose هستند تا UI، اسکن تصویر و موتور الگو
+ * همگی از یک قرارداد داده‌ای استفاده کنند.
+ */
+
+enum class FabricLayer {
+    MAIN,
+    LINING,
+    INTERFACING,
+    FUSING,
+    DECORATIVE
+}
+
+enum class FabricGrainRule {
+    /** قطعه باید در راستای خواب پارچه قرار بگیرد. */
+    WITH_GRAIN,
+    /** چرخش ۹۰ درجه مجاز است. */
+    ROTATABLE,
+    /** جهت قطعه آزاد است؛ فقط در صورت تأیید الگو. */
+    FREE
+}
+
+enum class PatternValidationStatus {
+    DRAFT,
+    TECHNICALLY_REVIEWED,
+    SEW_TESTED
+}
+
+enum class FabricResultAccuracy {
+    /** چیدمان واقعی قطعات الگو محاسبه شده و با نمونه‌دوزی تأیید شده است. */
+    VALIDATED,
+    /** الگو یا چیدمان هنوز تأیید فیزیکی نشده است. */
+    ESTIMATE,
+    /** داده کافی برای ارائه عدد قابل اتکا وجود ندارد. */
+    INSUFFICIENT_DATA
+}
+
+data class FabricMaterialSpec(
+    val name: String,
+    val widthCm: Double,
+    val shrinkagePercent: Double = 0.0,
+    val patternRepeatLengthCm: Double = 0.0,
+    val hasNap: Boolean = false,
+    val hasDirectionalPrint: Boolean = false,
+    val stripeOrCheckMatching: Boolean = false
+) {
+    fun validate(): List<String> = buildList {
+        if (name.isBlank()) add("نام پارچه مشخص نشده است.")
+        if (!widthCm.isFinite() || widthCm <= 0.0) add("عرض پارچه باید عددی بزرگ‌تر از صفر باشد.")
+        if (!shrinkagePercent.isFinite() || shrinkagePercent !in 0.0..30.0) {
+            add("درصد آب‌رفت باید بین صفر تا ۳۰ باشد.")
+        }
+        if (!patternRepeatLengthCm.isFinite() || patternRepeatLengthCm < 0.0) {
+            add("تکرار طرح نمی‌تواند منفی باشد.")
+        }
+    }
+}
+
+data class GarmentSizeQuantity(
+    val sizeLabel: String,
+    val quantity: Int
+)
+
+data class GarmentMeasurementValues(
+    /** همه اندازه‌ها بر حسب سانتی‌متر هستند. */
+    val centimeters: Map<GarmentMeasurementKey, Double>
+) {
+    fun missing(required: Set<GarmentMeasurementKey>): Set<GarmentMeasurementKey> =
+        required.filterTo(linkedSetOf()) { key ->
+            val value = centimeters[key]
+            value == null || !value.isFinite() || value <= 0.0
+        }
+}
+
+data class PhotoScanReference(
+    val imageUri: String,
+    val detectedGarmentId: String? = null,
+    val confidence: Double? = null,
+    val requiresTailorConfirmation: Boolean = true
+)
+
+data class FabricCalculationRequest(
+    val garmentId: String,
+    val inputMode: GarmentInputMode,
+    val measurements: GarmentMeasurementValues,
+    val sizeQuantities: List<GarmentSizeQuantity>,
+    val mainFabric: FabricMaterialSpec,
+    val liningFabric: FabricMaterialSpec? = null,
+    val cuttingAllowancePercent: Double = 0.0,
+    val photoScan: PhotoScanReference? = null
+) {
+    fun validate(garment: GarmentDefinition): List<String> = buildList {
+        if (garmentId != garment.id) add("مدل انتخاب‌شده با اطلاعات لباس مطابقت ندارد.")
+        if (sizeQuantities.isEmpty()) add("حداقل یک سایز و تعداد لباس باید ثبت شود.")
+        if (sizeQuantities.any { it.sizeLabel.isBlank() || it.quantity <= 0 }) {
+            add("سایز هر ردیف و تعداد آن باید معتبر باشد.")
+        }
+        if (cuttingAllowancePercent !in 0.0..50.0) {
+            add("درصد اضافه برش باید بین صفر تا ۵۰ باشد.")
+        }
+        addAll(mainFabric.validate())
+        liningFabric?.let { addAll(it.validate()) }
+        val missing = measurements.missing(garment.measurementKeys)
+        if (missing.isNotEmpty()) {
+            add("اندازه‌های لازم ثبت نشده‌اند: " + missing.joinToString("، ") { it.label })
+        }
+        if (inputMode == GarmentInputMode.PHOTO_SCAN && photoScan == null) {
+            add("برای روش اسکن، تصویر لباس باید انتخاب شود.")
+        }
+    }
+}
+
+/** قطعه الگو؛ ابعاد باید پس از اعمال آزادی و مقدار درز تعریف‌شده در الگو ثبت شوند. */
+data class PatternPieceDefinition(
+    val id: String,
+    val title: String,
+    val layer: FabricLayer,
+    val quantityPerGarment: Int,
+    val widthCm: Double,
+    val heightCm: Double,
+    val grainRule: FabricGrainRule = FabricGrainRule.WITH_GRAIN,
+    val canNestInsideAnotherPiece: Boolean = false
+) {
+    fun validate(): List<String> = buildList {
+        if (id.isBlank() || title.isBlank()) add("شناسه و نام قطعه الگو الزامی است.")
+        if (quantityPerGarment <= 0) add("تعداد قطعه باید بیشتر از صفر باشد.")
+        if (!widthCm.isFinite() || widthCm <= 0.0 || !heightCm.isFinite() || heightCm <= 0.0) {
+            add("ابعاد قطعه الگو باید معتبر و بر حسب سانتی‌متر باشند.")
+        }
+    }
+}
+
+data class PatternProfile(
+    val id: String,
+    val garmentId: String,
+    val methodName: String,
+    val revision: Int,
+    val validationStatus: PatternValidationStatus,
+    val pieces: List<PatternPieceDefinition>
+) {
+    val isSewTested: Boolean get() = validationStatus == PatternValidationStatus.SEW_TESTED
+
+    fun validate(): List<String> = buildList {
+        if (id.isBlank() || garmentId.isBlank() || methodName.isBlank()) {
+            add("شناسه الگو، مدل لباس و نام متد الزامی است.")
+        }
+        if (revision <= 0) add("نسخه الگو باید بزرگ‌تر از صفر باشد.")
+        if (pieces.isEmpty()) add("الگو هنوز قطعه‌ای ندارد.")
+        pieces.forEach { addAll(it.validate()) }
+        if (pieces.map { it.id }.distinct().size != pieces.size) {
+            add("شناسه قطعات الگو باید یکتا باشد.")
+        }
+    }
+}
+
+/** خروجی چیدمان؛ این داده باید توسط موتور چیدمان قطعات تولید شود، نه ضریب تخمینی. */
+data class FabricLayerLayout(
+    val layer: FabricLayer,
+    val fabricWidthCm: Double,
+    val usedLengthCm: Double,
+    val placedPieceIds: List<String>,
+    val layoutNotes: List<String> = emptyList()
+) {
+    fun validate(): List<String> = buildList {
+        if (!fabricWidthCm.isFinite() || fabricWidthCm <= 0.0) add("عرض پارچه در چیدمان نامعتبر است.")
+        if (!usedLengthCm.isFinite() || usedLengthCm < 0.0) add("طول مصرفی چیدمان نامعتبر است.")
+        if (placedPieceIds.isEmpty() && usedLengthCm > 0.0) add("چیدمان طول دارد اما قطعه‌ای در آن ثبت نشده است.")
+    }
+}
+
+data class FabricLayerTotal(
+    val layer: FabricLayer,
+    val baseMeters: Double,
+    val shrinkageMeters: Double,
+    val cuttingAllowanceMeters: Double,
+    val finalMeters: Double
+)
+
+data class FabricCalculationResult(
+    val garmentId: String,
+    val layerTotals: List<FabricLayerTotal>,
+    val totalMeters: Double,
+    val accuracy: FabricResultAccuracy,
+    val warnings: List<String>
+)
