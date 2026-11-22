@@ -261,7 +261,7 @@ object GarmentCatalog {
             id.startsWith("f_") || id.startsWith("b_") ->
                 dressMeasurements + GarmentMeasurementKey.WAIST_TO_FLOOR
             id == "t_kurdi_men" ->
-                upperBodyMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+                mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "t_kurdi_women" || id == "t_kurdi_gown" ||
                 id == "t_azari" || id == "t_qashqai" ||
                 id == "t_baluchi" || id == "t_local_dress" ->
@@ -430,7 +430,7 @@ object GarmentCatalog {
         // دسته اصلی فقط جنسیت/گروه سنی است؛ مجلسی، عروس، محلی و سفارشی زیرگروه باقی می‌مانند.
         val primaryGroup = when (garment.id) {
             "f_formal_girl", "s_school" -> GarmentGroup.KIDS
-            "t_kurdi_men", "t_traditional_shirt", "s_uniform", "s_workwear",
+            "t_kurdi_men", "t_jafi", "t_traditional_shirt", "s_uniform", "s_workwear",
             "s_chef", "s_medical" -> GarmentGroup.MENS
             else -> garment.group
         }
