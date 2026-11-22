@@ -39,6 +39,7 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.UPPER_ARM, MeasurementSection.UPPER_BODY, "دور پرترین قسمت بازو."),
         MeasurementFieldDefinition(GarmentMeasurementKey.WRIST, MeasurementSection.UPPER_BODY, "دور مچ دست."),
         MeasurementFieldDefinition(GarmentMeasurementKey.ARMHOLE, MeasurementSection.UPPER_BODY, "دور حلقه آستین روی خط اتصال تنه و آستین."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.ARMHOLE_DEPTH, MeasurementSection.CHILD, "عمق حلقه آستین کودک از کنار گردن تا خط افقی زیر بغل؛ مقدار مرجع سنّی فقط برای تخمین اولیه است."),
         MeasurementFieldDefinition(GarmentMeasurementKey.TROUSER_OUTSEAM, MeasurementSection.LOWER_BODY, "از خط کمر تا لبه پایین شلوار از پهلو."),
         MeasurementFieldDefinition(GarmentMeasurementKey.TROUSER_INSEAM, MeasurementSection.LOWER_BODY, "از فاق تا لبه پایین شلوار از داخل پا."),
         MeasurementFieldDefinition(GarmentMeasurementKey.CROTCH_DEPTH, MeasurementSection.LOWER_BODY, "فاصله خط کمر تا سطح نشیمن در حالت نشسته."),
