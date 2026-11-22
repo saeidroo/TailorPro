@@ -66,8 +66,18 @@ class TailorProPatternActivity : ComponentActivity() {
                     request.url.host != ASSET_HOST
                 override fun onPageFinished(view: WebView, url: String?) {
                     addon?.let { view.evaluateJavascript(it, null) }
-                    if (!model.isNullOrBlank()) view.evaluateJavascript("window.tpSetModel && tpSetModel(" + org.json.JSONObject.quote(model) + ")", null)
-                    if (!measurements.isNullOrBlank()) view.evaluateJavascript("window.tpSetMeasurements && tpSetMeasurements($measurements)", null)
+                    if (!model.isNullOrBlank() && !measurements.isNullOrBlank()) {
+                        val config = org.json.JSONObject()
+                            .put("model", model)
+                            .put("measurements", org.json.JSONObject(measurements))
+                        view.evaluateJavascript("window.tpConfigure && window.tpConfigure($config)") { result ->
+                            if (result == null || result == "null" || result.contains("\\\"ok\\\":false")) {
+                                runOnUiThread {
+                                    Toast.makeText(this@TailorProPatternActivity, "اتصال مدل و اندازه‌ها به موتور الگو ناموفق بود.", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
