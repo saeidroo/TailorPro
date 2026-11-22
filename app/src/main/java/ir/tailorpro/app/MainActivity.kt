@@ -357,6 +357,7 @@ private fun FabricCalculatorPage() {
     var quantityText by remember { mutableStateOf("1") }
     var sizeLabel by remember { mutableStateOf("سایز سفارشی") }
     var validationMessages by remember { mutableStateOf<List<String>>(emptyList()) }
+    var validationPassed by remember { mutableStateOf(false) }
     val measurementValues = remember(selectedGarment.id) {
         mutableStateMapOf<GarmentMeasurementKey, String>()
     }
@@ -464,6 +465,7 @@ private fun FabricCalculatorPage() {
                                 onClick = {
                                     selectedGarment = garment
                                     validationMessages = emptyList()
+                                    validationPassed = false
                                     garmentMenuExpanded = false
                                 }
                             )
@@ -490,6 +492,7 @@ private fun FabricCalculatorPage() {
                                 onValueChange = { raw ->
                                     measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
                                     validationMessages = emptyList()
+                                    validationPassed = false
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text(field.key.label) },
@@ -514,19 +517,53 @@ private fun FabricCalculatorPage() {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     OutlinedTextField(
                         value = sizeLabel,
-                        onValueChange = { sizeLabel = it.take(24) },
+                        onValueChange = { sizeLabel = it.take(24); validationMessages = emptyList(); validationPassed = false },
                         modifier = Modifier.weight(1f),
                         label = { Text("عنوان سایز") },
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = quantityText,
-                        onValueChange = { quantityText = it.filter(Char::isDigit).take(3) },
+                        onValueChange = { quantityText = normalizeMeasurementInput(it).filter(Char::isDigit).take(3); validationMessages = emptyList(); validationPassed = false },
                         modifier = Modifier.weight(1f),
                         label = { Text("تعداد لباس") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
+                }
+            }
+        }
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Paper)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val parsedValues = measurementValues.mapNotNull { (key, raw) ->
+                            raw.toDoubleOrNull()?.let { key to it }
+                        }.toMap()
+                        val errors = MeasurementCatalog.validate(selectedGarment, parsedValues).toMutableList()
+                        val quantity = quantityText.toIntOrNull()
+                        if (sizeLabel.isBlank()) errors.add("عنوان سایز را وارد کنید.")
+                        if (quantity == null || quantity <= 0) errors.add("تعداد لباس باید حداقل یک عدد باشد.")
+                        if (inputMode == GarmentInputMode.PHOTO_SCAN && selectedPhoto == null) {
+                            errors.add("برای انتخاب با عکس، ابتدا تصویر لباس را انتخاب کنید.")
+                        }
+                        validationMessages = errors
+                        validationPassed = errors.isEmpty()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brown),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("بررسی کامل بودن اطلاعات") }
+                if (validationPassed) {
+                    Text("اندازه‌ها و تعداد ورودی معتبر هستند. هنوز متراژ محاسبه نشده؛ برای آن به الگوی تأییدشده و مشخصات پارچه نیاز است.", color = Brown, fontSize = 11.sp)
+                }
+                validationMessages.forEach { message ->
+                    Text("• $message", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                 }
             }
         }
