@@ -411,6 +411,23 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun childShirtsDressesAndTwoPieceSleepwearHaveDistinctProfiles() {
+        val shirt = requireNotNull(GarmentCatalog.findById("k_boy_shirt"))
+        assertTrue(GarmentMeasurementKey.NECK in shirt.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in shirt.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in shirt.measurementKeys)
+
+        val dress = requireNotNull(GarmentCatalog.findById("k_girl_dress"))
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in dress.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in dress.measurementKeys)
+
+        val pajamas = requireNotNull(GarmentCatalog.findById("k_pajamas"))
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in pajamas.measurementKeys)
+        assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in pajamas.measurementKeys)
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in pajamas.measurementKeys)
+    }
+
+    @Test
     fun childBodysuitDoesNotRequireSeparateTrouserMeasurements() {
         val garment = requireNotNull(GarmentCatalog.findById("k_bodysuit"))
         assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in garment.measurementKeys)
