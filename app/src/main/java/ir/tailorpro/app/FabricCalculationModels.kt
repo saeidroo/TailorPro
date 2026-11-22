@@ -186,7 +186,8 @@ data class FabricLayerTotal(
     val baseMeters: Double,
     val shrinkageMeters: Double,
     val cuttingAllowanceMeters: Double,
-    val finalMeters: Double
+    val finalMeters: Double,
+    val layout: FabricLayerLayout? = null
 ) {
     fun validate(): List<String> = buildList {
         val values = listOf(baseMeters, shrinkageMeters, cuttingAllowanceMeters, finalMeters)
@@ -194,6 +195,13 @@ data class FabricLayerTotal(
             add("مقادیر متراژ هر لایه باید عددی معتبر و غیرمنفی باشند.")
         } else if (kotlin.math.abs(finalMeters - (baseMeters + shrinkageMeters + cuttingAllowanceMeters)) > 0.01) {
             add("جمع متراژ نهایی لایه با اجزای آن مطابقت ندارد.")
+        }
+        layout?.let {
+            if (it.layer != layer) add("نوع لایه چیدمان با لایه محاسبه‌شده مطابقت ندارد.")
+            addAll(it.validate())
+            if (it.usedLengthCm.isFinite() && kotlin.math.abs(it.usedLengthCm / 100.0 - baseMeters) > 0.01) {
+                add("طول چیدمان با متراژ پایه لایه مطابقت ندارد.")
+            }
         }
     }
 }
