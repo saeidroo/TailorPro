@@ -1,0 +1,69 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CatalogValidationTest {
+
+    @Test
+    fun everyMeasurementKeyHasExactlyOneDefinition() {
+        val keys = GarmentMeasurementKey.entries.toSet()
+        val definedKeys = MeasurementCatalog.fields.map { it.key }
+
+        assertEquals(keys, definedKeys.toSet())
+        assertEquals(definedKeys.size, definedKeys.toSet().size)
+    }
+
+    @Test
+    fun everyCategoryAndGarmentHasAUsableMeasurementMapping() {
+        assertTrue(GarmentCatalog.categories.all { GarmentCatalog.inGroup(it).isNotEmpty() })
+        assertEquals(
+            GarmentCatalog.garments.size,
+            GarmentCatalog.garments.map { it.id }.toSet().size
+        )
+        assertTrue(GarmentCatalog.garments.all { it.measurementKeys.isNotEmpty() })
+        GarmentCatalog.garments.forEach { garment ->
+            assertEquals(
+                garment.measurementKeys,
+                MeasurementCatalog.fieldsFor(garment).map { it.key }.toSet()
+            )
+        }
+    }
+
+    @Test
+    fun trousersDoNotAskForDuplicateSeatCircumference() {
+        listOf("w_trousers_straight", "m_trousers", "t_jafi").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertFalse(GarmentMeasurementKey.SEAT in garment.measurementKeys)
+            assertTrue(GarmentMeasurementKey.HIP in garment.measurementKeys)
+        }
+    }
+
+    @Test
+    fun sleevelessVestsDoNotRequireSleeveMeasurements() {
+        listOf("w_vest", "m_vest", "t_local_vest", "t_sakhmeh").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertFalse(GarmentMeasurementKey.SLEEVE_LENGTH in garment.measurementKeys)
+            assertFalse(GarmentMeasurementKey.UPPER_ARM in garment.measurementKeys)
+        }
+    }
+
+    @Test
+    fun coordinatedOutfitsIncludeGarmentBodyLength() {
+        listOf("m_suit", "m_three_piece", "m_work_uniform", "t_kurdi_men").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+        }
+    }
+
+    @Test
+    fun measurementValidationRejectsInvalidNumbers() {
+        val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
+        val values = garment.measurementKeys.associateWith { 50.0 }.toMutableMap()
+        values[garment.measurementKeys.first()] = Double.NaN
+
+        assertTrue(MeasurementCatalog.validate(garment, values).isNotEmpty())
+    }
+}
