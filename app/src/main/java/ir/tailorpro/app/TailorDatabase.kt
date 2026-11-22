@@ -167,6 +167,40 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         }
         if (oldVersion < 5) {
             db.execSQL("ALTER TABLE measurements ADD COLUMN measurement_values TEXT NOT NULL DEFAULT '{}'")
+            migrateLegacyMeasurementValues(db)
+        }
+    }
+
+    /** انتقال مقادیر قدیمی به ساختار توسعه‌یافته بدون حذف یا تغییر رکوردها. */
+    private fun migrateLegacyMeasurementValues(db: SQLiteDatabase) {
+        db.rawQuery(
+            "SELECT id, bust, waist, hip, shoulder, sleeve, arm, neck, dress_length FROM measurements",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val json = JSONObject()
+                val legacy = mapOf(
+                    GarmentMeasurementKey.BUST to cursor.getString(1),
+                    GarmentMeasurementKey.WAIST to cursor.getString(2),
+                    GarmentMeasurementKey.HIP to cursor.getString(3),
+                    GarmentMeasurementKey.SHOULDER to cursor.getString(4),
+                    GarmentMeasurementKey.SLEEVE_LENGTH to cursor.getString(5),
+                    GarmentMeasurementKey.UPPER_ARM to cursor.getString(6),
+                    GarmentMeasurementKey.NECK to cursor.getString(7),
+                    GarmentMeasurementKey.DRESS_LENGTH to cursor.getString(8)
+                )
+                legacy.forEach { (key, raw) ->
+                    raw?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }?.let {
+                        json.put(key.name, it)
+                    }
+                }
+                db.update(
+                    "measurements",
+                    ContentValues().apply { put("measurement_values", json.toString()) },
+                    "id = ?",
+                    arrayOf(cursor.getLong(0).toString())
+                )
+            }
         }
     }
 
