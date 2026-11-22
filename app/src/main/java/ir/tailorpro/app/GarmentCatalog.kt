@@ -9,10 +9,7 @@ package ir.tailorpro.app
 enum class GarmentGroup(val title: String) {
     WOMENS("زنانه"),
     MENS("مردانه"),
-    KIDS("بچگانه و نوزادی"),
-    FORMAL_BRIDAL("مجلسی و عروس"),
-    TRADITIONAL("محلی و سنتی"),
-    SPECIAL("خاص و سفارشی")
+    KIDS("بچگانه")
 }
 
 /** روش ورود مدل به محاسبه‌گر؛ اسکن عکس یک روش انتخاب است، نه یک نوع لباس مستقل. */
@@ -353,7 +350,7 @@ object GarmentCatalog {
         ), setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST, GarmentMeasurementKey.HIP, GarmentMeasurementKey.DRESS_LENGTH))
 
         // مجلسی و عروس؛ عمداً در کاتالوگ محاسبه متراژ حفظ شده‌اند.
-        addItems(GarmentGroup.FORMAL_BRIDAL, "مجلسی", listOf(
+        addItems(GarmentGroup.WOMENS, "مجلسی", listOf(
             "f_evening_simple" to "لباس مجلسی ساده", "f_evening_gown" to "لباس شب",
             "f_maxi" to "لباس ماکسی", "f_princess" to "لباس پرنسسی",
             "f_mermaid" to "لباس ماهی", "f_train" to "لباس دنباله‌دار",
@@ -369,7 +366,7 @@ object GarmentCatalog {
             setOf(GarmentFeature.LINING, GarmentFeature.LAYERED, GarmentFeature.LACE, GarmentFeature.TRAIN))
 
         // محلی و سنتی
-        addItems(GarmentGroup.TRADITIONAL, "کردی و محلی", listOf(
+        addItems(GarmentGroup.WOMENS, "کردی و محلی", listOf(
             "t_kurdi_women" to "لباس کردی زنانه", "t_kurdi_gown" to "لباس کردی مجلسی",
             "t_kras" to "کراس", "t_sakhmeh" to "سخمه", "t_faghiane" to "فقیانه",
             "t_jafi" to "جافی", "t_kurdi_men" to "لباس کردی مردانه",
@@ -382,7 +379,7 @@ object GarmentCatalog {
         ), dressBody, setOf(GarmentFeature.TRADITIONAL_DETAILS, GarmentFeature.GATHERS))
 
         // خاص و سفارشی
-        addItems(GarmentGroup.SPECIAL, "ورزشی و راحتی", listOf(
+        addItems(GarmentGroup.WOMENS, "ورزشی و راحتی", listOf(
             "s_sportswear" to "لباس ورزشی", "s_gym_set" to "ست باشگاهی",
             "s_pajamas" to "لباس خواب و راحتی", "s_robe" to "روبدوشامبر",
             "s_maternity" to "لباس بارداری", "s_plus_size" to "لباس سایز بزرگ"
@@ -395,7 +392,14 @@ object GarmentCatalog {
             "s_chador" to "چادر"
         ), dressBody, setOf(GarmentFeature.LINING, GarmentFeature.INTERFACING))
     }.map { garment ->
-        garment.copy(measurementKeys = measurementsFor(garment))
+        // دسته اصلی فقط جنسیت/گروه سنی است؛ مجلسی، عروس، محلی و سفارشی زیرگروه باقی می‌مانند.
+        val primaryGroup = when (garment.id) {
+            "f_formal_girl", "s_school" -> GarmentGroup.KIDS
+            "t_kurdi_men", "t_traditional_shirt", "s_uniform", "s_workwear",
+            "s_chef", "s_medical" -> GarmentGroup.MENS
+            else -> garment.group
+        }
+        garment.copy(group = primaryGroup, measurementKeys = measurementsFor(garment))
     }
 
     fun inGroup(group: GarmentGroup): List<GarmentDefinition> =
