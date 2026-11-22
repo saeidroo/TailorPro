@@ -49,17 +49,17 @@ class PatternSvgRendererTest {
     @Test
     fun svgUsesMillimetreDimensionsAndIncludesPatternMetadata() {
         val svg = PatternSvgRenderer.render(sampleDocument())
-        assertTrue(svg.contains("""width="120.000mm" height="80.000mm""""))
-        assertTrue(svg.contains("""viewBox="-10.000 -10.000 120.000 80.000""""))
+        assertTrue(svg.contains("width=\\"120.000mm\\" height=\\"80.000mm\\""))
+        assertTrue(svg.contains("viewBox=\\"-10.000 -10.000 120.000 80.000\\""))
         assertTrue(svg.contains("units=mm"))
     }
 
     @Test
     fun svgIncludesEdgesDartsGrainlineAndEscapedLabels() {
         val svg = PatternSvgRenderer.render(sampleDocument())
-        assertTrue(svg.contains("""data-piece="front" data-edge="edge-1""""))
-        assertTrue(svg.contains("""data-dart="waist-dart""""))
-        assertTrue(svg.contains("""data-grainline="front""""))
+        assertTrue(svg.contains("data-piece=\\"front\\" data-edge=\\"edge-1\\""))
+        assertTrue(svg.contains("data-dart=\\"waist-dart\\""))
+        assertTrue(svg.contains("data-grainline=\\"front\\""))
         assertTrue(svg.contains("Front &amp; main"))
     }
 
