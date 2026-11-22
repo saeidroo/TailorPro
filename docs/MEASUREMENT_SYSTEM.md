@@ -172,6 +172,41 @@
 - اندازه‌های دستکش، جوراب و پوشش‌های سفارشی.
 - اندازه‌های لباس‌های نمایشی یا تخصصی که خیاط تعریف می‌کند.
 
+
+### 2.10 جدول مستقل نام‌های قدیمی و وضعیت انتخاب اندازه‌ها
+
+این جدول مرجع نام‌های قدیمی است و نباید به‌عنوان ردیف اندازه مستقل در فرم جدید نمایش داده شود. شناسه سمت‌دار در داده جدید با measurementId پایه و فیلد side ذخیره می‌شود. مهاجرت هر رکورد قدیمی فقط پس از تطبیق کامل روش مجاز است.
+
+| نام قدیمی/جایگزین | شناسه canonical مقصد | شرط مهاجرت و وضعیت |
+|---|---|---|
+| FRONT_LENGTH_NECK_WAIST | FRONT_NECK_TO_WAIST | تطبیق نقطه پایه گردن جلو، خط کمر و مسیر؛ در غیر این صورت NEEDS_CONFIRMATION |
+| BACK_LENGTH_NECK_WAIST | BACK_NECK_TO_WAIST | تطبیق نقطه گردنی پشت، خط کمر و مسیر؛ در غیر این صورت NEEDS_CONFIRMATION |
+| SHOULDER_TO_BUST_L/R | SHOULDER_TO_BUST + side | فقط با تطبیق نقطه شانه، نقطه برجسته سینه و نوع مسیر |
+| BUST_HEIGHT_L/R | BUST_HEIGHT + side | فقط با تطبیق مبدأ و نوع ارتفاع |
+| SHOULDER_LENGTH_L/R | SHOULDER_LENGTH + side | فقط با تطبیق endpointها و مسیر |
+| ARM_LENGTH_SHOULDER_WRIST[_L/_R] | ARM_LENGTH_SHOULDER_TO_WRIST + side | فقط با تطبیق نقطه شانه، مچ و مسیر |
+| UPPER_THIGH_CIRC[_L/_R] | THIGH_CIRC_UPPER + side | فقط با تطبیق سطح بالای ران |
+| MID_THIGH_CIRC[_L/_R] | THIGH_CIRC_MID + side | فقط با تطبیق سطح میانی ران |
+| CROTCH_DEPTH_SITTING | SITTING_CROTCH_DEPTH | تطبیق وضعیت نشستن، سطح نشیمن و مرجع کمر |
+| CROTCH_LENGTH_TOTAL | CROTCH_PATH_TOTAL | تطبیق کامل مسیر و نقاط ابتدا/انتها |
+| HIP_TO_KNEE[_L/_R] | HIP_TO_KNEE_LENGTH + side | تطبیق نقطه شروع لگن و نوع مسیر |
+| KNEE_TO_ANKLE[_L/_R] | KNEE_TO_ANKLE_LENGTH + side | تعیین قوزک مقصد و نوع مسیر |
+| FOOT_ARCH_LENGTH[_L/_R] | MEDIAL_ARCH_LENGTH + side | تطبیق endpointها و مسیر قوس داخلی |
+| TOE_LENGTHS[_L/_R] | TOE_LENGTH + side + digit | شکستن داده به رکورد جداگانه برای هر انگشت؛ آرایه مبهم خودکار مهاجرت نمی‌کند |
+| GARMENT_BODY_LENGTH_REF | CUSTOM_REFERENCE_LENGTH | فقط اگر نقاط، مسیر و مفهوم «اندازه بدن» یکسان باشند؛ نام قدیمی گمراه‌کننده است |
+| BODY_RISE_SITTING | SITTING_TORSO_RISE | فقط پس از تطبیق نقاط و اثبات اینکه اندازه تنه است نه عمق فاق |
+
+**نام‌های مبهم و بدون مقصد خودکار:** THIGH_CIRC، ANKLE_HEIGHT، HAND_CIRC، SEAT_CIRC، WAIST_TO_FLOOR، ARM_LENGTH_NECK_WRIST و ARM_LENGTH_INNER_L/R. این موارد تا تعیین سطح، مسیر، سمت و نقاط دقیق باید در وضعیت تعلیق یا NEEDS_CONFIRMATION بمانند.
+
+**قواعد نمایش در فهرست مادر:**
+- شناسه‌های canonical در ردیف‌های اصلی فصل 2 نمایش داده می‌شوند؛ نام‌های قدیمی فقط در این جدول و ابزار مهاجرت دیده می‌شوند.
+- اندازه‌های MID_FOREARM_CIRC، THUMB_LENGTH و هر مفهوم پیشنهادی فاقد رجیستری/روش کامل، تا تصویب مستقل در فهرست فعال ثبت قطعی قرار نمی‌گیرند.
+- SEAT_CIRC و ARM_LENGTH_NECK_WRIST از فهرست انتخاب اندازه قطعی خارج و با وضعیت «نیازمند تعیین روش/تطبیق» نگهداری می‌شوند؛ داده تاریخی آن‌ها حفظ می‌شود.
+- BODY_WEIGHT اختیاری باقی می‌ماند و در هیچ پروفایل خیاطی اجباری نیست.
+- INSEAM_CROTCH_TO_ANKLE و INSEAM_CROTCH_TO_FLOOR از قبل در بخش 2.7 حضور دارند؛ این دو اندازه حذف یا دوباره‌سازی نمی‌شوند.
+- وجود یک ردیف در فصل 2 فقط وجود مفهوم در فهرست مادر را نشان می‌دهد؛ امکان ثبت معتبر به تکمیل Method و وضعیت آن وابسته است.
+
+
 ## 3. اندازه‌های اختصاصی گروه‌های سنی
 
 ### 3.1 بزرگسالان
