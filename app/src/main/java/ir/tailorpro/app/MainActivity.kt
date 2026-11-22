@@ -366,7 +366,6 @@ private fun FabricCalculatorPage(
         )
     }
     var customerMenuExpanded by remember { mutableStateOf(false) }
-    var measurementRefresh by remember { mutableIntStateOf(0) }
     var saveMessage by remember { mutableStateOf("") }
     var patternMessage by remember { mutableStateOf("") }
     val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
@@ -378,7 +377,7 @@ private fun FabricCalculatorPage(
     var sizeLabel by remember { mutableStateOf("سایز سفارشی") }
     var validationMessages by remember { mutableStateOf<List<String>>(emptyList()) }
     var validationPassed by remember { mutableStateOf(false) }
-    val measurementValues = remember(selectedCustomerId, measurementRefresh) {
+    val measurementValues = remember(selectedCustomerId) {
         val storedBodyValues = selectedCustomer?.let { customer ->
             database.getMeasurements(customer.id).asReversed()
                 .flatMap { it.detailedValues().entries }
@@ -468,6 +467,7 @@ private fun FabricCalculatorPage(
                                 onClick = {
                                     selectedGroup = group
                                     selectedGarment = GarmentCatalog.inGroup(group).first()
+                                    patternMessage = ""
                                     measurementValues.keys
                                         .filter { MeasurementCatalog.definition(it).kind != MeasurementValueKind.BODY }
                                         .forEach { measurementValues.remove(it) }
@@ -556,6 +556,7 @@ private fun FabricCalculatorPage(
                                 value = measurementValues[field.key] ?: "",
                                 onValueChange = { raw ->
                                     measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
+                                    patternMessage = ""
                                     validationMessages = emptyList()
                                     validationPassed = false
                                 },
@@ -584,6 +585,7 @@ private fun FabricCalculatorPage(
                                     value = measurementValues[field.key] ?: "",
                                     onValueChange = { raw ->
                                         measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
+                                        patternMessage = ""
                                         validationMessages = emptyList()
                                         validationPassed = false
                                     },
@@ -653,7 +655,6 @@ private fun FabricCalculatorPage(
                             }
                             if (bodyValues.isNotEmpty()) {
                                 database.addDetailedMeasurement(selectedCustomer.id, bodyValues)
-                                measurementRefresh++
                                 saveMessage = "اندازه‌های بدنی این مشتری در پرونده‌اش ذخیره شد."
                             } else {
                                 saveMessage = "این مدل فقط اندازه‌های مخصوص لباس دارد؛ چیزی به‌عنوان اندازه بدن مشتری ذخیره نشد."
