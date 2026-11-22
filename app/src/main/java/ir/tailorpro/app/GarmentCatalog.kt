@@ -91,6 +91,101 @@ object GarmentCatalog {
 
     val categories: List<GarmentGroup> = GarmentGroup.entries
 
+    private val upperBodyMeasurements = setOf(
+        GarmentMeasurementKey.BUST,
+        GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.SHOULDER,
+        GarmentMeasurementKey.SLEEVE_LENGTH,
+        GarmentMeasurementKey.UPPER_ARM
+    )
+    private val fittedBodiceMeasurements = upperBodyMeasurements + setOf(
+        GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH,
+        GarmentMeasurementKey.BUST_POINT_DISTANCE,
+        GarmentMeasurementKey.BUST_HEIGHT,
+        GarmentMeasurementKey.ARMHOLE,
+        GarmentMeasurementKey.WRIST
+    )
+    private val trouserMeasurements = setOf(
+        GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.HIP,
+        GarmentMeasurementKey.TROUSER_OUTSEAM,
+        GarmentMeasurementKey.TROUSER_INSEAM,
+        GarmentMeasurementKey.CROTCH_DEPTH,
+        GarmentMeasurementKey.THIGH,
+        GarmentMeasurementKey.KNEE,
+        GarmentMeasurementKey.HEM
+    )
+    private val skirtMeasurements = setOf(
+        GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.HIP,
+        GarmentMeasurementKey.SKIRT_LENGTH
+    )
+    private val dressMeasurements = fittedBodiceMeasurements + setOf(
+        GarmentMeasurementKey.HIP,
+        GarmentMeasurementKey.DRESS_LENGTH
+    )
+
+    private fun measurementsFor(garment: GarmentDefinition): Set<GarmentMeasurementKey> {
+        val id = garment.id
+        return when {
+            id in setOf("k_hat") ->
+                setOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, GarmentMeasurementKey.CHILD_HEIGHT)
+            id in setOf("k_mittens") ->
+                setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.WRIST)
+            id in setOf("k_bib") ->
+                setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.NECK)
+            id.startsWith("k_") -> {
+                val childCore = setOf(
+                    GarmentMeasurementKey.CHILD_HEIGHT,
+                    GarmentMeasurementKey.BUST,
+                    GarmentMeasurementKey.WAIST,
+                    GarmentMeasurementKey.HIP
+                )
+                when {
+                    id.contains("pants") || id.contains("trousers") ->
+                        childCore + setOf(
+                            GarmentMeasurementKey.TROUSER_OUTSEAM,
+                            GarmentMeasurementKey.TROUSER_INSEAM,
+                            GarmentMeasurementKey.CROTCH_DEPTH,
+                            GarmentMeasurementKey.THIGH,
+                            GarmentMeasurementKey.HEM
+                        )
+                    id.contains("dress") || id.contains("sundress") || id.contains("manteau") ->
+                        childCore + setOf(GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.SLEEVE_LENGTH, GarmentMeasurementKey.DRESS_LENGTH)
+                    else -> childCore + setOf(GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.SLEEVE_LENGTH)
+                }
+            }
+            id.contains("skirt") || id == "w_skirt_a_line" ->
+                skirtMeasurements
+            id.contains("trousers") || id.contains("jeans") || id.contains("chino") ||
+                id.contains("jogger") || id.contains("baggy") || id.contains("shorts") ||
+                id.contains("kurdi_trousers") ->
+                trouserMeasurements
+            id.contains("suit") || id.contains("three_piece") ->
+                fittedBodiceMeasurements + trouserMeasurements
+            id == "b_cape" || id == "b_veil" ->
+                setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.DRESS_LENGTH, GarmentMeasurementKey.TRAIN_LENGTH)
+            id.contains("hat") ->
+                setOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE)
+            id.contains("shirt_formal") || id.contains("shirt_casual") ||
+                id.contains("shirt_short") || id.contains("shirt") ->
+                upperBodyMeasurements + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.WRIST, GarmentMeasurementKey.ARMHOLE)
+            id.contains("tshirt") || id.contains("polo") || id.contains("hoodie") ||
+                id.contains("sweatshirt") || id.contains("sweater") || id.contains("top") ->
+                upperBodyMeasurements
+            id.startsWith("w_") && (id.contains("dress") || id.contains("sundress") ||
+                id.contains("jumpsuit") || id.contains("playsuit")) ->
+                dressMeasurements
+            id.startsWith("f_") || id.startsWith("b_") ->
+                dressMeasurements + setOf(GarmentMeasurementKey.TRAIN_LENGTH)
+            id.startsWith("t_") ->
+                dressMeasurements + trouserMeasurements
+            else -> dressMeasurements
+        }
+    }
+
     val garments: List<GarmentDefinition> = buildList {
         fun addItems(
             group: GarmentGroup,
@@ -217,6 +312,8 @@ object GarmentCatalog {
             "s_dance" to "لباس رقص", "s_religious" to "لباس مذهبی و پوشش بلند",
             "s_chador" to "چادر"
         ), dressBody, setOf(GarmentFeature.LINING, GarmentFeature.INTERFACING))
+    }.map { garment ->
+        garment.copy(measurementKeys = measurementsFor(garment))
     }
 
     fun inGroup(group: GarmentGroup): List<GarmentDefinition> =
