@@ -213,11 +213,11 @@ object GarmentCatalog {
             id == "w_vest" || id == "m_vest" || id == "t_local_vest" || id == "t_sakhmeh" ->
                 sleevelessVestMeasurements
             id == "m_work_uniform" ->
-                fittedBodiceMeasurements + trouserMeasurements
+                fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
             id == "t_traditional_skirt" ->
                 skirtMeasurements
             id.contains("suit") || id.contains("three_piece") ->
-                fittedBodiceMeasurements + trouserMeasurements
+                fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
             id.contains("shirt_formal") || id.contains("shirt_casual") ||
                 id.contains("shirt_short") || id == "t_traditional_shirt" ->
                 upperBodyMeasurements + setOf(
@@ -242,7 +242,7 @@ object GarmentCatalog {
             id.startsWith("f_") || id.startsWith("b_") ->
                 dressMeasurements + GarmentMeasurementKey.WAIST_TO_FLOOR
             id == "t_kurdi_men" ->
-                upperBodyMeasurements + trouserMeasurements
+                upperBodyMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
             id == "t_kurdi_women" || id == "t_kurdi_gown" ||
                 id == "t_azari" || id == "t_qashqai" ||
                 id == "t_baluchi" || id == "t_local_dress" ->
