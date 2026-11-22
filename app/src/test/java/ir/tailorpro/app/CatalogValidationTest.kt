@@ -179,6 +179,22 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun mensShirtsIncludeBodyLengthsAndCuffMeasurements() {
+        listOf("m_shirt_formal", "m_shirt_casual", "m_shirt_short", "t_traditional_shirt").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            listOf(
+                GarmentMeasurementKey.NECK,
+                GarmentMeasurementKey.WRIST,
+                GarmentMeasurementKey.ARMHOLE,
+                GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+                GarmentMeasurementKey.BACK_BODICE_LENGTH
+            ).forEach { assertTrue("$id should include $it", it in garment.measurementKeys) }
+            assertFalse("$id should not request bust shaping", GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
+            assertFalse("$id should not request trouser inseam", GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun tailoredMenswearIncludesFrontAndBackLengthsWithoutBustDartMeasurements() {
         listOf("m_jacket", "m_coat", "m_raincoat", "m_suit", "m_three_piece", "m_work_uniform")
             .forEach { id ->
