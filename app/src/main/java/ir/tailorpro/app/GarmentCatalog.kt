@@ -34,6 +34,13 @@ enum class GarmentMeasurementKey(val label: String) {
     BUST_POINT_DISTANCE("فاصله سینه"),
     BUST_HEIGHT("بلندی سینه"),
     FRONT_CROSS_BACK("کارور جلو و پشت"),
+    FRONT_CROSS("کارور جلو"),
+    BACK_CROSS("کارور پشت"),
+    NECK_TO_WAIST("قد گردن تا کمر"),
+    WAIST_TO_HIP("قد کمر تا باسن"),
+    WAIST_TO_FLOOR("قد کمر تا زمین"),
+    SEAT("دور نشیمنگاه"),
+    ANKLE("دور مچ پا"),
     SLEEVE_LENGTH("قد آستین"),
     UPPER_ARM("دور بازو"),
     WRIST("دور مچ"),
@@ -95,10 +102,13 @@ object GarmentCatalog {
         GarmentMeasurementKey.BUST,
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.SHOULDER,
+        GarmentMeasurementKey.FRONT_CROSS,
+        GarmentMeasurementKey.BACK_CROSS,
         GarmentMeasurementKey.SLEEVE_LENGTH,
         GarmentMeasurementKey.UPPER_ARM
     )
     private val fittedBodiceMeasurements = upperBodyMeasurements + setOf(
+        GarmentMeasurementKey.NECK_TO_WAIST,
         GarmentMeasurementKey.NECK,
         GarmentMeasurementKey.FRONT_BODICE_LENGTH,
         GarmentMeasurementKey.BACK_BODICE_LENGTH,
@@ -110,16 +120,20 @@ object GarmentCatalog {
     private val trouserMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
+        GarmentMeasurementKey.SEAT,
+        GarmentMeasurementKey.WAIST_TO_HIP,
         GarmentMeasurementKey.TROUSER_OUTSEAM,
         GarmentMeasurementKey.TROUSER_INSEAM,
         GarmentMeasurementKey.CROTCH_DEPTH,
         GarmentMeasurementKey.THIGH,
         GarmentMeasurementKey.KNEE,
+        GarmentMeasurementKey.ANKLE,
         GarmentMeasurementKey.HEM
     )
     private val skirtMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
+        GarmentMeasurementKey.WAIST_TO_HIP,
         GarmentMeasurementKey.SKIRT_LENGTH
     )
     private val dressMeasurements = fittedBodiceMeasurements + setOf(
@@ -192,12 +206,14 @@ object GarmentCatalog {
                 id.contains("jumpsuit") || id.contains("playsuit")) ->
                 dressMeasurements
             id == "f_train" ->
-                dressMeasurements + GarmentMeasurementKey.TRAIN_LENGTH
+                dressMeasurements + setOf(GarmentMeasurementKey.TRAIN_LENGTH, GarmentMeasurementKey.WAIST_TO_FLOOR)
             id.startsWith("f_") || id.startsWith("b_") ->
                 dressMeasurements
+            id == "t_kurdi_men" ->
+                upperBodyMeasurements + trouserMeasurements
             id == "t_kurdi_women" || id == "t_kurdi_gown" ||
-                id == "t_kurdi_men" || id == "t_azari" ||
-                id == "t_qashqai" || id == "t_baluchi" || id == "t_local_dress" ->
+                id == "t_azari" || id == "t_qashqai" ||
+                id == "t_baluchi" || id == "t_local_dress" ->
                 dressMeasurements
             id.startsWith("t_") ->
                 upperBodyMeasurements
