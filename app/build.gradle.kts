@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "ir.tailorpro.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ir.tailorpro.app"
