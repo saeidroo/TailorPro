@@ -168,7 +168,11 @@ private fun TailorProApp() {
                 }
                 when (page) {
                     AppPage.TRAINING -> TrainingPage()
-                    AppPage.FABRIC_CALCULATOR -> FabricCalculatorPage(customers = customers, database = database)
+                    AppPage.FABRIC_CALCULATOR -> FabricCalculatorPage(
+                        customers = customers,
+                        database = database,
+                        initialCustomerId = selectedCustomerId.takeIf { it > 0L }
+                    )
                     AppPage.HOME -> TailorProHome(
                         firstName = firstName,
                         customerCount = customers.size,
@@ -248,6 +252,7 @@ private fun TailorProApp() {
                                 customers.addAll(database.getCustomers())
                             },
                             onOpenMeasurements = { page = AppPage.MEASUREMENTS },
+                            onOpenPattern = { page = AppPage.FABRIC_CALCULATOR },
                             onBack = { page = AppPage.CUSTOMERS }
                         )
                     }
@@ -350,14 +355,20 @@ private fun TrainingPage() {
 @Composable
 private fun FabricCalculatorPage(
     customers: List<TailorCustomer>,
-    database: TailorDatabase
+    database: TailorDatabase,
+    initialCustomerId: Long? = null
 ) {
-    var selectedCustomerId by remember(customers) {
-        mutableStateOf(customers.firstOrNull()?.id)
+    val context = LocalContext.current
+    var selectedCustomerId by remember(customers, initialCustomerId) {
+        mutableStateOf(
+            initialCustomerId?.takeIf { id -> customers.any { it.id == id } }
+                ?: customers.firstOrNull()?.id
+        )
     }
     var customerMenuExpanded by remember { mutableStateOf(false) }
     var measurementRefresh by remember { mutableIntStateOf(0) }
     var saveMessage by remember { mutableStateOf("") }
+    var patternMessage by remember { mutableStateOf("") }
     val selectedCustomer = customers.firstOrNull { it.id == selectedCustomerId }
     var selectedGroup by remember { mutableStateOf(GarmentGroup.WOMENS) }
     var selectedGarment by remember { mutableStateOf(GarmentCatalog.inGroup(GarmentGroup.WOMENS).first()) }
@@ -378,6 +389,10 @@ private fun FabricCalculatorPage(
             storedBodyValues.forEach { (key, value) -> put(key, value.toString()) }
         }
     }
+    val parsedMeasurementValues = measurementValues.mapNotNull { (key, raw) ->
+        raw.toDoubleOrNull()?.let { key to it }
+    }.toMap()
+    val patternProfile = PatternEngineCatalog.profileFor(selectedGarment)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -500,6 +515,7 @@ private fun FabricCalculatorPage(
                                         text = { Text(garment.name, color = DarkBrown) },
                                         onClick = {
                                             selectedGarment = garment
+                                            patternMessage = ""
                                             measurementValues.keys
                                                 .filter { MeasurementCatalog.definition(it).kind != MeasurementValueKind.BODY }
                                                 .forEach { measurementValues.remove(it) }
@@ -651,7 +667,29 @@ private fun FabricCalculatorPage(
                 if (validationPassed) {
                     Text("اندازه‌ها و تعداد ورودی معتبر هستند. هنوز متراژ محاسبه نشده؛ برای آن به الگوی تأییدشده و مشخصات پارچه نیاز است.", color = Brown, fontSize = 11.sp)
                     Text(saveMessage, color = Brown, fontSize = 11.sp)
+                    if (patternProfile != null) {
+                        Button(
+                            onClick = {
+                                val engineValues = PatternEngineCatalog.mapMeasurements(selectedGarment, parsedMeasurementValues)
+                                if (engineValues == null) {
+                                    patternMessage = "اندازه‌های لازم برای این الگو کامل نیستند؛ الگو ساخته نشد."
+                                } else {
+                                    val json = JSONObject().apply {
+                                        engineValues.forEach { (key, value) -> put(key, value) }
+                                    }.toString()
+                                    context.startActivity(TailorProPatternActivity.intent(context, json, patternProfile.engineModel))
+                                    patternMessage = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = DarkBrown),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("ساخت الگو") }
+                    } else {
+                        Text("موتور رسم هنوز برای این مدل اتصال تأییدشده ندارد؛ اندازه‌های پیش‌فرض به‌جای اندازه‌های مشتری استفاده نمی‌شوند.", color = MutedBrown, fontSize = 10.sp)
+                    }
                 }
+                if (patternMessage.isNotBlank()) Text(patternMessage, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                 validationMessages.forEach { message ->
                     Text("• $message", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
                 }
@@ -1484,6 +1522,7 @@ private fun CustomerProfilePage(
     onUpdateCustomer: (Long, String, String, String, String) -> Unit,
     onPhotoPathChanged: (Long, String) -> Unit,
     onOpenMeasurements: () -> Unit,
+    onOpenPattern: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1607,25 +1646,7 @@ private fun CustomerProfilePage(
             Text("اندازه‌گیری‌های اخیر", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onOpenMeasurements) { Text("ثبت / مشاهده همه") }
-                TextButton(onClick = {
-                    val latest = measurements.firstOrNull()?.detailedValues().orEmpty()
-                    val engineValues = JSONObject().apply {
-                        latest[GarmentMeasurementKey.BUST]?.let { put("bust", it) }
-                        latest[GarmentMeasurementKey.WAIST]?.let { put("waist", it) }
-                        latest[GarmentMeasurementKey.HIP]?.let { put("hip", it) }
-                        latest[GarmentMeasurementKey.SHOULDER]?.let { put("shoulder", it) }
-                        latest[GarmentMeasurementKey.BACK_BODICE_LENGTH]?.let { put("back", it) }
-                        latest[GarmentMeasurementKey.SKIRT_LENGTH]?.let { put("skirtLen", it) }
-                        latest[GarmentMeasurementKey.CROTCH_DEPTH]?.let { put("rise", it) }
-                        latest[GarmentMeasurementKey.TROUSER_INSEAM]?.let { put("inseam", it) }
-                        latest[GarmentMeasurementKey.HEM]?.let { put("hem", it) }
-                        latest[GarmentMeasurementKey.SLEEVE_LENGTH]?.let { put("sleeve", it) }
-                        latest[GarmentMeasurementKey.UPPER_ARM]?.let { put("arm", it) }
-                        latest[GarmentMeasurementKey.WRIST]?.let { put("wrist", it) }
-                        latest[GarmentMeasurementKey.DRESS_LENGTH]?.let { put("len", it) }
-                    }.toString()
-                    context.startActivity(TailorProPatternActivity.intent(context, engineValues))
-                }) { Text("ساخت الگو") }
+                TextButton(onClick = onOpenPattern) { Text("انتخاب مدل و ساخت الگو") }
             }
         }
         if (measurements.isEmpty()) InfoCard("اندازه‌ای ثبت نشده", "دفتر اندازه‌گیری خالی است", "اندازه‌های جدید را از همین پرونده ثبت کن.")
