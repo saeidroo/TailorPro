@@ -225,7 +225,8 @@ object GarmentCatalog {
             id == "k_skirt" -> childSkirt
             id.startsWith("k_") -> when {
                 id.contains("pants") || id.contains("trousers") -> childLower
-                id.contains("bodysuit") -> childOnePiece - GarmentMeasurementKey.DRESS_LENGTH
+                id.contains("bodysuit") ->
+                    childUpper + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.CROTCH_DEPTH)
                 id == "k_romper" || id == "k_sleepwear_baby" -> childOnePiece
                 id == "k_boy_suit" || id == "k_school_uniform" || id == "k_pajamas" ->
                     childUpper + childLower + GarmentMeasurementKey.DRESS_LENGTH
