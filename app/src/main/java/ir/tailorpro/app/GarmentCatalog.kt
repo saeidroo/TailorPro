@@ -160,6 +160,10 @@ object GarmentCatalog {
         GarmentMeasurementKey.FRONT_BODICE_LENGTH,
         GarmentMeasurementKey.BACK_BODICE_LENGTH
     )
+    /** اندازه‌های پیراهن مردانه با یقه و سرآستین. */
+    private val mensShirtMeasurements = mensTshirtMeasurements + setOf(
+        GarmentMeasurementKey.WRIST
+    )
     private val skirtMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
@@ -249,11 +253,7 @@ object GarmentCatalog {
                 fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
             id.contains("shirt_formal") || id.contains("shirt_casual") ||
                 id.contains("shirt_short") || id == "t_traditional_shirt" ->
-                upperBodyMeasurements + setOf(
-                    GarmentMeasurementKey.NECK,
-                    GarmentMeasurementKey.WRIST,
-                    GarmentMeasurementKey.ARMHOLE
-                )
+                mensShirtMeasurements
             id.contains("tshirt") || id.contains("polo") || id.contains("hoodie") ||
                 id.contains("sweatshirt") || id.contains("sweater") || id.contains("top") ||
                 id == "t_sakhmeh" || id == "t_local_vest" ->
