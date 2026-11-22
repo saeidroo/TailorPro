@@ -157,6 +157,28 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun mensCasualTopsUseConsistentBasicUpperBodyMeasurements() {
+        listOf("m_tshirt", "m_polo", "m_hoodie", "m_sweatshirt", "m_sweater").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            listOf(
+                GarmentMeasurementKey.BUST,
+                GarmentMeasurementKey.WAIST,
+                GarmentMeasurementKey.SHOULDER,
+                GarmentMeasurementKey.NECK,
+                GarmentMeasurementKey.SLEEVE_LENGTH,
+                GarmentMeasurementKey.UPPER_ARM,
+                GarmentMeasurementKey.ARMHOLE,
+                GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+                GarmentMeasurementKey.BACK_BODICE_LENGTH
+            ).forEach { assertTrue("$id should include $it", it in garment.measurementKeys) }
+            assertFalse("$id should not request wrist circumference", GarmentMeasurementKey.WRIST in garment.measurementKeys)
+            assertFalse("$id should not request bust-point distance", GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
+            assertFalse("$id should not request bust height", GarmentMeasurementKey.BUST_HEIGHT in garment.measurementKeys)
+            assertFalse("$id should not request trouser inseam", GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun tailoredMenswearIncludesFrontAndBackLengthsWithoutBustDartMeasurements() {
         listOf("m_jacket", "m_coat", "m_raincoat", "m_suit", "m_three_piece", "m_work_uniform")
             .forEach { id ->
