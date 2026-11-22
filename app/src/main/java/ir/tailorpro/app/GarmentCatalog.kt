@@ -138,6 +138,15 @@ object GarmentCatalog {
         GarmentMeasurementKey.ANKLE,
         GarmentMeasurementKey.HEM
     )
+    /** اندازه‌های پایه برای کت و لباس بیرونی مردانه، بدون اندازه‌های تخصصی فرم‌دهی سینه. */
+    private val mensTailoredUpperBodyMeasurements = upperBodyMeasurements + setOf(
+        GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.ARMHOLE,
+        GarmentMeasurementKey.WRIST,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH,
+        GarmentMeasurementKey.DRESS_LENGTH
+    )
     private val skirtMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
@@ -210,7 +219,9 @@ object GarmentCatalog {
             id == "w_vest" || id == "m_vest" || id == "t_local_vest" || id == "t_sakhmeh" ->
                 sleevelessVestMeasurements
             id == "m_work_uniform" ->
-                fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+                mensTailoredUpperBodyMeasurements + trouserMeasurements
+            id == "m_suit" || id == "m_three_piece" ->
+                mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "t_traditional_skirt" ->
                 skirtMeasurements
             id.contains("suit") || id.contains("three_piece") ->
@@ -248,12 +259,7 @@ object GarmentCatalog {
                 upperBodyMeasurements
             id.startsWith("m_") && (id.contains("jacket") || id.contains("coat") ||
                 id.contains("raincoat") || id.contains("uniform")) ->
-                upperBodyMeasurements + setOf(
-                    GarmentMeasurementKey.NECK,
-                    GarmentMeasurementKey.ARMHOLE,
-                    GarmentMeasurementKey.WRIST,
-                    GarmentMeasurementKey.DRESS_LENGTH
-                )
+                mensTailoredUpperBodyMeasurements
             id.startsWith("w_") && (id.contains("manteau") || id.contains("abaya") ||
                 id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
                 id.contains("poncho")) ->
