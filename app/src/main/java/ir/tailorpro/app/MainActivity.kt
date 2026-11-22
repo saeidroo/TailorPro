@@ -369,7 +369,9 @@ private fun FabricCalculatorPage(
     var validationPassed by remember { mutableStateOf(false) }
     val measurementValues = remember(selectedCustomerId, selectedGarment.id, measurementRefresh) {
         val storedBodyValues = selectedCustomer?.let { customer ->
-            database.getMeasurements(customer.id).firstOrNull()?.detailedValues().orEmpty()
+            database.getMeasurements(customer.id).asReversed()
+                .flatMap { it.detailedValues().entries }
+                .associate { it.key to it.value }
                 .filterKeys { MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY }
         }.orEmpty()
         mutableStateMapOf<GarmentMeasurementKey, String>().apply {
@@ -585,7 +587,7 @@ private fun FabricCalculatorPage(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Brown),
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("بررسی کامل بودن اطلاعات") }
+                ) { Text("بررسی و ذخیره اندازه‌های مشتری") }
                 if (validationPassed) {
                     Text("اندازه‌ها و تعداد ورودی معتبر هستند. هنوز متراژ محاسبه نشده؛ برای آن به الگوی تأییدشده و مشخصات پارچه نیاز است.", color = Brown, fontSize = 11.sp)
                     Text(saveMessage, color = Brown, fontSize = 11.sp)
