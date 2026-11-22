@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE, TRAINING }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE, TRAINING, FABRIC_CALCULATOR }
 
 @Composable
 private fun TailorProApp() {
@@ -167,6 +167,7 @@ private fun TailorProApp() {
                 }
                 when (page) {
                     AppPage.TRAINING -> TrainingPage()
+                    AppPage.FABRIC_CALCULATOR -> FabricCalculatorPage()
                     AppPage.HOME -> TailorProHome(
                         firstName = firstName,
                         customerCount = customers.size,
@@ -345,6 +346,144 @@ private fun TrainingPage() {
         }
     }
 }
+private data class FabricPreset(val name: String, val minMeters: Double, val maxMeters: Double)
+
+private val fabricPresets = listOf(
+    FabricPreset("تی‌شرت مردانه", 0.9, 1.3),
+    FabricPreset("پیراهن رسمی مردانه", 1.5, 2.0),
+    FabricPreset("هودی", 1.8, 2.4),
+    FabricPreset("کت‌شلوار مردانه", 3.2, 4.2),
+    FabricPreset("شلوار پارچه‌ای مردانه", 1.3, 1.7),
+    FabricPreset("بلوز زنانه", 1.2, 1.7),
+    FabricPreset("شلوار جین زنانه", 1.4, 1.9),
+    FabricPreset("شلوار پارچه‌ای زنانه", 1.5, 2.0),
+    FabricPreset("دامن پلیسه", 2.0, 3.5),
+    FabricPreset("پیراهن کوتاه زنانه", 2.0, 2.8),
+    FabricPreset("پیراهن بلند زنانه", 3.0, 4.5),
+    FabricPreset("مانتو", 2.5, 3.5),
+    FabricPreset("عبایه", 3.0, 4.5),
+    FabricPreset("بادی نوزاد", 0.5, 0.8),
+    FabricPreset("پیراهن دخترانه", 1.0, 1.8),
+    FabricPreset("کت‌شلوار پسرانه", 2.0, 2.8)
+)
+
+@Composable
+private fun FabricCalculatorPage() {
+    var selectedPreset by remember { mutableStateOf(fabricPresets.first()) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var fabricWidth by remember { mutableIntStateOf(150) }
+    var sizeFactor by remember { mutableDoubleStateOf(1.0) }
+    var sizeLabel by remember { mutableStateOf("معمولی") }
+    var quantityText by remember { mutableStateOf("1") }
+    var extraText by remember { mutableStateOf("10") }
+
+    val quantity = quantityText.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val extraPercent = extraText.toDoubleOrNull()?.coerceIn(0.0, 50.0) ?: 10.0
+    val widthFactor = if (fabricWidth == 150) 1.0 else 1.35
+    val allowanceFactor = 1.0 + extraPercent / 100.0
+    val minimum = selectedPreset.minMeters * widthFactor * sizeFactor * quantity * allowanceFactor
+    val maximum = selectedPreset.maxMeters * widthFactor * sizeFactor * quantity * allowanceFactor
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        PageTitle("محاسبه‌گر متراژ پارچه", "برآورد اولیه برای برنامه‌ریزی خرید پارچه")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("نوع لباس", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    OutlinedButton(onClick = { menuExpanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                        Text(selectedPreset.name, modifier = Modifier.weight(1f), color = DarkBrown)
+                        Text("⌄", color = Brown)
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        fabricPresets.forEach { preset ->
+                            DropdownMenuItem(
+                                text = { Text(preset.name, color = DarkBrown) },
+                                onClick = { selectedPreset = preset; menuExpanded = false }
+                            )
+                        }
+                    }
+                }
+                Text("عرض پارچه", color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(110, 150).forEach { width ->
+                        val selected = fabricWidth == width
+                        Button(
+                            onClick = { fabricWidth = width },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(11.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (selected) Brown else SoftGold,
+                                contentColor = if (selected) Color.White else DarkBrown
+                            )
+                        ) { Text("$width سانتی‌متر") }
+                    }
+                }
+                Text("سایز لباس", color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf(Triple("معمولی", 1.0), Triple("بزرگ", 1.12), Triple("آزاد", 1.25)).forEach { option ->
+                        val selected = sizeLabel == option.first
+                        OutlinedButton(
+                            onClick = { sizeLabel = option.first; sizeFactor = option.second },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (selected) SoftGold else Paper,
+                                contentColor = DarkBrown
+                            )
+                        ) { Text(option.first, fontSize = 11.sp) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedTextField(
+                        value = quantityText,
+                        onValueChange = { quantityText = it.filter(Char::isDigit).take(3) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text("تعداد لباس") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    OutlinedTextField(
+                        value = extraText,
+                        onValueChange = { extraText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(4) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text("درصد اضافه برش") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        trailingIcon = { Text("%", color = MutedBrown) }
+                    )
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(19.dp), colors = CardDefaults.cardColors(containerColor = DarkBrown)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("برآورد پارچه موردنیاز", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "${formatMeters(minimum)} تا ${formatMeters(maximum)} متر",
+                    color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold
+                )
+                Text("برای $quantity دست لباس • عرض $fabricWidth سانتی‌متر • سایز $sizeLabel", color = Color(0xFFE8DCCB), fontSize = 10.sp)
+                Divider(color = Color(0xFF725A43))
+                Text("حد پایین: ${formatMeters(minimum)} متر", color = Color.White, fontSize = 11.sp)
+                Text("مقدار پیشنهادی با درنظرگرفتن بازه بالاتر: ${formatMeters(maximum)} متر", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        InfoCard(
+            "نکته مهم قبل از خرید",
+            "این عدد تخمینی است، نه الگوی برش قطعی.",
+            "قد و سایز واقعی، مدل آستین، چین و پیلی، خواب و جهت طرح پارچه، تطبیق راه‌راه یا چهارخانه و آستر می‌توانند مصرف را تغییر دهند. قبل از خرید نهایی، الگو را روی عرض واقعی پارچه بچین."
+        )
+    }
+}
+
+private fun formatMeters(value: Double): String =
+    NumberFormat.getNumberInstance(Locale("fa", "IR")).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 1
+    }.format(value)
+
 @Composable
 private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCount: Int, readyOrderCount: Int, recentOrders: List<TailorOrder>, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
     Column(
@@ -384,7 +523,7 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
                 ModuleItem("اندازه‌گیری", "دفتر اندازه‌ها", "⌁", AppPage.CUSTOMERS),
                 ModuleItem("طراحی لباس", "مدل و جزئیات", "✧", AppPage.HOME),
                 ModuleItem("الگوسازی", "الگو و اصلاح", "⌗", AppPage.HOME),
-                ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.HOME),
+                ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.FABRIC_CALCULATOR),
                 ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧", AppPage.HOME),
                 ModuleItem("آموزش خیاطی", "آموزش‌های منتخب", "✎", AppPage.TRAINING),
                 ModuleItem("تقویم و سفارش‌ها", "برنامه تحویل", "◷", AppPage.CALENDAR)
