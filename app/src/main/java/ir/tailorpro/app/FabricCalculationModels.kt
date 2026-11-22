@@ -84,6 +84,7 @@ data class PhotoScanReference(
 ) {
     fun validate(): List<String> = buildList {
         if (imageUri.isBlank()) add("نشانی تصویر لباس معتبر نیست.")
+        if (detectedGarmentId != null && detectedGarmentId.isBlank()) add("شناسه مدل تشخیص‌داده‌شده معتبر نیست.")
         if (confidence != null && (!confidence.isFinite() || confidence !in 0.0..1.0)) {
             add("میزان اطمینان تشخیص تصویر باید بین صفر و یک باشد.")
         }
@@ -118,7 +119,12 @@ data class FabricCalculationRequest(
         if (inputMode == GarmentInputMode.PHOTO_SCAN && photoScan == null) {
             add("برای روش اسکن، تصویر لباس باید انتخاب شود.")
         }
-        photoScan?.let { addAll(it.validate()) }
+        photoScan?.let {
+            addAll(it.validate())
+            if (!it.detectedGarmentId.isNullOrBlank() && it.detectedGarmentId != garmentId) {
+                add("مدل تشخیص‌داده‌شده از تصویر با مدل انتخاب‌شده مطابقت ندارد.")
+            }
+        }
     }
 }
 
@@ -176,7 +182,8 @@ data class FabricLayerLayout(
     fun validate(): List<String> = buildList {
         if (!fabricWidthCm.isFinite() || fabricWidthCm <= 0.0) add("عرض پارچه در چیدمان نامعتبر است.")
         if (!usedLengthCm.isFinite() || usedLengthCm < 0.0) add("طول مصرفی چیدمان نامعتبر است.")
-        if (placedPieceIds.isEmpty() && usedLengthCm > 0.0) add("چیدمان طول دارد اما قطعه‌ای در آن ثبت نشده است.")
+        if (placedPieceIds.isEmpty()) add("چیدمان باید دست‌کم یک قطعه الگو داشته باشد.")
+        if (placedPieceIds.any { it.isBlank() }) add("شناسه قطعات چیدمان نباید خالی باشد.")
         if (placedPieceIds.distinct().size != placedPieceIds.size) add("شناسه قطعات در یک چیدمان نباید تکراری باشد.")
     }
 }
