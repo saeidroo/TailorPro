@@ -356,6 +356,7 @@ private fun FabricCalculatorPage() {
     var selectedPhoto by remember { mutableStateOf<Uri?>(null) }
     var quantityText by remember { mutableStateOf("1") }
     var sizeLabel by remember { mutableStateOf("سایز سفارشی") }
+    var validationMessages by remember { mutableStateOf<List<String>>(emptyList()) }
     val measurementValues = remember(selectedGarment.id) {
         mutableStateMapOf<GarmentMeasurementKey, String>()
     }
@@ -462,6 +463,7 @@ private fun FabricCalculatorPage() {
                                 text = { Text(garment.name, color = DarkBrown) },
                                 onClick = {
                                     selectedGarment = garment
+                                    validationMessages = emptyList()
                                     garmentMenuExpanded = false
                                 }
                             )
@@ -477,23 +479,26 @@ private fun FabricCalculatorPage() {
             colors = CardDefaults.cardColors(containerColor = Paper)
         ) {
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("اندازه‌های لازم برای \${selectedGarment.name}", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("اندازه‌های لازم برای ${selectedGarment.name}", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("تمام اندازه‌ها بر حسب سانتی‌متر وارد شوند. فقط اندازه‌های موردنیاز همین مدل نمایش داده می‌شوند.", color = MutedBrown, fontSize = 10.sp)
-                MeasurementCatalog.fieldsFor(selectedGarment).forEach { field ->
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(field.section.title, color = Brown, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(
-                            value = measurementValues[field.key] ?: "",
-                            onValueChange = { raw ->
-                                measurementValues[field.key] = raw.filter { it.isDigit() || it == '.' || it == '٫' }.take(7)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text(field.key.label) },
-                            supportingText = { Text(field.instruction, fontSize = 9.sp) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            shape = RoundedCornerShape(11.dp)
-                        )
+                MeasurementCatalog.fieldsFor(selectedGarment).groupBy { it.section }.forEach { (section, sectionFields) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(section.title, color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        sectionFields.forEach { field ->
+                            OutlinedTextField(
+                                value = measurementValues[field.key] ?: "",
+                                onValueChange = { raw ->
+                                    measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
+                                    validationMessages = emptyList()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text(field.key.label) },
+                                supportingText = { Text(field.instruction, fontSize = 9.sp) },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                shape = RoundedCornerShape(11.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -538,6 +543,22 @@ private fun FabricCalculatorPage() {
             }
         }
     }
+}
+
+private fun normalizeMeasurementInput(value: String): String = buildString {
+    value.forEach { char ->
+        when (char) {
+            in '۰'..'۹' -> append(('0'.code + (char.code - '۰'.code)).toChar())
+            in '٠'..'٩' -> append(('0'.code + (char.code - '٠'.code)).toChar())
+            '٫', ',' -> append('.')
+            '٬', ' ' -> Unit
+            else -> if (char.isDigit() || char == '.') append(char)
+        }
+    }
+}.let { normalized ->
+    val firstDot = normalized.indexOf('.')
+    if (firstDot < 0) normalized else normalized.substring(0, firstDot + 1) +
+        normalized.substring(firstDot + 1).replace(".", "")
 }
 
 private fun formatMeters(value: Double): String =
