@@ -517,7 +517,16 @@ private fun FabricCalculatorPage(
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("اندازه‌های لازم برای ${selectedGarment.name}", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("تمام اندازه‌ها بر حسب سانتی‌متر وارد شوند. فقط اندازه‌های موردنیاز همین مدل نمایش داده می‌شوند.", color = MutedBrown, fontSize = 10.sp)
-                MeasurementCatalog.fieldsFor(selectedGarment).groupBy { it.section }.forEach { (section, sectionFields) ->
+                val selectedFields = MeasurementCatalog.fieldsFor(selectedGarment)
+                val bodyFields = selectedFields.filter { it.kind == MeasurementValueKind.BODY }
+                val garmentFields = selectedFields.filter { it.kind == MeasurementValueKind.GARMENT }
+
+                Text("اندازه‌های بدن مشتری", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "این اندازه‌ها به پرونده مشتری تعلق دارند و پس از ذخیره در اندازه‌گیری‌های بعدی هم قابل استفاده‌اند.",
+                    color = MutedBrown, fontSize = 10.sp
+                )
+                bodyFields.groupBy { it.section }.forEach { (section, sectionFields) ->
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(section.title, color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         sectionFields.forEach { field ->
@@ -535,6 +544,35 @@ private fun FabricCalculatorPage(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = RoundedCornerShape(11.dp)
                             )
+                        }
+                    }
+                }
+                if (garmentFields.isNotEmpty()) {
+                    Divider(color = Color(0xFFE4D8C8))
+                    Text("ابعاد نهایی لباس", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "این مقادیر برای همین مدل لباس هستند؛ با اندازه‌های بدن مشتری مخلوط یا در دفتر بدن ذخیره نمی‌شوند.",
+                        color = MutedBrown, fontSize = 10.sp
+                    )
+                    garmentFields.groupBy { it.section }.forEach { (section, sectionFields) ->
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(section.title, color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            sectionFields.forEach { field ->
+                                OutlinedTextField(
+                                    value = measurementValues[field.key] ?: "",
+                                    onValueChange = { raw ->
+                                        measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
+                                        validationMessages = emptyList()
+                                        validationPassed = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text(field.key.label) },
+                                    supportingText = { Text(field.instruction, fontSize = 9.sp) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    shape = RoundedCornerShape(11.dp)
+                                )
+                            }
                         }
                     }
                 }
