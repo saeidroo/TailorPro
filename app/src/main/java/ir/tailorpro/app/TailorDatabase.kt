@@ -111,6 +111,9 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         private const val LEGACY_DATABASE_NAME = "tailorpro_local.db"
         private const val DATABASE_VERSION = 5
     }
+
+    private val appContext = context.applicationContext
+
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
@@ -119,7 +122,10 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
     override fun onCreate(db: SQLiteDatabase) {
         val legacyFile = java.io.File(db.path).parentFile?.resolve(LEGACY_DATABASE_NAME)
             ?: throw IllegalStateException("مسیر دیتابیس در دسترس نیست.")
-        if (legacyFile.exists() && legacyFile.length() > 0L) {
+        if (legacyFile.exists()) {
+            check(legacyFile.length() > 0L) {
+                "فایل دیتابیس قبلی خالی است؛ برای جلوگیری از حذف اطلاعات، دیتابیس جدید ساخته نشد."
+            }
             migratePlaintextDatabase(db, legacyFile)
             return
         }
@@ -171,14 +177,32 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             require(version in 1..DATABASE_VERSION) {
                 "نسخه دیتابیس قبلی پشتیبانی نمی‌شود؛ فایل اصلی حفظ شده است."
             }
+            val sourceCounts = listOf("customers", "measurements", "orders", "payments", "expenses")
+                .mapNotNull { table ->
+                    val exists = db.rawQuery(
+                        "SELECT 1 FROM legacy.sqlite_master WHERE type = 'table' AND name = ?",
+                        arrayOf(table)
+                    ).use { it.moveToFirst() }
+                    if (!exists) null else table to db.rawQuery(
+                        "SELECT COUNT(*) FROM legacy.$table", null
+                    ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+                }.toMap()
             db.rawQuery("SELECT sqlcipher_export('main', 'legacy')", null).use { cursor ->
                 check(cursor.moveToFirst()) { "انتقال دیتابیس قدیمی ناموفق بود." }
+            }
+            if (version < DATABASE_VERSION) onUpgrade(db, version, DATABASE_VERSION)
+            sourceCounts.forEach { (table, expectedCount) ->
+                val actualCount = db.rawQuery(
+                    "SELECT COUNT(*) FROM main.$table", null
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else -1L }
+                check(actualCount == expectedCount) {
+                    "تعداد رکوردهای جدول $table پس از انتقال یکسان نیست؛ فایل اصلی حفظ شد."
+                }
             }
             version
         } finally {
             runCatching { db.execSQL("DETACH DATABASE legacy") }
         }
-        if (sourceVersion < DATABASE_VERSION) onUpgrade(db, sourceVersion, DATABASE_VERSION)
     }
 
     override fun onOpen(db: SQLiteDatabase) {
@@ -194,7 +218,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             null
         ).use { it.moveToFirst() }
         check(hasCustomersTable) { "ساختار دیتابیس کامل نیست؛ فایل قدیمی حذف نشد." }
-        context.deleteDatabase(LEGACY_DATABASE_NAME)
+        appContext.deleteDatabase(LEGACY_DATABASE_NAME)
     }
 
     private fun createOrdersTable(db: SQLiteDatabase) {
