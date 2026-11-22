@@ -203,7 +203,10 @@ data class FabricCalculationResult(
     val layerTotals: List<FabricLayerTotal>,
     val totalMeters: Double,
     val accuracy: FabricResultAccuracy,
-    val warnings: List<String>
+    val warnings: List<String>,
+    val patternProfileId: String? = null,
+    val patternRevision: Int? = null,
+    val patternValidationStatus: PatternValidationStatus? = null
 ) {
     fun validate(): List<String> = buildList {
         if (garmentId.isBlank()) add("مدل لباس در نتیجه محاسبه مشخص نیست.")
@@ -212,6 +215,15 @@ data class FabricCalculationResult(
             add("هر لایه پارچه باید فقط یک بار در نتیجه ثبت شود.")
         }
         layerTotals.forEach { addAll(it.validate()) }
+        if (accuracy == FabricResultAccuracy.VALIDATED) {
+            if (patternProfileId.isNullOrBlank() || patternRevision == null || patternRevision <= 0 ||
+                patternValidationStatus != PatternValidationStatus.SEW_TESTED) {
+                add("نتیجه قطعی فقط با نسخه الگوی ثبت‌شده و نمونه‌دوزی‌شده مجاز است.")
+            }
+            if (layerTotals.any { it.layout == null || it.layout.validate().isNotEmpty() }) {
+                add("برای نتیجه قطعی، چیدمان معتبر تمام لایه‌های پارچه لازم است.")
+            }
+        }
         if (!totalMeters.isFinite() || totalMeters < 0.0) {
             add("متراژ کل باید عددی معتبر و غیرمنفی باشد.")
         } else if (kotlin.math.abs(totalMeters - layerTotals.sumOf { it.finalMeters }) > 0.01) {
