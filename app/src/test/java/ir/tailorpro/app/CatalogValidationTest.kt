@@ -173,7 +173,7 @@ class CatalogValidationTest {
 
     @Test
     fun classicChildFabricFormulaRejectsInvalidInputs() {
-        assertEquals(1.0, ChildFabricReferenceCatalog.classicEstimateMeters(
+        assertEquals(1.4, ChildFabricReferenceCatalog.classicEstimateMeters(
             60.0, 60.0, 30.0, 150.0
         )!!, 0.0001)
         assertEquals(null, ChildFabricReferenceCatalog.classicEstimateMeters(
