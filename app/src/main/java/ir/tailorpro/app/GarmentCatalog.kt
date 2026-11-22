@@ -18,7 +18,6 @@ enum class GarmentGroup(val title: String) {
 /** روش ورود مدل به محاسبه‌گر؛ اسکن عکس یک روش انتخاب است، نه یک نوع لباس مستقل. */
 enum class GarmentInputMode {
     CATALOG,
-    PHOTO_SCAN,
     CUSTOM
 }
 
