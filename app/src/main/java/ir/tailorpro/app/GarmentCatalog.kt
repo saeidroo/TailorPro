@@ -258,6 +258,24 @@ object GarmentCatalog {
                 id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
                 id.contains("poncho")) ->
                 fittedBodiceMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+            id == "s_school" ->
+                childDress
+            id == "s_uniform" || id == "s_workwear" ->
+                fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+            id == "s_chef" || id == "s_medical" ->
+                upperBodyMeasurements + setOf(
+                    GarmentMeasurementKey.NECK,
+                    GarmentMeasurementKey.ARMHOLE,
+                    GarmentMeasurementKey.WRIST,
+                    GarmentMeasurementKey.DRESS_LENGTH
+                )
+            id == "s_sportswear" || id == "s_gym_set" ->
+                fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+            id == "s_pajamas" ->
+                upperBodyMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+            id == "s_robe" || id == "s_maternity" || id == "s_plus_size" ||
+                id == "s_costume" || id == "s_dance" || id == "s_religious" || id == "s_chador" ->
+                dressMeasurements
             id.startsWith("s_") ->
                 dressMeasurements
             else ->
