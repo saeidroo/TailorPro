@@ -274,7 +274,7 @@ object GarmentCatalog {
             id.startsWith("w_") && (id.contains("manteau") || id.contains("abaya") ||
                 id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
                 id.contains("poncho")) ->
-                fittedBodiceMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+                dressMeasurements
             id == "s_school" ->
                 childDress
             id == "s_uniform" || id == "s_workwear" ->
