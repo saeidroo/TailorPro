@@ -178,3 +178,64 @@ The milestone is complete only when:
 ## 11. Next bounded research step
 
 Compare the exact measurement definitions (not just names) for Simon and one simpler FreeSewing garment design. Then recommend one pilot design based on the smallest safe set of required measurements that can be mapped to validated TailorPro measurements. Only after that comparison should the project decide whether any new measurements are truly necessary.
+
+
+## 12. Bounded pilot-design comparison (2026-11-22)
+
+### 12.1 Decision method
+
+The pilot is chosen by the smallest *required* measurement set, the number of defensible mappings to the existing TailorPro registry, garment complexity, and whether the remaining gaps can be stated explicitly. A matching label is not proof that two measurement definitions are equivalent. No value may be inferred from a nearby landmark or a similarly named measurement.
+
+### 12.2 Candidate comparison
+
+| FreeSewing design | Garment / role | Required measurements shown in current design documentation | Count | Initial assessment |
+|---|---|---|---:|---|
+| Sandy | Circle skirt | Waist circumference; Waist to floor; Waist to hips; Hips circumference | 4 | Smallest useful garment candidate in this comparison; 2 likely circumference concepts and 2 vertical lengths still require exact mapping/validation |
+| Albert | Apron | Chest circumference; HPS to waist back; Waist circumference; Waist to knee; Hips circumference | 5 | Simple garment, but includes HPS reference and waist-to-knee length not currently represented as validated TailorPro measures |
+| Simon | Button-down shirt | Biceps circumference; Chest circumference; HPS to bust; HPS to waist back; Neck circumference; Shoulder to shoulder; Shoulder slope; Waist to armpit; Waist to hips; Waist circumference; Hips circumference; Shoulder to wrist; Wrist circumference | 13 | More complex pilot; multiple arm/shoulder/length measures absent or not safely mapped |
+| Teagan | T-shirt | Biceps circumference; Chest circumference; HPS to bust; HPS to waist back; Neck circumference; Shoulder to shoulder; Shoulder slope; Waist to armpit; Waist to hips; Hips circumference; Waist circumference; Shoulder to wrist; Wrist circumference | 13 | Similar measurement burden to Simon; fewer shirt construction details does not reduce required input burden |
+| Sarah | Skirt block | Waist circumference; Seat circumference; Waist to seat; Waist to floor; Hips circumference; Waist to hips | 6 | A block rather than a finished garment pattern; useful later as a foundation, but has more required measurements than Sandy |
+| Penelope | Pencil skirt | Waist circumference; Seat circumference; Waist to hips; Waist to seat; Waist to knee | 5 | Finished skirt, but requires seat and waist-to-seat concepts not yet mapped and verified |
+
+### 12.3 Sandy mapping audit against TailorPro
+
+FreeSewing's general measurement guidance states that its `hips` measurement is taken at the upper point of the hip bones (often called high hip elsewhere), while `seat` is taken at the fullest part of the buttocks and is below `hips`. It also distinguishes the natural waist from a trouser waistband location. Its FAQ describes waist-to-armpit as a straight vertical measurement and emphasizes a consistent waist reference plane for waist-related vertical measurements. These details show why name-only matching is unsafe.
+
+| FreeSewing input | Possible TailorPro candidate | Mapping status | Reason / remaining work |
+|---|---|---|---|
+| Waist circumference | `WAIST_CIRC_NATURAL` | CANDIDATE_ONLY | FreeSewing describes natural waist; verify exact placement and protocol against the TailorPro card before approval |
+| Hips circumference | `HIP_CIRC_HIGH` | CANDIDATE_ONLY | FreeSewing says upper point of hip bones; TailorPro's candidate upper-hip circumference needs landmark and level comparison before approval |
+| Waist to hips | `WAIST_TO_HIGH_HIP` | UNRESOLVED | Confirm exact endpoints, vertical-vs-surface path, and whether TailorPro's intended destination is FreeSewing's upper-hip level |
+| Waist to floor | No current validated direct ID | MISSING | `BODY_HEIGHT` is not a substitute; this is a waist-level-to-floor vertical measurement and needs its own definition if Sandy is selected |
+
+No existing ID is approved as a FreeSewing mapping by this comparison. In particular, `HIP_CIRC_FULL` must not be substituted for FreeSewing `hips`, and `WAIST_TO_HIP` must not be substituted for `waist to hips` without endpoint/path verification.
+
+### 12.4 Pilot recommendation
+
+**Recommend Sandy as the first technical pilot candidate, not as a production-approved pattern.** It is a straightforward circle skirt and has four required inputs, materially fewer than Simon/Teagan's thirteen. This reduces the first integration experiment to:
+1. Verify the exact FreeSewing measurement definitions and current design version for the four inputs.
+2. Validate or reject the two likely TailorPro mappings (`WAIST_CIRC_NATURAL`, `HIP_CIRC_HIGH`).
+3. Resolve `WAIST_TO_HIGH_HIP` against FreeSewing's endpoint and measurement path.
+4. Add a dedicated waist-to-floor measurement only if the definition review confirms it is genuinely required and no existing ID represents it.
+5. Pin the FreeSewing package/design version and generate a reproducible sample SVG/PDF only after the mapping contract is complete.
+
+If the product's first demonstrator must be a men's upper-body garment, retain Simon as a later pilot; do not force the circle-skirt candidate into that product requirement.
+
+### 12.5 Scope guardrails
+
+- This is a research recommendation only; no design is selected for production.
+- No new measurement ID is approved in this section.
+- No existing measurement is renamed, merged, aliased, or marked validated.
+- The Category A review remains independent and must not be bypassed.
+- No application code, database, schema, migration, UI, or runtime architecture is changed.
+- Unit conversion, pattern version pinning, output scale verification, and test-garment review remain acceptance requirements.
+
+### 12.6 Sources
+
+- FreeSewing Sandy design and required measurements: https://freesewing.eu/docs/designs/sandy/
+- FreeSewing Albert design and required measurements: https://freesewing.eu/docs/designs/albert/
+- FreeSewing Simon design and required measurements: https://freesewing.eu/docs/designs/simon/
+- FreeSewing Teagan design and required measurements: https://freesewing.eu/docs/designs/teagan/
+- FreeSewing Sarah block and required measurements: https://freesewing.eu/docs/designs/sarah/
+- FreeSewing Penelope design and required measurements: https://freesewing.eu/docs/designs/penelope/
+- FreeSewing measurement troubleshooting/landmark guidance (natural waist, hips vs seat, waist-to-armpit): https://freesewing.eu/docs/about/faq/measurements-issues/
