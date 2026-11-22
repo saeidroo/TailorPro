@@ -4285,3 +4285,66 @@ Branch بررسی‌شده: `setup/android-foundation`
 - این بخش فقط ممیزی منبع و تصحیح تحلیل مستنداتی است.
 - هیچ ID، alias، migration، default method، schema، کد اجرایی یا داده‌ای تغییر نکرد.
 - همه 40 شناسه Category A همچنان `NEEDS_VALIDATION` هستند.
+
+
+---
+## 31.48 ممیزی نسخه کامل‌تر متن استاندارد و ثبت یافته‌های بندهای 5.1 تا 5.4
+
+تاریخ بررسی: 2026-11-22  
+منبع: فایل PDF قابل جست‌وجوی ISO 8559-1:2017(E)، شناسه منبع `turn838560view0` و بخش‌های بازشده `turn754312view0`، `turn754312view1` و `turn702732view0`.
+
+### 31.48.1 اصلاح وضعیت دسترسی منبع
+
+- نسخه PDF جدیدتر از نسخه کوتاه‌شده‌ای که در 31.47 بررسی شده بود، متن قابل جست‌وجوی بندهای استاندارد را تا صفحه چاپی 64 شامل می‌شود.
+- این نسخه برای بررسی تعاریف و روش‌های 5.1 تا 5.7 مفید است؛ اما استخراج متن در صفحه 64 خاتمه می‌یابد. صفحات چاپی 65 تا 80، از جمله Annex A، Annex B و Annex C، در این فایل موجود نیستند.
+- در نتیجه، ادعای «بررسی کامل Annex C» همچنان ممنوع است. فهرست مطالب فقط وجود Annex C و چهار جدول C.1 تا C.4 را نشان می‌دهد؛ ردیف‌های خود جدول‌ها هنوز دیده نشده‌اند.
+- عناوین Figure 32 تا Figure 107 و متن روش‌ها قابل بازیابی‌اند، اما بازبینی هندسی خود تصاویر در این مرحله انجام نشده است. متن شرح شکل، جای مشاهده تصویر نیست.
+
+### 31.48.2 تعاریف استانداردی که برای Category A اهمیت مستقیم دارند
+
+| شناسه Category A | مرجع دقیق | نتیجه و محدودیت |
+|---|---|---|
+| `BODY_HEIGHT` | 5.1.1 Stature | عمودی از بالاترین نقطه سر در خط میانی تا زمین؛ ایستاده، پاها کنار هم، سر در Frankfurt plane و anthropometer. فقط اگر محصول دقیقاً stature می‌خواهد، candidate است. |
+| `BUST_HEIGHT` | 5.1.7 Bust height | عمودی از bust point تا زمین؛ ایستاده، پاها کنار هم، سر در Frankfurt plane و anthropometer. این اندازه «طول شانه تا bust point» نیست. |
+| `BUST_POINT_DISTANCE` | 5.2.3 Bust point width | فاصله بین دو bust point؛ tape measure، ایستاده با پاهای کنار هم و بازوهای آزاد. استاندارد در تعریف، مسیر سطحی منحنی را مقرر نمی‌کند؛ نام داخلی و روش خیاطی باید با آن تطبیق داده شود. |
+| `NECK_LENGTH_SIDE` | 5.4.1 Shoulder length | نامزد بررسی: فاصله side neck point تا shoulder point، با شانه‌های relaxed و tape measure. این فقط candidate است؛ «طول گردن از پهلو» در نرم‌افزار لزوماً همان shoulder length نیست. |
+| `SHOULDER_WIDTH` | 5.4.2 Back shoulder width | فاصله بین دو shoulder point؛ متن می‌گوید tape measure و شانه‌ها relaxed. این تعریف با 5.4.3 Across back shoulder width (که از back neck point عبور می‌کند) جداست. |
+| `BACK_WIDTH` | 5.4.4 Across back width | بین دو armscye line، در نیمه فاصله shoulder point و armpit back fold point؛ tape measure. |
+| `FRONT_CHEST_WIDTH` | 5.4.7 Across front width | بین دو armscye line، در نیمه فاصله shoulder point و armpit front fold point؛ tape measure. |
+| `ARMHOLE_DEPTH` | 5.4.6 Scye depth length | فاصله عمودی روی بدن از back neck point تا لبه بالایی نوار افقی زیر بازو در axilla؛ این هندسه `VERTICAL_DISTANCE` است، نه طول نواری روی سطح بدن. |
+| `FRONT_NECK_TO_WAIST` | 5.4.8 Front neck point to waist | عمودی از front neck point تا waist level؛ این تعریف را با مسیر منحنی یا طول شانه تا کمر جایگزین نکنید. |
+| `SIDE_LENGTH_ARMHOLE_WAIST` | 5.4.9 Side waist length | از midpoint بین armpit front fold point و armpit back fold point تا waist level؛ بازو 20 درجه از پهلو دور می‌شود. فقط در صورت تطابق دقیق نقطه شروع و وضعیت بدن candidate است. |
+| `SHOULDER_TO_BUST` | 5.4.10 Side neck point to bust point | از side neck point تا bust point؛ مبدأ استاندارد side neck point است، نه shoulder point. نام داخلی باید با این مبدأ تطبیق داده شود. |
+| `BACK_NECK_TO_WAIST` | 5.4.5 در برابر 5.4.13 | 5.4.5 فاصله back neck point تا waist level است؛ 5.4.13 مسیر از back neck point در امتداد neck base line تا side neck point، روی bust point و سپس مستقیم تا waist level است. یک ID نباید هر دو روش را بی‌تمایز ذخیره کند. |
+| `WAIST_TO_HIP` | 5.4.21 Side waist to hip | فاصله در امتداد پهلوی بدن از waist level تا hip level؛ وضعیت بازو 20 درجه و شکم relaxed. جهت و سمت ثبت باید در روش داخلی روشن باشد. |
+| `TORSO_LENGTH` | 5.7.3 Torso height | اندازه محاسبه‌شده: Back neck height (5.1.5) منهای Inside leg height (5.1.15)، معادل فاصله عمودی back neck point تا inside leg level. اگر منظور محصول طول بالاتنه تا کمر باشد، این نامزد معادل نیست. |
+
+### 31.48.3 تفکیک سه اندازه سینه که نباید ادغام شوند
+
+- 5.3.4 `Bust girth`: محیط افقی در سطح bust point.
+- 5.3.5 `Bust girth contoured`: محیط افقی در سطح bust point، با نوار در تماس با بدن.
+- 5.3.6 `Chest girth (at axilla)`: محیط افقی تنه در تراز axilla.
+- 5.3.7 `Upper chest girth`: مسیر از bust level در مرکز پشت، زیر زیربغل‌ها و بالای bust به جلو.
+- این چهار تعریف مسیر و/یا تراز متفاوت دارند. شناسه فعلی `CHEST_BUST_CIRC` نمی‌تواند به‌تنهایی همه را نمایندگی کند. `UPPER_CHEST_CIRC` نیز تا تعیین سیاست محصولی و روش معتبر، در حالت تعلیق می‌ماند.
+
+### 31.48.4 ترازهای محیطی و وضعیت بدن
+
+- `MIDRIFF_GIRTH` (5.3.9) در midriff level و با abdomen relaxed تعریف شده است.
+- `WAIST_GIRTH` (5.3.10) در waist level و با abdomen relaxed تعریف شده است.
+- `UPPER_HIP_GIRTH` (5.3.11) و `TOP_HIP_GIRTH` (5.3.12) دو تراز مجزا هستند؛ hip girth (5.3.13) در hip level و maximum hip girth (5.3.14) پایین‌تر از hip level است.
+- بنابراین `HIP_CIRC_HIGH` و `HIP_CIRC_LOW` فقط پس از تثبیت معنای داخلی‌شان می‌توانند به Upper hip girth یا Top hip girth نگاشت شوند. نام «high/low» به‌تنهایی تعیین‌کننده نیست.
+
+### 31.48.5 تصمیم‌های محافظه‌کارانه
+
+1. ثبت `NECK_LENGTH_SIDE` → 5.4.1 صرفاً به‌عنوان candidate؛ هیچ alias یا تغییر ID انجام نشود.
+2. حفظ تفاوت 5.4.2 و 5.4.3 برای عرض شانه؛ مورد دوم از back neck point عبور می‌کند.
+3. نگه‌داشتن `CHEST_BUST_CIRC` در حالت تصمیم روش؛ 5.3.4، 5.3.5 و 5.3.6 سه روش/تراز متفاوت‌اند.
+4. نگه‌داشتن `TORSO_LENGTH` در `METHOD_DECISION_REQUIRED`؛ تعریف استاندارد 5.7.3 یک محاسبه عمودی تا inside leg level است، نه یک طول عمومی بالاتنه.
+5. عدم ادغام `HIP_CIRC_HIGH`، `HIP_CIRC_LOW`، `HIP_CIRC_FULL` و `SEAT_CIRC` تا تطبیق دقیق landmark و روش.
+6. Annex C و تصاویر اصلی همچنان نیازمند نسخه کامل و مشاهده مستقیم هستند؛ این بخش جایگزین آن بررسی نیست.
+
+### 31.48.6 وضعیت اعتبارسنجی و تغییرات
+
+- این بخش فقط تحلیل مستنداتی و اصلاح candidate mappingهاست.
+- هیچ شناسه‌ای به `VERIFIED` یا `APPROVED` ارتقا نیافت؛ تمام 40 شناسه Category A همچنان `NEEDS_VALIDATION` هستند.
+- هیچ ID، alias، migration، default method، schema، داده یا کد اجرایی تغییر نکرد.
