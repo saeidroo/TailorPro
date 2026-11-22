@@ -52,10 +52,10 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.CROTCH_DEPTH, MeasurementSection.LOWER_BODY, "فاصله خط کمر تا سطح نشیمن در حالت نشسته."),
         MeasurementFieldDefinition(GarmentMeasurementKey.THIGH, MeasurementSection.LOWER_BODY, "دور پرترین قسمت ران."),
         MeasurementFieldDefinition(GarmentMeasurementKey.KNEE, MeasurementSection.LOWER_BODY, "دور زانو در حالت کمی خم."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.HEM, MeasurementSection.LOWER_BODY, "دور موردنظر دمپای شلوار طبق مدل."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.SKIRT_LENGTH, MeasurementSection.LOWER_BODY, "از خط کمر تا قد نهایی دامن."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.DRESS_LENGTH, MeasurementSection.GENERAL, "از نقطه شروع یقه تا قد نهایی لباس طبق مدل."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.TRAIN_LENGTH, MeasurementSection.SPECIAL, "طول دنباله از انتهای لباس تا نقطه نهایی روی زمین."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.HEM, MeasurementSection.LOWER_BODY, "دور موردنظر دمپای شلوار طبق مدل.", MeasurementValueKind.GARMENT),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SKIRT_LENGTH, MeasurementSection.LOWER_BODY, "از خط کمر تا قد نهایی دامن.", MeasurementValueKind.GARMENT),
+        MeasurementFieldDefinition(GarmentMeasurementKey.DRESS_LENGTH, MeasurementSection.GENERAL, "از نقطه شروع یقه تا قد نهایی لباس طبق مدل.", MeasurementValueKind.GARMENT),
+        MeasurementFieldDefinition(GarmentMeasurementKey.TRAIN_LENGTH, MeasurementSection.SPECIAL, "طول دنباله از انتهای لباس تا نقطه نهایی روی زمین.", MeasurementValueKind.GARMENT),
         MeasurementFieldDefinition(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, MeasurementSection.CHILD, "دور سر از پیشانی و برجسته‌ترین قسمت پشت سر."),
         MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش.")
     )
