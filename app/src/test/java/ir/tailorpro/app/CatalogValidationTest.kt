@@ -66,4 +66,48 @@ class CatalogValidationTest {
 
         assertTrue(MeasurementCatalog.validate(garment, values).isNotEmpty())
     }
+    @Test
+    fun validatedResultRequiresSewTestedPatternAndLayerLayout() {
+        val withoutLayout = FabricCalculationResult(
+            garmentId = "w_blouse",
+            layerTotals = listOf(
+                FabricLayerTotal(
+                    layer = FabricLayer.MAIN,
+                    baseMeters = 2.0,
+                    shrinkageMeters = 0.1,
+                    cuttingAllowanceMeters = 0.1,
+                    finalMeters = 2.2
+                )
+            ),
+            totalMeters = 2.2,
+            accuracy = FabricResultAccuracy.VALIDATED,
+            warnings = emptyList(),
+            patternProfileId = "blouse-basic",
+            patternRevision = 1,
+            patternValidationStatus = PatternValidationStatus.SEW_TESTED
+        )
+
+        assertTrue(withoutLayout.validate().isNotEmpty())
+
+        val withLayout = withoutLayout.copy(
+            layerTotals = listOf(
+                FabricLayerTotal(
+                    layer = FabricLayer.MAIN,
+                    baseMeters = 2.0,
+                    shrinkageMeters = 0.1,
+                    cuttingAllowanceMeters = 0.1,
+                    finalMeters = 2.2,
+                    layout = FabricLayerLayout(
+                        layer = FabricLayer.MAIN,
+                        fabricWidthCm = 150.0,
+                        usedLengthCm = 200.0,
+                        placedPieceIds = listOf("front")
+                    )
+                )
+            )
+        )
+
+        assertTrue(withLayout.validate().isEmpty())
+    }
+
 }
