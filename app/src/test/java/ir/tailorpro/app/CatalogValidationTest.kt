@@ -8,6 +8,20 @@ import org.junit.Test
 class CatalogValidationTest {
 
     @Test
+    fun measurementParserAcceptsPersianDigitsAndDecimalSeparator() {
+        assertEquals(123.5, parseMeasurementCentimeters("۱۲۳٫۵")!!, 0.0001)
+        assertEquals(45.0, parseMeasurementCentimeters("۴۵")!!, 0.0001)
+    }
+
+    @Test
+    fun measurementParserRejectsTextAndMalformedDecimals() {
+        assertEquals(null, parseMeasurementCentimeters("۵۰ سانتی‌متر"))
+        assertEquals(null, parseMeasurementCentimeters("abc50"))
+        assertEquals(null, parseMeasurementCentimeters("12.3.4"))
+        assertEquals(null, parseMeasurementCentimeters("501"))
+    }
+
+    @Test
     fun everyMeasurementKeyHasExactlyOneDefinition() {
         val keys = GarmentMeasurementKey.entries.toSet()
         val definedKeys = MeasurementCatalog.fields.map { it.key }
