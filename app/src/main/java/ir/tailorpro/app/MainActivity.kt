@@ -996,32 +996,53 @@ private fun ReminderCountCard(title: String, value: String, color: Color, modifi
 }
 
 private fun reminderCategory(value: String): String? {
-    val normalized = normalizeJalaliDate(value)
-    if (normalized.isBlank()) return null
-    val parts = normalized.split("/")
-    val due = PersianCalendar().apply {
-        clear()
-        set(IcuCalendar.YEAR, parts[0].toInt())
-        set(IcuCalendar.MONTH, parts[1].toInt() - 1)
-        set(IcuCalendar.DAY_OF_MONTH, parts[2].toInt())
-        set(IcuCalendar.HOUR_OF_DAY, 0)
-        set(IcuCalendar.MINUTE, 0)
-        set(IcuCalendar.SECOND, 0)
-        set(IcuCalendar.MILLISECOND, 0)
-    }
-    val now = PersianCalendar().apply {
+    val due = parseJalaliDate(value) ?: return null
+    val now = PersianCalendar(Locale("fa", "IR")).apply {
         time = Date()
         set(IcuCalendar.HOUR_OF_DAY, 0)
         set(IcuCalendar.MINUTE, 0)
         set(IcuCalendar.SECOND, 0)
         set(IcuCalendar.MILLISECOND, 0)
     }
-    val diff = ((due.timeInMillis - now.timeInMillis) / 86_400_000L).toInt()
+    val diff = due.get(IcuCalendar.JULIAN_DAY) - now.get(IcuCalendar.JULIAN_DAY)
     return when {
         diff < 0 -> "overdue"
         diff == 0 -> "today"
         diff <= 2 -> "soon"
         else -> null
+    }
+}
+
+private fun parseJalaliDate(value: String): PersianCalendar? {
+    val digits = value.map { ch ->
+        when (ch) {
+            in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
+            in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
+            else -> ch
+        }
+    }.joinToString("")
+    val parts = digits.split('/', '-', '.', ' ').filter { it.isNotBlank() }
+    if (parts.size != 3) return null
+    val year = parts[0].toIntOrNull() ?: return null
+    val month = parts[1].toIntOrNull() ?: return null
+    val day = parts[2].toIntOrNull() ?: return null
+    if (year !in 1300..1500 || month !in 1..12 || day !in 1..31) return null
+    val parsed = runCatching {
+        PersianCalendar(Locale("fa", "IR")).apply {
+            clear()
+            set(IcuCalendar.YEAR, year)
+            set(IcuCalendar.MONTH, month - 1)
+            set(IcuCalendar.DAY_OF_MONTH, day)
+            set(IcuCalendar.HOUR_OF_DAY, 0)
+            set(IcuCalendar.MINUTE, 0)
+            set(IcuCalendar.SECOND, 0)
+            set(IcuCalendar.MILLISECOND, 0)
+        }
+    }.getOrNull() ?: return null
+    return parsed.takeIf {
+        it.get(IcuCalendar.YEAR) == year &&
+            it.get(IcuCalendar.MONTH) == month - 1 &&
+            it.get(IcuCalendar.DAY_OF_MONTH) == day
     }
 }
 
@@ -1151,20 +1172,12 @@ private fun jalaliDateKey(year: Int, month: Int, day: Int): String =
     "%04d/%02d/%02d".format(Locale.ROOT, year, month, day)
 
 private fun normalizeJalaliDate(value: String): String {
-    val digits = value.map { ch ->
-        when (ch) {
-            in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
-            in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
-            else -> ch
-        }
-    }.joinToString("")
-    val parts = digits.split('/', '-', '.', ' ').filter { it.isNotBlank() }
-    if (parts.size != 3) return ""
-    val year = parts[0].toIntOrNull() ?: return ""
-    val month = parts[1].toIntOrNull() ?: return ""
-    val day = parts[2].toIntOrNull() ?: return ""
-    if (year !in 1300..1500 || month !in 1..12 || day !in 1..31) return ""
-    return jalaliDateKey(year, month, day)
+    val date = parseJalaliDate(value) ?: return ""
+    return jalaliDateKey(
+        date.get(IcuCalendar.YEAR),
+        date.get(IcuCalendar.MONTH) + 1,
+        date.get(IcuCalendar.DAY_OF_MONTH)
+    )
 }
 
 private fun String.toPersianDigits(): String = map { ch ->
