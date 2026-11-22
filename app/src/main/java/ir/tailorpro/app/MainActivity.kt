@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, MEASUREMENTS, PROFILE }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE }
 
 @Composable
 private fun TailorProApp() {
@@ -216,9 +216,21 @@ private fun TailorProApp() {
                         },
                         onOpenCustomer = { customer ->
                             selectedCustomerId = customer.id
-                            page = AppPage.MEASUREMENTS
+                            page = AppPage.CUSTOMER_PROFILE
                         }
                     )
+                    AppPage.CUSTOMER_PROFILE -> {
+                        val customer = selectedCustomer
+                        if (customer == null) SimplePage("پرونده مشتری", "مشتری انتخاب‌شده پیدا نشد")
+                        else CustomerProfilePage(
+                            customer = customer,
+                            orders = orders.filter { it.customerId == customer.id },
+                            measurements = database.getMeasurements(customer.id),
+                            payments = payments.filter { it.customerId == customer.id },
+                            onOpenMeasurements = { page = AppPage.MEASUREMENTS },
+                            onBack = { page = AppPage.CUSTOMERS }
+                        )
+                    }
                     AppPage.MEASUREMENTS -> {
                         val customer = selectedCustomer
                         if (customer == null) SimplePage("پرونده مشتری", "مشتری انتخاب‌شده پیدا نشد")
@@ -230,7 +242,7 @@ private fun TailorProApp() {
                                 measurementRefresh++
                                 page = AppPage.MEASUREMENTS
                             },
-                            onBack = { page = AppPage.CUSTOMERS }
+                            onBack = { page = AppPage.CUSTOMER_PROFILE }
                         )
                     }
                 }
@@ -1038,6 +1050,83 @@ private fun CustomersPage(
     }
 }
 
+@Composable
+private fun CustomerProfilePage(
+    customer: TailorCustomer,
+    orders: List<TailorOrder>,
+    measurements: List<TailorMeasurement>,
+    payments: List<TailorPayment>,
+    onOpenMeasurements: () -> Unit,
+    onBack: () -> Unit
+) {
+    val activeOrders = orders.filter { it.status != "لغوشده" }
+    val balance = activeOrders.sumOf { it.remaining }
+    val customerPayments = payments.sortedByDescending { it.paidAt }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Text("‹ بازگشت به مشتریان", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box(Modifier.size(76.dp).clip(CircleShape).background(SoftGold), contentAlignment = Alignment.Center) { Text("♙", color = Brown, fontSize = 35.sp) }
+                Text(customer.fullName, color = DarkBrown, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Text(customer.phone.ifBlank { "شماره تماس ثبت نشده" }, color = MutedBrown, fontSize = 12.sp)
+                Text("عضویت از " + persianDate(customer.createdAt), color = MutedBrown, fontSize = 10.sp)
+            }
+        }
+        PageTitle("اطلاعات مشتری", "مشخصات و یادداشت‌های پرونده")
+        InfoCard("نام و نام خانوادگی", customer.fullName, "نام ثبت‌شده در دفتر مشتریان")
+        InfoCard("شماره تماس", customer.phone.ifBlank { "ثبت نشده" }, "راه ارتباطی مشتری")
+        if (customer.notes.isNotBlank()) InfoCard("یادداشت پرونده", customer.notes, "یادداشت‌های ثبت‌شده برای این مشتری")
+        PageTitle("خلاصه حساب", "مانده سفارش‌های غیرلغوشده")
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = SoftGold)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("مانده قابل دریافت", color = Brown, fontSize = 11.sp)
+                Text(moneyLabel(balance), color = DarkBrown, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                Text(activeOrders.size.toString() + " سفارش فعال یا تکمیل‌شده", color = MutedBrown, fontSize = 10.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("سفارش‌های مشتری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(orders.size.toString() + " سفارش", color = MutedBrown, fontSize = 10.sp)
+        }
+        if (orders.isEmpty()) InfoCard("هنوز سفارشی ثبت نشده", "سفارش‌های این مشتری اینجا نمایش داده می‌شود", "هنگام ثبت سفارش، این پرونده به‌صورت خودکار به‌روز می‌شود.")
+        else orders.sortedByDescending { it.createdAt }.forEach { order ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(order.garmentType, color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(order.status, color = Brown, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (order.description.isNotBlank()) Text(order.description, color = MutedBrown, fontSize = 10.sp)
+                    Text("موعد تحویل: " + order.dueDate.ifBlank { "تعیین نشده" }, color = MutedBrown, fontSize = 10.sp)
+                    Divider(color = Line)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("مبلغ کل: " + moneyLabel(order.totalAmount), color = DarkBrown, fontSize = 10.sp)
+                        Text("پرداخت‌شده: " + moneyLabel(order.deposit), color = MutedBrown, fontSize = 10.sp)
+                    }
+                    Text("مانده: " + moneyLabel(order.remaining), color = if (order.remaining > 0L) Brown else MutedBrown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("اندازه‌گیری‌های اخیر", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onOpenMeasurements) { Text("ثبت / مشاهده همه") }
+        }
+        if (measurements.isEmpty()) InfoCard("اندازه‌ای ثبت نشده", "دفتر اندازه‌گیری خالی است", "اندازه‌های جدید را از همین پرونده ثبت کن.")
+        else measurements.take(3).forEach { item ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(persianDate(item.measuredAt), color = Brown, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(listOf("سینه: " + item.bust, "کمر: " + item.waist, "باسن: " + item.hip, "سرشانه: " + item.shoulder, "قد آستین: " + item.sleeve, "قد لباس: " + item.dressLength).filterNot { it.endsWith(": ") }.joinToString("  •  "), color = DarkBrown, fontSize = 10.sp)
+                }
+            }
+        }
+        Text("سوابق دریافت", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (customerPayments.isEmpty()) InfoCard("دریافتی ثبت نشده", "سوابق پرداخت اینجا نمایش داده می‌شود", "بیعانه و دریافت‌های بعدی در پرونده مشتری نگهداری می‌شوند.")
+        else customerPayments.take(5).forEach { payment ->
+            FinanceEntryCard(payment.method + " • " + persianDate(payment.paidAt), payment.notes.ifBlank { "پرداخت ثبت‌شده" }, moneyLabel(payment.amount), "")
+        }
+    }
+}
 @Composable
 private fun MeasurementsPage(
     customer: TailorCustomer,
