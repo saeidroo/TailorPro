@@ -66,7 +66,7 @@ class TailorReminderWorker(
                 .filter { it.status != "تحویل‌شده" && it.status != "لغوشده" }
                 .forEach { order ->
                     val due = parsePersianDate(order.dueDate) ?: return@forEach
-                    val dayDiff = ((due.timeInMillis - today.timeInMillis) / 86_400_000L).toInt()
+                    val dayDiff = due.get(Calendar.JULIAN_DAY) - today.get(Calendar.JULIAN_DAY)
                     val category = when {
                         dayDiff < 0 -> "overdue"
                         dayDiff == 0 -> "today"
@@ -92,7 +92,7 @@ class TailorReminderWorker(
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                     val notification = NotificationCompat.Builder(applicationContext, REMINDER_CHANNEL_ID)
-                        .setSmallIcon(R.drawable.ic_launcher)
+                        .setSmallIcon(R.drawable.ic_notification)
                         .setContentTitle(title)
                         .setContentText(body)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -136,7 +136,7 @@ class TailorReminderWorker(
         val month = parts[1].toIntOrNull() ?: return null
         val day = parts[2].toIntOrNull() ?: return null
         if (year !in 1300..1500 || month !in 1..12 || day !in 1..31) return null
-        return PersianCalendar(Locale("fa", "IR")).apply {
+        val parsed = PersianCalendar(Locale("fa", "IR")).apply {
             clear()
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month - 1)
@@ -145,7 +145,11 @@ class TailorReminderWorker(
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (get(Calendar.YEAR) != year || get(Calendar.MONTH) != month - 1 || get(Calendar.DAY_OF_MONTH) != day) throw IllegalArgumentException("Invalid Jalali date")
+        }
+        return parsed.takeIf {
+            it.get(Calendar.YEAR) == year &&
+                it.get(Calendar.MONTH) == month - 1 &&
+                it.get(Calendar.DAY_OF_MONTH) == day
         }
     }
 
