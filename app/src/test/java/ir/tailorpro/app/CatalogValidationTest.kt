@@ -180,8 +180,8 @@ class CatalogValidationTest {
 
     @Test
     fun localAndKurdishGarmentsUseComponentAppropriateMeasurements() {
-        listOf("t_kurdi_women", "t_kurdi_gown", "t_kras", "t_azari",
-            "t_qashqai", "t_baluchi", "t_local_dress").forEach { id ->
+        listOf("t_kurdi_women", "t_kurdi_gown", "t_kras", "t_faghiane",
+            "t_azari", "t_qashqai", "t_baluchi", "t_local_dress").forEach { id ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
             assertTrue(GarmentMeasurementKey.BUST in garment.measurementKeys)
             assertTrue(GarmentMeasurementKey.HIP in garment.measurementKeys)
