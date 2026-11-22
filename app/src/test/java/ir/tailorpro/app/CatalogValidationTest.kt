@@ -137,6 +137,26 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun mensTshirtUsesBasicUpperBodyMeasurements() {
+        val tshirt = requireNotNull(GarmentCatalog.findById("m_tshirt"))
+        listOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.SHOULDER,
+            GarmentMeasurementKey.NECK,
+            GarmentMeasurementKey.SLEEVE_LENGTH,
+            GarmentMeasurementKey.UPPER_ARM,
+            GarmentMeasurementKey.ARMHOLE,
+            GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+            GarmentMeasurementKey.BACK_BODICE_LENGTH
+        ).forEach { assertTrue(it in tshirt.measurementKeys) }
+        assertFalse(GarmentMeasurementKey.WRIST in tshirt.measurementKeys)
+        assertFalse(GarmentMeasurementKey.BUST_POINT_DISTANCE in tshirt.measurementKeys)
+        assertFalse(GarmentMeasurementKey.BUST_HEIGHT in tshirt.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in tshirt.measurementKeys)
+    }
+
+    @Test
     fun tailoredMenswearIncludesFrontAndBackLengthsWithoutBustDartMeasurements() {
         listOf("m_jacket", "m_coat", "m_raincoat", "m_suit", "m_three_piece", "m_work_uniform")
             .forEach { id ->
