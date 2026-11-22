@@ -72,7 +72,7 @@ data class GarmentMeasurementValues(
     fun missing(required: Set<GarmentMeasurementKey>): Set<GarmentMeasurementKey> =
         required.filterTo(linkedSetOf()) { key ->
             val value = centimeters[key]
-            value == null || !value.isFinite() || value <= 0.0
+            value == null || !value.isFinite() || value <= 0.0 || value > 500.0
         }
 }
 
@@ -81,7 +81,14 @@ data class PhotoScanReference(
     val detectedGarmentId: String? = null,
     val confidence: Double? = null,
     val requiresTailorConfirmation: Boolean = true
-)
+) {
+    fun validate(): List<String> = buildList {
+        if (imageUri.isBlank()) add("نشانی تصویر لباس معتبر نیست.")
+        if (confidence != null && (!confidence.isFinite() || confidence !in 0.0..1.0)) {
+            add("میزان اطمینان تشخیص تصویر باید بین صفر و یک باشد.")
+        }
+    }
+}
 
 data class FabricCalculationRequest(
     val garmentId: String,
@@ -111,6 +118,7 @@ data class FabricCalculationRequest(
         if (inputMode == GarmentInputMode.PHOTO_SCAN && photoScan == null) {
             add("برای روش اسکن، تصویر لباس باید انتخاب شود.")
         }
+        photoScan?.let { addAll(it.validate()) }
     }
 }
 
@@ -169,6 +177,7 @@ data class FabricLayerLayout(
         if (!fabricWidthCm.isFinite() || fabricWidthCm <= 0.0) add("عرض پارچه در چیدمان نامعتبر است.")
         if (!usedLengthCm.isFinite() || usedLengthCm < 0.0) add("طول مصرفی چیدمان نامعتبر است.")
         if (placedPieceIds.isEmpty() && usedLengthCm > 0.0) add("چیدمان طول دارد اما قطعه‌ای در آن ثبت نشده است.")
+        if (placedPieceIds.distinct().size != placedPieceIds.size) add("شناسه قطعات در یک چیدمان نباید تکراری باشد.")
     }
 }
 
@@ -178,7 +187,16 @@ data class FabricLayerTotal(
     val shrinkageMeters: Double,
     val cuttingAllowanceMeters: Double,
     val finalMeters: Double
-)
+) {
+    fun validate(): List<String> = buildList {
+        val values = listOf(baseMeters, shrinkageMeters, cuttingAllowanceMeters, finalMeters)
+        if (values.any { !it.isFinite() || it < 0.0 }) {
+            add("مقادیر متراژ هر لایه باید عددی معتبر و غیرمنفی باشند.")
+        } else if (kotlin.math.abs(finalMeters - (baseMeters + shrinkageMeters + cuttingAllowanceMeters)) > 0.01) {
+            add("جمع متراژ نهایی لایه با اجزای آن مطابقت ندارد.")
+        }
+    }
+}
 
 data class FabricCalculationResult(
     val garmentId: String,
@@ -186,4 +204,21 @@ data class FabricCalculationResult(
     val totalMeters: Double,
     val accuracy: FabricResultAccuracy,
     val warnings: List<String>
-)
+) {
+    fun validate(): List<String> = buildList {
+        if (garmentId.isBlank()) add("مدل لباس در نتیجه محاسبه مشخص نیست.")
+        if (layerTotals.isEmpty()) add("هیچ لایه پارچه‌ای در نتیجه ثبت نشده است.")
+        if (layerTotals.map { it.layer }.distinct().size != layerTotals.size) {
+            add("هر لایه پارچه باید فقط یک بار در نتیجه ثبت شود.")
+        }
+        layerTotals.forEach { addAll(it.validate()) }
+        if (!totalMeters.isFinite() || totalMeters < 0.0) {
+            add("متراژ کل باید عددی معتبر و غیرمنفی باشد.")
+        } else if (kotlin.math.abs(totalMeters - layerTotals.sumOf { it.finalMeters }) > 0.01) {
+            add("متراژ کل با مجموع لایه‌های پارچه مطابقت ندارد.")
+        }
+        if (accuracy == FabricResultAccuracy.INSUFFICIENT_DATA && totalMeters > 0.0) {
+            add("وقتی داده کافی وجود ندارد نباید متراژ قطعی نمایش داده شود.")
+        }
+    }
+}
