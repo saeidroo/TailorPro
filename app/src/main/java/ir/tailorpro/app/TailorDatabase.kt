@@ -218,7 +218,37 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             null
         ).use { it.moveToFirst() }
         check(hasCustomersTable) { "ساختار دیتابیس کامل نیست؛ فایل قدیمی حذف نشد." }
-        appContext.deleteDatabase(LEGACY_DATABASE_NAME)
+
+        val legacyFile = appContext.getDatabasePath(LEGACY_DATABASE_NAME)
+        if (legacyFile.exists()) {
+            val escapedPath = legacyFile.absolutePath.replace("'", "''")
+            db.execSQL("ATTACH DATABASE '$escapedPath' AS legacy KEY ''")
+            try {
+                listOf("customers", "measurements", "orders", "payments", "expenses")
+                    .forEach { table ->
+                        val exists = db.rawQuery(
+                            "SELECT 1 FROM legacy.sqlite_master WHERE type = 'table' AND name = ?",
+                            arrayOf(table)
+                        ).use { it.moveToFirst() }
+                        if (exists) {
+                            val oldCount = db.rawQuery(
+                                "SELECT COUNT(*) FROM legacy.$table", null
+                            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else -1L }
+                            val newCount = db.rawQuery(
+                                "SELECT COUNT(*) FROM main.$table", null
+                            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else -1L }
+                            check(oldCount == newCount) {
+                                "تطبیق اطلاعات جدول $table کامل نیست؛ فایل اصلی حفظ شد."
+                            }
+                        }
+                    }
+            } finally {
+                db.execSQL("DETACH DATABASE legacy")
+            }
+            check(appContext.deleteDatabase(LEGACY_DATABASE_NAME)) {
+                "دیتابیس رمزگذاری شد، اما پاک‌سازی نسخهٔ بدون رمز انجام نشد."
+            }
+        }
     }
 
     private fun createOrdersTable(db: SQLiteDatabase) {
