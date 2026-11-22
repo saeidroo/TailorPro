@@ -352,8 +352,6 @@ private fun FabricCalculatorPage() {
     var selectedGarment by remember { mutableStateOf(GarmentCatalog.inGroup(GarmentGroup.WOMENS).first()) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
     var garmentMenuExpanded by remember { mutableStateOf(false) }
-    var inputMode by remember { mutableStateOf(GarmentInputMode.CATALOG) }
-    var selectedPhoto by remember { mutableStateOf<Uri?>(null) }
     var quantityText by remember { mutableStateOf("1") }
     var sizeLabel by remember { mutableStateOf("سایز سفارشی") }
     var validationMessages by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -361,15 +359,6 @@ private fun FabricCalculatorPage() {
     val measurementValues = remember(selectedGarment.id) {
         mutableStateMapOf<GarmentMeasurementKey, String>()
     }
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        selectedPhoto = uri
-        validationMessages = emptyList()
-        validationPassed = false
-        if (uri != null) inputMode = GarmentInputMode.PHOTO_SCAN
-    }
-
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -382,48 +371,6 @@ private fun FabricCalculatorPage() {
             colors = CardDefaults.cardColors(containerColor = Paper)
         ) {
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Text("روش انتخاب لباس", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { inputMode = GarmentInputMode.CATALOG; validationMessages = emptyList(); validationPassed = false },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(11.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (inputMode == GarmentInputMode.CATALOG) SoftGold else Paper,
-                            contentColor = DarkBrown
-                        )
-                    ) { Text("انتخاب از فهرست", fontSize = 11.sp) }
-                    OutlinedButton(
-                        onClick = {
-                            inputMode = GarmentInputMode.PHOTO_SCAN
-                            validationMessages = emptyList()
-                            validationPassed = false
-                            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(11.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (inputMode == GarmentInputMode.PHOTO_SCAN) SoftGold else Paper,
-                            contentColor = DarkBrown
-                        )
-                    ) { Text("انتخاب عکس لباس", fontSize = 11.sp) }
-                }
-
-                if (inputMode == GarmentInputMode.PHOTO_SCAN) {
-                    Text(
-                        selectedPhoto?.let { "تصویر لباس انتخاب شده است؛ تشخیص خودکار پس از اتصال مدل بینایی فعال می‌شود." }
-                            ?: "عکس لباس را انتخاب کنید. عکس به‌تنهایی برای تعیین اندازه و متراژ قطعی کافی نیست.",
-                        color = MutedBrown,
-                        fontSize = 11.sp
-                    )
-                    if (selectedPhoto != null) {
-                        TextButton(onClick = {
-                            selectedPhoto = null
-                            inputMode = GarmentInputMode.CATALOG
-                        }) { Text("حذف عکس و انتخاب دستی مدل", color = Brown) }
-                    }
-                }
-
                 Text("دسته‌بندی لباس", color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Box {
                     OutlinedButton(
@@ -555,9 +502,6 @@ private fun FabricCalculatorPage() {
                         val quantity = quantityText.toIntOrNull()
                         if (sizeLabel.isBlank()) errors.add("عنوان سایز را وارد کنید.")
                         if (quantity == null || quantity <= 0) errors.add("تعداد لباس باید حداقل یک عدد باشد.")
-                        if (inputMode == GarmentInputMode.PHOTO_SCAN && selectedPhoto == null) {
-                            errors.add("برای انتخاب با عکس، ابتدا تصویر لباس را انتخاب کنید.")
-                        }
                         validationMessages = errors
                         validationPassed = errors.isEmpty()
                     },
