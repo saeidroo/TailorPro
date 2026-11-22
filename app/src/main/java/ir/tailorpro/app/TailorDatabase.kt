@@ -11,7 +11,8 @@ data class TailorCustomer(
     val lastName: String,
     val phone: String,
     val notes: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val photoPath: String
 ) {
     val fullName: String get() = "$firstName $lastName".trim()
 }
@@ -57,7 +58,7 @@ data class TailorExpense(
     val notes: String, val createdAt: Long
 )
 
-class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 3) {
+class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE customers (
@@ -66,7 +67,8 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                 last_name TEXT NOT NULL,
                 phone TEXT NOT NULL DEFAULT '',
                 notes TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                photo_path TEXT NOT NULL DEFAULT ''
             )"""
         )
         db.execSQL(
@@ -150,17 +152,20 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
                    FROM orders WHERE deposit > 0"""
             )
         }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE customers ADD COLUMN photo_path TEXT NOT NULL DEFAULT ''")
+        }
     }
 
     fun getCustomers(): List<TailorCustomer> {
         val result = mutableListOf<TailorCustomer>()
         readableDatabase.rawQuery(
-            "SELECT id, first_name, last_name, phone, notes, created_at FROM customers ORDER BY last_name, first_name",
+            "SELECT id, first_name, last_name, phone, notes, created_at, photo_path FROM customers ORDER BY last_name, first_name",
             null
         ).use { cursor ->
             while (cursor.moveToNext()) result += TailorCustomer(
                 cursor.getLong(0), cursor.getString(1), cursor.getString(2),
-                cursor.getString(3), cursor.getString(4), cursor.getLong(5)
+                cursor.getString(3), cursor.getString(4), cursor.getLong(5), cursor.getString(6)
             )
         }
         return result
@@ -179,15 +184,32 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
 
     fun getCustomer(id: Long): TailorCustomer? {
         readableDatabase.rawQuery(
-            "SELECT id, first_name, last_name, phone, notes, created_at FROM customers WHERE id = ?",
+            "SELECT id, first_name, last_name, phone, notes, created_at, photo_path FROM customers WHERE id = ?",
             arrayOf(id.toString())
         ).use { cursor ->
             if (!cursor.moveToFirst()) return null
             return TailorCustomer(
                 cursor.getLong(0), cursor.getString(1), cursor.getString(2),
-                cursor.getString(3), cursor.getString(4), cursor.getLong(5)
+                cursor.getString(3), cursor.getString(4), cursor.getLong(5), cursor.getString(6)
             )
         }
+    }
+
+    fun updateCustomer(id: Long, firstName: String, lastName: String, phone: String, notes: String) {
+        val values = ContentValues().apply {
+            put("first_name", firstName.trim())
+            put("last_name", lastName.trim())
+            put("phone", phone.trim())
+            put("notes", notes.trim())
+        }
+        writableDatabase.update("customers", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun updateCustomerPhotoPath(id: Long, photoPath: String) {
+        writableDatabase.update(
+            "customers", ContentValues().apply { put("photo_path", photoPath) },
+            "id = ?", arrayOf(id.toString())
+        )
     }
 
     fun addMeasurement(
