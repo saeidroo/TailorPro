@@ -118,4 +118,35 @@ class CatalogValidationTest {
         assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
     }
 
+    @Test
+    fun emptyPatternLayoutCannotBeAccepted() {
+        val layout = FabricLayerLayout(
+            layer = FabricLayer.MAIN,
+            fabricWidthCm = 150.0,
+            usedLengthCm = 0.0,
+            placedPieceIds = emptyList()
+        )
+        assertTrue(layout.validate().isNotEmpty())
+    }
+
+    @Test
+    fun photoDetectionCannotSilentlyDisagreeWithSelectedGarment() {
+        val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
+        val request = FabricCalculationRequest(
+            garmentId = garment.id,
+            inputMode = GarmentInputMode.PHOTO_SCAN,
+            measurements = GarmentMeasurementValues(
+                garment.measurementKeys.associateWith { 50.0 }
+            ),
+            sizeQuantities = listOf(GarmentSizeQuantity("M", 1)),
+            mainFabric = FabricMaterialSpec("پارچه", 150.0),
+            photoScan = PhotoScanReference(
+                imageUri = "content://photo",
+                detectedGarmentId = "m_shirt",
+                confidence = 0.95
+            )
+        )
+        assertTrue(request.validate(garment).any { it.contains("مطابقت ندارد") })
+    }
+
 }
