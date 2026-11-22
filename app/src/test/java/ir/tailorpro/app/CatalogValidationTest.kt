@@ -401,6 +401,20 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun childUpperBodyProfilesIncludeBackLengthAndArmholeDepth() {
+        listOf(
+            "k_top_baby", "k_boy_shirt", "k_girl_dress",
+            "k_bodysuit", "k_romper", "k_manteau"
+        ).forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs child back bodice length",
+                GarmentMeasurementKey.BACK_BODICE_LENGTH in garment.measurementKeys)
+            assertTrue("$id needs child armhole depth",
+                GarmentMeasurementKey.ARMHOLE_DEPTH in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun childOnePieceSleepwearAndRomperDoNotAskForSeparateTrouserLegLengths() {
         listOf("k_romper", "k_sleepwear_baby").forEach { id ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
