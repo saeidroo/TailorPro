@@ -745,7 +745,8 @@ private fun WorkshopCalendarPage(orders: List<TailorOrder>, onOpenOrders: () -> 
                     Row(Modifier.fillMaxWidth()) {
                         week.forEach { day ->
                             val hasOrder = day > 0 && orders.any { normalizeJalaliDate(it.dueDate) == jalaliDateKey(year, month + 1, day) }
-                            val isSelected = day == selectedDay                            Box(
+                            val isSelected = day == selectedDay
+                            Box(
                                 Modifier.weight(1f).padding(2.dp).height(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (isSelected) Brown else if (hasOrder) SoftGold else Color.Transparent)
@@ -992,7 +993,8 @@ private fun CustomersPage(
     onAddCustomer: (String, String, String, String) -> Unit,
     onOpenCustomer: (TailorCustomer) -> Unit
 ) {
-    var first by remember { mutableStateOf("") }    var last by remember { mutableStateOf("") }
+    var first by remember { mutableStateOf("") }
+    var last by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
