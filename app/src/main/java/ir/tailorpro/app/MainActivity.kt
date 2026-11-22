@@ -1255,6 +1255,7 @@ private fun OrdersPage(
                         val depositValue = deposit.toLongOrNull() ?: 0L
                         when {
                             garment.isBlank() -> formError = "نوع لباس را مشخص کن."
+                            dueDate.isNotBlank() && parseJalaliDate(dueDate) == null -> formError = "تاریخ تحویل را به شکل معتبر سال/ماه/روز وارد کن."
                             totalValue == null || totalValue <= 0L -> formError = "مبلغ کل سفارش را به تومان وارد کن."
                             depositValue > totalValue -> formError = "بیعانه نمی‌تواند بیشتر از مبلغ کل باشد."
                             else -> {
