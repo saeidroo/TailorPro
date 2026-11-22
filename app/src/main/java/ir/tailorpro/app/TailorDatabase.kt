@@ -94,6 +94,11 @@ data class TailorExpense(
 )
 
 class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 5) {
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE customers (
@@ -378,6 +383,10 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         customerId: Long?, customerName: String, garmentType: String, description: String,
         dueDate: String, totalAmount: Long, deposit: Long, notes: String
     ): Long {
+        require(customerName.isNotBlank()) { "نام مشتری برای ثبت سفارش الزامی است." }
+        require(garmentType.isNotBlank()) { "نوع لباس برای ثبت سفارش الزامی است." }
+        require(totalAmount > 0L) { "مبلغ کل سفارش باید بیشتر از صفر باشد." }
+        require(deposit in 0L..totalAmount) { "بیعانه باید بین صفر و مبلغ کل سفارش باشد." }
         val values = ContentValues().apply {
             if (customerId == null) putNull("customer_id") else put("customer_id", customerId)
             put("customer_name", customerName.trim())
@@ -432,6 +441,8 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
     }
 
     fun addPayment(orderId: Long?, customerId: Long?, customerName: String, amount: Long, method: String, notes: String): Long {
+        require(amount > 0L) { "مبلغ دریافتی باید بیشتر از صفر باشد." }
+        require(method.isNotBlank()) { "روش دریافت باید مشخص باشد." }
         val values = ContentValues().apply {
             if (orderId == null) putNull("order_id") else put("order_id", orderId)
             if (customerId == null) putNull("customer_id") else put("customer_id", customerId)
@@ -444,6 +455,20 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (orderId != null) {
+                val order = db.rawQuery(
+                    "SELECT total_amount FROM orders WHERE id = ?",
+                    arrayOf(orderId.toString())
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+                    ?: throw IllegalArgumentException("سفارش انتخاب‌شده وجود ندارد.")
+                val alreadyPaid = db.rawQuery(
+                    "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ?",
+                    arrayOf(orderId.toString())
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+                require(amount <= (order - alreadyPaid).coerceAtLeast(0L)) {
+                    "مبلغ دریافتی از مانده سفارش بیشتر است."
+                }
+            }
             val id = db.insertOrThrow("payments", null, values)
             if (orderId != null) {
                 val sum = db.rawQuery(
