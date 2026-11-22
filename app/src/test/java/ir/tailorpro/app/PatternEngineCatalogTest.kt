@@ -49,6 +49,7 @@ class PatternEngineCatalogTest {
             "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle", "w_skirt_pleated",
             "w_trousers_straight", "w_trousers_slim", "w_trousers_wide", "w_trousers_baggy",
             "w_trousers_flare", "w_jeans", "w_shorts", "m_trousers", "m_jeans",
+            "m_baggy", "m_shorts", "k_trousers", "k_pants_baby", "k_skirt",
             "w_manteau_simple", "w_manteau_coat", "w_jacket", "m_jacket", "m_coat"
         )
         ids.forEach { id ->
