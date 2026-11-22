@@ -358,7 +358,7 @@ object GarmentCatalog {
             "f_engagement" to "لباس نامزدی", "f_formal_girl" to "پیراهن مجلسی دخترانه"
         ), dressBody + setOf(GarmentMeasurementKey.TRAIN_LENGTH),
             setOf(GarmentFeature.LINING, GarmentFeature.LAYERED, GarmentFeature.LACE, GarmentFeature.TRAIN))
-        addItems(GarmentGroup.FORMAL_BRIDAL, "عروس", listOf(
+        addItems(GarmentGroup.WOMENS, "عروس", listOf(
             "b_wedding" to "لباس عروس", "b_mermaid" to "لباس عروس ماهی",
             "b_princess" to "لباس عروس پرنسسی", "b_civil" to "لباس فرمالیته",
             "b_cape" to "شنل عروس", "b_veil" to "تور عروس"
@@ -372,7 +372,7 @@ object GarmentCatalog {
             "t_jafi" to "جافی", "t_kurdi_men" to "لباس کردی مردانه",
             "t_local_vest" to "جلیقه محلی"
         ), dressBody + lowerBody, setOf(GarmentFeature.TRADITIONAL_DETAILS, GarmentFeature.LAYERED))
-        addItems(GarmentGroup.TRADITIONAL, "سایر پوشش‌های سنتی", listOf(
+        addItems(GarmentGroup.WOMENS, "سایر پوشش‌های سنتی", listOf(
             "t_azari" to "لباس آذری و ترکی", "t_qashqai" to "لباس قشقایی",
             "t_baluchi" to "لباس بلوچی", "t_local_dress" to "لباس محلی زنانه",
             "t_traditional_shirt" to "پیراهن سنتی", "t_traditional_skirt" to "دامن سنتی چین‌دار"
@@ -384,7 +384,7 @@ object GarmentCatalog {
             "s_pajamas" to "لباس خواب و راحتی", "s_robe" to "روبدوشامبر",
             "s_maternity" to "لباس بارداری", "s_plus_size" to "لباس سایز بزرگ"
         ), dressBody, setOf(GarmentFeature.LAYERED))
-        addItems(GarmentGroup.SPECIAL, "فرم و کار", listOf(
+        addItems(GarmentGroup.WOMENS, "فرم و کار", listOf(
             "s_uniform" to "لباس فرم اداری", "s_school" to "لباس مدرسه",
             "s_workwear" to "لباس کار", "s_chef" to "لباس آشپزی",
             "s_medical" to "روپوش پزشکی", "s_costume" to "لباس نمایش و تئاتر",
