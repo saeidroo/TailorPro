@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE, TRAINING }
 
 @Composable
 private fun TailorProApp() {
@@ -166,6 +166,7 @@ private fun TailorProApp() {
                     }
                 }
                 when (page) {
+                    AppPage.TRAINING -> TrainingPage()
                     AppPage.HOME -> TailorProHome(
                         firstName = firstName,
                         customerCount = customers.size,
@@ -301,6 +302,53 @@ private fun TailorProSplash(onFinished: () -> Unit) {
 }
 
 @Composable
+private fun TrainingPage() {
+    val topics = listOf(
+        "آموزش دوخت مانتو",
+        "آموزش دوخت شلوار زنانه",
+        "آموزش دوخت بلوز و شومیز",
+        "آموزش دوخت دامن",
+        "آموزش دوخت پیراهن زنانه",
+        "آموزش دوخت عبایه",
+        "آموزش دوخت شلوار جین",
+        "آموزش دوخت کت و پالتو",
+        "آموزش دوخت تی‌شرت",
+        "آموزش دوخت پیراهن مردانه",
+        "آموزش دوخت هودی",
+        "آموزش دوخت کت‌شلوار مردانه",
+        "آموزش لباس نوزاد",
+        "آموزش لباس بچگانه",
+        "آموزش کت‌شلوار بچگانه",
+        "آموزش لباس شب",
+        "آموزش لباس عروس",
+        "آموزش لباس ماهی",
+        "آموزش لباس کردی مجلسی"
+    )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("آموزش خیاطی", color = DarkBrown, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+        Text("موضوعات پرکاربرد و منتخب", color = MutedBrown, fontSize = 12.sp)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = DarkBrown)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("آموزش‌های جدید به‌زودی", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("درس‌های تازه در به‌روزرسانی‌های بعدی به برنامه اضافه می‌شوند.", color = Color.White, fontSize = 11.sp)
+            }
+        }
+        topics.forEachIndexed { index, topic ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("${index + 1}", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(topic, color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("به‌زودی", color = MutedBrown, fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+@Composable
 private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCount: Int, readyOrderCount: Int, recentOrders: List<TailorOrder>, onOpenPage: (AppPage) -> Unit, onOpenDrawer: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp),
@@ -341,7 +389,7 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
                 ModuleItem("الگوسازی", "الگو و اصلاح", "⌗", AppPage.HOME),
                 ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.HOME),
                 ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧", AppPage.HOME),
-                ModuleItem("آموزش خیاطی", "یادگیری مرحله‌ای", "✎", AppPage.HOME),
+                ModuleItem("آموزش خیاطی", "آموزش‌های منتخب", "✎", AppPage.TRAINING),
                 ModuleItem("تقویم و سفارش‌ها", "برنامه تحویل", "◷", AppPage.CALENDAR)
             )
             modules.chunked(2).forEach { rowItems ->
