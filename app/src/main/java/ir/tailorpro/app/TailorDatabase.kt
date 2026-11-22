@@ -36,7 +36,12 @@ data class TailorMeasurement(
     fun detailedValues(): Map<GarmentMeasurementKey, Double> {
         val json = JSONObject(measurementValuesJson)
         return GarmentMeasurementKey.entries.mapNotNull { key ->
-            if (!json.has(key.name)) null else key to json.optDouble(key.name).takeIf { it.isFinite() }
+            if (!json.has(key.name)) {
+                null
+            } else {
+                val value = json.optDouble(key.name, Double.NaN)
+                if (value.isFinite()) key to value else null
+            }
         }.toMap()
     }
 }
