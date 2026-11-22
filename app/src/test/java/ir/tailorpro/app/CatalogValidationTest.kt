@@ -46,13 +46,22 @@ class CatalogValidationTest {
 
     @Test
     fun activeMeasurementEntryCatalogExcludesLegacyOnlyCombinedField() {
-        assertEquals(
-            MeasurementCatalog.fields.filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK },
-            MeasurementCatalog.entryFields
-        )
+        assertTrue(MeasurementCatalog.entryFields.all { it.kind == MeasurementValueKind.BODY })
         assertFalse(MeasurementCatalog.entryFields.any {
-            it.key == GarmentMeasurementKey.FRONT_CROSS_BACK
+            it.kind != MeasurementValueKind.BODY
         })
+        listOf(
+            GarmentMeasurementKey.HEM,
+            GarmentMeasurementKey.SKIRT_LENGTH,
+            GarmentMeasurementKey.DRESS_LENGTH,
+            GarmentMeasurementKey.TRAIN_LENGTH
+        ).forEach { key ->
+            assertTrue(MeasurementCatalog.fields.single { it.key == key }.kind == MeasurementValueKind.GARMENT)
+            assertFalse(MeasurementCatalog.entryFields.any { it.key == key })
+        }
+        assertTrue(MeasurementCatalog.fields.single {
+            it.key == GarmentMeasurementKey.FRONT_CROSS_BACK
+        }.kind == MeasurementValueKind.LEGACY)
     }
 
     @Test
