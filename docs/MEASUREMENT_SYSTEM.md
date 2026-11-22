@@ -87,14 +87,12 @@
 |---|---|
 | SHOULDER_LENGTH | طول شانه؛ از پایه گردن/نقطه آغاز مصوب تا SHOULDER_POINT؛ سمت در فیلد side |
 | ARM_LENGTH_SHOULDER_TO_WRIST | طول بدن از نقطه شانه تا مچ؛ سمت در فیلد side |
-| ARM_LENGTH_NECK_WRIST | طول از نقطه گردن تا مچ؛ فعلاً NEEDS_CONFIRMATION تا تعریف نقطه شروع و مسیر |
 | UPPER_ARM_CIRC | دور بازو در سطح تعریف‌شده؛ سمت در فیلد side |
 | BICEPS_CIRC_RELAXED | دور بازو در حالت رها؛ مستقل از UPPER_ARM_CIRC تا تطبیق روش |
 | ELBOW_CIRC | دور آرنج با ثبت زاویه مفصل؛ سمت در فیلد side |
 | FOREARM_CIRC | دور ساعد در سطح تعریف‌شده؛ سمت در فیلد side |
 | WRIST_CIRC | دور مچ؛ سمت در فیلد side |
 | MID_UPPER_ARM_CIRC | دور بخش میانی بازو؛ مستقل از دور بیشینه بازو |
-| MID_FOREARM_CIRC | دور ساعد در سطح میانی؛ فقط پس از تعریف روش مستقل |
 | ARMHOLE_CIRC | دور حلقه بدن؛ مسیر دقیق و وضعیت دست باید تعریف شود؛ سمت در فیلد side |
 | ELBOW_TO_WRIST | طول آرنج تا مچ؛ سمت در فیلد side |
 | SHOULDER_TO_ELBOW | طول شانه تا آرنج؛ سمت در فیلد side |
@@ -112,8 +110,6 @@
 | THIGH_CIRC_UPPER | دور بالای ران؛ سمت در فیلد side |
 | THIGH_CIRC_MID | دور میانه ران؛ سمت در فیلد side |
 | THIGH_CIRC_LOWER | دور پایین ران؛ فاصله از مرکز زانو در Method ثبت شود؛ سمت در فیلد side |
-| (alias) UPPER_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_UPPER؛ نگاشت فقط پس از تطبیق سطح |
-| (alias) MID_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_MID؛ نگاشت فقط پس از تطبیق سطح |
 | KNEE_CIRC | دور زانو؛ وضعیت خمیدگی و مسیر در Method ثبت شود |
 | CALF_CIRC | بیشترین دور ساق؛ ارتفاع محل بیشینه ثبت شود |
 | LOWER_LEG_CIRC | دور پایین ساق در سطح تعریف‌شده؛ سمت در فیلد side |
@@ -136,7 +132,6 @@
 | FRONT_RISE | قد فاق جلو، طبق روش مشخص |
 | BACK_RISE | قد فاق پشت، طبق روش مشخص |
 | SIDE_WAIST_TO_KNEE | فاصله کمر پهلو تا مرکز زانو؛ سمت در فیلد side |
-| (legacy unresolved) WAIST_TO_FLOOR_L/R | نام قدیمی؛ تا تطبیق مبدأ، مسیر و صفحه با OUTSEAM_WAIST_TO_FLOOR مهاجرت نشود |
 | KNEE_HEIGHT | ارتفاع مرکز زانو از زمین؛ سمت در فیلد side |
 | HIP_TO_KNEE_LENGTH | فاصله خط باسن تا مرکز زانو؛ سمت و مسیر الزامی |
 | KNEE_TO_ANKLE_LENGTH | فاصله مرکز زانو تا قوزک مشخص؛ سمت و مسیر الزامی |
@@ -195,6 +190,14 @@
 | TOE_LENGTHS[_L/_R] | TOE_LENGTH + side + digit | شکستن داده به رکورد جداگانه برای هر انگشت؛ آرایه مبهم خودکار مهاجرت نمی‌کند |
 | GARMENT_BODY_LENGTH_REF | CUSTOM_REFERENCE_LENGTH | فقط اگر نقاط، مسیر و مفهوم «اندازه بدن» یکسان باشند؛ نام قدیمی گمراه‌کننده است |
 | BODY_RISE_SITTING | SITTING_TORSO_RISE | فقط پس از تطبیق نقاط و اثبات اینکه اندازه تنه است نه عمق فاق |
+
+### 2.10.1 شناسه‌های کاندیدا یا معلق؛ خارج از فهرست canonical فعال
+
+| شناسه/نام کاندیدا | مفهوم احتمالی | تصمیم فعلی |
+|---|---|---|
+| ARM_LENGTH_NECK_WRIST | طول از ناحیه گردن تا مچ | شناسه canonical فعال نیست؛ نقطه شروع، سمت و مسیر باید پیش از تصویب تعریف شود؛ NEEDS_CONFIRMATION |
+| MID_FOREARM_CIRC | دور ساعد در سطح میانی | کاندیدای اندازه مستقل؛ نقطه میانی و Method باید تصویب شود؛ فعلاً شناسه فعال نیست |
+| WAIST_TO_FLOOR_L/R | نام قدیمی طول کمر تا زمین | alias قطعی نیست؛ فقط پس از تطبیق خط کمر، سمت و مسیر با OUTSEAM_WAIST_TO_FLOOR قابل مهاجرت است |
 
 **نام‌های مبهم و بدون مقصد خودکار:** THIGH_CIRC، ANKLE_HEIGHT، HAND_CIRC، SEAT_CIRC، WAIST_TO_FLOOR، ARM_LENGTH_NECK_WRIST و ARM_LENGTH_INNER_L/R. این موارد تا تعیین سطح، مسیر، سمت و نقاط دقیق باید در وضعیت تعلیق یا NEEDS_CONFIRMATION بمانند.
 
