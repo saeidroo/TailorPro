@@ -371,3 +371,56 @@ For each candidate, verify:
 - FreeSewing is no longer assumed to be the sole engine.
 - No measurement IDs, measurement methods, database schema, app code, UI, or runtime have changed.
 - The current Category A measurement validation work remains a separate prerequisite; this research does not bypass it.
+
+
+## 15. Seamly2D integration feasibility review (2026-11-22)
+
+### 15.1 Decision scope
+
+Seamly2D is the user's preferred candidate for a focused proof-of-concept, not yet an approved production engine and not a promise of universal garment coverage. It is a parametric patternmaking desktop application. Its own project description states that patterns can consume individual custom-measurement files as well as multi-size measurement files. A pattern file and its drafting formulas are still required for each garment/style family; Seamly2D is not a bundled catalogue that automatically drafts every possible garment.
+
+### 15.2 Integration finding
+
+Do not embed the Seamly2D desktop UI in the Android application and do not make Android depend on a native Qt desktop build.
+
+The technically plausible first integration route is a separate Linux service/worker:
+1. TailorPro Android collects and validates the customer's existing approved measurements.
+2. TailorPro backend maps those values into a Seamly2D-compatible individual measurement file.
+3. The worker invokes Seamly2D's console/export mode with a versioned .val pattern file and the measurement file.
+4. The worker returns generated SVG/PDF/DXF artifacts and structured metadata to the backend; Android previews/downloads the result.
+
+The CLI documentation exposes console export mode, an explicit custom measurement-file argument, output-format selection, destination folder, and tiled PDF export. Documented formats include SVG, PDF, PNG, OBJ, PS/EPS, multiple DXF variants, and tiled PDF. Recent upstream release notes specifically mention keeping console export/test mode headless. This makes a server-side proof-of-concept credible, but does not yet prove production reliability, throughput, or compatibility with every pattern.
+
+### 15.3 Platform and build constraints
+
+The upstream project's published desktop platforms are Windows, macOS, and Linux; Android is not listed as a supported platform. The current developer build notes require Qt 6.11.3 and a C++ build toolchain, with additional PDF tooling for some layout formats. Therefore a direct Android/Gradle integration would be a separate porting project with substantial native build and dependency work, not a normal library dependency.
+
+### 15.4 Licensing constraint
+
+The project is published under GPLv3+. Before bundling, modifying, linking, or distributing Seamly2D as part of a proprietary TailorPro product, obtain a licence review. Running it as a separate service may reduce some forms of code coupling, but must not be treated as an automatic GPL exemption; distribution, modifications, and the actual communication/deployment arrangement need legal review. Keep the integration boundary replaceable until this is resolved.
+
+### 15.5 Required proof-of-concept
+
+Before choosing Seamly2D for production, build a disposable server-side prototype outside the Android app:
+- Prepare one minimal .val pattern and its individual measurement file.
+- Invoke the current upstream CLI in console mode with explicit output destination and format.
+- Confirm successful headless execution in a clean Linux environment.
+- Confirm output dimensions and print scale using a known calibration square/ruler.
+- Test SVG, PDF, and tiled PDF; verify DXF only if the workflow needs it.
+- Change one customer measurement and confirm the expected pattern geometry changes.
+- Run repeated jobs concurrently with isolated temporary directories and verify there is no cross-customer file leakage.
+- Record runtime, memory, failure behavior, and the exact Seamly2D build/version.
+- Validate the paper pattern with a sewn toile before treating geometry as production-ready.
+
+### 15.6 Pattern-library requirement and recommendation
+
+A broad garment offering still requires a maintained library of authored and physically tested parametric .val patterns. Start the benchmark with a basic bodice/top, skirt, trousers, shirt (collar and sleeves), and jacket/coat. Add variations only after base blocks pass fitting tests. Do not claim "all clothes" based on the engine's export formats or custom-measurement support.
+
+Recommendation: retain Seamly2D as the leading candidate for a server-side proof-of-concept, not as an Android-embedded engine. Keep a TailorPro-owned adapter and common output contract so the engine can be replaced if the GPL terms, operational tests, or pattern coverage prove unsuitable.
+
+### 15.7 Guardrails
+
+- No Seamly2D source code has been copied into TailorPro.
+- No Android dependency, backend service, pattern file, measurement file, schema, measurement ID, database migration, or app UI has been added.
+- Existing Category A measurement review remains a prerequisite; this research does not authorize new measurement fields or methods.
+- Production selection is pending the proof-of-concept, pattern/toile validation, operational testing, and licence review.
