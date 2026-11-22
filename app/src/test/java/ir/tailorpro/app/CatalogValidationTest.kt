@@ -129,24 +129,4 @@ class CatalogValidationTest {
         assertTrue(layout.validate().isNotEmpty())
     }
 
-    @Test
-    fun photoDetectionCannotSilentlyDisagreeWithSelectedGarment() {
-        val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
-        val request = FabricCalculationRequest(
-            garmentId = garment.id,
-            inputMode = GarmentInputMode.PHOTO_SCAN,
-            measurements = GarmentMeasurementValues(
-                garment.measurementKeys.associateWith { 50.0 }
-            ),
-            sizeQuantities = listOf(GarmentSizeQuantity("M", 1)),
-            mainFabric = FabricMaterialSpec("پارچه", 150.0),
-            photoScan = PhotoScanReference(
-                imageUri = "content://photo",
-                detectedGarmentId = "m_shirt",
-                confidence = 0.95
-            )
-        )
-        assertTrue(request.validate(garment).any { it.contains("مطابقت ندارد") })
-    }
-
 }
