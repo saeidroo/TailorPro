@@ -401,6 +401,18 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun childSchoolAndCoordinatedOutfitsIncludeCollarAndBodiceMeasurements() {
+        listOf("k_school_uniform", "k_boy_suit", "k_pajamas").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs neck circumference", GarmentMeasurementKey.NECK in garment.measurementKeys)
+            assertTrue("$id needs back bodice length",
+                GarmentMeasurementKey.BACK_BODICE_LENGTH in garment.measurementKeys)
+            assertTrue("$id needs armhole depth",
+                GarmentMeasurementKey.ARMHOLE_DEPTH in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun childUpperBodyProfilesIncludeBackLengthAndArmholeDepth() {
         listOf(
             "k_top_baby", "k_boy_shirt", "k_girl_dress",
