@@ -6,24 +6,26 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONObject
 
-private fun parseMeasurementCentimeters(raw: String?): Double? {
+internal fun parseMeasurementCentimeters(raw: String?): Double? {
     if (raw.isNullOrBlank()) return null
+    val trimmed = raw.trim()
+    if (trimmed.any { char ->
+            !char.isDigit() && char !in setOf('.', '٫', ',') && char != '٬' && !char.isWhitespace()
+        }) return null
+
     val normalized = buildString {
-        raw.trim().forEach { char ->
+        trimmed.forEach { char ->
             when (char) {
                 in '۰'..'۹' -> append(('0'.code + (char.code - '۰'.code)).toChar())
                 in '٠'..'٩' -> append(('0'.code + (char.code - '٠'.code)).toChar())
                 '٫', ',' -> append('.')
-                '٬', ' ' -> Unit
+                '٬' -> Unit
                 else -> if (char.isDigit() || char == '.') append(char)
             }
         }
     }
-    val firstDot = normalized.indexOf('.')
-    val decimalNormalized = if (firstDot < 0) normalized else {
-        normalized.substring(0, firstDot + 1) + normalized.substring(firstDot + 1).replace(".", "")
-    }
-    return decimalNormalized.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 && it <= 500.0 }
+    if (normalized.isEmpty() || normalized.count { it == '.' } > 1) return null
+    return normalized.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 && it <= 500.0 }
 }
 
 data class TailorCustomer(
