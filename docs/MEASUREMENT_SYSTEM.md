@@ -85,6 +85,7 @@
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
+| SHOULDER_LENGTH | طول شانه؛ از پایه گردن/نقطه آغاز مصوب تا SHOULDER_POINT؛ سمت در فیلد side |
 | ARM_LENGTH_SHOULDER_TO_WRIST | طول بدن از نقطه شانه تا مچ؛ سمت در فیلد side |
 | ARM_LENGTH_NECK_WRIST | طول از نقطه گردن تا مچ؛ فعلاً NEEDS_CONFIRMATION تا تعریف نقطه شروع و مسیر |
 | UPPER_ARM_CIRC | دور بازو در سطح تعریف‌شده؛ سمت در فیلد side |
@@ -133,27 +134,27 @@
 | CROTCH_PATH_TOTAL | طول مسیر سطحی فاق از جلو به پشت؛ نقاط ابتدا/انتها الزامی |
 | FRONT_RISE | قد فاق جلو، طبق روش مشخص |
 | BACK_RISE | قد فاق پشت، طبق روش مشخص |
-| SIDE_WAIST_TO_KNEE_L/R | فاصله کمر تا زانو از مسیر پهلو |
-| WAIST_TO_FLOOR_L/R | فاصله کمر تا زمین |
-| KNEE_HEIGHT_L/R | ارتفاع زانو از زمین |
+| SIDE_WAIST_TO_KNEE | فاصله کمر پهلو تا مرکز زانو؛ سمت در فیلد side |
+| (legacy unresolved) WAIST_TO_FLOOR_L/R | نام قدیمی؛ تا تطبیق مبدأ، مسیر و صفحه با OUTSEAM_WAIST_TO_FLOOR مهاجرت نشود |
+| KNEE_HEIGHT | ارتفاع مرکز زانو از زمین؛ سمت در فیلد side |
 | HIP_TO_KNEE_LENGTH | فاصله خط باسن تا مرکز زانو؛ سمت و مسیر الزامی |
 | KNEE_TO_ANKLE_LENGTH | فاصله مرکز زانو تا قوزک مشخص؛ سمت و مسیر الزامی |
-| LEG_LENGTH_L/R | طول پا با نقاط مرجع ثبت‌شده |
+| LEG_LENGTH | طول پا با نقاط مرجع ثبت‌شده؛ سمت در فیلد side و تا تعریف نقاط غیرفعال |
 | SITTING_TORSO_RISE | ارتفاع/طول تنه در حالت نشسته؛ نقاط ابتدا/انتها باید با SITTING_CROTCH_DEPTH تطبیق داده شوند |
 
 ### 2.8 پا و اندازه‌های کفش/جوراب
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
-| FOOT_LENGTH_L/R | طول پا از پاشنه تا بلندترین انگشت |
-| FOOT_WIDTH_L/R | پهنای پا در ناحیه پنجه |
+| FOOT_LENGTH | طول پا از انتهای پاشنه تا بلندترین انگشت؛ سمت در فیلد side |
+| FOOT_WIDTH | پهنای مستقیم پا در ناحیه پنجه؛ سمت در فیلد side |
 | INSTEP_HEIGHT | ارتفاع عمودی روی پا از زمین؛ نقطه طولی مرجع الزامی |
 | ARCH_HEIGHT | ارتفاع عمودی قوس کف پا؛ نقطه مرجع الزامی |
 | HEEL_INSTEP_GIRTH | محیط ترکیبی پاشنه و روی پا؛ مسیر کامل باید در Method تعریف شود |
 | HEEL_TO_ANKLE_LENGTH | طول پاشنه تا قوزک مشخص؛ مسیر مستقیم/سطحی باید تعیین شود |
 | TOE_LENGTH | طول انگشت مشخص؛ side و digit الزامی |
-| BALL_GIRTH_L/R | محیط پنجه پا |
-| INSTEP_GIRTH_L/R | محیط روی پا |
+| BALL_GIRTH | محیط پنجه پا؛ سمت در فیلد side |
+| INSTEP_GIRTH | محیط روی پا؛ سمت در فیلد side |
 | HEEL_GIRTH | محیط پاشنه؛ مسیر مستقل از HEEL_INSTEP_GIRTH و نقاط عبور الزامی |
 | ANKLE_HEIGHT_INNER / ANKLE_HEIGHT_OUTER | ارتفاع قوزک داخلی و خارجی از زمین؛ سمت در فیلد جداگانه |
 | MEDIAL_ARCH_LENGTH | طول سطحی قوس داخلی؛ side در فیلد جداگانه |
