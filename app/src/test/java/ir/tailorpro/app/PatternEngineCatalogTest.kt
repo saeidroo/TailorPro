@@ -1,0 +1,61 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternEngineCatalogTest {
+
+    @Test
+    fun supportedSkirtProfileMapsOnlyItsOwnMeasurements() {
+        val garment = requireNotNull(GarmentCatalog.findById("w_skirt_circle"))
+        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+        assertEquals("دامن کلوش (کامل)", profile.engineModel)
+
+        val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+            garment,
+            mapOf(
+                GarmentMeasurementKey.WAIST to 72.0,
+                GarmentMeasurementKey.HIP to 96.0,
+                GarmentMeasurementKey.SKIRT_LENGTH to 85.0
+            )
+        ))
+        assertEquals(mapOf("waist" to 72.0, "hip" to 96.0, "skirtLen" to 85.0), mapped)
+    }
+
+    @Test
+    fun trouserProfileDoesNotInventMissingMeasurements() {
+        val garment = requireNotNull(GarmentCatalog.findById("m_trousers"))
+        val missingInseam = mapOf(
+            GarmentMeasurementKey.WAIST to 84.0,
+            GarmentMeasurementKey.HIP to 100.0,
+            GarmentMeasurementKey.CROTCH_DEPTH to 27.0,
+            GarmentMeasurementKey.HEM to 22.0
+        )
+        assertNull(PatternEngineCatalog.mapMeasurements(garment, missingInseam))
+    }
+
+    @Test
+    fun unsupportedGarmentDoesNotReceiveAnApproximatePatternEngine() {
+        val garment = requireNotNull(GarmentCatalog.findById("w_jumpsuit"))
+        assertNull(PatternEngineCatalog.profileFor(garment))
+        assertNull(PatternEngineCatalog.mapMeasurements(garment, emptyMap()))
+    }
+
+    @Test
+    fun everyDeclaredProfileHasAllSourceMeasurementsInItsGarmentCatalog() {
+        val ids = listOf(
+            "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle", "w_skirt_pleated",
+            "w_trousers_straight", "w_trousers_slim", "w_trousers_wide", "w_trousers_baggy",
+            "w_trousers_flare", "w_jeans", "w_shorts", "m_trousers", "m_jeans",
+            "w_manteau_simple", "w_manteau_coat", "w_jacket", "m_jacket", "m_coat"
+        )
+        ids.forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertTrue("$id must map only available catalog measurements",
+                garment.measurementKeys.containsAll(profile.requiredMeasurementKeys))
+        }
+    }
+}
