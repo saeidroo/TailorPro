@@ -2,22 +2,21 @@
   "schema_version": "1.2.0",
   "dataset_name": "TailorPro Popular Garment Classes - Phase 1",
   "language": "fa",
-  "purpose": "Compact first release focused on essential and commonly requested sewing garment tutorials.",
-  "class_count": 20,
+  "purpose": "Compact first release focused on essential menswear, womenswear and childrenswear sewing topics.",
+  "class_count": 16,
   "group_counts": {
     "mens": 5,
     "womens": 8,
-    "kids": 3,
-    "formal": 4
+    "kids": 3
   },
   "image_targets": {
-    "minimum_total": 5100,
-    "recommended_total": 10200,
+    "minimum_total": 3550,
+    "recommended_total": 7100,
     "unit": "images_per_class"
   },
   "phase_policy": {
-    "phase_1": "Only the 20 active classes are in scope for the first release.",
-    "phase_2": "The other 75 garment classes are preserved in deferred_classes and may be added in future app updates.",
+    "phase_1": "Only the 16 active classes across mens, womens and kids are in scope for the first release.",
+    "phase_2": "The other 79 garment classes, including all formal-category classes, are preserved in deferred_classes for possible future updates.",
     "out_of_scope": "Do not force unrecognized garments into one of the 20 active classes; return unknown/out-of-scope when appropriate."
   },
   "labels": {
@@ -216,54 +215,6 @@
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
       "annotation_note_fa": "ست کامل مجلسی"
-    },
-    {
-      "class_id": "formal_01",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "لباس شب بلند",
-      "min_images": 300,
-      "recommended_images": 600,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "نمای تمام‌قد و پس‌زمینه ساده"
-    },
-    {
-      "class_id": "formal_03",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "لباس عروسی",
-      "min_images": 400,
-      "recommended_images": 800,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "تنوع زیاد؛ نیازمند نمونه‌های فراوان"
-    },
-    {
-      "class_id": "formal_05",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "لباس ماهی",
-      "min_images": 350,
-      "recommended_images": 700,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "فرم فیت و دنباله"
-    },
-    {
-      "class_id": "formal_20",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "لباس کردی مجلسی",
-      "min_images": 500,
-      "recommended_images": 1000,
-      "difficulty": 5,
-      "difficulty_fa": "بسیار سخت",
-      "training_strategy": "specialist_curated_or_hierarchical",
-      "annotation_note_fa": "لباس سنتی مجلسی؛ نمونه بومی"
     }
   ],
   "deferred_classes": [
@@ -716,6 +667,30 @@
       "garment_name_fa": "لباس قاجاری",
       "group": "formal",
       "deferred_reason_fa": "برای به‌روزرسانی‌های بعدی؛ اولویت فعلی با مدل‌های پرکاربرد و آموزشی منتخب است."
+    },
+    {
+      "class_id": "formal_01",
+      "garment_name_fa": "لباس شب بلند",
+      "group": "formal",
+      "deferred_reason_fa": "دسته مجلسی بنا به تصمیم محصول از نسخه اول خارج شد؛ برای توسعه احتمالی آینده نگه‌داری می‌شود."
+    },
+    {
+      "class_id": "formal_03",
+      "garment_name_fa": "لباس عروسی",
+      "group": "formal",
+      "deferred_reason_fa": "دسته مجلسی بنا به تصمیم محصول از نسخه اول خارج شد؛ برای توسعه احتمالی آینده نگه‌داری می‌شود."
+    },
+    {
+      "class_id": "formal_05",
+      "garment_name_fa": "لباس ماهی",
+      "group": "formal",
+      "deferred_reason_fa": "دسته مجلسی بنا به تصمیم محصول از نسخه اول خارج شد؛ برای توسعه احتمالی آینده نگه‌داری می‌شود."
+    },
+    {
+      "class_id": "formal_20",
+      "garment_name_fa": "لباس کردی مجلسی",
+      "group": "formal",
+      "deferred_reason_fa": "دسته مجلسی بنا به تصمیم محصول از نسخه اول خارج شد؛ برای توسعه احتمالی آینده نگه‌داری می‌شود."
     }
   ]
 }
