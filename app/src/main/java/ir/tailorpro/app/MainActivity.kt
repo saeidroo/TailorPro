@@ -5,11 +5,14 @@ import com.ibm.icu.util.PersianCalendar
 import com.ibm.icu.util.Calendar as IcuCalendar
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.Animatable
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -42,6 +46,7 @@ import kotlinx.coroutines.launch
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.io.File
 import java.text.NumberFormat
 
 private val Cream = Color(0xFFF5EFE4)
@@ -229,6 +234,16 @@ private fun TailorProApp() {
                             orders = orders.filter { it.customerId == customer.id },
                             measurements = database.getMeasurements(customer.id),
                             payments = payments.filter { it.customerId == customer.id },
+                            onUpdateCustomer = { id, first, last, mobile, notes ->
+                                database.updateCustomer(id, first, last, mobile, notes)
+                                customers.clear()
+                                customers.addAll(database.getCustomers())
+                            },
+                            onPhotoPathChanged = { id, path ->
+                                database.updateCustomerPhotoPath(id, path)
+                                customers.clear()
+                                customers.addAll(database.getCustomers())
+                            },
                             onOpenMeasurements = { page = AppPage.MEASUREMENTS },
                             onBack = { page = AppPage.CUSTOMERS }
                         )
@@ -1058,9 +1073,45 @@ private fun CustomerProfilePage(
     orders: List<TailorOrder>,
     measurements: List<TailorMeasurement>,
     payments: List<TailorPayment>,
+    onUpdateCustomer: (Long, String, String, String, String) -> Unit,
+    onPhotoPathChanged: (Long, String) -> Unit,
     onOpenMeasurements: () -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    var editMode by remember(customer.id) { mutableStateOf(false) }
+    var firstName by remember(customer.id) { mutableStateOf(customer.firstName) }
+    var lastName by remember(customer.id) { mutableStateOf(customer.lastName) }
+    var phone by remember(customer.id) { mutableStateOf(customer.phone) }
+    var notes by remember(customer.id) { mutableStateOf(customer.notes) }
+    var photoError by remember(customer.id) { mutableStateOf("") }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) {
+            var createdFile: File? = null
+            try {
+                val photoDirectory = File(context.filesDir, "customer_photos").apply { mkdirs() }
+                val destination = File(photoDirectory, "${UUID.randomUUID()}.img")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("امکان خواندن تصویر انتخاب‌شده وجود ندارد")
+                createdFile = destination
+                val oldPath = customer.photoPath
+                onPhotoPathChanged(customer.id, "customer_photos/${destination.name}")
+                if (oldPath.isNotBlank()) {
+                    val oldFile = File(context.filesDir, oldPath).canonicalFile
+                    if (oldFile.parentFile == photoDirectory.canonicalFile) oldFile.delete()
+                }
+                photoError = ""
+            } catch (error: Exception) {
+                createdFile?.delete()
+                photoError = "ذخیره عکس انجام نشد؛ دوباره تلاش کن"
+            }
+        }
+    }
+    val photoBitmap = remember(customer.photoPath) {
+        if (customer.photoPath.isBlank()) null
+        else BitmapFactory.decodeFile(File(context.filesDir, customer.photoPath).absolutePath)?.asImageBitmap()
+    }
     val activeOrders = orders.filter { it.status != "لغوشده" }
     val balance = activeOrders.sumOf { it.remaining }
     val customerPayments = payments.sortedByDescending { it.paidAt }
@@ -1068,16 +1119,51 @@ private fun CustomerProfilePage(
         Text("‹ بازگشت به مشتریان", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
             Column(Modifier.fillMaxWidth().padding(17.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.size(76.dp).clip(CircleShape).background(SoftGold), contentAlignment = Alignment.Center) { Text("♙", color = Brown, fontSize = 35.sp) }
+                Box(Modifier.size(88.dp).clip(CircleShape).background(SoftGold), contentAlignment = Alignment.Center) {
+                    if (photoBitmap != null) {
+                        Image(photoBitmap, contentDescription = "عکس مشتری", modifier = Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+                    } else {
+                        Text("♙", color = Brown, fontSize = 35.sp)
+                    }
+                }
                 Text(customer.fullName, color = DarkBrown, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
                 Text(customer.phone.ifBlank { "شماره تماس ثبت نشده" }, color = MutedBrown, fontSize = 12.sp)
                 Text("عضویت از " + persianDate(customer.createdAt), color = MutedBrown, fontSize = 10.sp)
+                OutlinedButton(
+                    onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(if (photoBitmap == null) "＋ افزودن عکس مشتری" else "تغییر عکس مشتری") }
+                if (photoError.isNotBlank()) Text(photoError, color = MaterialTheme.colorScheme.error, fontSize = 10.sp)
             }
         }
-        PageTitle("اطلاعات مشتری", "مشخصات و یادداشت‌های پرونده")
-        InfoCard("نام و نام خانوادگی", customer.fullName, "نام ثبت‌شده در دفتر مشتریان")
-        InfoCard("شماره تماس", customer.phone.ifBlank { "ثبت نشده" }, "راه ارتباطی مشتری")
-        if (customer.notes.isNotBlank()) InfoCard("یادداشت پرونده", customer.notes, "یادداشت‌های ثبت‌شده برای این مشتری")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            PageTitle("اطلاعات مشتری", "مشخصات و یادداشت‌های پرونده")
+            TextButton(onClick = { editMode = !editMode }) { Text(if (editMode) "انصراف" else "ویرایش") }
+        }
+        if (editMode) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedTextField(firstName, { firstName = it }, Modifier.fillMaxWidth(), label = { Text("نام") }, singleLine = true)
+                    OutlinedTextField(lastName, { lastName = it }, Modifier.fillMaxWidth(), label = { Text("نام خانوادگی") }, singleLine = true)
+                    OutlinedTextField(phone, { phone = it }, Modifier.fillMaxWidth(), label = { Text("شماره تماس") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                    OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("یادداشت پرونده") }, minLines = 2)
+                    Button(
+                        onClick = {
+                            onUpdateCustomer(customer.id, firstName.trim(), lastName.trim(), phone.trim(), notes.trim())
+                            editMode = false
+                        },
+                        enabled = firstName.isNotBlank() && lastName.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Brown),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("ذخیره تغییرات") }
+                }
+            }
+        } else {
+            InfoCard("نام و نام خانوادگی", customer.fullName, "نام ثبت‌شده در دفتر مشتریان")
+            InfoCard("شماره تماس", customer.phone.ifBlank { "ثبت نشده" }, "راه ارتباطی مشتری")
+            if (customer.notes.isNotBlank()) InfoCard("یادداشت پرونده", customer.notes, "یادداشت‌های ثبت‌شده برای این مشتری")
+        }
         PageTitle("خلاصه حساب", "مانده سفارش‌های غیرلغوشده")
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = SoftGold)) {
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -1129,6 +1215,7 @@ private fun CustomerProfilePage(
         }
     }
 }
+
 @Composable
 private fun MeasurementsPage(
     customer: TailorCustomer,
