@@ -349,6 +349,41 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun measurementCatalogDefinesEveryKeyExactlyOnce() {
+        val definedKeys = MeasurementCatalog.fields.map { it.key }
+        assertEquals(GarmentMeasurementKey.entries.toSet(), definedKeys.toSet())
+        assertEquals("measurement definitions must not be duplicated",
+            definedKeys.size, definedKeys.toSet().size)
+    }
+
+    @Test
+    fun customerMeasurementFieldsExcludeGarmentDimensionsAndLegacyKeys() {
+        assertTrue(MeasurementCatalog.entryFields.all {
+            it.kind == MeasurementValueKind.BODY
+        })
+        listOf(
+            GarmentMeasurementKey.HEM,
+            GarmentMeasurementKey.SKIRT_LENGTH,
+            GarmentMeasurementKey.DRESS_LENGTH,
+            GarmentMeasurementKey.TRAIN_LENGTH,
+            GarmentMeasurementKey.FRONT_CROSS_BACK
+        ).forEach { key ->
+            assertFalse("$key must not be saved as a body measurement",
+                MeasurementCatalog.entryFields.any { it.key == key })
+        }
+    }
+
+    @Test
+    fun everyGarmentMeasurementKeyResolvesToOneFieldDefinition() {
+        GarmentCatalog.garments.forEach { garment ->
+            val resolved = MeasurementCatalog.fieldsFor(garment)
+            assertEquals("unresolved or duplicate fields for ${garment.id}",
+                garment.measurementKeys.size, resolved.size)
+            assertEquals(garment.measurementKeys, resolved.map { it.key }.toSet())
+        }
+    }
+
+    @Test
     fun measurementValidationRejectsInvalidNumbers() {
         val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
         val values = garment.measurementKeys.associateWith { 50.0 }.toMutableMap()
