@@ -423,7 +423,7 @@ private fun FabricCalculatorPage() {
                 }
                 Text("سایز لباس", color = DarkBrown, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    listOf(Triple("معمولی", 1.0), Triple("بزرگ", 1.12), Triple("آزاد", 1.25)).forEach { option ->
+                    listOf("معمولی" to 1.0, "بزرگ" to 1.12, "آزاد" to 1.25).forEach { option ->
                         val selected = sizeLabel == option.first
                         OutlinedButton(
                             onClick = { sizeLabel = option.first; sizeFactor = option.second },
