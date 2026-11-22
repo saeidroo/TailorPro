@@ -321,14 +321,27 @@ class CatalogValidationTest {
             assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
         }
 
-        listOf("w_jumpsuit", "w_playsuit").forEach { id ->
-            val garment = requireNotNull(GarmentCatalog.findById(id))
-            assertTrue(GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
-            assertTrue(GarmentMeasurementKey.HIP in garment.measurementKeys)
-            assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
-            assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in garment.measurementKeys)
-            assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
-        }
+        val jumpsuit = requireNotNull(GarmentCatalog.findById("w_jumpsuit"))
+        assertTrue(GarmentMeasurementKey.BUST_POINT_DISTANCE in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.HIP in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.TROUSER_OUTSEAM in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.KNEE in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.ANKLE in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in jumpsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in jumpsuit.measurementKeys)
+
+        val playsuit = requireNotNull(GarmentCatalog.findById("w_playsuit"))
+        assertTrue(GarmentMeasurementKey.BUST_POINT_DISTANCE in playsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.HIP in playsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in playsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.TROUSER_OUTSEAM in playsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in playsuit.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in playsuit.measurementKeys)
+        assertFalse("a short playsuit must not request knee circumference",
+            GarmentMeasurementKey.KNEE in playsuit.measurementKeys)
+        assertFalse("a short playsuit must not request ankle circumference",
+            GarmentMeasurementKey.ANKLE in playsuit.measurementKeys)
     }
 
     @Test
