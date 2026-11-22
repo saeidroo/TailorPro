@@ -108,6 +108,17 @@ object GarmentCatalog {
         GarmentMeasurementKey.SLEEVE_LENGTH,
         GarmentMeasurementKey.UPPER_ARM
     )
+    private val sleevelessVestMeasurements = setOf(
+        GarmentMeasurementKey.BUST,
+        GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.SHOULDER,
+        GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.FRONT_CROSS,
+        GarmentMeasurementKey.BACK_CROSS,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH,
+        GarmentMeasurementKey.ARMHOLE
+    )
     private val fittedBodiceMeasurements = upperBodyMeasurements + setOf(
         GarmentMeasurementKey.NECK_TO_WAIST,
         GarmentMeasurementKey.NECK,
@@ -121,7 +132,6 @@ object GarmentCatalog {
     private val trouserMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
-        GarmentMeasurementKey.SEAT,
         GarmentMeasurementKey.WAIST_TO_HIP,
         GarmentMeasurementKey.TROUSER_OUTSEAM,
         GarmentMeasurementKey.TROUSER_INSEAM,
@@ -200,6 +210,10 @@ object GarmentCatalog {
                 trouserMeasurements
             id == "t_jafi" ->
                 trouserMeasurements
+            id == "w_vest" || id == "m_vest" || id == "t_local_vest" || id == "t_sakhmeh" ->
+                sleevelessVestMeasurements
+            id == "m_work_uniform" ->
+                fittedBodiceMeasurements + trouserMeasurements
             id == "t_traditional_skirt" ->
                 skirtMeasurements
             id.contains("suit") || id.contains("three_piece") ->
