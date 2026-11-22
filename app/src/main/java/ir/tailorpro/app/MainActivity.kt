@@ -1349,6 +1349,7 @@ private fun CustomersPage(
     var last by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+    var measurementError by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageTitle("دفتر مشتریان", "پرونده مشتری‌ها و سوابق اندازه‌گیری")
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
@@ -1579,9 +1580,23 @@ private fun MeasurementsPage(
                     MeasurementField("قد لباس", dressLength, { dressLength = it }, Modifier.weight(1f))
                 }
                 OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("توضیحات اندازه‌گیری") }, minLines = 2)
+                if (measurementError.isNotBlank()) Text(measurementError, color = Color(0xFFB3261E), fontSize = 11.sp)
                 Button(onClick = {
-                    onSave(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength, notes)
-                    bust = ""; waist = ""; hip = ""; shoulder = ""; sleeve = ""; arm = ""; neck = ""; dressLength = ""; notes = ""
+                    val entered = listOf(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength)
+                        .map { it.trim() }.filter { it.isNotEmpty() }
+                    val invalid = entered.any { raw ->
+                        val normalized = raw.toLatinDigits().replace('٫', '.').replace(',', '.')
+                        normalized.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 && it <= 500.0 } != true
+                    }
+                    when {
+                        entered.isEmpty() -> measurementError = "حداقل یک اندازه را وارد کن."
+                        invalid -> measurementError = "اندازه‌ها باید عدد معتبر بین صفر تا ۵۰۰ سانتی‌متر باشند."
+                        else -> {
+                            onSave(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength, notes)
+                            bust = ""; waist = ""; hip = ""; shoulder = ""; sleeve = ""; arm = ""; neck = ""; dressLength = ""; notes = ""
+                            measurementError = ""
+                        }
+                    }
                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
                     Text("ذخیره اندازه‌گیری")
                 }
