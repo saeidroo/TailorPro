@@ -109,7 +109,9 @@
 
 | شناسه پیشنهادی | عنوان |
 |---|---|
-| THIGH_CIRC_UPPER / THIGH_CIRC_MID / THIGH_CIRC_LOWER | دور ران در سه سطح مستقل؛ side در فیلد جداگانه |
+| THIGH_CIRC_UPPER | دور بالای ران؛ سمت در فیلد side |
+| THIGH_CIRC_MID | دور میانه ران؛ سمت در فیلد side |
+| THIGH_CIRC_LOWER | دور پایین ران؛ سمت در فیلد side |
 | (alias) UPPER_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_UPPER؛ نگاشت فقط پس از تطبیق سطح |
 | (alias) MID_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_MID؛ نگاشت فقط پس از تطبیق سطح |
 | KNEE_CIRC | دور زانو؛ وضعیت خمیدگی و مسیر در Method ثبت شود |
@@ -156,7 +158,8 @@
 | BALL_GIRTH | محیط پنجه پا؛ سمت در فیلد side |
 | INSTEP_GIRTH | محیط روی پا؛ سمت در فیلد side |
 | HEEL_GIRTH | محیط پاشنه؛ مسیر مستقل از HEEL_INSTEP_GIRTH و نقاط عبور الزامی |
-| ANKLE_HEIGHT_INNER / ANKLE_HEIGHT_OUTER | ارتفاع قوزک داخلی و خارجی از زمین؛ سمت در فیلد جداگانه |
+| ANKLE_HEIGHT_INNER | ارتفاع قوزک داخلی از زمین؛ سمت در فیلد side |
+| ANKLE_HEIGHT_OUTER | ارتفاع قوزک خارجی از زمین؛ سمت در فیلد side |
 | MEDIAL_ARCH_LENGTH | طول سطحی قوس داخلی؛ side در فیلد جداگانه |
 
 ### 2.9 اندازه‌های ویژه پوشش سر، لباس زیر و لباس‌های تخصصی
