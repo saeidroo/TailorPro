@@ -104,6 +104,18 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun shortsUseLegOpeningMeasurementsWithoutKneeOrAnkleCircumference() {
+        listOf("w_shorts", "m_shorts").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs inseam", GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+            assertTrue("$id needs outseam", GarmentMeasurementKey.TROUSER_OUTSEAM in garment.measurementKeys)
+            assertTrue("$id needs finished hem circumference", GarmentMeasurementKey.HEM in garment.measurementKeys)
+            assertFalse("$id should not request knee circumference", GarmentMeasurementKey.KNEE in garment.measurementKeys)
+            assertFalse("$id should not request ankle circumference", GarmentMeasurementKey.ANKLE in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun trousersDoNotAskForDuplicateSeatCircumference() {
         listOf("w_trousers_straight", "m_trousers", "t_jafi").forEach { id ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
