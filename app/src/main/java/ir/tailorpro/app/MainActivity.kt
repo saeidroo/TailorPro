@@ -247,8 +247,7 @@ private fun DrawerEntry(symbol: String, title: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(symbol, color = Gold, fontSize = 20.sp)
-        Text(title, color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    }
+        Text(title, color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)    }
 }
 
 @Composable
@@ -497,8 +496,7 @@ private fun FinancePage(
         PageTitle("حساب مشتریان", "ثبت دریافت‌ها و پیگیری مانده هر سفارش")
         FinanceSummaryCard("مجموع مانده قابل دریافت", moneyLabel(outstanding), SoftGold, Modifier.fillMaxWidth())
         Text("مانده حساب مشتریان", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        val customersWithBalance = customers.mapNotNull { customer ->
-            val customerOrders = orders.filter { it.customerId == customer.id && it.status != "لغوشده" }
+        val customersWithBalance = customers.mapNotNull { customer ->            val customerOrders = orders.filter { it.customerId == customer.id && it.status != "لغوشده" }
             val balance = customerOrders.sumOf { it.remaining }
             if (balance > 0L || customerOrders.isNotEmpty()) Triple(customer, customerOrders, balance) else null
         }
@@ -706,7 +704,7 @@ private fun WorkshopCalendarPage(orders: List<TailorOrder>, onOpenOrders: () -> 
     }
     var selectedDay by remember { mutableIntStateOf(today.get(IcuCalendar.DAY_OF_MONTH)) }
     val monthTitle = remember(monthMillis) {
-        android.icu.text.SimpleDateFormat("MMMM yyyy", Locale("fa", "IR")).apply {
+        SimpleDateFormat("MMMM yyyy", Locale("fa", "IR")).apply {
             calendar = monthCalendar
         }.format(monthCalendar.time)
     }
@@ -747,8 +745,7 @@ private fun WorkshopCalendarPage(orders: List<TailorOrder>, onOpenOrders: () -> 
                     Row(Modifier.fillMaxWidth()) {
                         week.forEach { day ->
                             val hasOrder = day > 0 && orders.any { normalizeJalaliDate(it.dueDate) == jalaliDateKey(year, month + 1, day) }
-                            val isSelected = day == selectedDay
-                            Box(
+                            val isSelected = day == selectedDay                            Box(
                                 Modifier.weight(1f).padding(2.dp).height(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(if (isSelected) Brown else if (hasOrder) SoftGold else Color.Transparent)
@@ -988,8 +985,6 @@ private fun String.toLatinDigits(): String = map { ch ->
 private fun moneyLabel(amount: Long): String =
     NumberFormat.getIntegerInstance(Locale("fa", "IR")).format(amount) + " تومان"
 
-private fun persianDate(timestamp: Long): String =
-    SimpleDateFormat("yyyy/MM/dd", Locale("fa", "IR")).apply { calendar = PersianCalendar() }.format(Date(timestamp))
 
 @Composable
 private fun CustomersPage(
@@ -997,8 +992,7 @@ private fun CustomersPage(
     onAddCustomer: (String, String, String, String) -> Unit,
     onOpenCustomer: (TailorCustomer) -> Unit
 ) {
-    var first by remember { mutableStateOf("") }
-    var last by remember { mutableStateOf("") }
+    var first by remember { mutableStateOf("") }    var last by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
