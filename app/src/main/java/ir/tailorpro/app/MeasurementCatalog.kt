@@ -1,0 +1,69 @@
+package ir.tailorpro.app
+
+enum class MeasurementSection(val title: String) {
+    GENERAL("اندازه‌های عمومی"),
+    UPPER_BODY("بالاتنه"),
+    LOWER_BODY("پایین‌تنه"),
+    CHILD("اندازه‌های کودک"),
+    SPECIAL("اندازه‌های اختصاصی")
+}
+
+data class MeasurementFieldDefinition(
+    val key: GarmentMeasurementKey,
+    val section: MeasurementSection,
+    val instruction: String
+)
+
+/** راهنمای واحد اندازه‌ها؛ ورودی‌ها بر حسب سانتی‌متر هستند. */
+object MeasurementCatalog {
+    val fields: List<MeasurementFieldDefinition> = listOf(
+        MeasurementFieldDefinition(GarmentMeasurementKey.HEIGHT, MeasurementSection.GENERAL, "قد از بالای سر تا زمین، بدون کفش."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BUST, MeasurementSection.UPPER_BODY, "دور برجسته‌ترین قسمت سینه، متر افقی و بدون فشار."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.WAIST, MeasurementSection.GENERAL, "دور طبیعی کمر در باریک‌ترین قسمت."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.HIP, MeasurementSection.LOWER_BODY, "دور برجسته‌ترین قسمت باسن."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SHOULDER, MeasurementSection.UPPER_BODY, "فاصله سرشانه تا سرشانه از پشت."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.NECK, MeasurementSection.UPPER_BODY, "دور گردن در محل اتصال یقه."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "از کنار گردن روی سینه تا خط کمر جلو."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BACK_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "از مهره برجسته پشت گردن تا خط کمر پشت."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BUST_POINT_DISTANCE, MeasurementSection.UPPER_BODY, "فاصله بین دو نوک سینه."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BUST_HEIGHT, MeasurementSection.UPPER_BODY, "از کنار گردن تا نوک سینه."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_CROSS_BACK, MeasurementSection.UPPER_BODY, "کارور جلو و پشت؛ این فیلد فعلی برای سازگاری حفظ شده است."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SLEEVE_LENGTH, MeasurementSection.UPPER_BODY, "از سرشانه تا مچ با خمیدگی طبیعی آرنج."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.UPPER_ARM, MeasurementSection.UPPER_BODY, "دور پرترین قسمت بازو."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.WRIST, MeasurementSection.UPPER_BODY, "دور مچ دست."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.ARMHOLE, MeasurementSection.UPPER_BODY, "دور حلقه آستین روی خط اتصال تنه و آستین."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.TROUSER_OUTSEAM, MeasurementSection.LOWER_BODY, "از خط کمر تا لبه پایین شلوار از پهلو."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.TROUSER_INSEAM, MeasurementSection.LOWER_BODY, "از فاق تا لبه پایین شلوار از داخل پا."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.CROTCH_DEPTH, MeasurementSection.LOWER_BODY, "فاصله خط کمر تا سطح نشیمن در حالت نشسته."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.THIGH, MeasurementSection.LOWER_BODY, "دور پرترین قسمت ران."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.KNEE, MeasurementSection.LOWER_BODY, "دور زانو در حالت کمی خم."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.HEM, MeasurementSection.LOWER_BODY, "دور موردنظر دمپای شلوار طبق مدل."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SKIRT_LENGTH, MeasurementSection.LOWER_BODY, "از خط کمر تا قد نهایی دامن."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.DRESS_LENGTH, MeasurementSection.GENERAL, "از نقطه شروع یقه تا قد نهایی لباس طبق مدل."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.TRAIN_LENGTH, MeasurementSection.SPECIAL, "طول دنباله از انتهای لباس تا نقطه نهایی روی زمین."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, MeasurementSection.CHILD, "دور سر از پیشانی و برجسته‌ترین قسمت پشت سر."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش.")
+    )
+
+    private val byKey = fields.associateBy { it.key }
+
+    fun definition(key: GarmentMeasurementKey): MeasurementFieldDefinition =
+        byKey[key] ?: MeasurementFieldDefinition(key, MeasurementSection.SPECIAL, "اندازه را بر حسب سانتی‌متر وارد کنید.")
+
+    fun fieldsFor(garment: GarmentDefinition): List<MeasurementFieldDefinition> =
+        garment.measurementKeys.map(::definition).sortedWith(
+            compareBy<MeasurementFieldDefinition> { it.section.ordinal }
+                .thenBy { fields.indexOf(it) }
+        )
+
+    fun validate(garment: GarmentDefinition, values: Map<GarmentMeasurementKey, Double>): List<String> =
+        garment.measurementKeys.mapNotNull { key ->
+            val value = values[key]
+            when {
+                value == null -> "اندازه «${key.label}» ثبت نشده است."
+                !value.isFinite() || value <= 0.0 || value > 500.0 ->
+                    "مقدار «${key.label}» باید عدد معتبر بر حسب سانتی‌متر باشد."
+                else -> null
+            }
+        }
+}
