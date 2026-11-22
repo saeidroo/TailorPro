@@ -1513,7 +1513,7 @@ private fun MeasurementsPage(
     onSave: (Map<GarmentMeasurementKey, Double>, String) -> Unit,
     onBack: () -> Unit
 ) {
-    val activeFields = remember { MeasurementCatalog.fields.filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK } }
+    val activeFields = remember { MeasurementCatalog.entryFields }
     val values = remember(customer.id) { mutableStateMapOf<GarmentMeasurementKey, String>() }
     var notes by remember { mutableStateOf("") }
     var measurementError by remember { mutableStateOf("") }
