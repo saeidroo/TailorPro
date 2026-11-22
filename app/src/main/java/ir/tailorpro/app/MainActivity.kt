@@ -365,6 +365,8 @@ private fun FabricCalculatorPage() {
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         selectedPhoto = uri
+        validationMessages = emptyList()
+        validationPassed = false
         if (uri != null) inputMode = GarmentInputMode.PHOTO_SCAN
     }
 
@@ -383,7 +385,7 @@ private fun FabricCalculatorPage() {
                 Text("روش انتخاب لباس", color = DarkBrown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { inputMode = GarmentInputMode.CATALOG },
+                        onClick = { inputMode = GarmentInputMode.CATALOG; validationMessages = emptyList(); validationPassed = false },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(11.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -394,6 +396,8 @@ private fun FabricCalculatorPage() {
                     OutlinedButton(
                         onClick = {
                             inputMode = GarmentInputMode.PHOTO_SCAN
+                            validationMessages = emptyList()
+                            validationPassed = false
                             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                         modifier = Modifier.weight(1f),
@@ -437,6 +441,8 @@ private fun FabricCalculatorPage() {
                                 onClick = {
                                     selectedGroup = group
                                     selectedGarment = GarmentCatalog.inGroup(group).first()
+                                    validationMessages = emptyList()
+                                    validationPassed = false
                                     groupMenuExpanded = false
                                 }
                             )
