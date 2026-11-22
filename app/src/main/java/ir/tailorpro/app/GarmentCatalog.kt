@@ -147,6 +147,12 @@ object GarmentCatalog {
         GarmentMeasurementKey.BACK_BODICE_LENGTH,
         GarmentMeasurementKey.DRESS_LENGTH
     )
+    /** اندازه‌های لازم برای شومیز و بلوز؛ بدون اندازه‌های تخصصی ساسون سینه. */
+    private val womensShirtMeasurements = upperBodyMeasurements + setOf(
+        GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.WRIST,
+        GarmentMeasurementKey.ARMHOLE
+    )
     private val skirtMeasurements = setOf(
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
@@ -224,6 +230,11 @@ object GarmentCatalog {
                 mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "t_traditional_skirt" ->
                 skirtMeasurements
+            id == "w_blouse" || id == "w_shirt" || id == "w_tunic" ||
+                id == "w_crop_top" || id == "w_top" || id == "w_tshirt" ->
+                womensShirtMeasurements
+            id == "w_bodysuit" ->
+                womensShirtMeasurements + GarmentMeasurementKey.CROTCH_DEPTH
             id.contains("suit") || id.contains("three_piece") ->
                 fittedBodiceMeasurements + trouserMeasurements + GarmentMeasurementKey.DRESS_LENGTH
             id.contains("shirt_formal") || id.contains("shirt_casual") ||
