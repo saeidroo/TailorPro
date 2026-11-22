@@ -1,0 +1,180 @@
+# FreeSewing Integration — Minimal Scope
+
+Project: TailorPro  
+Branch: setup/android-foundation  
+Status: Research / scope proposal only  
+Date: 2026-11-22
+
+## 1. Goal
+
+Add a made-to-measure pattern-generation capability using FreeSewing. The first milestone is deliberately narrow:
+
+- Select one existing FreeSewing design.
+- Supply only the required body measurements for that design.
+- Map TailorPro measurement IDs to the exact FreeSewing measurement keys.
+- Set only the design options needed for a usable first pattern.
+- Generate and export a printable pattern (PDF) and an editable vector pattern (SVG).
+- Preserve the design/version, measurements, options, and generated artifact metadata so a past pattern can be identified and audited.
+
+This document does not authorize implementation, adding measurement fields, or changing the current measurement catalog.
+
+## 2. Verified FreeSewing workflow
+
+FreeSewing's documented workflow is: choose a design, provide the measurements required by that design, then customize the draft. If required measurements are missing, the editor returns the user to the measurements view. Design-specific options control fit and style. Export includes tiled ISO paper-size PDFs and SVG.
+
+Official references:
+- Editor workflow and exports: https://freesewing.eu/docs/editor/
+- Measurement entry: https://freesewing.eu/docs/editor/views/measurements/
+- Design catalogue: https://freesewing.eu/designs/
+- FreeSewing model: https://freesewing.eu/docs/about/
+
+FreeSewing generates a pattern from measurements and design settings; it is not simply grading a ready-made size chart.
+
+## 3. Candidate pilot: Simon button-down shirt
+
+Simon is a real button-down shirt design, not merely a generic body block. Its published required measurements are:
+
+1. Biceps circumference
+2. Chest circumference
+3. HPS to bust
+4. HPS to waist back
+5. Neck circumference
+6. Shoulder to shoulder
+7. Shoulder slope
+8. Waist to armpit
+9. Waist to hips
+10. Waist circumference
+11. Hips circumference
+12. Shoulder to wrist
+13. Wrist circumference
+
+Optional measurement: High bust.
+
+Source: https://freesewing.eu/docs/designs/simon/
+
+### 3.1 Preliminary mapping to TailorPro
+
+| FreeSewing measurement | Existing TailorPro candidate | Mapping status |
+|---|---|---|
+| Neck circumference | NECK_CIRC | Candidate only; confirm exact measurement protocol and units |
+| Chest circumference | CHEST_BUST_CIRC | NOT MAPPED: current ID conflates chest/bust concepts; resolve exact definition first |
+| Waist circumference | WAIST_CIRC_NATURAL | Candidate; confirm level and protocol |
+| Hips circumference | HIP_CIRC_FULL | Candidate; confirm exact hip level and distinction from maximum hip/seat |
+| High bust (optional) | HIGH_BUST_CIRC | Candidate; optional FreeSewing input, still requires method validation |
+| Shoulder to shoulder | SHOULDER_WIDTH | NOT MAPPED: ISO shoulder-width candidates are distinct; verify FreeSewing endpoint definition |
+| HPS to bust | SHOULDER_TO_BUST | NOT MAPPED: HPS is high point shoulder; existing candidate starts at side neck point in a different standard definition |
+| HPS to waist back | BACK_NECK_TO_WAIST | NOT MAPPED: do not assume back neck point equals HPS; inspect FreeSewing measurement definition |
+| Waist to armpit | ARMHOLE_DEPTH | NOT MAPPED: likely different endpoints/measurement path; inspect exact definition |
+| Waist to hips | WAIST_TO_HIP | NOT MAPPED: current concept unresolved between vertical and surface distance; inspect FreeSewing definition |
+| Biceps circumference | No current Category A ID | Missing from current catalog |
+| Shoulder slope | No confirmed current Category A ID | Missing as a confirmed measurement; do not infer from shoulder width |
+| Shoulder to wrist | No current Category A ID | Missing from current catalog |
+| Wrist circumference | No current Category A ID | Missing from current catalog |
+
+Conclusion: Simon cannot safely be connected to the current measurement catalog by name matching. At least four required measurements have no current catalog counterpart, and several apparent matches remain semantically unresolved. Therefore, do not add all Simon measurements blindly and do not mark any current measurement as FreeSewing-compatible yet.
+
+## 4. Important alternative: Brian body block
+
+Brian is FreeSewing's foundational menswear body block, not a finished shirt pattern. Its required measurements are:
+
+- Biceps circumference
+- Chest circumference
+- HPS to bust
+- HPS to waist back
+- Neck circumference
+- Shoulder to shoulder
+- Shoulder slope
+- Waist to armpit
+- Shoulder to wrist
+- Wrist circumference
+
+Optional: High bust.
+
+Source: https://freesewing.eu/docs/designs/brian/
+
+Brian does not shape the waist; its documentation says it runs straight down from the chest. It may be useful as a technical test/block, but it should not be presented as the first finished garment pattern. Its measurement list is also not materially simpler than Simon's.
+
+## 5. Minimal data contract for a pattern request
+
+Only the following data is in scope for the first milestone:
+
+### A. Design identity
+- FreeSewing design key (for example, simon)
+- Exact design/package version
+- Compatible FreeSewing core version
+
+### B. Measurements
+- Exact FreeSewing measurement key
+- Value in a single normalized internal unit
+- Source TailorPro measurement ID, if mapped
+- Measurement date / version
+- Validation state (verified, missing, or user-entered override)
+- No inferred or silently substituted values
+
+### C. Design options
+- Only options exposed by the chosen design and needed for the pilot
+- Record option values and defaults used
+- Fit/ease settings remain distinct from body measurements
+
+### D. Output
+- PDF export suitable for tiled printing
+- SVG export for vector editing
+- Paper size and scale information
+- Generation timestamp and design/version metadata
+- Preserve the generated artifact; do not rely only on regenerating it after a design update
+
+## 6. Unit handling
+
+TailorPro's measurement entry/display policy remains centimetres. The integration must define and test an explicit conversion boundary for FreeSewing. Do not assume that a numeric value can be passed unchanged merely because both systems display metric units. Store original customer measurements without destructive conversion; conversion is an adapter responsibility. Fabric consumption remains a separate output and is not part of this milestone.
+
+## 7. Runtime / integration boundary
+
+FreeSewing is a JavaScript library. Its published core package currently documents Node.js >=20 and MIT licensing. Android/Kotlin is not itself the FreeSewing runtime.
+
+Potential execution locations (not yet selected):
+- A small Node.js service that generates patterns.
+- A controlled JavaScript runtime embedded in the app, if compatibility and package requirements are proven.
+
+Do not select an execution architecture until a minimal proof-of-concept can load one design, pass a measurement set, generate an SVG/PDF, and run on the intended deployment target.
+
+References:
+- Core package: https://www.npmjs.com/package/@freesewing/core
+- Pattern developer template: https://github.com/freesewing/pattern
+
+## 8. Explicitly out of scope for the first milestone
+
+- Building a new pattern drafting engine.
+- Supporting every FreeSewing design.
+- Adding all possible body measurements up front.
+- Automatic body-shape inference or AI measurement estimation.
+- 3D garment simulation.
+- Fabric consumption calculation and fabric-layout optimization.
+- Custom pattern designer/editor.
+- Automatic alteration recommendations.
+- Changing or replacing the current Category A measurement registry.
+- Any code, database, schema, migration, or UI implementation before scope approval.
+
+## 9. Acceptance criteria for the first milestone
+
+The milestone is complete only when:
+1. One design is selected and its exact version is pinned.
+2. Every required FreeSewing measurement has a documented definition and a verified TailorPro mapping or a deliberately added new measurement.
+3. No required value is guessed, inferred from a similar name, or silently defaulted.
+4. Unit conversion is tested with known inputs and outputs.
+5. A pattern can be generated reproducibly from the saved design, version, measurements, and options.
+6. PDF print tiling/scale and SVG geometry are checked.
+7. The pattern is reviewed with a test garment before being treated as production-ready.
+
+## 10. Current decision
+
+- FreeSewing is approved as a research candidate only.
+- Simon is a candidate pilot, not yet selected.
+- Brian is recorded as a block alternative, not a finished garment.
+- No new measurement IDs are approved.
+- No existing measurement mappings are approved.
+- No code, database, schema, migration, or UI has changed.
+- The current Category A measurement validation work remains separate and must not be bypassed.
+
+## 11. Next bounded research step
+
+Compare the exact measurement definitions (not just names) for Simon and one simpler FreeSewing garment design. Then recommend one pilot design based on the smallest safe set of required measurements that can be mapped to validated TailorPro measurements. Only after that comparison should the project decide whether any new measurements are truly necessary.
