@@ -56,15 +56,25 @@ data class TailorMeasurement(
     val measurementValuesJson: String = "{}"
 ) {
     fun detailedValues(): Map<GarmentMeasurementKey, Double> {
-        val json = runCatching { JSONObject(measurementValuesJson) }.getOrNull()
-            ?: return emptyMap()
+        val json = runCatching { JSONObject(measurementValuesJson) }.getOrNull() ?: JSONObject()
+        val legacyValues = mapOf(
+            GarmentMeasurementKey.BUST to bust,
+            GarmentMeasurementKey.WAIST to waist,
+            GarmentMeasurementKey.HIP to hip,
+            GarmentMeasurementKey.SHOULDER to shoulder,
+            GarmentMeasurementKey.SLEEVE_LENGTH to sleeve,
+            GarmentMeasurementKey.UPPER_ARM to arm,
+            GarmentMeasurementKey.NECK to neck,
+            GarmentMeasurementKey.DRESS_LENGTH to dressLength
+        )
         return GarmentMeasurementKey.entries.mapNotNull { key ->
-            if (!json.has(key.name)) {
-                null
+            val value = if (json.has(key.name)) {
+                json.optDouble(key.name, Double.NaN)
             } else {
-                val value = json.optDouble(key.name, Double.NaN)
-                if (value.isFinite() && value > 0.0 && value <= 500.0) key to value else null
+                parseMeasurementCentimeters(legacyValues[key])
             }
+            if (value != null && value.isFinite() && value > 0.0 && value <= 500.0) key to value
+            else null
         }.toMap()
     }
 }
