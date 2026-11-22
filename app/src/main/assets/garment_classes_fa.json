@@ -1,19 +1,24 @@
 {
-  "schema_version": "1.0.0",
-  "dataset_name": "TailorPro Garment Taxonomy",
+  "schema_version": "1.1.0",
+  "dataset_name": "TailorPro Garment Taxonomy - Core",
   "language": "fa",
-  "purpose": "Hierarchical garment classification taxonomy; image targets are planning targets, not guarantees of model accuracy.",
-  "class_count": 95,
+  "purpose": "Focused first-phase garment classification taxonomy prioritizing common, important and contemporary garments.",
+  "class_count": 58,
   "group_counts": {
-    "mens": 25,
-    "womens": 35,
-    "kids": 15,
-    "formal": 20
+    "mens": 15,
+    "womens": 20,
+    "kids": 10,
+    "formal": 13
   },
   "image_targets": {
-    "minimum_total": 23300,
-    "recommended_total": 45950,
+    "minimum_total": 13850,
+    "recommended_total": 27300,
     "unit": "images_per_class"
+  },
+  "phase_policy": {
+    "phase_1": "Train and evaluate only active core classes.",
+    "phase_2": "Deferred classes can be reintroduced after phase-1 evaluation and sufficient real labeled data.",
+    "important": "Do not treat deferred classes as negative examples; mark them out-of-scope or unknown during phase 1."
   },
   "labels": {
     "difficulty": "1=easy, 2=medium, 3=hard, 4=very_hard, 5=extremely_hard",
@@ -30,7 +35,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "تنوع رنگ؛ یقه‌گرد، یقه‌وی یا آستین‌بلند"
+      "annotation_note_fa": "تنوع رنگ؛ یقه‌گرد، یقه‌وی یا آستین‌بلند",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_02",
@@ -42,7 +50,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "یقه‌دار، دکمه‌دار و آستین‌بلند"
+      "annotation_note_fa": "یقه‌دار، دکمه‌دار و آستین‌بلند",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_03",
@@ -54,7 +65,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "طرح ساده، چهارخانه یا راه‌راه"
+      "annotation_note_fa": "طرح ساده، چهارخانه یا راه‌راه",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_04",
@@ -66,7 +80,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "یقه‌دار کوتاه؛ متمایز از تی‌شرت"
+      "annotation_note_fa": "یقه‌دار کوتاه؛ متمایز از تی‌شرت",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_05",
@@ -78,7 +95,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "کلاه‌دار"
+      "annotation_note_fa": "کلاه‌دار",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "mens_06",
@@ -90,7 +110,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "بدون کلاه؛ متمایز از هودی"
+      "annotation_note_fa": "بدون کلاه؛ متمایز از هودی",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_07",
@@ -102,7 +125,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "بافتنی و دارای تنوع طرح"
+      "annotation_note_fa": "بافتنی و دارای تنوع طرح",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_08",
@@ -114,7 +140,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "زیپ‌دار؛ تنوع مدل زیاد"
+      "annotation_note_fa": "زیپ‌دار؛ تنوع مدل زیاد",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_09",
@@ -126,7 +155,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بلند؛ ترجیحاً نمای تمام‌قد"
+      "annotation_note_fa": "بلند؛ ترجیحاً نمای تمام‌قد",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_10",
@@ -138,7 +170,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "تک‌دکمه یا دودکمه؛ بدون شلوار ست"
+      "annotation_note_fa": "تک‌دکمه یا دودکمه؛ بدون شلوار ست",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_11",
@@ -150,19 +185,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "ست کامل کت و شلوار"
-    },
-    {
-      "class_id": "mens_12",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "جلیقه",
-      "min_images": 200,
-      "recommended_images": 350,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "روی پیراهن؛ متمایز از رکابی"
+      "annotation_note_fa": "ست کامل کت و شلوار",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_13",
@@ -174,7 +200,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "آبی تیره، روشن یا مشکی؛ تنوع شست"
+      "annotation_note_fa": "آبی تیره، روشن یا مشکی؛ تنوع شست",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_14",
@@ -186,7 +215,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "رنگ تیره یا کرم؛ اتوکشیده"
+      "annotation_note_fa": "رنگ تیره یا کرم؛ اتوکشیده",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "mens_15",
@@ -198,7 +230,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "کمر کشی و ظاهر ورزشی"
+      "annotation_note_fa": "کمر کشی و ظاهر ورزشی",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "mens_16",
@@ -210,127 +245,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "جیب‌های کناری شاخص"
-    },
-    {
-      "class_id": "mens_17",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "شلوارک",
-      "min_images": 150,
-      "recommended_images": 300,
-      "difficulty": 1,
-      "difficulty_fa": "آسان",
-      "training_strategy": "transfer_learning",
-      "annotation_note_fa": "قد بالای زانو"
-    },
-    {
-      "class_id": "mens_18",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "رکابی",
-      "min_images": 150,
-      "recommended_images": 300,
-      "difficulty": 1,
-      "difficulty_fa": "آسان",
-      "training_strategy": "transfer_learning",
-      "annotation_note_fa": "زیرپوش یا پوشش مستقل"
-    },
-    {
-      "class_id": "mens_19",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "پیژامه",
-      "min_images": 200,
-      "recommended_images": 350,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "ست بالاتنه و پایین‌تنه"
-    },
-    {
-      "class_id": "mens_20",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "تاکسیدو",
-      "min_images": 300,
-      "recommended_images": 600,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "یقه ساتن و پاپیون"
-    },
-    {
-      "class_id": "mens_21",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "اورال",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "لباس یکسره با بند یا بالاتنه متصل"
-    },
-    {
-      "class_id": "mens_22",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "لباس کردی",
-      "min_images": 400,
-      "recommended_images": 800,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "لباس سنتی؛ نمونه‌های بومی متنوع"
-    },
-    {
-      "class_id": "mens_23",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "قبا",
-      "min_images": 400,
-      "recommended_images": 800,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "پوشش سنتی بلند"
-    },
-    {
-      "class_id": "mens_24",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "ردایی/حمام",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "روبدوشامبر کمربنددار"
-    },
-    {
-      "class_id": "mens_25",
-      "group": "mens",
-      "group_fa": "مردانه",
-      "garment_name_fa": "لباس زیر گرم",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "لباس پایه؛ فقط تصاویر غیرحساس و مجاز"
-    },
-    {
-      "class_id": "womens_01",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "تی‌شرت زنانه",
-      "min_images": 150,
-      "recommended_images": 300,
-      "difficulty": 1,
-      "difficulty_fa": "آسان",
-      "training_strategy": "transfer_learning",
-      "annotation_note_fa": "برش زنانه و تنوع رنگ"
+      "annotation_note_fa": "جیب‌های کناری شاخص",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "womens_02",
@@ -342,7 +260,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "ساتن، ابریشم، توری یا ساده"
+      "annotation_note_fa": "ساتن، ابریشم، توری یا ساده",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_03",
@@ -354,7 +275,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "قد کوتاه یا بلند؛ تفکیک از تی‌شرت"
+      "annotation_note_fa": "قد کوتاه یا بلند؛ تفکیک از تی‌شرت",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "womens_04",
@@ -366,7 +290,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بلندتر از بلوز"
+      "annotation_note_fa": "بلندتر از بلوز",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_05",
@@ -378,7 +305,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "کلاه‌دار با برش زنانه"
+      "annotation_note_fa": "کلاه‌دار با برش زنانه",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_06",
@@ -390,7 +320,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "بافتنی با تنوع طرح"
+      "annotation_note_fa": "بافتنی با تنوع طرح",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_07",
@@ -402,7 +335,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "کت زنانه فیت"
+      "annotation_note_fa": "کت زنانه فیت",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_08",
@@ -414,7 +350,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "مدل کوتاه و بلند"
+      "annotation_note_fa": "مدل کوتاه و بلند",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_09",
@@ -426,7 +365,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "پوشش بلند؛ نمای تمام‌قد"
+      "annotation_note_fa": "پوشش بلند؛ نمای تمام‌قد",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_10",
@@ -438,7 +380,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "تنوع شست و برش زنانه"
+      "annotation_note_fa": "تنوع شست و برش زنانه",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_11",
@@ -450,7 +395,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "رنگ تیره یا کرم؛ اتوکشیده"
+      "annotation_note_fa": "رنگ تیره یا کرم؛ اتوکشیده",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_12",
@@ -462,7 +410,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "فرم گشاد؛ تفکیک از پالازو"
+      "annotation_note_fa": "فرم گشاد؛ تفکیک از پالازو",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "womens_13",
@@ -474,55 +425,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "فرم چسبان"
-    },
-    {
-      "class_id": "womens_14",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "شلوارک",
-      "min_images": 150,
-      "recommended_images": 300,
-      "difficulty": 1,
-      "difficulty_fa": "آسان",
-      "training_strategy": "transfer_learning",
-      "annotation_note_fa": "تنوع طرح و قد"
-    },
-    {
-      "class_id": "womens_15",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "دامن کوتاه",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "قد بالای زانو"
-    },
-    {
-      "class_id": "womens_16",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "دامن میدی",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "قد زیر زانو"
-    },
-    {
-      "class_id": "womens_17",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "دامن بلند",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "قد نزدیک مچ پا"
+      "annotation_note_fa": "فرم چسبان",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_18",
@@ -534,19 +440,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "چین‌های منظم و ریز"
-    },
-    {
-      "class_id": "womens_19",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "دامن مدادی",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "فرم باریک و چسبان"
+      "annotation_note_fa": "چین‌های منظم و ریز",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_20",
@@ -558,19 +455,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "قد بالای زانو"
-    },
-    {
-      "class_id": "womens_21",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "پیراهن میدی",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "قد زیر زانو"
+      "annotation_note_fa": "قد بالای زانو",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_22",
@@ -582,7 +470,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "قد نزدیک مچ پا"
+      "annotation_note_fa": "قد نزدیک مچ پا",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_23",
@@ -594,19 +485,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بسته‌شدن یا گره در پهلو"
-    },
-    {
-      "class_id": "womens_24",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "پیراهن کلوش",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "دامن گشاد و فون"
+      "annotation_note_fa": "بسته‌شدن یا گره در پهلو",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_25",
@@ -618,19 +500,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "لباس یکسره با بالاتنه و شلوار"
-    },
-    {
-      "class_id": "womens_26",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "سارافون",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بند شانه و دامن"
+      "annotation_note_fa": "لباس یکسره با بالاتنه و شلوار",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_27",
@@ -642,7 +515,10 @@
       "difficulty": 4,
       "difficulty_fa": "خیلی سخت",
       "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "تنوع مدل زیاد؛ نیازمند نمونه‌های متنوع"
+      "annotation_note_fa": "تنوع مدل زیاد؛ نیازمند نمونه‌های متنوع",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "womens_28",
@@ -654,7 +530,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "پوشش بلند؛ نمای کامل"
+      "annotation_note_fa": "پوشش بلند؛ نمای کامل",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "womens_29",
@@ -666,79 +545,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "پوشش بلند؛ تفکیک دقیق از چادر"
-    },
-    {
-      "class_id": "womens_30",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "شال/روسری",
-      "min_images": 300,
-      "recommended_images": 600,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "تمرکز بر پوشش سر و فرم پارچه"
-    },
-    {
-      "class_id": "womens_31",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "لباس زیر",
-      "min_images": 400,
-      "recommended_images": 800,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "فقط تصاویر غیرحساس و مجاز؛ کنترل محتوایی"
-    },
-    {
-      "class_id": "womens_32",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "پیژامه",
-      "min_images": 200,
-      "recommended_images": 350,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "ست کامل"
-    },
-    {
-      "class_id": "womens_33",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "ردایی",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "روبدوشامبر کمربنددار"
-    },
-    {
-      "class_id": "womens_34",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "جوراب شلواری",
-      "min_images": 250,
-      "recommended_images": 450,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "محصول پوشیدنی زیر لباس؛ تصاویر محصولی"
-    },
-    {
-      "class_id": "womens_35",
-      "group": "womens",
-      "group_fa": "زنانه",
-      "garment_name_fa": "لباس کردی",
-      "min_images": 400,
-      "recommended_images": 800,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "لباس سنتی؛ نمونه‌های بومی"
+      "annotation_note_fa": "پوشش بلند؛ تفکیک دقیق از چادر",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "kids_01",
@@ -750,7 +560,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "نمای تخت از بالا؛ بدون حضور چهره نوزاد"
+      "annotation_note_fa": "نمای تخت از بالا؛ بدون حضور چهره نوزاد",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_02",
@@ -762,7 +575,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "نمای کامل لباس نوزاد"
+      "annotation_note_fa": "نمای کامل لباس نوزاد",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_03",
@@ -774,7 +590,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "طرح و رنگ متنوع"
+      "annotation_note_fa": "طرح و رنگ متنوع",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_04",
@@ -786,7 +605,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "تنوع رنگ، تور یا پیلیسه"
+      "annotation_note_fa": "تنوع رنگ، تور یا پیلیسه",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_05",
@@ -798,7 +620,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "تنوع طرح و فرم"
+      "annotation_note_fa": "تنوع طرح و فرم",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_06",
@@ -810,7 +635,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "تور، دامن پف‌دار و جزئیات مجلسی"
+      "annotation_note_fa": "تور، دامن پف‌دار و جزئیات مجلسی",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_07",
@@ -822,19 +650,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "برش و تناسب سایز کودک"
-    },
-    {
-      "class_id": "kids_08",
-      "group": "kids",
-      "group_fa": "بچگانه",
-      "garment_name_fa": "شلوارک",
-      "min_images": 150,
-      "recommended_images": 300,
-      "difficulty": 1,
-      "difficulty_fa": "آسان",
-      "training_strategy": "transfer_learning",
-      "annotation_note_fa": "تنوع طرح"
+      "annotation_note_fa": "برش و تناسب سایز کودک",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_09",
@@ -846,7 +665,10 @@
       "difficulty": 1,
       "difficulty_fa": "آسان",
       "training_strategy": "transfer_learning",
-      "annotation_note_fa": "طرح‌های کودکانه"
+      "annotation_note_fa": "طرح‌های کودکانه",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "kids_10",
@@ -858,19 +680,10 @@
       "difficulty": 2,
       "difficulty_fa": "متوسط",
       "training_strategy": "augmentation",
-      "annotation_note_fa": "تنوع رنگ و حجم"
-    },
-    {
-      "class_id": "kids_11",
-      "group": "kids",
-      "group_fa": "بچگانه",
-      "garment_name_fa": "پالتو",
-      "min_images": 200,
-      "recommended_images": 400,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "نمای کامل لباس کودک"
+      "annotation_note_fa": "تنوع رنگ و حجم",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "kids_12",
@@ -882,43 +695,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "ست کامل مجلسی"
-    },
-    {
-      "class_id": "kids_13",
-      "group": "kids",
-      "group_fa": "بچگانه",
-      "garment_name_fa": "پیژامه",
-      "min_images": 200,
-      "recommended_images": 350,
-      "difficulty": 2,
-      "difficulty_fa": "متوسط",
-      "training_strategy": "augmentation",
-      "annotation_note_fa": "ست کامل با طرح کودکانه"
-    },
-    {
-      "class_id": "kids_14",
-      "group": "kids",
-      "group_fa": "بچگانه",
-      "garment_name_fa": "اورال",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بند شانه یا بالاتنه متصل"
-    },
-    {
-      "class_id": "kids_15",
-      "group": "kids",
-      "group_fa": "بچگانه",
-      "garment_name_fa": "لباس فانتزی",
-      "min_images": 300,
-      "recommended_images": 600,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "ابر‌قهرمان، پرنسس یا حیوان"
+      "annotation_note_fa": "ست کامل مجلسی",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_01",
@@ -930,7 +710,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "نمای تمام‌قد و پس‌زمینه ساده"
+      "annotation_note_fa": "نمای تمام‌قد و پس‌زمینه ساده",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_02",
@@ -942,7 +725,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "لباس مجلسی کوتاه؛ تفکیک از پیراهن روزمره"
+      "annotation_note_fa": "لباس مجلسی کوتاه؛ تفکیک از پیراهن روزمره",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "formal_03",
@@ -954,7 +740,10 @@
       "difficulty": 4,
       "difficulty_fa": "خیلی سخت",
       "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "تنوع زیاد؛ نیازمند نمونه‌های فراوان"
+      "annotation_note_fa": "تنوع زیاد؛ نیازمند نمونه‌های فراوان",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_04",
@@ -966,7 +755,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "دامن پفی و نمای تمام‌قد"
+      "annotation_note_fa": "دامن پفی و نمای تمام‌قد",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_05",
@@ -978,7 +770,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "فرم فیت و دنباله"
+      "annotation_note_fa": "فرم فیت و دنباله",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_06",
@@ -990,7 +785,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "دامن گشاد؛ تفکیک از A-line"
+      "annotation_note_fa": "دامن گشاد؛ تفکیک از A-line",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_07",
@@ -1002,7 +800,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بافت براق؛ نورپردازی کنترل‌شده"
+      "annotation_note_fa": "بافت براق؛ نورپردازی کنترل‌شده",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_08",
@@ -1014,7 +815,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بافت مخمل؛ نور مهم"
+      "annotation_note_fa": "بافت مخمل؛ نور مهم",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_09",
@@ -1026,7 +830,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "تور یا دانتل؛ جزئیات پارچه"
+      "annotation_note_fa": "تور یا دانتل؛ جزئیات پارچه",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_10",
@@ -1038,19 +845,10 @@
       "difficulty": 4,
       "difficulty_fa": "خیلی سخت",
       "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "سطح براق و پولک‌ها"
-    },
-    {
-      "class_id": "formal_11",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "لباس شانه‌بند",
-      "min_images": 300,
-      "recommended_images": 600,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "بدون بند شانه"
+      "annotation_note_fa": "سطح براق و پولک‌ها",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "current_or_high_demand"
     },
     {
       "class_id": "formal_12",
@@ -1062,7 +860,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "وجود چاک در دامن"
+      "annotation_note_fa": "وجود چاک در دامن",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_13",
@@ -1074,79 +875,10 @@
       "difficulty": 3,
       "difficulty_fa": "سخت",
       "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "یقه ساتن و پاپیون"
-    },
-    {
-      "class_id": "formal_14",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "کت‌شلوار مجلسی",
-      "min_images": 300,
-      "recommended_images": 600,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "ست کامل مجلسی"
-    },
-    {
-      "class_id": "formal_15",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "کت‌شلوار سه‌تکه",
-      "min_images": 350,
-      "recommended_images": 700,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "کت، شلوار و جلیقه"
-    },
-    {
-      "class_id": "formal_16",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "کت اسموکینگ",
-      "min_images": 350,
-      "recommended_images": 700,
-      "difficulty": 4,
-      "difficulty_fa": "خیلی سخت",
-      "training_strategy": "manual_curated_collection",
-      "annotation_note_fa": "اغلب با جزئیات ساتن یا مخمل"
-    },
-    {
-      "class_id": "formal_17",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "پیراهن مجلسی دخترانه",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "تور و دامن پف‌دار"
-    },
-    {
-      "class_id": "formal_18",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "کت‌شلوار مجلسی پسرانه",
-      "min_images": 250,
-      "recommended_images": 500,
-      "difficulty": 3,
-      "difficulty_fa": "سخت",
-      "training_strategy": "multi_view_and_fine_grained",
-      "annotation_note_fa": "ست کامل کودک"
-    },
-    {
-      "class_id": "formal_19",
-      "group": "formal",
-      "group_fa": "مجلسی",
-      "garment_name_fa": "لباس قاجاری",
-      "min_images": 500,
-      "recommended_images": 1000,
-      "difficulty": 5,
-      "difficulty_fa": "بسیار سخت",
-      "training_strategy": "specialist_curated_or_hierarchical",
-      "annotation_note_fa": "نمونه تاریخی کمیاب؛ برچسب‌گذاری تخصصی"
+      "annotation_note_fa": "یقه ساتن و پاپیون",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
     },
     {
       "class_id": "formal_20",
@@ -1158,7 +890,234 @@
       "difficulty": 5,
       "difficulty_fa": "بسیار سخت",
       "training_strategy": "specialist_curated_or_hierarchical",
-      "annotation_note_fa": "لباس سنتی مجلسی؛ نمونه بومی"
+      "annotation_note_fa": "لباس سنتی مجلسی؛ نمونه بومی",
+      "priority": "core",
+      "priority_fa": "اصلی و اولویت‌دار",
+      "modern_relevance": "core"
+    }
+  ],
+  "deferred_classes": [
+    {
+      "class_id": "mens_12",
+      "garment_name_fa": "جلیقه",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_17",
+      "garment_name_fa": "شلوارک",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_18",
+      "garment_name_fa": "رکابی",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_19",
+      "garment_name_fa": "پیژامه",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_20",
+      "garment_name_fa": "تاکسیدو",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_21",
+      "garment_name_fa": "اورال",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_22",
+      "garment_name_fa": "لباس کردی",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_23",
+      "garment_name_fa": "قبا",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_24",
+      "garment_name_fa": "ردایی/حمام",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "mens_25",
+      "garment_name_fa": "لباس زیر گرم",
+      "group": "mens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_01",
+      "garment_name_fa": "تی‌شرت زنانه",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_14",
+      "garment_name_fa": "شلوارک",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_15",
+      "garment_name_fa": "دامن کوتاه",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_16",
+      "garment_name_fa": "دامن میدی",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_17",
+      "garment_name_fa": "دامن بلند",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_19",
+      "garment_name_fa": "دامن مدادی",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_21",
+      "garment_name_fa": "پیراهن میدی",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_24",
+      "garment_name_fa": "پیراهن کلوش",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_26",
+      "garment_name_fa": "سارافون",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_30",
+      "garment_name_fa": "شال/روسری",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_31",
+      "garment_name_fa": "لباس زیر",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_32",
+      "garment_name_fa": "پیژامه",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_33",
+      "garment_name_fa": "ردایی",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_34",
+      "garment_name_fa": "جوراب شلواری",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "womens_35",
+      "garment_name_fa": "لباس کردی",
+      "group": "womens",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "kids_08",
+      "garment_name_fa": "شلوارک",
+      "group": "kids",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "kids_11",
+      "garment_name_fa": "پالتو",
+      "group": "kids",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "kids_13",
+      "garment_name_fa": "پیژامه",
+      "group": "kids",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "kids_14",
+      "garment_name_fa": "اورال",
+      "group": "kids",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "kids_15",
+      "garment_name_fa": "لباس فانتزی",
+      "group": "kids",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_11",
+      "garment_name_fa": "لباس شانه‌بند",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_14",
+      "garment_name_fa": "کت‌شلوار مجلسی",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_15",
+      "garment_name_fa": "کت‌شلوار سه‌تکه",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_16",
+      "garment_name_fa": "کت اسموکینگ",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_17",
+      "garment_name_fa": "پیراهن مجلسی دخترانه",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_18",
+      "garment_name_fa": "کت‌شلوار مجلسی پسرانه",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
+    },
+    {
+      "class_id": "formal_19",
+      "garment_name_fa": "لباس قاجاری",
+      "group": "formal",
+      "deferred_reason_fa": "اولویت پایین‌تر، هم‌پوشانی با کلاس‌های اصلی یا مناسب فاز دوم"
     }
   ]
 }
