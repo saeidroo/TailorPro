@@ -178,6 +178,41 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun localAndKurdishGarmentsUseComponentAppropriateMeasurements() {
+        listOf("t_kurdi_women", "t_kurdi_gown", "t_kras", "t_azari",
+            "t_qashqai", "t_baluchi", "t_local_dress").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue(GarmentMeasurementKey.BUST in garment.measurementKeys)
+            assertTrue(GarmentMeasurementKey.HIP in garment.measurementKeys)
+            assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+        }
+
+        val mensKurdi = requireNotNull(GarmentCatalog.findById("t_kurdi_men"))
+        assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in mensKurdi.measurementKeys)
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in mensKurdi.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in mensKurdi.measurementKeys)
+
+        listOf("t_sakhmeh", "t_local_vest").forEach { id ->
+            val vest = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue(GarmentMeasurementKey.BUST in vest.measurementKeys)
+            assertTrue(GarmentMeasurementKey.ARMHOLE in vest.measurementKeys)
+            assertFalse(GarmentMeasurementKey.SLEEVE_LENGTH in vest.measurementKeys)
+        }
+
+        val jafi = requireNotNull(GarmentCatalog.findById("t_jafi"))
+        assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in jafi.measurementKeys)
+        assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in jafi.measurementKeys)
+
+        val traditionalShirt = requireNotNull(GarmentCatalog.findById("t_traditional_shirt"))
+        assertTrue(GarmentMeasurementKey.NECK in traditionalShirt.measurementKeys)
+        assertTrue(GarmentMeasurementKey.SLEEVE_LENGTH in traditionalShirt.measurementKeys)
+
+        val traditionalSkirt = requireNotNull(GarmentCatalog.findById("t_traditional_skirt"))
+        assertTrue(GarmentMeasurementKey.SKIRT_LENGTH in traditionalSkirt.measurementKeys)
+        assertTrue(GarmentMeasurementKey.WAIST_TO_HIP in traditionalSkirt.measurementKeys)
+    }
+
+    @Test
     fun womensSkirtsDressesAndOnePieceGarmentsHaveDistinctProfiles() {
         listOf(
             "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle",
