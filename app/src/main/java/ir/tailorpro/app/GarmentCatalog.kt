@@ -186,7 +186,9 @@ object GarmentCatalog {
             GarmentMeasurementKey.CHILD_HEIGHT,
             GarmentMeasurementKey.BUST,
             GarmentMeasurementKey.SHOULDER,
-            GarmentMeasurementKey.SLEEVE_LENGTH
+            GarmentMeasurementKey.SLEEVE_LENGTH,
+            GarmentMeasurementKey.BACK_BODICE_LENGTH,
+            GarmentMeasurementKey.ARMHOLE_DEPTH
         )
         val childLower = setOf(
             GarmentMeasurementKey.CHILD_HEIGHT,
