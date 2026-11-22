@@ -129,60 +129,94 @@ object GarmentCatalog {
 
     private fun measurementsFor(garment: GarmentDefinition): Set<GarmentMeasurementKey> {
         val id = garment.id
+        val childCore = setOf(
+            GarmentMeasurementKey.CHILD_HEIGHT,
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.HIP
+        )
+        val childUpper = childCore + setOf(
+            GarmentMeasurementKey.SHOULDER,
+            GarmentMeasurementKey.SLEEVE_LENGTH
+        )
+        val childLower = childCore + setOf(
+            GarmentMeasurementKey.TROUSER_OUTSEAM,
+            GarmentMeasurementKey.TROUSER_INSEAM,
+            GarmentMeasurementKey.CROTCH_DEPTH,
+            GarmentMeasurementKey.THIGH,
+            GarmentMeasurementKey.HEM
+        )
+
         return when {
-            id in setOf("k_hat") ->
-                setOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, GarmentMeasurementKey.CHILD_HEIGHT)
-            id in setOf("k_mittens") ->
-                setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.WRIST)
-            id in setOf("k_bib") ->
-                setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.NECK)
-            id.startsWith("k_") -> {
-                val childCore = setOf(
-                    GarmentMeasurementKey.CHILD_HEIGHT,
-                    GarmentMeasurementKey.BUST,
-                    GarmentMeasurementKey.WAIST,
-                    GarmentMeasurementKey.HIP
-                )
-                when {
-                    id.contains("pants") || id.contains("trousers") ->
-                        childCore + setOf(
-                            GarmentMeasurementKey.TROUSER_OUTSEAM,
-                            GarmentMeasurementKey.TROUSER_INSEAM,
-                            GarmentMeasurementKey.CROTCH_DEPTH,
-                            GarmentMeasurementKey.THIGH,
-                            GarmentMeasurementKey.HEM
-                        )
-                    id.contains("dress") || id.contains("sundress") || id.contains("manteau") ->
-                        childCore + setOf(GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.SLEEVE_LENGTH, GarmentMeasurementKey.DRESS_LENGTH)
-                    else -> childCore + setOf(GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.SLEEVE_LENGTH)
-                }
+            id == "k_hat" -> setOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, GarmentMeasurementKey.CHILD_HEIGHT)
+            id == "k_mittens" -> setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.WRIST)
+            id == "k_bib" -> setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.NECK)
+            id == "b_cape" -> setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.DRESS_LENGTH)
+            id == "b_veil" -> setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.DRESS_LENGTH)
+            id == "k_skirt" -> childCore + GarmentMeasurementKey.SKIRT_LENGTH
+            id.startsWith("k_") -> when {
+                id.contains("pants") || id.contains("trousers") -> childLower
+                id.contains("suit") -> childUpper + childLower
+                id.contains("dress") || id.contains("sundress") || id.contains("manteau") ||
+                    id == "k_coat" -> childUpper + GarmentMeasurementKey.DRESS_LENGTH
+                id.contains("shirt") || id.contains("top") || id.contains("bodysuit") ->
+                    childUpper + GarmentMeasurementKey.NECK
+                else -> childUpper
             }
-            id.contains("skirt") || id == "w_skirt_a_line" ->
+            id.contains("skirt") ->
                 skirtMeasurements
             id.contains("trousers") || id.contains("jeans") || id.contains("chino") ||
                 id.contains("jogger") || id.contains("baggy") || id.contains("shorts") ||
                 id.contains("kurdi_trousers") ->
                 trouserMeasurements
+            id == "t_jafi" ->
+                trouserMeasurements
+            id == "t_traditional_skirt" ->
+                skirtMeasurements
             id.contains("suit") || id.contains("three_piece") ->
                 fittedBodiceMeasurements + trouserMeasurements
-            id == "b_cape" || id == "b_veil" ->
-                setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.DRESS_LENGTH, GarmentMeasurementKey.TRAIN_LENGTH)
-            id.contains("hat") ->
-                setOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE)
             id.contains("shirt_formal") || id.contains("shirt_casual") ||
-                id.contains("shirt_short") || id.contains("shirt") ->
-                upperBodyMeasurements + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.WRIST, GarmentMeasurementKey.ARMHOLE)
+                id.contains("shirt_short") || id == "t_traditional_shirt" ->
+                upperBodyMeasurements + setOf(
+                    GarmentMeasurementKey.NECK,
+                    GarmentMeasurementKey.WRIST,
+                    GarmentMeasurementKey.ARMHOLE
+                )
             id.contains("tshirt") || id.contains("polo") || id.contains("hoodie") ||
-                id.contains("sweatshirt") || id.contains("sweater") || id.contains("top") ->
+                id.contains("sweatshirt") || id.contains("sweater") || id.contains("top") ||
+                id == "t_sakhmeh" || id == "t_local_vest" ->
                 upperBodyMeasurements
+            id == "t_kras" ->
+                dressMeasurements
             id.startsWith("w_") && (id.contains("dress") || id.contains("sundress") ||
                 id.contains("jumpsuit") || id.contains("playsuit")) ->
                 dressMeasurements
+            id == "f_train" ->
+                dressMeasurements + GarmentMeasurementKey.TRAIN_LENGTH
             id.startsWith("f_") || id.startsWith("b_") ->
-                dressMeasurements + setOf(GarmentMeasurementKey.TRAIN_LENGTH)
+                dressMeasurements
+            id == "t_kurdi_women" || id == "t_kurdi_gown" ||
+                id == "t_kurdi_men" || id == "t_azari" ||
+                id == "t_qashqai" || id == "t_baluchi" || id == "t_local_dress" ->
+                dressMeasurements
             id.startsWith("t_") ->
-                dressMeasurements + trouserMeasurements
-            else -> dressMeasurements
+                upperBodyMeasurements
+            id.startsWith("m_") && (id.contains("jacket") || id.contains("coat") ||
+                id.contains("raincoat") || id.contains("uniform")) ->
+                upperBodyMeasurements + setOf(
+                    GarmentMeasurementKey.NECK,
+                    GarmentMeasurementKey.ARMHOLE,
+                    GarmentMeasurementKey.WRIST,
+                    GarmentMeasurementKey.DRESS_LENGTH
+                )
+            id.startsWith("w_") && (id.contains("manteau") || id.contains("abaya") ||
+                id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
+                id.contains("poncho")) ->
+                fittedBodiceMeasurements + GarmentMeasurementKey.DRESS_LENGTH
+            id.startsWith("s_") ->
+                dressMeasurements
+            else ->
+                fittedBodiceMeasurements
         }
     }
 
