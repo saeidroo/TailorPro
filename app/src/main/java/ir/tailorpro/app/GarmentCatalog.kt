@@ -74,7 +74,8 @@ data class GarmentDefinition(
     /** شناسه پروفایل الگو؛ null یعنی هنوز الگوی مهندسی‌شده به آن متصل نشده است. */
     val patternProfileId: String? = null
 ) {
-    val hasValidatedPattern: Boolean get() = patternProfileId != null
+    /** وجود شناسه پروفایل به معنی تأیید فنی یا نمونه‌دوزی‌شده بودن الگو نیست. */
+    val hasPatternProfile: Boolean get() = !patternProfileId.isNullOrBlank()
 }
 
 object GarmentCatalog {
