@@ -424,3 +424,41 @@ Recommendation: retain Seamly2D as the leading candidate for a server-side proof
 - No Android dependency, backend service, pattern file, measurement file, schema, measurement ID, database migration, or app UI has been added.
 - Existing Category A measurement review remains a prerequisite; this research does not authorize new measurement fields or methods.
 - Production selection is pending the proof-of-concept, pattern/toile validation, operational testing, and licence review.
+
+
+## 16. Mandatory product constraint: fully on-device and offline (2026-11-22)
+
+### 16.1 User requirement
+
+The pattern engine and all pattern-generation functionality must be packaged inside the Android application and operate without internet access. No remote API, cloud worker, mandatory login, online pattern download, or server-side generation may be required at runtime. Customer measurements, pattern calculations, geometry, preview, and print-file generation must remain on-device.
+
+### 16.2 Consequences for previous candidate
+
+The previously proposed Seamly2D server/worker route is rejected for this product requirement. Seamly2D is not currently listed as an Android-supported platform; its desktop application is a Qt/C++ project. Porting or embedding it would require a substantial Android-native port and dependency/licence assessment. Do not proceed with a server integration.
+
+### 16.3 Offline-capable implementation routes
+
+- A bundled JavaScript pattern engine and authored design packages can run locally in Android WebView using static app assets. Android's official WebViewAssetLoader supports loading HTML, JavaScript, CSS, and other packaged resources without network access. FreeSewing is a JavaScript made-to-measure pattern library with an MIT-licensed core, but its design catalogue is finite and the upstream GitHub monorepo is archived/moved; verify the maintained upstream packages and bundle all dependencies before adopting it.
+- A native Kotlin geometry/pattern engine gives the strongest Android integration and control, but requires TailorPro to implement and validate the parametric drafting primitives and each garment design itself.
+- Seamly2D/OpenSloper may remain external authoring/reference tools during development, but their desktop applications are not runtime dependencies in the released Android app. Any imported pattern definitions must be converted into a documented, app-owned format and checked for licence compatibility.
+
+### 16.4 Recommended direction
+
+Use a hybrid, fully local architecture: native Kotlin owns customer data, measurement validation, pattern catalogue, storage, print/export workflow, and app UI; a bundled offline parametric engine performs pattern calculations. Evaluate FreeSewing's JavaScript core/design packages as the first engine prototype inside a local WebView, while keeping the interface replaceable so native Kotlin pattern modules can be added for missing garment families. Do not assume this yields every garment automatically: broad coverage requires a curated and tested catalogue of parametric designs.
+
+### 16.5 Acceptance tests
+
+- Generate a pattern in airplane mode after a fresh app install.
+- Confirm no network request is made during measurement-to-pattern generation, preview, save, or PDF export.
+- Confirm all engine scripts, design packages, fonts, and required assets are bundled in the APK/app bundle.
+- Test low-memory devices and supported Android API levels.
+- Test a bodice, skirt, trousers, shirt, and jacket/coat design with individual measurements.
+- Verify 1:1 scale using a calibration square and tiled PDF print.
+- Confirm customer data and generated patterns remain available after app restart without internet.
+
+### 16.6 Guardrails
+
+- No backend pattern-generation service is to be implemented.
+- No online dependency may be required at runtime; internet may be used by developers for source retrieval and app updates only.
+- No app code, dependency, pattern file, measurement schema, database, or UI has been changed by this research.
+- Existing Category A measurement validation remains a prerequisite; this section does not authorize new measurement fields or methods.
