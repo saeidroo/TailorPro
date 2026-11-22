@@ -192,12 +192,12 @@ object GarmentCatalog {
             id == "k_skirt" -> childSkirt
             id.startsWith("k_") -> when {
                 id.contains("pants") || id.contains("trousers") -> childLower
+                id.contains("bodysuit") ->
+                    childUpper + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.CROTCH_DEPTH)
                 id.contains("suit") || id.contains("romper") || id.contains("sleepwear") ||
                     id.contains("pajamas") || id.contains("school_uniform") -> childUpper + childLower
                 id.contains("dress") || id.contains("sundress") || id.contains("manteau") ||
                     id == "k_coat" -> childDress
-                id.contains("bodysuit") ->
-                    childUpper + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.CROTCH_DEPTH)
                 id.contains("shirt") || id.contains("top") ->
                     childUpper + GarmentMeasurementKey.NECK
                 else -> childUpper
