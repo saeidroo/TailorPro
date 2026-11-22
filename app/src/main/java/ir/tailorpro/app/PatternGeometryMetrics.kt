@@ -1,8 +1,6 @@
 package ir.tailorpro.app
 
 import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Deterministic geometry measurements for TailorPro Pattern IR.
@@ -50,12 +48,11 @@ object PatternGeometryMetrics {
     fun pieceSignedAreaMm2(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         val boundary = piece.edges.flatMap { edge ->
-            edge.segments.flatMapIndexed { index, segment ->
-                val points = when (segment) {
-                    is PatternSegment.Line -> listOf(segment.start, segment.end)
-                    is PatternSegment.CubicBezier -> flatten(segment, curveSteps)
+            edge.segments.flatMap { segment ->
+                when (segment) {
+                    is PatternSegment.Line -> listOf(segment.start)
+                    is PatternSegment.CubicBezier -> flatten(segment, curveSteps).dropLast(1)
                 }
-                if (index == 0) points.dropLast(1) else points.dropLast(1)
             }
         }
         if (boundary.size < 3) return 0.0
