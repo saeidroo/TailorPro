@@ -2,8 +2,8 @@ package ir.tailorpro.app
 
 import android.content.ContentValues
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SQLiteOpenHelper
 import org.json.JSONObject
 
 internal fun parseMeasurementCentimeters(raw: String?): Double? {
@@ -95,13 +95,38 @@ data class TailorExpense(
     val notes: String, val createdAt: Long
 )
 
-class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_local.db", null, 5) {
+class TailorDatabase(context: Context) : SQLiteOpenHelper(
+    context,
+    DATABASE_NAME,
+    DatabaseKeyManager.getOrCreatePassphrase(context),
+    null,
+    DATABASE_VERSION,
+    0,
+    null,
+    null,
+    false
+) {
+    companion object {
+        private const val DATABASE_NAME = "tailorpro_secure.db"
+        private const val LEGACY_DATABASE_NAME = "tailorpro_local.db"
+        private const val DATABASE_VERSION = 5
+    }
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         db.setForeignKeyConstraintsEnabled(true)
     }
 
     override fun onCreate(db: SQLiteDatabase) {
+        val legacyFile = java.io.File(db.path).parentFile?.resolve(LEGACY_DATABASE_NAME)
+            ?: throw IllegalStateException("مسیر دیتابیس در دسترس نیست.")
+        if (legacyFile.exists() && legacyFile.length() > 0L) {
+            migratePlaintextDatabase(db, legacyFile)
+            return
+        }
+        createCurrentSchema(db)
+    }
+
+    private fun createCurrentSchema(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE customers (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -134,6 +159,42 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         db.execSQL("CREATE INDEX index_measurements_customer ON measurements(customer_id, measured_at DESC)")
         createOrdersTable(db)
         createFinanceTables(db)
+    }
+
+    private fun migratePlaintextDatabase(db: SQLiteDatabase, legacyFile: java.io.File) {
+        val escapedPath = legacyFile.absolutePath.replace("'", "''")
+        db.execSQL("ATTACH DATABASE '$escapedPath' AS legacy KEY ''")
+        val sourceVersion = try {
+            val version = db.rawQuery("PRAGMA legacy.user_version", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+            require(version in 1..DATABASE_VERSION) {
+                "نسخه دیتابیس قبلی پشتیبانی نمی‌شود؛ فایل اصلی حفظ شده است."
+            }
+            db.rawQuery("SELECT sqlcipher_export('main', 'legacy')", null).use { cursor ->
+                check(cursor.moveToFirst()) { "انتقال دیتابیس قدیمی ناموفق بود." }
+            }
+            version
+        } finally {
+            runCatching { db.execSQL("DETACH DATABASE legacy") }
+        }
+        if (sourceVersion < DATABASE_VERSION) onUpgrade(db, sourceVersion, DATABASE_VERSION)
+    }
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        val integrity = db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else ""
+        }
+        check(integrity.equals("ok", ignoreCase = true)) {
+            "بررسی سلامت دیتابیس رمزگذاری‌شده موفق نبود."
+        }
+        val hasCustomersTable = db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers'",
+            null
+        ).use { it.moveToFirst() }
+        check(hasCustomersTable) { "ساختار دیتابیس کامل نیست؛ فایل قدیمی حذف نشد." }
+        context.deleteDatabase(LEGACY_DATABASE_NAME)
     }
 
     private fun createOrdersTable(db: SQLiteDatabase) {
