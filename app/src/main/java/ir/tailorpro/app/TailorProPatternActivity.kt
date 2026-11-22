@@ -18,6 +18,7 @@ import java.io.ByteArrayInputStream
 class TailorProPatternActivity : ComponentActivity() {
     private var webView: WebView? = null
     private var pendingText: String? = null
+    private var pageConfigured = false
     private val documentSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         val content = pendingText
         pendingText = null
@@ -48,6 +49,7 @@ class TailorProPatternActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pageConfigured = false
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         val model = intent.getStringExtra(EXTRA_MODEL)
         val measurements = intent.getStringExtra(EXTRA_MEASUREMENTS)
@@ -65,18 +67,27 @@ class TailorProPatternActivity : ComponentActivity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     request.url.host != ASSET_HOST
                 override fun onPageFinished(view: WebView, url: String?) {
+                    if (pageConfigured) return
+                    pageConfigured = true
                     addon?.let { view.evaluateJavascript(it, null) }
                     if (!model.isNullOrBlank() && !measurements.isNullOrBlank()) {
-                        val config = org.json.JSONObject()
-                            .put("model", model)
-                            .put("measurements", org.json.JSONObject(measurements))
-                        view.evaluateJavascript("window.tpConfigure && window.tpConfigure($config)") { result ->
-                            if (result == null || result == "null" || result.contains("\\\"ok\\\":false")) {
-                                runOnUiThread {
-                                    Toast.makeText(this@TailorProPatternActivity, "اتصال مدل و اندازه‌ها به موتور الگو ناموفق بود.", Toast.LENGTH_LONG).show()
+                        runCatching {
+                            org.json.JSONObject()
+                                .put("model", model)
+                                .put("measurements", org.json.JSONObject(measurements))
+                        }.onSuccess { config ->
+                            view.evaluateJavascript("window.tpConfigure && window.tpConfigure($config)") { result ->
+                                if (result == null || result == "null" || result.contains("\\\"ok\\\":false")) {
+                                    runOnUiThread {
+                                        Toast.makeText(this@TailorProPatternActivity, "اتصال مدل و اندازه‌ها به موتور الگو ناموفق بود.", Toast.LENGTH_LONG).show()
+                                    }
                                 }
                             }
+                        }.onFailure {
+                            Toast.makeText(this@TailorProPatternActivity, "اطلاعات ورودی الگو قابل خواندن نیست.", Toast.LENGTH_LONG).show()
                         }
+                    } else {
+                        Toast.makeText(this@TailorProPatternActivity, "مدل یا اندازه‌های الگو ارسال نشده‌اند.", Toast.LENGTH_LONG).show()
                     }
                 }
             }
