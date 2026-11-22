@@ -263,7 +263,7 @@ object GarmentCatalog {
             id == "t_kurdi_men" ->
                 mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "t_kurdi_women" || id == "t_kurdi_gown" ||
-                id == "t_azari" || id == "t_qashqai" ||
+                id == "t_faghiane" || id == "t_azari" || id == "t_qashqai" ||
                 id == "t_baluchi" || id == "t_local_dress" ->
                 dressMeasurements
             id.startsWith("t_") ->
