@@ -76,7 +76,8 @@
   add(CP, 'کلاه هود', ['shoulder'], m => hood(m));
   add(CP, 'جیب کانگورویی', [], () => [kang(30, 18)]);
 
-  /* رفرش رابط پس از افزودن مدل‌ها */
-  if (typeof renderEngines === 'function') renderEngines();
-  renderTabs(); render();
+  /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
+  engines();
+  tabs();
+  render();
 })();
