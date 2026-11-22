@@ -257,8 +257,8 @@ private fun TailorProApp() {
                         else MeasurementsPage(
                             customer = customer,
                             measurements = if (measurementRefresh >= 0) database.getMeasurements(customer.id) else emptyList(),
-                            onSave = { bust, waist, hip, shoulder, sleeve, arm, neck, length, notes ->
-                                database.addMeasurement(customer.id, bust, waist, hip, shoulder, sleeve, arm, neck, length, notes)
+                            onSave = { values, notes ->
+                                database.addDetailedMeasurement(customer.id, values, notes)
                                 measurementRefresh++
                                 page = AppPage.MEASUREMENTS
                             },
@@ -1510,77 +1510,133 @@ private fun CustomerProfilePage(
 private fun MeasurementsPage(
     customer: TailorCustomer,
     measurements: List<TailorMeasurement>,
-    onSave: (String, String, String, String, String, String, String, String, String) -> Unit,
+    onSave: (Map<GarmentMeasurementKey, Double>, String) -> Unit,
     onBack: () -> Unit
 ) {
-    var bust by remember { mutableStateOf("") }
-    var waist by remember { mutableStateOf("") }
-    var hip by remember { mutableStateOf("") }
-    var shoulder by remember { mutableStateOf("") }
-    var sleeve by remember { mutableStateOf("") }
-    var arm by remember { mutableStateOf("") }
-    var neck by remember { mutableStateOf("") }
-    var dressLength by remember { mutableStateOf("") }
+    val activeFields = remember { MeasurementCatalog.fields.filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK } }
+    val values = remember(customer.id) { mutableStateMapOf<GarmentMeasurementKey, String>() }
     var notes by remember { mutableStateOf("") }
     var measurementError by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹ بازگشت به مشتریان", color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onBack))
-        PageTitle(customer.fullName, "دفتر اندازه‌گیری • مقادیر را بر حسب سانتی‌متر وارد کن")
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            "‹ بازگشت به مشتریان",
+            color = Brown,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.clickable(onClick = onBack)
+        )
+        PageTitle(customer.fullName, "دفتر اندازه‌گیری • واحد تمام مقادیر سانتی‌متر است")
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Paper)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text("ثبت اندازه‌های جدید", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("هر بار اندازه‌گیری، به‌عنوان یک سابقه جداگانه ذخیره می‌شود.", color = MutedBrown, fontSize = 10.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MeasurementField("دور سینه", bust, { bust = it }, Modifier.weight(1f))
-                    MeasurementField("دور کمر", waist, { waist = it }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MeasurementField("دور باسن", hip, { hip = it }, Modifier.weight(1f))
-                    MeasurementField("سرشانه", shoulder, { shoulder = it }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MeasurementField("قد آستین", sleeve, { sleeve = it }, Modifier.weight(1f))
-                    MeasurementField("دور بازو", arm, { arm = it }, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MeasurementField("دور گردن", neck, { neck = it }, Modifier.weight(1f))
-                    MeasurementField("قد لباس", dressLength, { dressLength = it }, Modifier.weight(1f))
-                }
-                OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("توضیحات اندازه‌گیری") }, minLines = 2)
-                if (measurementError.isNotBlank()) Text(measurementError, color = Color(0xFFB3261E), fontSize = 11.sp)
-                Button(onClick = {
-                    val entered = listOf(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength)
-                        .map { it.trim() }.filter { it.isNotEmpty() }
-                    val invalid = entered.any { raw ->
-                        val normalized = raw.toLatinDigits().replace('٫', '.').replace(',', '.')
-                        normalized.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 && it <= 500.0 } != true
-                    }
-                    when {
-                        entered.isEmpty() -> measurementError = "حداقل یک اندازه را وارد کن."
-                        invalid -> measurementError = "اندازه‌ها باید عدد معتبر بین صفر تا ۵۰۰ سانتی‌متر باشند."
-                        else -> {
-                            onSave(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength, notes)
-                            bust = ""; waist = ""; hip = ""; shoulder = ""; sleeve = ""; arm = ""; neck = ""; dressLength = ""; notes = ""
-                            measurementError = ""
+                Text(
+                    "فقط اندازه‌های لازم را وارد کن؛ خانه‌های خالی ذخیره نمی‌شوند. هر ثبت، سابقه‌ای جداگانه است.",
+                    color = MutedBrown,
+                    fontSize = 10.sp
+                )
+                MeasurementSection.entries.forEach { section ->
+                    val sectionFields = activeFields.filter { it.section == section }
+                    if (sectionFields.isNotEmpty()) {
+                        Text(section.title, color = Brown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        sectionFields.forEach { field ->
+                            MeasurementField(
+                                label = "${field.key.label} (cm)",
+                                value = values[field.key].orEmpty(),
+                                onValueChange = { values[field.key] = it },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(field.instruction, color = MutedBrown, fontSize = 10.sp)
                         }
                     }
-                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Brown), shape = RoundedCornerShape(12.dp)) {
+                }
+                OutlinedTextField(
+                    notes,
+                    { notes = it },
+                    Modifier.fillMaxWidth(),
+                    label = { Text("توضیحات و روش/شرایط خاص اندازه‌گیری") },
+                    minLines = 2
+                )
+                if (measurementError.isNotBlank()) {
+                    Text(measurementError, color = Color(0xFFB3261E), fontSize = 11.sp)
+                }
+                Button(
+                    onClick = {
+                        val parsed = linkedMapOf<GarmentMeasurementKey, Double>()
+                        val invalid = mutableListOf<String>()
+                        activeFields.forEach { field ->
+                            val raw = values[field.key].orEmpty().trim()
+                            if (raw.isNotEmpty()) {
+                                val value = parseMeasurementCentimeters(raw)
+                                if (value == null) invalid += field.key.label
+                                else parsed[field.key] = value
+                            }
+                        }
+                        when {
+                            parsed.isEmpty() && invalid.isEmpty() ->
+                                measurementError = "حداقل یک اندازه را وارد کن."
+                            invalid.isNotEmpty() ->
+                                measurementError = "این اندازه‌ها عدد معتبر بر حسب سانتی‌متر نیستند: ${invalid.joinToString("، ")}"
+                            else -> {
+                                onSave(parsed, notes)
+                                values.clear()
+                                notes = ""
+                                measurementError = ""
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brown),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
                     Text("ذخیره اندازه‌گیری")
                 }
             }
         }
+
         Text("سوابق اندازه‌گیری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (measurements.isEmpty()) {
-            InfoCard("هنوز اندازه‌ای ثبت نشده", "اولین اندازه‌گیری را وارد کن", "سوابق قبلی پس از ذخیره در همین پرونده نمایش داده می‌شوند.")
+            InfoCard(
+                "هنوز اندازه‌ای ثبت نشده",
+                "اولین اندازه‌گیری را وارد کن",
+                "سوابق قبلی پس از ذخیره در همین پرونده نمایش داده می‌شوند."
+            )
         } else measurements.forEach { item ->
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Paper)) {
-                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(15.dp),
+                colors = CardDefaults.cardColors(containerColor = Paper)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(persianDate(item.measuredAt), color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(listOf(
-                        "سینه: ${item.bust}", "کمر: ${item.waist}", "باسن: ${item.hip}",
-                        "سرشانه: ${item.shoulder}", "آستین: ${item.sleeve}",
-                        "بازو: ${item.arm}", "گردن: ${item.neck}", "قد لباس: ${item.dressLength}"
-                    ).filter { !it.endsWith(": ") }.joinToString("  •  "), color = DarkBrown, fontSize = 11.sp)
+                    val savedValues = item.detailedValues()
+                    val displayValues = MeasurementCatalog.fields
+                        .filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK }
+                        .mapNotNull { field ->
+                            savedValues[field.key]?.let { value ->
+                                "${field.key.label}: ${NumberFormat.getNumberInstance(Locale("fa", "IR")).apply {
+                                    maximumFractionDigits = 2
+                                }.format(value)} cm"
+                            }
+                        }
+                    if (displayValues.isNotEmpty()) {
+                        Text(displayValues.joinToString("  •  "), color = DarkBrown, fontSize = 11.sp)
+                    } else {
+                        Text("مقدار تفصیلی برای این سابقه موجود نیست.", color = MutedBrown, fontSize = 10.sp)
+                    }
                     if (item.notes.isNotBlank()) Text(item.notes, color = MutedBrown, fontSize = 10.sp)
                 }
             }
@@ -1589,17 +1645,20 @@ private fun MeasurementsPage(
 }
 
 @Composable
-private fun MeasurementField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(value, onValueChange, modifier = modifier, label = { Text(label, fontSize = 10.sp) },
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-}
-
-private fun persianDate(timestamp: Long): String {
-    val calendar = PersianCalendar()
-    calendar.time = Date(timestamp)
-    val formatter = SimpleDateFormat("yyyy/MM/dd - HH:mm", Locale("fa", "IR"))
-    formatter.calendar = calendar
-    return formatter.format(calendar.time)
+private fun MeasurementField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedTextField(
+        value,
+        onValueChange,
+        modifier = modifier,
+        label = { Text(label, fontSize = 10.sp) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    )
 }
 
 @Composable
