@@ -1536,3 +1536,40 @@
 4. `SEAT_CIRC` تا روشن‌شدن تفاوت واقعی آن با `HIP_CIRC_FULL` شناسه معلق است؛ مقدار یکسان نباید دوبار ثبت شود.
 5. شناسه‌های دارای `_L` و `_R` در فهرست‌های قدیمی به شناسه پایه و `side` مستقل مهاجرت می‌کنند؛ اما برای کمیت‌هایی که واقعاً دو نقطه یا دو سمت مستقل دارند، هر دو سمت جداگانه ثبت می‌شود.
 6. همه ردیف‌های این دسته تا پایان بررسی روش، منبع و نقاط مرجع در وضعیت `NEEDS_VALIDATION` باقی می‌مانند؛ هیچ‌کدام در این مرحله `APPROVED` اعلام نمی‌شوند.
+
+### 31.8 رجیستری ساختاریافته — دسته B: شانه، بازو و دست
+
+این دسته، اندازه‌های شانه، اندام فوقانی و دست را به قرارداد بخش 31.1 متصل می‌کند. شناسه‌های پایه در این جدول بدون پسوند سمت هستند؛ مقدار هر سمت با فیلد مستقل `side=LEFT` یا `side=RIGHT` ذخیره می‌شود. همه روش‌ها تا بررسی نقاط دقیق، مسیر، وضعیت بدن و تکرارپذیری در وضعیت `NEEDS_VALIDATION` هستند.
+
+| measurementId canonical | نام فارسی | نام انگلیسی | نوع | ناحیه بدن | sidePolicy | روش/نقاط و وضعیت |
+|---|---|---|---|---|---|---|
+| `SHOULDER_LENGTH` | طول شانه | Shoulder length | LENGTH | شانه | LEFT/RIGHT | از پایه گردن/نقطه آغاز شانه تا SHOULDER_POINT همان سمت؛ نقطه آغاز باید در Method تثبیت شود؛ NEEDS_VALIDATION |
+| `ARMHOLE_CIRC` | دور حلقه بدن | Body armhole circumference | CIRCUMFERENCE | اتصال بازو و تنه | LEFT/RIGHT | حلقه کامل دور اتصال بازو به تنه با نقاط زیر بغل جلو/پشت؛ از ARMHOLE_DEPTH متمایز؛ NEEDS_VALIDATION |
+| `UPPER_ARM_CIRC` | دور بازوی بالا | Upper arm circumference | CIRCUMFERENCE | بازو | LEFT/RIGHT | بیشترین محیط بخش بالایی بازو؛ محل و فاصله از مراجع ثبت شود؛ NEEDS_VALIDATION |
+| `MID_UPPER_ARM_CIRC` | دور میانه بازو | Mid upper-arm circumference | CIRCUMFERENCE | بازو | LEFT/RIGHT | سطح میانی با فاصله/درصد تعریف‌شده از طول بازو؛ NEEDS_VALIDATION |
+| `BICEPS_CIRC_RELAXED` | دور عضله دوسر در حالت رها | Relaxed biceps circumference | CIRCUMFERENCE | بازو | LEFT/RIGHT | وضعیت عضله رها و آرنج در حالت تعریف‌شده؛ با اندازه منقبض یا بیشترین دور بازو یکی فرض نشود؛ NEEDS_VALIDATION |
+| `ARM_LENGTH_SHOULDER_TO_WRIST` | طول شانه تا مچ | Shoulder-to-wrist arm length | CUSTOM_PATH | بازو و ساعد | LEFT/RIGHT | SHOULDER_POINT تا WRIST_LEVEL در مسیر سطحی تعریف‌شده؛ طول مستقیم باید Method جدا داشته باشد؛ NEEDS_VALIDATION |
+| `SHOULDER_TO_ELBOW` | طول شانه تا آرنج | Shoulder-to-elbow length | CUSTOM_PATH | بازو | LEFT/RIGHT | SHOULDER_POINT تا ELBOW_TIP در مسیر سطحی تعریف‌شده؛ NEEDS_VALIDATION |
+| `ELBOW_CIRC` | دور آرنج | Elbow circumference | CIRCUMFERENCE | آرنج | LEFT/RIGHT | عبور از برجستگی آرنج؛ زاویه آرنج و سطح مسیر اجباری؛ حالت خم/صاف با methodVersion یا Method مستقل؛ NEEDS_VALIDATION |
+| `ELBOW_TO_WRIST` | طول آرنج تا مچ | Elbow-to-wrist length | CUSTOM_PATH | ساعد | LEFT/RIGHT | مرجع آرنج تا WRIST_LEVEL؛ مسیر سطحی از فاصله مستقیم تفکیک شود؛ NEEDS_VALIDATION |
+| `FOREARM_CIRC` | دور ساعد | Forearm circumference | CIRCUMFERENCE | ساعد | LEFT/RIGHT | بیشترین محیط یا سطح میانی باید در Method جدا مشخص شود؛ محل با فاصله از آرنج/مچ ثبت شود؛ NEEDS_VALIDATION |
+| `WRIST_CIRC` | دور مچ دست | Wrist circumference | CIRCUMFERENCE | مچ دست | LEFT/RIGHT | سطح باریک یا سطح استخوانی باید در Method مشخص شود؛ NEEDS_VALIDATION |
+| `ARM_INNER_LENGTH` | طول داخلی بازو | Inner arm length | CUSTOM_PATH | سطح داخلی بازو و ساعد | LEFT/RIGHT | مسیر سطح داخلی از نقطه آغاز مصوب تا WRIST_LEVEL؛ با طول بیرونی شانه تا مچ متفاوت است؛ NEEDS_VALIDATION |
+| `HAND_LENGTH` | طول دست | LENGTH | دست | LEFT/RIGHT | HAND_BASE تا MIDDLE_FINGER_TIP در امتداد محور میانی؛ NEEDS_VALIDATION |
+| `PALM_WIDTH` | پهنای کف دست | Palm width | WIDTH | دست | LEFT/RIGHT | فاصله عرضی بین دو لبه کف دست؛ شست خارج از عرض مگر Method خاص تصریح کند؛ NEEDS_VALIDATION |
+| `HAND_GIRTH` | دور کف دست | Hand girth | CIRCUMFERENCE | دست | LEFT/RIGHT | مسیر محیطی از برجستگی مفاصل کف‌دستی؛ ورود شست تابع Method؛ NEEDS_VALIDATION |
+| `THUMB_CIRC` | دور شست | Thumb circumference | CIRCUMFERENCE | انگشت شست | LEFT/RIGHT | سطح پایه/میانه/نزدیک نوک باید با `site` یا Method مشخص شود؛ NEEDS_VALIDATION |
+| `FINGER_LENGTH` | طول انگشت | Finger length | LENGTH | انگشتان دست | LEFT/RIGHT | شناسه انگشت در فیلد `digit` (INDEX/MIDDLE/RING/LITTLE/THUMB) ثبت شود؛ از چین پایه تا نوک؛ NEEDS_VALIDATION |
+
+#### 31.8.1 قواعد تکمیلی دسته B
+1. `ARM_LENGTH_SHOULDER_TO_WRIST` شناسه canonical است؛ `ARM_LENGTH_SHOULDER_WRIST` و `ARM_LENGTH_SHOULDER_WRIST_L/R` فقط aliasهای قدیمی‌اند. پسوند سمت به فیلد `side` منتقل می‌شود.
+2. `SHOULDER_TO_WRIST_L` و `SHOULDER_TO_ELBOW_L` در متن‌های قبلی ممکن است با مسیر/نقاط متفاوت ثبت شده باشند؛ قبل از مهاجرت باید تطبیق Method انجام شود. نام مشابه به‌تنهایی مجوز تبدیل خودکار نیست.
+3. `UPPER_ARM_CIRC` و `BICEPS_CIRC_RELAXED` دو اندازه مستقل تلقی می‌شوند، زیرا وضعیت عضله و محل بیشترین محیط ممکن است متفاوت باشد. اگر در یک کارگاه روش واحد و همسان اثبات شد، alias فقط پس از بازبینی ثبت می‌شود.
+4. `MID_UPPER_ARM_CIRC` شناسه مستقل برای سطح میانی است؛ نباید با `UPPER_ARM_CIRC` جایگزین شود.
+5. `ELBOW_CIRC` بدون ثبت وضعیت زاویه آرنج کامل نیست. اگر حالت صاف و خم به‌عنوان دو پروتکل کاربردی مستقل تعریف شوند، از دو Method نسخه‌دار استفاده می‌شود؛ تنها در صورت تفاوت واقعی کمیت، شناسه جدا تعریف خواهد شد.
+6. `FOREARM_CIRC` باید سطح را ثبت کند؛ بیشترین محیط ساعد و محیط میانی ساعد یک مقدار قابل جایگزینی نیستند. برای سطح میانی، شناسه مستقل `MID_FOREARM_CIRC` در صورت نیاز محصول پس از تکمیل روش افزوده خواهد شد.
+7. `ARMHOLE_CIRC` اندازه محیطی حلقه بدن است؛ `ARMHOLE_DEPTH` و عمق‌های جلو/پشت، اندازه‌های عمقی هستند و نباید با آن ادغام شوند.
+8. برای `FINGER_LENGTH`، انگشت با فیلد ساختاریافته `digit` مشخص می‌شود؛ تولید شناسه‌های پراکنده برای هر انگشت و هر سمت ممنوع است. انگشت اشاره، میانی، حلقه، کوچک و شست در صورت نیاز هرکدام رکورد مستقل دارند.
+9. اندازه‌های تخصصی دستکش ممکن است به دور بندها، عرض مفاصل یا طول قطعات انگشت نیاز داشته باشند؛ این اندازه‌ها تا تعریف مسیر و کاربرد، به‌عنوان فیلدهای سفارشی تأییدنشده باقی می‌مانند.
+10. شناسه `ARM_LENGTH_NECK_WRIST` از فهرست اولیه فعلاً وارد رجیستری فعال نمی‌شود؛ نقطه آغاز «گردن» مبهم است و باید با تعیین landmark و کاربرد دقیق، یا به شناسه مشخص تبدیل شود یا به‌عنوان alias کنار گذاشته شود.
+11. همه مدخل‌های این دسته `NEEDS_VALIDATION` هستند؛ وجود دستورالعمل متنی در فصل 17 به معنی تأیید نهایی Method یا تصویر راهنما نیست.
