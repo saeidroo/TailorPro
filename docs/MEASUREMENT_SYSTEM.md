@@ -5632,3 +5632,129 @@ Branch بررسی‌شده: `setup/android-foundation`
 - همه شناسه‌ها تا زمان تکمیل منبع، روش، بازبینی متخصص و آزمون تکرارپذیری در وضعیت اعتبار قبلی باقی می‌مانند.
 - هیچ شناسه، alias، migration، schema، داده، فرم یا کد برنامه تغییر نکرد.
 - هیچ بخش خارج از Category A آغاز نشد.
+
+
+---
+## 31.67 دفتر کارت‌های پیش‌نویس برای تمام اندازه‌های غیرسر
+
+تاریخ: 2026-11-22  
+هدف: تبدیل فهرست 35 اندازه غیرسرِ باقی‌مانده به دفتر کارت‌های قابل تکمیل، با تعیین صریح آنچه فعلاً می‌دانیم و آنچه برای دستورالعمل اجرایی کم است. این دفتر جایگزین کارت کامل 31.66 نیست؛ هر موردی که اطلاعات حیاتی آن نامعلوم است با مانع مشخص ثبت می‌شود.
+
+### 31.67.1 قواعد این دفتر
+
+- دامنه این دفتر 35 شناسه غیرسر به‌جز BODY_HEIGHT و BODY_WEIGHT است؛ آن دو پرونده‌های مستقل 31.62 و 31.63 دارند.
+- HEAD_CIRC، HEAD_LENGTH و HEAD_WIDTH به دستور کاربر فعلاً خارج از بررسی جزئی باقی می‌مانند.
+- «نوع کمیت» یک طبقه‌بندی مفهومی اولیه است، نه تأیید استاندارد.
+- هرجا نقطه، مسیر، سطح، ابزار یا شکل دقیق در دسترس نیست، با عبارت «نیازمند تعیین» ثبت می‌شود؛ جای خالی با حدس پر نمی‌شود.
+- همه کارت‌ها فعلاً DRAFT یا NEEDS_METHOD_DECISION هستند و هیچ‌کدام APPROVED_FOR_PRODUCT نیستند.
+
+### 31.67.2 دفتر وضعیت کارت‌ها
+
+| ID | نوع کمیت اولیه | روش/تعریف فعلی | مهم‌ترین فیلدهای ناقص برای تکمیل کارت | وضعیت کارت |
+|---|---|---|---|---|
+| `NECK_CIRC` | محیط | دور گردن در سطح پایین غضروف تیروئید؛ کاندیدای بند 5.3.2 | شکل مسیر، وضعیت دقیق سر، پوشش، تکرار و دقت ابزار | NEEDS_SOURCE |
+| `NECK_BASE_CIRC` | محیط | محیط پایه گردن از نقاط پایه جلو و پشت؛ کاندیدای 5.3.3 | شکل کامل مسیر chainette، اتصال نقاط و کنترل کشش | NEEDS_SOURCE |
+| `NECK_LENGTH_SIDE` | طول سطحی | احتمال ارتباط با 5.4.1 از side neck point تا shoulder point | تأیید معنای شناسه، سمت، مسیر و تطبیق نقطه آغاز/پایان | NEEDS_METHOD_DECISION |
+| `CHEST_BUST_CIRC` | محیط | سه گزینه مجزا: bust girth، contoured bust girth، chest girth at axilla | انتخاب مفهوم محصولی، سطح، وضعیت پوشش/لباس زیر و روش متناظر | NEEDS_METHOD_DECISION |
+| `HIGH_BUST_CIRC` | محیط | محیط بالاتنه در سطح تعریف‌شده؛ سطح دقیق هنوز نهایی نیست | تعیین سطح و شکل، تفکیک از upper chest و chest-at-axilla | NEEDS_METHOD_DECISION |
+| `UNDER_BUST_CIRC` | محیط | محیط زیر بافت سینه در کاربرد مرتبط | رضایت، ضرورت، پوشش، حریم خصوصی، سطح دقیق و روش مرجع | NEEDS_SPECIALIST_REVIEW |
+| `UPPER_CHEST_CIRC` | محیط | تعریف مستقل هنوز ثابت نشده؛ از HIGH_BUST جدا نگه داشته شود | تعریف، سطح، روش و اثبات استقلال | NEEDS_METHOD_DECISION |
+| `WAIST_CIRC_NATURAL` | محیط | محیط در waist level طبیعی؛ کاندیدای 5.3.8 | شکل مسیر، وضعیت تنفس/تنه، تکرار و ابزار | NEEDS_SOURCE |
+| `WAIST_CIRC_DESIGN` | محیط بدن یا اندازه لباس | مفهوم طراحی/لباسی محتمل؛ هنوز body measure بودنش روشن نیست | تعیین دامنه داده، خط طراحی، ease و ارتباط با اندازه بدن | NEEDS_METHOD_DECISION |
+| `ABDOMEN_CIRC` | محیط | محیط شکم در سطح تعریف‌شده | تعیین landmark/ارتفاع دقیق و شکل؛ روش تکرار | NEEDS_METHOD_DECISION |
+| `LOWER_ABDOMEN_CIRC` | محیط | مفهوم پایین شکم بدون معادل مستقیم قطعی در بندهای بررسی‌شده | نقطه/ارتفاع، سطح عبور، روش معتبر و کاربرد محصول | NEEDS_METHOD_DECISION |
+| `HIP_CIRC_FULL` | محیط | محیط در بیشترین برجستگی خلفی باسن؛ کاندیدای hip girth | شکل مسیر، تعریف سطح بیشینه، پوشش و کنترل افقی بودن | NEEDS_SOURCE |
+| `HIP_CIRC_HIGH` | محیط | کاندیدای upper hip girth | تعیین سطح دقیق، شکل و تفکیک از top hip | NEEDS_SOURCE |
+| `HIP_CIRC_LOW` | محیط | کاندیدای top hip girth | تعیین سطح دقیق، شکل و تفکیک از upper hip | NEEDS_SOURCE |
+| `SEAT_CIRC` | محیط | شناسه معلق؛ استقلال از HIP_CIRC_FULL ثابت نشده | تعریف مستقل و شواهد روش؛ در غیر این صورت تصمیم محصولی درباره نگهداری | NEEDS_METHOD_DECISION |
+| `SHOULDER_WIDTH` | عرض | دو کاندیدای متفاوت در 5.4.2 و 5.4.3 | انتخاب بند، نقاط ابتدا/انتها، ابزار و شکل | NEEDS_METHOD_DECISION |
+| `BACK_WIDTH` | عرض | عرض پشت بین armscye lines؛ دو نام نقطه/سطح رقیب ثبت شده | انتخاب landmark، ارتفاع و شکل مرجع | NEEDS_METHOD_DECISION |
+| `FRONT_CHEST_WIDTH` | عرض | across-front width کاندیدا؛ با armscye front-to-back width متفاوت | تثبیت سطح، چین زیر بغل جلو، ابزار و شکل | NEEDS_SOURCE |
+| `UPPER_BACK_WIDTH` | عرض | روش مستقل مستقیم هنوز یافت نشده | تعریف نقاط، سطح، ابزار و تعیین بدن/لباس بودن | NEEDS_METHOD_DECISION |
+| `BUST_POINT_DISTANCE` | فاصله عرضی | کاندیدای 5.2.3 بین دو bust point | اعتبارسنجی شکل، پوشش/لباس زیر، ابزار و سمت | NEEDS_SOURCE |
+| `SHOULDER_TO_BUST` | طول سطحی یا فاصله | روش استاندارد 5.4.10 از side neck point تا bust point است، نه الزاماً از shoulder point | تصمیم نقطه شروع و نوع مسیر؛ تطبیق نام با قصد محصول | NEEDS_METHOD_DECISION |
+| `NECK_POINT_DISTANCE` | عرض/فاصله مستقیم | احتمال ارتباط با neck base width 5.2.2 بین side neck points | تعریف دقیق دو نقطه، نوع فاصله و ابزار | NEEDS_METHOD_DECISION |
+| `ARMHOLE_DEPTH` | عمق/ارتفاع عمودی | کاندیدای scye depth در 5.4.6 از back neck point تا لبه بالایی خط‌کش زیر بغل | شکل، وضعیت بازو، تنظیم خط‌کش و کنترل عمود بودن | NEEDS_SOURCE |
+| `FRONT_ARMSCYE_DEPTH` | عمق | معادل مستقل قطعی در بررسی فعلی تثبیت نشده؛ معلق | نقاط جلو، صفحه، روش و اثبات استقلال | NEEDS_METHOD_DECISION |
+| `BACK_ARMSCYE_DEPTH` | عمق | مفهوم کارگاهی محتمل؛ تطبیق قطعی با scye depth انجام نشده | نقاط پشت، راستا، ابزار و منبع روش | NEEDS_METHOD_DECISION |
+| `FRONT_NECK_TO_WAIST` | طول سطحی | کاندیدای 5.4.8 از front neck point تا waist level | شکل مسیر، محل دقیق waist level، وضعیت بدن و تکرار | NEEDS_SOURCE |
+| `BACK_NECK_TO_WAIST` | طول سطحی | دو روش 5.4.5 و 5.4.13 رقیب‌اند | انتخاب روش، نقطه شروع، مسیر و شکل | NEEDS_METHOD_DECISION |
+| `SIDE_LENGTH_ARMHOLE_WAIST` | طول سطحی | دو روش 5.4.9 و 5.4.11 رقیب‌اند | انتخاب نقطه زیر بغل، مسیر پهلو و شکل | NEEDS_METHOD_DECISION |
+| `FRONT_LENGTH_SHOULDER_WAIST` | طول سطحی | نام از شانه شروع می‌شود؛ 5.4.8 از front neck point شروع می‌شود | تعیین نقطه شانه، مسیر و روش مستقل | NEEDS_METHOD_DECISION |
+| `BACK_LENGTH_SHOULDER_WAIST` | طول سطحی | دو مسیر پشت 5.4.5 و 5.4.13 متمایزند | تعیین مبدأ، مسیر، روش و شکل | NEEDS_METHOD_DECISION |
+| `BUST_HEIGHT` | ارتفاع عمودی یا طول سطحی | 5.1.7 ارتفاع عمودی bust point از زمین است؛ ممکن است با قصد خیاطی فعلی متفاوت باشد | تعیین معنای محصولی، مبدأ/مقصد، راستا و ابزار | NEEDS_METHOD_DECISION |
+| `WAIST_TO_HIP` | ارتفاع عمودی یا طول سطحی | دو مفهوم محتمل؛ هنوز انتخاب نشده | تعیین نوع فاصله، سطح کمر و سطح باسن، شکل/ابزار | NEEDS_METHOD_DECISION |
+| `WAIST_TO_HIGH_HIP` | ارتفاع عمودی یا طول سطحی | مقصد upper hip یا top hip نامشخص | انتخاب سطح مقصد و نوع مسیر | NEEDS_METHOD_DECISION |
+| `TORSO_LENGTH` | طول سطحی یا مقدار محاسبه‌شده | چند مفهوم مستقل؛ torso height محاسبه‌شده جایگزین طول سطحی نیست | تعیین تعریف، نقاط، مسیر یا فرمول، provenance | NEEDS_METHOD_DECISION |
+| `CUSTOM_REFERENCE_LENGTH` | طول سفارشی | اندازه بین نقاط انتخابی با ثبت کامل metadata | الزام نام نقاط، مسیر، کاربرد، سمت و نسخه روش | DRAFT |
+
+### 31.67.3 اولویت تکمیل دسته‌جمعی
+
+برای جلوگیری از تکمیل کارت‌ها بر پایه فرض، ترتیب کار بر اساس وابستگی روش تعیین می‌شود:
+
+**اولویت 1 — قابل پیگیری با متن و شکل مرجع مشخص‌تر**
+- NECK_CIRC
+- NECK_BASE_CIRC
+- WAIST_CIRC_NATURAL
+- HIP_CIRC_FULL
+- HIP_CIRC_HIGH
+- HIP_CIRC_LOW
+- FRONT_CHEST_WIDTH
+- BUST_POINT_DISTANCE
+- ARMHOLE_DEPTH
+- FRONT_NECK_TO_WAIST
+
+**اولویت 2 — نیازمند انتخاب بین چند روش یا تعیین معنای محصول**
+- NECK_LENGTH_SIDE
+- CHEST_BUST_CIRC
+- HIGH_BUST_CIRC
+- UPPER_CHEST_CIRC
+- WAIST_CIRC_DESIGN
+- ABDOMEN_CIRC
+- LOWER_ABDOMEN_CIRC
+- SEAT_CIRC
+- SHOULDER_WIDTH
+- BACK_WIDTH
+- UPPER_BACK_WIDTH
+- SHOULDER_TO_BUST
+- NECK_POINT_DISTANCE
+- FRONT_ARMSCYE_DEPTH
+- BACK_ARMSCYE_DEPTH
+- BACK_NECK_TO_WAIST
+- SIDE_LENGTH_ARMHOLE_WAIST
+- FRONT_LENGTH_SHOULDER_WAIST
+- BACK_LENGTH_SHOULDER_WAIST
+- BUST_HEIGHT
+- WAIST_TO_HIP
+- WAIST_TO_HIGH_HIP
+- TORSO_LENGTH
+
+**اولویت 3 — قالب سفارشی با metadata**
+- UNDER_BUST_CIRC
+- CUSTOM_REFERENCE_LENGTH
+
+این اولویت‌بندی صرفاً برنامه بررسی است و به معنی تأیید یا رد اندازه‌ها نیست.
+
+### 31.67.4 معیار خروج هر کارت از پیش‌نویس
+
+هیچ کارت از وضعیت پیش‌نویس خارج نمی‌شود مگر اینکه همه موارد زیر مستند باشند:
+1. تعریف کمیت و کاربرد خیاطی بدون ابهام؛
+2. نقاط و سطح مرجع قابل شناسایی؛
+3. مسیر/راستای دقیق و وضعیت بدن؛
+4. ابزار و شیوه تماس؛
+5. بند و شکل منبع یا روش تخصصی مستند؛
+6. تصمیم متخصص درباره انتخاب روش در صورت وجود گزینه‌های رقیب؛
+7. آزمون تکرارپذیری و معیار پذیرش مستند؛
+8. واحد، دقت، provenance و نسخه روش؛
+9. کنترل حریم خصوصی برای اندازه‌های حساس.
+
+### 31.67.5 تصمیم این مرحله
+
+- برای تمام 35 شناسه غیرسر، وضعیت کارت و مهم‌ترین کمبودها ثبت شد.
+- این کار به معنی تکمیل دستورالعمل اجرایی یا تأیید روش نیست.
+- هیچ‌یک از شناسه‌ها APPROVED_FOR_PRODUCT نشد.
+- هیچ شناسه‌ای حذف، ادغام، تغییر نام یا alias نشد.
+- سه شناسه سر همچنان خارج از دامنه بررسی جزئی باقی ماندند.
+- BODY_HEIGHT و BODY_WEIGHT همچنان در پرونده‌های مستقل قبلی هستند.
+- کد، schema، پایگاه داده، migration، فرم و رابط کاربری تغییر نکردند.
+- دامنه پروژه همچنان فقط Category A است.
