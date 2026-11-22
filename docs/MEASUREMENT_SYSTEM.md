@@ -111,13 +111,12 @@
 |---|---|
 | THIGH_CIRC_UPPER | دور بالای ران؛ سمت در فیلد side |
 | THIGH_CIRC_MID | دور میانه ران؛ سمت در فیلد side |
-| THIGH_CIRC_LOWER | دور پایین ران؛ سمت در فیلد side |
+| THIGH_CIRC_LOWER | دور پایین ران؛ فاصله از مرکز زانو در Method ثبت شود؛ سمت در فیلد side |
 | (alias) UPPER_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_UPPER؛ نگاشت فقط پس از تطبیق سطح |
 | (alias) MID_THIGH_CIRC | نام قدیمی احتمالی THIGH_CIRC_MID؛ نگاشت فقط پس از تطبیق سطح |
 | KNEE_CIRC | دور زانو؛ وضعیت خمیدگی و مسیر در Method ثبت شود |
 | CALF_CIRC | بیشترین دور ساق؛ ارتفاع محل بیشینه ثبت شود |
 | LOWER_LEG_CIRC | دور پایین ساق در سطح تعریف‌شده؛ سمت در فیلد side |
-| THIGH_CIRC_LOWER | دور پایین ران؛ فاصله از مرکز زانو باید در Method تعیین شود |
 | ABOVE_KNEE_CIRC | دور بالای زانو در فاصله تعریف‌شده از مرکز زانو |
 | BELOW_KNEE_CIRC | دور زیر زانو در فاصله تعریف‌شده از مرکز زانو |
 | MID_CALF_CIRC | دور ساق در سطح میانی؛ مستقل از بیشترین دور ساق |
