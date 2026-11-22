@@ -462,3 +462,55 @@ Use a hybrid, fully local architecture: native Kotlin owns customer data, measur
 - No online dependency may be required at runtime; internet may be used by developers for source retrieval and app updates only.
 - No app code, dependency, pattern file, measurement schema, database, or UI has been changed by this research.
 - Existing Category A measurement validation remains a prerequisite; this section does not authorize new measurement fields or methods.
+
+
+## 17. Combined on-device pattern engine architecture (2026-11-22)
+
+### 17.1 Product decision
+
+Build one TailorPro-owned hybrid engine that runs entirely inside the Android app, without network access at runtime. "Hybrid" means multiple local pattern-generation modules behind one stable interface, not a cloud service and not several separate user-facing tools.
+
+### 17.2 Proposed components
+
+1. **Native Kotlin Pattern Core** — owns the canonical measurement input contract, unit handling (cm), ease rules, validation gates, pattern catalogue, design/version metadata, local storage, job orchestration, and output validation.
+2. **TailorPro Pattern IR (intermediate representation)** — a documented app-owned geometry model for points, lines, curves, closed pieces, seam edges, seam allowances, darts, folds, notches, grainlines, labels, cut counts, and paired-seam relationships. Every engine adapter must translate into this same representation. Geometry is stored in millimetres internally; user-facing body measurements remain in centimetres.
+3. **FreeSewing adapter (JavaScript, bundled locally)** — first compatibility module for existing MIT-licensed parametric designs that pass review. Bundle the required JavaScript, design packages, fonts, and dependencies in the app; execute locally through WebView/WebViewAssetLoader or another vetted embedded JS runtime. No CDN, remote fonts, npm runtime, or network fallback.
+4. **Native Kotlin drafting modules** — implement TailorPro-owned parametric blocks and styles for garment families or features not covered adequately by FreeSewing. This is the long-term coverage path and avoids making the catalogue dependent on a single upstream project.
+5. **Local geometry and output module** — validates geometry and seam relationships, lays out pieces, renders preview, and creates true-scale tiled PDF plus SVG. PDF generation and print calibration are native/local responsibilities, not dependent on a remote conversion service.
+6. **Pattern catalogue and package manager (offline)** — stores versioned pattern definitions, supported measurement requirements, options, compatibility, provenance, and licence notices inside the app. Catalogue updates arrive only with an app update or a user-installed offline package; generation itself never downloads content.
+
+### 17.3 Role of other projects
+
+- **Seamly2D and OpenSloper:** development-time reference/authoring tools only. Do not ship their desktop applications or link their GPL code into the Android app as part of this plan. Any independently recreated pattern logic or imported definitions require provenance and licence review.
+- **FreeSewing:** candidate source for compatible design modules, not the whole engine. Its GitHub monorepo is marked archived and points to the project's new Codeberg home; pin a reviewed commit/package set and verify maintenance, package licences, dependencies, and offline bundling before adoption.
+- **No GPL desktop runtime:** no Seamly2D/OpenSloper process or service is required on device.
+
+### 17.4 Runtime flow
+
+Customer and garment selection -> native measurement contract -> choose a compatible local design package -> adapter computes geometry -> convert to TailorPro Pattern IR -> validate piece closure, seam pairing/length, allowance, scale and bounds -> local layout/preview -> save and export tiled PDF/SVG. All stages execute on the device in airplane mode.
+
+### 17.5 Why this is the preferred combination
+
+- Reuses mature parametric design logic where compatible instead of rewriting every pattern immediately.
+- Keeps native ownership of customer data, measurements, validation, output quality, and offline guarantees.
+- Adds new garment families through native modules without changing the user-facing workflow or output format.
+- Avoids tying the app to the GPL desktop applications and their desktop build stacks.
+- Preserves an adapter boundary so the JavaScript module can be replaced or supplemented later.
+
+### 17.6 Build order and acceptance gates
+
+A. Define and test the TailorPro Pattern IR with synthetic geometry only; do not introduce new customer measurement IDs before Category A is approved.
+B. Build a tiny offline proof-of-concept with one reviewed FreeSewing design bundled locally; verify airplane-mode generation and conversion into Pattern IR.
+C. Implement native PDF/SVG output and a calibration square; verify a 100 mm test square prints at 100 mm.
+D. Implement native parametric base blocks for uncovered garment families.
+E. Benchmark at least bodice/top, skirt, trousers, shirt with collar/sleeves, and jacket/coat; physically test toile fit and seam matching before publishing each pattern.
+F. Test cold start, app restart, airplane mode, low-memory Android devices, and absence of network requests throughout generation, preview, save, and export.
+
+### 17.7 Constraints and non-decisions
+
+- This is an architecture proposal, not an implementation commit.
+- No engine dependency has yet been added to Gradle or the APK.
+- No FreeSewing code or pattern package has yet been copied into the repository.
+- No TailorPro Pattern IR schema, customer measurement field, measurement ID, database migration, UI, or Android code has been created or changed.
+- The existing Category A measurement validation prerequisite remains in force. This section does not authorize new measurements or bypass its review.
+- Final adoption of FreeSewing remains conditional on a pinned-source, licence, dependency, build-size, performance, and offline test.
