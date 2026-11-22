@@ -200,6 +200,8 @@ private fun TailorProApp() {
                             database.addOrder(customerId, customerName, garment, description, dueDate, total, deposit, notes)
                             orders.clear()
                             orders.addAll(database.getOrders())
+                            payments.clear()
+                            payments.addAll(database.getPayments())
                         },
                         onStatusChange = { order, status ->
                             database.updateOrderStatus(order.id, status)
