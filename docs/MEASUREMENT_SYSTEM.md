@@ -1481,3 +1481,58 @@
 - فهرست کامل ۱۰۰٪ شناسه‌ها هنوز تأیید نشده است؛ استخراج ماشینی واژه‌های بزرگ از متن به‌تنهایی مرجع قطعی شناسه‌ها نیست، زیرا نام انواع داده، وضعیت‌ها و پروفایل لباس نیز در سند وجود دارد.
 - گام بعدی: تبدیل فهرست اندازه‌های مادر به رجیستری ساختاریافته، بررسی تک‌تک مدخل‌ها، تعیین canonical/alias و اتصال هر مدخل به landmark و method معتبر.
 - وضعیت فاز اندازه‌گیری همچنان `DRAFT / UNDER_REVIEW` است.
+
+### 31.7 رجیستری ساختاریافته — دسته A: عمومی، سر و گردن، تنه
+
+این دسته نخستین قطعه از رجیستری است. نوع اندازه و ناحیه بر اساس فهرست مادر تعیین شده‌اند؛ `NEEDS_VALIDATION` یعنی تعریف نقاط و روش اجرایی هنوز باید با پروتکل مربوط تطبیق و تأیید شود. وجود یک ردیف در این جدول به معنی تأیید روش نیست.
+
+| measurementId canonical | نام فارسی | نام انگلیسی | نوع | ناحیه بدن | sidePolicy | روش/نقاط و وضعیت |
+|---|---|---|---|---|---|---|
+| `BODY_HEIGHT` | قد ایستاده | Standing body height | HEIGHT | عمومی | NOT_APPLICABLE | زمین تا بالاترین نقطه سر؛ NEEDS_VALIDATION |
+| `BODY_WEIGHT` | وزن بدن | Body weight | WEIGHT | عمومی | NOT_APPLICABLE | ابزار وزن‌کشی و واحد جرم مستقل؛ NEEDS_VALIDATION |
+| `HEAD_CIRC` | دور سر | Head circumference | CIRCUMFERENCE | سر | NOT_APPLICABLE | مسیر محیطی باید در روش کلاه مشخص شود؛ NEEDS_VALIDATION |
+| `HEAD_LENGTH` | طول سر | Head length | LENGTH | سر | NOT_APPLICABLE | نقاط ابتدا/انتها و صفحه مرجع تعیین نشده؛ NEEDS_VALIDATION |
+| `HEAD_WIDTH` | عرض سر | Head width | WIDTH | سر | NOT_APPLICABLE | نقاط جانبی و صفحه مرجع تعیین نشده؛ NEEDS_VALIDATION |
+| `NECK_CIRC` | دور گردن | Neck circumference | CIRCUMFERENCE | گردن | NOT_APPLICABLE | مسیر عمومی گردن؛ با دور پایه گردن یکی فرض نشود؛ NEEDS_VALIDATION |
+| `NECK_BASE_CIRC` | دور پایه گردن | Neck base circumference | CIRCUMFERENCE | پایه گردن | NOT_APPLICABLE | مسیر روی نقاط پایه گردن؛ NEEDS_VALIDATION |
+| `NECK_LENGTH_SIDE` | طول کنار گردن | Side neck length | LENGTH | گردن | NOT_APPLICABLE | از نقطه پایه گردن تا نقطه انتهایی تعریف‌شده؛ NEEDS_VALIDATION |
+| `CHEST_BUST_CIRC` | دور سینه/برجستگی سینه | Chest/bust circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | عنوان مشترک فهرست مادر؛ پروتکل متناسب با بدن و پوشاک باید مشخص کند؛ NEEDS_VALIDATION |
+| `HIGH_BUST_CIRC` | دور بالای سینه | High bust circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | سطح و مسیر نوار باید تثبیت شود؛ NEEDS_VALIDATION |
+| `UNDER_BUST_CIRC` | دور زیر سینه | Under-bust circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | پروفایل مرتبط و رضایت/حریم خصوصی؛ NEEDS_VALIDATION |
+| `UPPER_CHEST_CIRC` | دور بالاتنه در سطح بالای سینه | Upper chest circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | سطح دقیق و تفاوت آن با HIGH_BUST_CIRC باید مستند شود؛ NEEDS_VALIDATION |
+| `WAIST_CIRC_NATURAL` | دور کمر طبیعی | Natural waist circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | خط کمر طبیعی علامت‌گذاری شود؛ NEEDS_VALIDATION |
+| `WAIST_CIRC_DESIGN` | دور کمر در خط انتخابی | Design/reference waist circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | خط انتخابی باید با landmark یا توضیح صریح ذخیره شود؛ NEEDS_VALIDATION |
+| `ABDOMEN_CIRC` | دور شکم | Abdomen circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | سطح اندازه‌گیری باید نسبت به کمر/ناف تعریف شود؛ NEEDS_VALIDATION |
+| `LOWER_ABDOMEN_CIRC` | دور پایین شکم | Lower abdomen circumference | CIRCUMFERENCE | تنه | NOT_APPLICABLE | سطح و مسیر دقیق نیازمند تعیین است؛ NEEDS_VALIDATION |
+| `HIP_CIRC_FULL` | دور باسن کامل | Full hip circumference | CIRCUMFERENCE | لگن | NOT_APPLICABLE | برجسته‌ترین سطح باسن؛ NEEDS_VALIDATION |
+| `HIP_CIRC_HIGH` | دور باسن بالا | High hip circumference | CIRCUMFERENCE | لگن | NOT_APPLICABLE | سطح ثابت نسبت به کمر/landmark باید تعیین شود؛ NEEDS_VALIDATION |
+| `HIP_CIRC_LOW` | دور باسن پایین | Low hip circumference | CIRCUMFERENCE | لگن | NOT_APPLICABLE | سطح دقیق باید تعریف شود؛ NEEDS_VALIDATION |
+| `SEAT_CIRC` | دور نشیمنگاه | Seat circumference | CIRCUMFERENCE | لگن | NOT_APPLICABLE | فعلاً شناسه معلق؛ تا اثبات تفاوت مسیر با HIP_CIRC_FULL ثبت جداگانه فعال نشود؛ NEEDS_VALIDATION |
+| `SHOULDER_WIDTH` | عرض شانه | Shoulder width | WIDTH | شانه | NOT_APPLICABLE | بین نقاط شانه؛ روش مستقیم/مسیر و نقاط دقیق باید تأیید شود؛ NEEDS_VALIDATION |
+| `BACK_WIDTH` | پهنای پشت | Back width | WIDTH | پشت | NOT_APPLICABLE | سطح و نقاط جانبی باید تعیین شوند؛ NEEDS_VALIDATION |
+| `FRONT_CHEST_WIDTH` | پهنای جلوی سینه | Front chest width | WIDTH | جلوی تنه | NOT_APPLICABLE | نقاط جانبی و سطح افقی باید تعیین شوند؛ NEEDS_VALIDATION |
+| `UPPER_BACK_WIDTH` | پهنای بالای پشت | Upper back width | WIDTH | پشت | NOT_APPLICABLE | از BACK_WIDTH جدا می‌ماند تا سطح و نقاط تطبیق داده شوند؛ NEEDS_VALIDATION |
+| `BUST_POINT_DISTANCE` | فاصله دو نقطه برجسته سینه | Bust point distance | DISTANCE | جلوی تنه | NOT_APPLICABLE | فاصله بین دو نقطه برجسته؛ روش مستقیم و صفحه ثبت شود؛ NEEDS_VALIDATION |
+| `SHOULDER_TO_BUST` | فاصله شانه تا نقطه برجسته سینه | Shoulder to bust point | LENGTH | جلوی تنه | LEFT/RIGHT | نقاط شانه و برجستگی همان سمت؛ NEEDS_VALIDATION |
+| `NECK_POINT_DISTANCE` | فاصله نقاط مرجع پایه گردن | Neck reference point distance | DISTANCE | گردن/تنه | NOT_APPLICABLE | زوج نقاط جلو/پشت باید در methodId مشخص شود؛ NEEDS_VALIDATION |
+| `ARMHOLE_DEPTH` | عمق حلقه آستین | Armhole depth | DEPTH | تنه/زیربغل | NOT_APPLICABLE | مستقیم یا مشتق بودن و نقاط مرجع باید تعیین شود؛ NEEDS_VALIDATION |
+| `FRONT_ARMSCYE_DEPTH` | عمق حلقه جلو | Front armscye depth | DEPTH | جلوی تنه | NOT_APPLICABLE | از عمق عمومی حلقه مستقل نگه داشته شود؛ NEEDS_VALIDATION |
+| `BACK_ARMSCYE_DEPTH` | عمق حلقه پشت | Back armscye depth | DEPTH | پشت تنه | NOT_APPLICABLE | از عمق عمومی حلقه مستقل نگه داشته شود؛ NEEDS_VALIDATION |
+| `FRONT_NECK_TO_WAIST` | قد جلو از پایه گردن تا کمر | Front neck-to-waist length | LENGTH | جلوی تنه | NOT_APPLICABLE | نقاط پایه گردن جلو و خط کمر طبیعی؛ NEEDS_VALIDATION |
+| `BACK_NECK_TO_WAIST` | قد پشت از نقطه گردنی تا کمر | Back neck-to-waist length | LENGTH | پشت تنه | NOT_APPLICABLE | نقطه گردنی مرجع و خط کمر؛ NEEDS_VALIDATION |
+| `SIDE_LENGTH_ARMHOLE_WAIST` | قد پهلو از زیربغل تا کمر | Side armhole-to-waist length | LENGTH | پهلو | LEFT/RIGHT | نقطه زیربغل و خط کمر همان سمت؛ NEEDS_VALIDATION |
+| `FRONT_LENGTH_SHOULDER_WAIST` | طول جلو از شانه تا کمر | Front shoulder-to-waist length | CUSTOM_PATH | جلوی تنه | NOT_APPLICABLE | مسیر سطحی و نقاط ابتدا/انتها باید مشخص شوند؛ NEEDS_VALIDATION |
+| `BACK_LENGTH_SHOULDER_WAIST` | طول پشت از شانه تا کمر | Back shoulder-to-waist length | CUSTOM_PATH | پشت تنه | NOT_APPLICABLE | مسیر سطحی و نقاط ابتدا/انتها باید مشخص شوند؛ NEEDS_VALIDATION |
+| `BUST_HEIGHT` | بلندی نقطه برجسته سینه | Bust point height | HEIGHT | جلوی تنه | LEFT/RIGHT | نقطه مرجع ارتفاع و سمت باید ثبت شود؛ NEEDS_VALIDATION |
+| `WAIST_TO_HIP` | فاصله کمر تا خط باسن | Waist-to-hip distance | LENGTH | تنه/لگن | NOT_APPLICABLE | خط کمر و سطح باسن باید در روش تثبیت شوند؛ NEEDS_VALIDATION |
+| `WAIST_TO_HIGH_HIP` | فاصله کمر تا باسن بالا | Waist-to-high-hip distance | LENGTH | تنه/لگن | NOT_APPLICABLE | نقاط و مسیر/صفحه اندازه‌گیری باید تعیین شوند؛ NEEDS_VALIDATION |
+| `TORSO_LENGTH` | طول تنه | Torso length | CUSTOM_PATH | تنه | NOT_APPLICABLE | بدون انتخاب نقاط ابتدا و انتها قابل ثبت نیست؛ NEEDS_VALIDATION |
+| `CUSTOM_REFERENCE_LENGTH` | طول سفارشی تا نقطه مرجع | Custom reference length | LENGTH | سفارشی | NOT_APPLICABLE | نام و شناسه نقطه انتهایی، نقطه آغاز و مسیر اجباری؛ NEEDS_VALIDATION |
+
+#### 31.7.1 تصمیم‌های تکمیلی دسته A
+1. `CHEST_BUST_CIRC` در فهرست اولیه یک عنوان دوگانه دارد؛ تا زمانی که روش‌های مستقل و نیاز واقعی روشن نشود، دو شناسه موازی `CHEST_CIRCUMFERENCE` و `BUST_CIRCUMFERENCE` به‌عنوان شناسه canonical تولید نمی‌شوند.
+2. `HIGH_BUST_CIRC` و `UPPER_CHEST_CIRC` فعلاً جدا هستند؛ شباهت نام برای ادغام کافی نیست. اختلاف سطح، landmark و مسیر باید با روش‌های معتبر بررسی شود.
+3. `NECK_CIRC` و `NECK_BASE_CIRC` دو مفهوم جدا باقی می‌مانند؛ هر دو فقط وقتی فعال‌اند که روش مستقل و غیرتکراری داشته باشند.
+4. `SEAT_CIRC` تا روشن‌شدن تفاوت واقعی آن با `HIP_CIRC_FULL` شناسه معلق است؛ مقدار یکسان نباید دوبار ثبت شود.
+5. شناسه‌های دارای `_L` و `_R` در فهرست‌های قدیمی به شناسه پایه و `side` مستقل مهاجرت می‌کنند؛ اما برای کمیت‌هایی که واقعاً دو نقطه یا دو سمت مستقل دارند، هر دو سمت جداگانه ثبت می‌شود.
+6. همه ردیف‌های این دسته تا پایان بررسی روش، منبع و نقاط مرجع در وضعیت `NEEDS_VALIDATION` باقی می‌مانند؛ هیچ‌کدام در این مرحله `APPROVED` اعلام نمی‌شوند.
