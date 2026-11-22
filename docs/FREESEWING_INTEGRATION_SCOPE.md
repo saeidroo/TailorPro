@@ -295,3 +295,79 @@ Minimum outstanding work before implementation:
 - No code, database, schema, migration, UI, or runtime architecture is changed.
 - The Category A measurement review remains in force; this research does not bypass it.
 - This section records official FreeSewing definitions, not a claim that the generated skirt has been fit-tested.
+
+
+## 14. Broader pattern-engine landscape review (2026-11-22)
+
+### 14.1 User requirement clarified
+
+The target is not a single pilot garment or a small fixed FreeSewing catalogue. The product goal is a broad, extensible pattern-generation system that can eventually cover garment families and many styles: tops, shirts, trousers, skirts, dresses, jackets/coats, sleeves, collars, children's clothing, and other specialty items.
+
+No reviewed source can honestly be described as an out-of-the-box engine that already contains every garment model and automatically drafts every style from measurements. Broad coverage requires a combination of:
+- a parametric geometry/drafting engine;
+- a growing, versioned library of garment blocks, components and style templates;
+- measurement definitions and adapters;
+- construction rules, seam/edge validation and print/export;
+- expert review and physical toile testing for each pattern family/style.
+
+### 14.2 Candidates found
+
+| Candidate | What it actually provides | Strength for TailorPro | Limitation / risk |
+|---|---|---|---|
+| OpenSloper | Open-source parametric drafting application with formula-driven points/curves, reusable pieces, seam checks, darts, hems, facings, buttons, size grading, material/layout tools, CLI/Python automation, SVG/DXF and tiled PDF | Strongest currently surfaced candidate for a reusable drafting/workflow engine and automation boundary | Version 0.6.0 explicitly described as early release; GPL-3.0; it is a drafting system, not a ready-made catalogue of every garment style. GPL obligations need legal review before embedding/distributing in a proprietary Android product |
+| GarmentCode / PyGarment | MIT-licensed modular Python framework for programmatically constructing parametric sewing patterns from panels, components, edges and interfaces; includes garment programs, parameter presets and a configurator | Strong candidate for a broad programmatic pattern library and custom garment-family generation; permissive MIT license is attractive | Research/developer framework, not a complete tailor-facing mobile engine; requires Python environment, authored garment programs and technical integration. Verify which garment programs are mature and printable before adoption |
+| Seamly2D | GPLv3+ desktop patternmaking CAD; patterns use formulas and individual custom measurement files or multi-size tables | Mature manual/parametric drafting environment; useful reference and potential authoring tool for building a pattern catalogue | Desktop application, not a ready-to-call Android library or automatic all-style generator; GPLv3+ licensing requires review |
+| Valentina | Open-source parametric patternmaking CAD related to Seamly workflows; supports formula-driven patterns and export workflows | Useful for authoring and inspecting professional parametric pattern files | Not established as a mobile embeddable engine; patterns still need to be authored and validated |
+| FreeSewing | MIT-licensed JavaScript parametric pattern engine and a curated collection of individual design packages | Useful source of reusable finished patterns and an existing JS engine | Catalogue is finite and design-specific; not a universal generator for every garment or style |
+| GarmageNet | Research generative model for 2D sewing panels, sewing relationships and 3D garment initializations, conditioned by text, point clouds or sketches | Interesting future research path for sketch-/prompt-driven design assistance | Research/training pipeline with GPU/PyTorch requirements; repository license is CC BY-NC-ND 4.0, so it is not a safe code-integration candidate for a commercial product without separate permission. Not a proven measurement-to-tailor-ready-pattern engine |
+
+### 14.3 Source references
+
+- OpenSloper official feature/status/licence page: https://www.opensloper.com/
+- OpenSloper source repository: https://github.com/opensloper/opensloper
+- GarmentCode official repository (MIT): https://github.com/maria-korosteleva/GarmentCode
+- GarmentCode research/data overview: https://igl.ethz.ch/projects/GarmentCodeData/
+- Seamly2D official repository (GPLv3+): https://github.com/FashionFreedom/Seamly2D
+- Valentina project: https://valentinaproject.bitbucket.io/
+- FreeSewing organisation and package ecosystem: https://github.com/freesewing
+- GarmageNet official implementation and licence: https://github.com/Style3D/garmagenet-impl
+
+### 14.4 Preliminary recommendation
+
+Do not commit the project to FreeSewing as the sole universal engine.
+
+The strongest candidates for the next technical evaluation are:
+
+1. **GarmentCode/PyGarment** as a possible programmatic foundation for building a broad, extensible library of garment families and components. Its MIT licence is a significant advantage, but its developer/research orientation and runtime requirements must be tested.
+2. **OpenSloper** as a possible drafting, geometry-validation, authoring and export subsystem. Its CLI/Python automation and formula-based pattern model are attractive, but its early-release status and GPL-3.0 licence are major adoption gates.
+3. **FreeSewing** as a supplementary source of already-authored parametric designs, not the only engine.
+4. **Seamly2D/Valentina** as reference/authoring tools for human patternmakers, rather than assuming their desktop applications can be embedded directly into Android.
+
+A likely long-term architecture is a TailorPro-owned pattern catalogue and measurement contract, with an engine adapter layer. Different backends may serve different pattern families. A common output contract should preserve pieces, curves, seam pairings, allowances, notches, grainlines, units, scale, and source/version metadata. The user should see one unified pattern workflow even if different backends generate different pattern families.
+
+This is a research direction, not an approved architecture. Do not import, fork, embed, or distribute any candidate before checking its exact licence, dependency licences, runtime, build reproducibility, and generated-output rights.
+
+### 14.5 Required next evaluation before selecting an engine
+
+Run a small but representative technical benchmark, not just a single skirt:
+- a basic bodice/top;
+- a pair of trousers;
+- a skirt;
+- a shirt with collar and sleeves;
+- a jacket/coat component set.
+
+For each candidate, verify:
+- can a developer author a new parametric style without rewriting the engine?
+- can the pattern be driven by individual customer measurements and controlled ease?
+- are curves, darts, folds, seam allowances, notches, grainlines and paired seam lengths represented?
+- can it export true-scale tiled PDF and SVG/DXF?
+- can it run as a service or be called reliably from the planned Android architecture?
+- can all dependencies and licences be used in the intended distribution model?
+- can a pattern be tested against a physical toile?
+
+### 14.6 Guardrails
+
+- No engine is selected or approved for production in this section.
+- FreeSewing is no longer assumed to be the sole engine.
+- No measurement IDs, measurement methods, database schema, app code, UI, or runtime have changed.
+- The current Category A measurement validation work remains a separate prerequisite; this research does not bypass it.
