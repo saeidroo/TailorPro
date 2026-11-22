@@ -8,10 +8,17 @@ enum class MeasurementSection(val title: String) {
     SPECIAL("اندازه‌های اختصاصی")
 }
 
+enum class MeasurementValueKind {
+    BODY,
+    GARMENT,
+    LEGACY
+}
+
 data class MeasurementFieldDefinition(
     val key: GarmentMeasurementKey,
     val section: MeasurementSection,
-    val instruction: String
+    val instruction: String,
+    val kind: MeasurementValueKind = MeasurementValueKind.BODY
 )
 
 /** راهنمای واحد اندازه‌ها؛ ورودی‌ها بر حسب سانتی‌متر هستند. */
@@ -27,7 +34,7 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.BACK_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "از مهره برجسته پشت گردن تا خط کمر پشت."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BUST_POINT_DISTANCE, MeasurementSection.UPPER_BODY, "فاصله بین دو نوک سینه."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BUST_HEIGHT, MeasurementSection.UPPER_BODY, "از کنار گردن تا نوک سینه."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_CROSS_BACK, MeasurementSection.UPPER_BODY, "کارور جلو و پشت؛ فقط برای خواندن سوابق قدیمی حفظ شده است."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_CROSS_BACK, MeasurementSection.UPPER_BODY, "کارور جلو و پشت؛ فقط برای خواندن سوابق قدیمی حفظ شده است.", MeasurementValueKind.LEGACY),
         MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_CROSS, MeasurementSection.UPPER_BODY, "عرض بالاتنه جلو، از محل اتصال حلقه آستین‌ها در امتداد افقی روی سینه."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BACK_CROSS, MeasurementSection.UPPER_BODY, "عرض بالاتنه پشت، از محل اتصال حلقه آستین‌ها در امتداد افقی پشت."),
         MeasurementFieldDefinition(GarmentMeasurementKey.NECK_TO_WAIST, MeasurementSection.UPPER_BODY, "از کنار گردن تا خط طبیعی کمر در مسیر الگوی بالاتنه."),
@@ -53,9 +60,9 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش.")
     )
 
-    /** فیلدهای قابل ثبت جدید؛ کلیدهای legacy فقط برای خواندن سوابق حفظ می‌شوند. */
+    /** فقط اندازه‌های بدن در دفتر مشتری ثبت می‌شوند؛ ابعاد لباس و کلیدهای قدیمی جدا هستند. */
     val entryFields: List<MeasurementFieldDefinition> =
-        fields.filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK }
+        fields.filter { it.kind == MeasurementValueKind.BODY }
 
     private val byKey = fields.associateBy { it.key }
 
