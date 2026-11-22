@@ -477,17 +477,33 @@ private fun FabricCalculatorPage(
                         onDismissRequest = { garmentMenuExpanded = false },
                         modifier = Modifier.heightIn(max = 360.dp)
                     ) {
-                        GarmentCatalog.inGroup(selectedGroup).forEach { garment ->
-                            DropdownMenuItem(
-                                text = { Text(garment.name, color = DarkBrown) },
-                                onClick = {
-                                    selectedGarment = garment
-                                    validationMessages = emptyList()
-                                    validationPassed = false
-                                    garmentMenuExpanded = false
+                        GarmentCatalog.inGroup(selectedGroup)
+                            .groupBy { it.subcategory }
+                            .forEach { (subcategory, garmentsInSubcategory) ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            subcategory,
+                                            color = Brown,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    },
+                                    onClick = {},
+                                    enabled = false
+                                )
+                                garmentsInSubcategory.forEach { garment ->
+                                    DropdownMenuItem(
+                                        text = { Text(garment.name, color = DarkBrown) },
+                                        onClick = {
+                                            selectedGarment = garment
+                                            validationMessages = emptyList()
+                                            validationPassed = false
+                                            garmentMenuExpanded = false
+                                        }
+                                    )
                                 }
-                            )
-                        }
+                            }
                     }
                 }
             }
