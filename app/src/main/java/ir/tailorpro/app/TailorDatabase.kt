@@ -298,6 +298,13 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(context, "tailorpro_lo
         customerId: Long, bust: String, waist: String, hip: String, shoulder: String,
         sleeve: String, arm: String, neck: String, dressLength: String, notes: String
     ): Long {
+        val rawMeasurements = listOf(bust, waist, hip, shoulder, sleeve, arm, neck, dressLength)
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+        require(rawMeasurements.isNotEmpty()) { "حداقل یک اندازه باید ثبت شود." }
+        require(rawMeasurements.all { parseMeasurementCentimeters(it) != null }) {
+            "اندازه‌ها باید عدد معتبر بر حسب سانتی‌متر باشند."
+        }
         val values = ContentValues().apply {
             put("customer_id", customerId)
             put("measured_at", System.currentTimeMillis())
