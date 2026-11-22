@@ -136,6 +136,23 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun specialGarmentModelsUseTheirOwnMeasurementProfiles() {
+        val school = requireNotNull(GarmentCatalog.findById("s_school"))
+        assertTrue(GarmentMeasurementKey.CHILD_HEIGHT in school.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in school.measurementKeys)
+        assertFalse(GarmentMeasurementKey.TROUSER_INSEAM in school.measurementKeys)
+
+        val workwear = requireNotNull(GarmentCatalog.findById("s_workwear"))
+        assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in workwear.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in workwear.measurementKeys)
+
+        val medical = requireNotNull(GarmentCatalog.findById("s_medical"))
+        assertTrue(GarmentMeasurementKey.SLEEVE_LENGTH in medical.measurementKeys)
+        assertTrue(GarmentMeasurementKey.NECK in medical.measurementKeys)
+        assertTrue(GarmentMeasurementKey.DRESS_LENGTH in medical.measurementKeys)
+    }
+
+    @Test
     fun measurementValidationRejectsInvalidNumbers() {
         val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
         val values = garment.measurementKeys.associateWith { 50.0 }.toMutableMap()
