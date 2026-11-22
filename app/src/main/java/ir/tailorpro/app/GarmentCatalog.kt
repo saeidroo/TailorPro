@@ -1,0 +1,236 @@
+package ir.tailorpro.app
+
+/**
+ * کاتالوگ دامنه‌ای لباس برای محاسبه‌گر متراژ.
+ *
+ * این فایل فقط هویت و دسته‌بندی مدل‌ها را تعریف می‌کند؛
+ * وجود یک مدل در کاتالوگ به معنی آماده‌بودن الگوی تأییدشده یا محاسبه قطعی آن نیست.
+ */
+enum class GarmentGroup(val title: String) {
+    WOMENS("زنانه"),
+    MENS("مردانه"),
+    KIDS("بچگانه و نوزادی"),
+    FORMAL_BRIDAL("مجلسی و عروس"),
+    TRADITIONAL("محلی و سنتی"),
+    SPECIAL("خاص و سفارشی")
+}
+
+/** روش ورود مدل به محاسبه‌گر؛ اسکن عکس یک روش انتخاب است، نه یک نوع لباس مستقل. */
+enum class GarmentInputMode {
+    CATALOG,
+    PHOTO_SCAN,
+    CUSTOM
+}
+
+enum class GarmentMeasurementKey(val label: String) {
+    HEIGHT("قد"),
+    BUST("دور سینه"),
+    WAIST("دور کمر"),
+    HIP("دور باسن"),
+    SHOULDER("سرشانه"),
+    NECK("دور گردن"),
+    FRONT_BODICE_LENGTH("قد بالاتنه جلو"),
+    BACK_BODICE_LENGTH("قد بالاتنه پشت"),
+    BUST_POINT_DISTANCE("فاصله سینه"),
+    BUST_HEIGHT("بلندی سینه"),
+    FRONT_CROSS_BACK("کارور جلو و پشت"),
+    SLEEVE_LENGTH("قد آستین"),
+    UPPER_ARM("دور بازو"),
+    WRIST("دور مچ"),
+    ARMHOLE("دور حلقه آستین"),
+    TROUSER_OUTSEAM("قد بیرون پا"),
+    TROUSER_INSEAM("قد داخل پا"),
+    CROTCH_DEPTH("بلندی فاق"),
+    THIGH("دور ران"),
+    KNEE("دور زانو"),
+    HEM("دور دمپا"),
+    SKIRT_LENGTH("قد دامن"),
+    DRESS_LENGTH("قد لباس"),
+    TRAIN_LENGTH("قد دنباله"),
+    HEAD_CIRCUMFERENCE("دور سر"),
+    CHILD_HEIGHT("قد کودک")
+}
+
+enum class GarmentFeature {
+    LINING, INTERFACING, PLEATS, GATHERS, CIRCULAR_SKIRT, TRAIN,
+    HOOD, COLLAR, CUFF, BUTTON_PLACKET, ZIPPER, POCKETS,
+    ASYMMETRIC, LAYERED, EMBROIDERY, LACE, SEQUINS, TRADITIONAL_DETAILS
+}
+
+data class GarmentDefinition(
+    val id: String,
+    val name: String,
+    val group: GarmentGroup,
+    val subcategory: String,
+    val measurementKeys: Set<GarmentMeasurementKey>,
+    val features: Set<GarmentFeature> = emptySet(),
+    /** شناسه پروفایل الگو؛ null یعنی هنوز الگوی مهندسی‌شده به آن متصل نشده است. */
+    val patternProfileId: String? = null
+) {
+    val hasValidatedPattern: Boolean get() = patternProfileId != null
+}
+
+object GarmentCatalog {
+    private val upperBody = setOf(
+        GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.SLEEVE_LENGTH, GarmentMeasurementKey.UPPER_ARM,
+        GarmentMeasurementKey.WRIST, GarmentMeasurementKey.ARMHOLE,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH, GarmentMeasurementKey.BACK_BODICE_LENGTH
+    )
+    private val lowerBody = setOf(
+        GarmentMeasurementKey.WAIST, GarmentMeasurementKey.HIP,
+        GarmentMeasurementKey.TROUSER_OUTSEAM, GarmentMeasurementKey.TROUSER_INSEAM,
+        GarmentMeasurementKey.CROTCH_DEPTH, GarmentMeasurementKey.THIGH,
+        GarmentMeasurementKey.KNEE, GarmentMeasurementKey.HEM
+    )
+    private val dressBody = upperBody + setOf(
+        GarmentMeasurementKey.HIP, GarmentMeasurementKey.DRESS_LENGTH,
+        GarmentMeasurementKey.BUST_POINT_DISTANCE, GarmentMeasurementKey.BUST_HEIGHT
+    )
+
+    val categories: List<GarmentGroup> = GarmentGroup.entries
+
+    val garments: List<GarmentDefinition> = buildList {
+        fun addItems(
+            group: GarmentGroup,
+            subcategory: String,
+            names: List<Pair<String, String>>,
+            measurements: Set<GarmentMeasurementKey>,
+            features: Set<GarmentFeature> = emptySet()
+        ) {
+            names.forEach { (id, name) ->
+                add(GarmentDefinition(id, name, group, subcategory, measurements, features))
+            }
+        }
+
+        // زنانه: بالاتنه
+        addItems(GarmentGroup.WOMENS, "بلوز و بالاتنه", listOf(
+            "w_blouse" to "بلوز", "w_shirt" to "شومیز", "w_tunic" to "تونیک",
+            "w_crop_top" to "کراپ‌تاپ", "w_top" to "تاپ", "w_bodysuit" to "بادی زنانه",
+            "w_tshirt" to "تی‌شرت زنانه", "w_vest" to "جلیقه زنانه"
+        ), upperBody, setOf(GarmentFeature.COLLAR, GarmentFeature.CUFF, GarmentFeature.BUTTON_PLACKET))
+
+        // زنانه: پایین‌تنه
+        addItems(GarmentGroup.WOMENS, "شلوار و دامن", listOf(
+            "w_trousers_straight" to "شلوار راسته", "w_trousers_slim" to "شلوار جذب",
+            "w_trousers_wide" to "شلوار گشاد", "w_trousers_baggy" to "شلوار بگ",
+            "w_trousers_flare" to "شلوار دمپا", "w_jeans" to "شلوار جین",
+            "w_shorts" to "شلوارک زنانه", "w_skirt_straight" to "دامن راسته",
+            "w_skirt_a_line" to "دامن فون", "w_skirt_circle" to "دامن کلوش",
+            "w_skirt_pleated" to "دامن پلیسه", "w_skirt_godet" to "دامن ترک",
+            "w_skirt_gathered" to "دامن چین‌دار", "w_skirt_pencil" to "دامن مدادی"
+        ), lowerBody, setOf(GarmentFeature.PLEATS, GarmentFeature.GATHERS, GarmentFeature.CIRCULAR_SKIRT))
+
+        // زنانه: یک‌تکه و بیرونی
+        addItems(GarmentGroup.WOMENS, "پیراهن و یک‌تکه", listOf(
+            "w_dress_short" to "پیراهن کوتاه", "w_dress_long" to "پیراهن بلند",
+            "w_dress_straight" to "پیراهن راسته", "w_dress_a_line" to "پیراهن فون",
+            "w_dress_circle" to "پیراهن کلوش", "w_dress_gathered" to "پیراهن چین‌دار",
+            "w_dress_doll" to "پیراهن عروسکی", "w_dress_beach" to "پیراهن ساحلی",
+            "w_sundress" to "سارافون", "w_jumpsuit" to "جامپسوت", "w_playsuit" to "اورال زنانه"
+        ), dressBody, setOf(GarmentFeature.ZIPPER, GarmentFeature.GATHERS))
+        addItems(GarmentGroup.WOMENS, "مانتو و لباس بیرونی", listOf(
+            "w_manteau_simple" to "مانتو ساده", "w_manteau_coat" to "مانتو کتی",
+            "w_manteau_abaya" to "مانتو عبایی", "w_manteau_poncho" to "مانتو پانچ",
+            "w_manteau_open" to "مانتو جلو باز", "w_manteau_belted" to "مانتو کمردار",
+            "w_manteau_flared" to "مانتو کلوش", "w_abaya" to "عبا",
+            "w_poncho" to "پانچو", "w_coat" to "پالتو زنانه",
+            "w_raincoat" to "بارانی زنانه", "w_jacket" to "کت زنانه"
+        ), dressBody, setOf(GarmentFeature.LINING, GarmentFeature.INTERFACING, GarmentFeature.POCKETS))
+
+        // مردانه
+        addItems(GarmentGroup.MENS, "بالاتنه", listOf(
+            "m_tshirt" to "تی‌شرت مردانه", "m_polo" to "پولوشرت",
+            "m_shirt_formal" to "پیراهن رسمی مردانه", "m_shirt_casual" to "پیراهن اسپرت مردانه",
+            "m_shirt_short" to "پیراهن آستین کوتاه", "m_hoodie" to "هودی",
+            "m_sweatshirt" to "سویشرت", "m_sweater" to "دورس",
+            "m_vest" to "جلیقه مردانه"
+        ), upperBody, setOf(GarmentFeature.COLLAR, GarmentFeature.CUFF, GarmentFeature.BUTTON_PLACKET, GarmentFeature.HOOD))
+        addItems(GarmentGroup.MENS, "شلوار", listOf(
+            "m_trousers" to "شلوار پارچه‌ای مردانه", "m_jeans" to "شلوار جین مردانه",
+            "m_chino" to "شلوار کتان", "m_jogger" to "شلوار اسلش",
+            "m_baggy" to "شلوار بگ مردانه", "m_shorts" to "شلوارک مردانه",
+            "m_kurdi_trousers" to "شلوار کردی مردانه"
+        ), lowerBody, setOf(GarmentFeature.POCKETS))
+        addItems(GarmentGroup.MENS, "کت و لباس بیرونی", listOf(
+            "m_jacket" to "کت تک", "m_suit" to "کت‌وشلوار مردانه",
+            "m_three_piece" to "کت‌وشلوار سه‌تکه", "m_coat" to "پالتو مردانه",
+            "m_raincoat" to "بارانی مردانه", "m_work_uniform" to "لباس فرم مردانه"
+        ), upperBody + lowerBody, setOf(GarmentFeature.LINING, GarmentFeature.INTERFACING, GarmentFeature.POCKETS))
+
+        // بچگانه و نوزادی
+        addItems(GarmentGroup.KIDS, "نوزادی", listOf(
+            "k_bodysuit" to "بادی نوزاد", "k_romper" to "سرهمی نوزاد",
+            "k_sleepwear_baby" to "لباس خواب نوزاد", "k_pants_baby" to "شلوار نوزادی",
+            "k_top_baby" to "بلوز نوزادی", "k_bib" to "پیش‌بند",
+            "k_hat" to "کلاه نوزاد", "k_mittens" to "دستکش نوزاد"
+        ), setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.BUST, GarmentMeasurementKey.HEIGHT))
+        addItems(GarmentGroup.KIDS, "دخترانه و پسرانه", listOf(
+            "k_girl_dress" to "پیراهن دخترانه", "k_sundress" to "سارافون بچگانه",
+            "k_skirt" to "دامن بچگانه", "k_manteau" to "مانتو بچگانه",
+            "k_trousers" to "شلوار بچگانه", "k_boy_suit" to "کت‌وشلوار پسرانه",
+            "k_boy_shirt" to "پیراهن پسرانه", "k_formal_dress" to "لباس مجلسی کودک",
+            "k_school_uniform" to "لباس مدرسه", "k_pajamas" to "لباس خواب کودک",
+            "k_coat" to "کاپشن و پالتو بچگانه"
+        ), setOf(GarmentMeasurementKey.CHILD_HEIGHT, GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST, GarmentMeasurementKey.HIP, GarmentMeasurementKey.DRESS_LENGTH))
+
+        // مجلسی و عروس؛ عمداً در کاتالوگ محاسبه متراژ حفظ شده‌اند.
+        addItems(GarmentGroup.FORMAL_BRIDAL, "مجلسی", listOf(
+            "f_evening_simple" to "لباس مجلسی ساده", "f_evening_gown" to "لباس شب",
+            "f_maxi" to "لباس ماکسی", "f_princess" to "لباس پرنسسی",
+            "f_mermaid" to "لباس ماهی", "f_train" to "لباس دنباله‌دار",
+            "f_bandeau" to "لباس دکلته", "f_sleeved" to "لباس مجلسی آستین‌دار",
+            "f_engagement" to "لباس نامزدی", "f_formal_girl" to "پیراهن مجلسی دخترانه"
+        ), dressBody + setOf(GarmentMeasurementKey.TRAIN_LENGTH),
+            setOf(GarmentFeature.LINING, GarmentFeature.LAYERED, GarmentFeature.LACE, GarmentFeature.TRAIN))
+        addItems(GarmentGroup.FORMAL_BRIDAL, "عروس", listOf(
+            "b_wedding" to "لباس عروس", "b_mermaid" to "لباس عروس ماهی",
+            "b_princess" to "لباس عروس پرنسسی", "b_civil" to "لباس فرمالیته",
+            "b_cape" to "شنل عروس", "b_veil" to "تور عروس"
+        ), dressBody + setOf(GarmentMeasurementKey.TRAIN_LENGTH),
+            setOf(GarmentFeature.LINING, GarmentFeature.LAYERED, GarmentFeature.LACE, GarmentFeature.TRAIN))
+
+        // محلی و سنتی
+        addItems(GarmentGroup.TRADITIONAL, "کردی و محلی", listOf(
+            "t_kurdi_women" to "لباس کردی زنانه", "t_kurdi_gown" to "لباس کردی مجلسی",
+            "t_kras" to "کراس", "t_sakhmeh" to "سخمه", "t_faghiane" to "فقیانه",
+            "t_jafi" to "جافی", "t_kurdi_men" to "لباس کردی مردانه",
+            "t_local_vest" to "جلیقه محلی"
+        ), dressBody + lowerBody, setOf(GarmentFeature.TRADITIONAL_DETAILS, GarmentFeature.LAYERED))
+        addItems(GarmentGroup.TRADITIONAL, "سایر پوشش‌های سنتی", listOf(
+            "t_azari" to "لباس آذری و ترکی", "t_qashqai" to "لباس قشقایی",
+            "t_baluchi" to "لباس بلوچی", "t_local_dress" to "لباس محلی زنانه",
+            "t_traditional_shirt" to "پیراهن سنتی", "t_traditional_skirt" to "دامن سنتی چین‌دار"
+        ), dressBody, setOf(GarmentFeature.TRADITIONAL_DETAILS, GarmentFeature.GATHERS))
+
+        // خاص و سفارشی
+        addItems(GarmentGroup.SPECIAL, "ورزشی و راحتی", listOf(
+            "s_sportswear" to "لباس ورزشی", "s_gym_set" to "ست باشگاهی",
+            "s_pajamas" to "لباس خواب و راحتی", "s_robe" to "روبدوشامبر",
+            "s_maternity" to "لباس بارداری", "s_plus_size" to "لباس سایز بزرگ"
+        ), dressBody, setOf(GarmentFeature.LAYERED))
+        addItems(GarmentGroup.SPECIAL, "فرم و کار", listOf(
+            "s_uniform" to "لباس فرم اداری", "s_school" to "لباس مدرسه",
+            "s_workwear" to "لباس کار", "s_chef" to "لباس آشپزی",
+            "s_medical" to "روپوش پزشکی", "s_costume" to "لباس نمایش و تئاتر",
+            "s_dance" to "لباس رقص", "s_religious" to "لباس مذهبی و پوشش بلند",
+            "s_chador" to "چادر"
+        ), dressBody, setOf(GarmentFeature.LINING, GarmentFeature.INTERFACING))
+    }
+
+    fun inGroup(group: GarmentGroup): List<GarmentDefinition> =
+        garments.filter { it.group == group }
+
+    fun search(query: String): List<GarmentDefinition> {
+        val normalized = query.trim()
+        if (normalized.isEmpty()) return emptyList()
+        return garments.filter { it.name.contains(normalized, ignoreCase = true) }
+    }
+
+    fun findById(id: String): GarmentDefinition? =
+        garments.firstOrNull { it.id == id }
+
+    fun subcategories(group: GarmentGroup): List<String> =
+        inGroup(group).map { it.subcategory }.distinct()
+}
