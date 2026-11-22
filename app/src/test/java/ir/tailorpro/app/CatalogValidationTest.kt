@@ -136,6 +136,24 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun tailoredMenswearIncludesFrontAndBackLengthsWithoutBustDartMeasurements() {
+        listOf("m_jacket", "m_coat", "m_raincoat", "m_suit", "m_three_piece", "m_work_uniform")
+            .forEach { id ->
+                val garment = requireNotNull(GarmentCatalog.findById(id))
+                assertTrue(GarmentMeasurementKey.FRONT_BODICE_LENGTH in garment.measurementKeys)
+                assertTrue(GarmentMeasurementKey.BACK_BODICE_LENGTH in garment.measurementKeys)
+                assertTrue(GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+                assertFalse(GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
+                assertFalse(GarmentMeasurementKey.BUST_HEIGHT in garment.measurementKeys)
+            }
+        listOf("m_suit", "m_three_piece", "m_work_uniform").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue(GarmentMeasurementKey.TROUSER_INSEAM in garment.measurementKeys)
+            assertTrue(GarmentMeasurementKey.CROTCH_DEPTH in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun specialGarmentModelsUseTheirOwnMeasurementProfiles() {
         val school = requireNotNull(GarmentCatalog.findById("s_school"))
         assertTrue(GarmentMeasurementKey.CHILD_HEIGHT in school.measurementKeys)
