@@ -345,6 +345,47 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun womensFormalBridalCapeAndVeilProfilesKeepDistinctLengthRequirements() {
+        listOf(
+            "f_evening_simple", "f_evening_gown", "f_maxi", "f_princess",
+            "f_mermaid", "f_bandeau", "f_sleeved", "f_engagement",
+            "b_wedding", "b_mermaid", "b_princess", "b_civil"
+        ).forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id needs waist-to-floor body length",
+                GarmentMeasurementKey.WAIST_TO_FLOOR in garment.measurementKeys)
+            assertTrue("$id needs finished dress length",
+                GarmentMeasurementKey.DRESS_LENGTH in garment.measurementKeys)
+            assertTrue("$id needs bust shaping measurements",
+                GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
+        }
+
+        val trainDress = requireNotNull(GarmentCatalog.findById("f_train"))
+        assertTrue(GarmentMeasurementKey.TRAIN_LENGTH in trainDress.measurementKeys)
+        assertTrue(GarmentMeasurementKey.WAIST_TO_FLOOR in trainDress.measurementKeys)
+
+        val cape = requireNotNull(GarmentCatalog.findById("b_cape"))
+        assertEquals(
+            setOf(
+                GarmentMeasurementKey.HEIGHT,
+                GarmentMeasurementKey.SHOULDER,
+                GarmentMeasurementKey.DRESS_LENGTH
+            ),
+            cape.measurementKeys
+        )
+        val veil = requireNotNull(GarmentCatalog.findById("b_veil"))
+        assertEquals(
+            setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.DRESS_LENGTH),
+            veil.measurementKeys
+        )
+
+        val girlsFormal = requireNotNull(GarmentCatalog.findById("f_formal_girl"))
+        assertTrue(GarmentMeasurementKey.CHILD_HEIGHT in girlsFormal.measurementKeys)
+        assertFalse(GarmentMeasurementKey.BUST_POINT_DISTANCE in girlsFormal.measurementKeys)
+        assertFalse(GarmentMeasurementKey.WAIST_TO_FLOOR in girlsFormal.measurementKeys)
+    }
+
+    @Test
     fun specialGarmentModelsUseTheirOwnMeasurementProfiles() {
         val school = requireNotNull(GarmentCatalog.findById("s_school"))
         assertTrue(GarmentMeasurementKey.CHILD_HEIGHT in school.measurementKeys)
