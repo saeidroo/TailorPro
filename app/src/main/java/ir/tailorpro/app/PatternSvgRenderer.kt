@@ -5,9 +5,20 @@ import java.util.Locale
 /**
  * Creates a self-contained SVG preview from TailorPro Pattern IR.
  * Coordinates and physical dimensions are expressed in centimetres.
- * This renderer does not perform nesting, seam-allowance offsets, or print tiling.
+ * Pieces are laid out side-by-side for a legible preview. This renderer does not
+ * perform nesting, seam-allowance offsets, or tiled full-scale printing.
  */
 object PatternSvgRenderer {
+    private data class PieceLayout(
+        val piece: PatternPieceGeometry,
+        val minX: Double,
+        val minY: Double,
+        val width: Double,
+        val height: Double,
+        val translateX: Double,
+        val translateY: Double
+    )
+
     fun render(
         document: TailorPatternDocument,
         marginCm: Double = DEFAULT_MARGIN_CM
@@ -18,26 +29,48 @@ object PatternSvgRenderer {
         val errors = document.validate()
         require(errors.isEmpty()) { "Cannot render invalid pattern: ${errors.joinToString("؛ ")}" }
 
-        val bounds = document.pieces.mapNotNull { PatternGeometryMetrics.pieceBoundsCm(it) }
-        require(bounds.isNotEmpty()) { "Pattern has no drawable geometry" }
+        val rawBounds = document.pieces.map { piece ->
+            piece to (PatternGeometryMetrics.pieceBoundsCm(piece)
+                ?: throw IllegalArgumentException("Pattern piece ${piece.id} has no drawable bounds"))
+        }
+        require(rawBounds.isNotEmpty()) { "Pattern has no drawable geometry" }
 
-        val minX = bounds.minOf { it.minX } - marginCm
-        val minY = bounds.minOf { it.minY } - marginCm
-        val maxX = bounds.maxOf { it.maxX } + marginCm
-        val maxY = bounds.maxOf { it.maxY } + marginCm
-        val width = maxX - minX
-        val height = maxY - minY
+        var cursorX = 0.0
+        val layouts = rawBounds.map { (piece, bounds) ->
+            val pieceWidth = bounds.maxX - bounds.minX
+            val pieceHeight = bounds.maxY - bounds.minY
+            require(pieceWidth > 0.0 && pieceHeight > 0.0) {
+                "Pattern piece ${piece.id} has zero dimensions"
+            }
+            PieceLayout(
+                piece = piece,
+                minX = bounds.minX,
+                minY = bounds.minY,
+                width = pieceWidth,
+                height = pieceHeight,
+                translateX = marginCm + cursorX - bounds.minX,
+                translateY = marginCm - bounds.minY
+            ).also {
+                cursorX += pieceWidth + PIECE_GAP_CM
+            }
+        }
+        val width = cursorX - PIECE_GAP_CM + marginCm * 2.0
+        val height = layouts.maxOf { it.height } + marginCm * 2.0
         require(width > 0.0 && height > 0.0) { "Pattern drawing has zero dimensions" }
 
         return buildString {
             append("""<svg xmlns="http://www.w3.org/2000/svg" version="1.1" """)
             append("""width="${format(width)}cm" height="${format(height)}cm" """)
-            append("""viewBox="${format(minX)} ${format(minY)} ${format(width)} ${format(height)}">""")
+            append("""viewBox="0 0 ${format(width)} ${format(height)}">""")
             append("<title>${xml(document.garmentId)} - ${xml(document.id)}</title>")
             append("""<metadata>TailorPro pattern ${xml(document.designVersion)} revision ${document.revision}; units=cm</metadata>""")
             append("""<g fill="none" stroke="#111" stroke-width="0.035" stroke-linejoin="round">""")
 
-            document.pieces.forEach { piece ->
+            layouts.forEach { layout ->
+                val piece = layout.piece
+                append(
+                    """<g data-piece-layout="${xml(piece.id)}" transform="translate(${format(layout.translateX)} ${format(layout.translateY)})">"""
+                )
                 piece.edges.forEach { edge ->
                     append("<path data-piece=\"${xml(piece.id)}\" data-edge=\"${xml(edge.id)}\" d=\"")
                     edge.segments.forEachIndexed { index, segment ->
@@ -49,7 +82,7 @@ object PatternSvgRenderer {
                             )
                         }
                     }
-                    append(""""/>""")
+                    append("\"/>")
                 }
 
                 piece.internalLines.forEach { line ->
@@ -58,18 +91,19 @@ object PatternSvgRenderer {
                     append("\" stroke-dasharray=\"0.2 0.1\"/>")
                 }
                 piece.darts.forEach { dart ->
-                    append("""<path data-dart="${xml(dart.id)}" d="M ${point(dart.legStart)} L ${point(dart.apex)} L ${point(dart.legEnd)}" stroke-dasharray="0.2 0.1"/>""")
-                }
-                piece.grainline?.let { grain ->
-                    append("""<path data-grainline="${xml(piece.id)}" d="M ${point(grain.start)} L ${point(grain.end)}" stroke-dasharray="0.4 0.1"/>""")
-                }
-                val pieceBounds = PatternGeometryMetrics.pieceBoundsCm(piece)
-                if (pieceBounds != null) {
                     append(
-                        """<text x="${format(pieceBounds.minX + 0.2)}" y="${format(pieceBounds.minY + 0.5)}" """ +
-                            """font-size="0.35" fill="#111" stroke="none">${xml(piece.label.text)}</text>"""
+                        """<path data-dart="${xml(dart.id)}" d="M ${point(dart.legStart)} L ${point(dart.apex)} L ${point(dart.legEnd)}" stroke-dasharray="0.2 0.1"/>"""
                     )
                 }
+                piece.grainline?.let { grain ->
+                    append(
+                        """<path data-grainline="${xml(piece.id)}" d="M ${point(grain.start)} L ${point(grain.end)}" stroke-dasharray="0.4 0.1"/>"""
+                    )
+                }
+                append(
+                    """<text x="${format(layout.minX + 0.2)}" y="${format(layout.minY + 0.5)}" font-size="0.35" fill="#111" stroke="none">${xml(piece.label.text)}</text>"""
+                )
+                append("</g>")
             }
             append("</g></svg>")
         }
@@ -87,4 +121,5 @@ object PatternSvgRenderer {
         .replace("'", "&apos;")
 
     const val DEFAULT_MARGIN_CM = 1.0
+    const val PIECE_GAP_CM = 3.0
 }
