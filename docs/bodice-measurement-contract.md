@@ -117,3 +117,45 @@ Armstrong Chapter 3 front/back draft. Do not rename current fields or add
 guessed formulas. First verify the full source figures and define the exact
 landmark protocol; then add distinct keys and wire them through persistence
 and the model-specific form.
+
+
+## Chapter 2 landmark verification — measurement semantics
+
+Source reviewed: Helen Joseph-Armstrong, *Patternmaking for Fashion Design*, 5th ed.,
+Chapter 2, “Form Measurements and Figure Analysis”, printed pp. 38–39
+(PDF preview pp. 44–45). The preview identifies these distinct landmarks and
+measurement paths:
+
+- Center length (5): neck to waist over the front bridge; the corresponding
+  front/back center-length lines are shown separately.
+- Full length (6): waist to shoulder at neck, parallel with the center lines.
+- Shoulder slope (7): center line at waist to shoulder tip.
+- Bust depth (9): shoulder tip to bust point.
+- Across chest (15): center front to a point 1 inch above mid-armhole.
+- Across back (16): center back to a point 1 inch above mid-armhole at the
+  pinhead ridge.
+- Bust arc (17) and back arc (18) are separate curved arc measurements; neither
+  is synonymous with across chest/back.
+- Across-shoulder (14), shoulder length (13), and the front/back center lengths
+  are distinct measurements, not one generic “shoulder” or “bodice length”.
+
+The book says arc measurements run from center lines to the side seam, and
+allows a full across-model measurement to be divided by two and recorded.
+TailorPro currently stores full across-chest/back spans for the native engine;
+the engine divides each by two to obtain the half-width used in its geometry.
+The form instructions now state the full-span landmarks and this conversion.
+
+The current FRONT_BODICE_LENGTH and BACK_BODICE_LENGTH instructions were
+corrected to identify front/back center length, rather than an ambiguous
+side-neck tape path. FRONT_CROSS and BACK_CROSS now identify the 1-inch
+(2.54 cm) above-mid-armhole landmarks. Unit tests lock these definitions.
+
+This review does NOT establish a complete Armstrong bodice implementation.
+The current engine still does not take the source-defined full-length, shoulder
+slope, bust depth, bust arc, back arc, waist arcs, dart placement, side length,
+or shoulder-length inputs as independent variables. Its armhole depth,
+shoulder drop, dart intake, and waist shaping remain project heuristics. The
+three native profiles remain preliminary and not approved for cutting.
+
+Source preview:
+https://api.pageplace.de/preview/DT0400.9781292037486_A24622054/preview-9781292037486_A24622054.pdf
