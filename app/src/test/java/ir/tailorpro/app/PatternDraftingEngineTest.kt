@@ -6,15 +6,27 @@ import org.junit.Test
 
 class PatternDraftingEngineTest {
     @Test
-    fun measurementCatalogHasUniqueKeysAndDefinesEveryNativeBlouseInput() {
+    fun measurementCatalogHasUniqueKeysAndDefinesEveryNativeUpperBodyInput() {
         val definitions = MeasurementCatalog.fields.associateBy { it.key }
         assertEquals(MeasurementCatalog.fields.size, definitions.size)
-        val blouse = GarmentCatalog.findById("w_blouse")
-            ?: error("Native blouse definition must exist")
-        assertTrue(blouse.measurementKeys.all { it in definitions })
+
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val garment = GarmentCatalog.findById(garmentId)
+                ?: error("Native garment $garmentId must exist")
+            assertTrue("$garmentId has an undefined measurement key",
+                garment.measurementKeys.all { it in definitions })
+        }
         assertTrue(MeasurementCatalog.entryFields.none {
             it.kind == MeasurementValueKind.LEGACY
         })
+        assertTrue(
+            definitions.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT)
+                .instruction.contains("پنس کمر پشت")
+        )
+        assertTrue(
+            definitions.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT)
+                .instruction.contains("پنس سرشانه پشت")
+        )
     }
 
     private fun blouseMeasurements() = mapOf(
