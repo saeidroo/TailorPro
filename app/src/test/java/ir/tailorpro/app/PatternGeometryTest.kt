@@ -122,6 +122,16 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun notchBeyondReferencedEdgeLengthIsRejected() {
+        val document = rectangleDocument().copy(
+            pieces = rectangleDocument().pieces.map { piece ->
+                piece.copy(notches = listOf(PatternNotch("bad-notch", "edge-1", 100.5)))
+            }
+        )
+        assertTrue(document.validate().any { it.contains("از طول لبه بیشتر") })
+    }
+
+    @Test
     fun zeroLengthGrainlineIsRejected() {
         val document = rectangleDocument().copy(
             pieces = rectangleDocument().pieces.map { piece ->
