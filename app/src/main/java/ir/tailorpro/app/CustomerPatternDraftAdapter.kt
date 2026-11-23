@@ -13,6 +13,7 @@ object CustomerPatternDraftAdapter {
         GarmentMeasurementKey.FRONT_CROSS,
         GarmentMeasurementKey.BACK_CROSS,
         GarmentMeasurementKey.BACK_BODICE_LENGTH,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH,
         GarmentMeasurementKey.WAIST_TO_HIP,
         GarmentMeasurementKey.SLEEVE_LENGTH,
         GarmentMeasurementKey.UPPER_ARM,
