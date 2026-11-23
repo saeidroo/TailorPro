@@ -41,16 +41,17 @@ does not make the remaining bodice construction source-complete or cutting-ready
 
 ## Acceptance status
 
-This document defines the measurement inputs needed before replacing the current
-heuristic front/back bodice geometry. It is a requirements/traceability contract,
-not a claim that the current app already collects these measurements and not a
-cutting approval.
+This document tracks which measurement families and construction landmarks
+have been source-traced into the current preliminary front/back bodice engine.
+The app now collects and uses the #5/#6 centerline measures and the #7/#12/#13/#14
+shoulder/neck measures. It does not yet implement the complete Armstrong bodice
+or authorize production cutting.
 
-The selected reference is Helen Joseph-Armstrong, *Patternmaking for Fashion
-Design*, 5th edition, Chapter 3, “Drafting the Basic Pattern Set”. The accessible
-text excerpts identify separate front and back construction inputs. The complete
-licensed chapter and its figures still need inspection before exact drafting
-coordinates and all measuring landmarks can be certified.
+The reference is Helen Joseph-Armstrong, *Patternmaking for Fashion Design*,
+5th edition, Chapters 2 and 3. The centerline and shoulder construction
+instructions have been checked against the available chapter text and figures.
+Remaining bust/back arcs, waist shaping, side length, neckline refinement and
+armscye geometry still need source tracing, tests and fitting verification.
 
 ## Current fields that must not be conflated
 
