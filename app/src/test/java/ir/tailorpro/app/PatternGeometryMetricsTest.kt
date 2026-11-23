@@ -92,7 +92,35 @@ class PatternGeometryMetricsTest {
             PatternGeometryMetrics.dartGeometryChecks(document)
             throw AssertionError("Expected non-finite dart coordinates to be rejected")
         } catch (expected: IllegalArgumentException) {
-            assertTrue(expected.message!!.contains("finite"))
+            assertTrue(expected.message!!.contains("محدود"))
+        }
+    }
+
+    @Test
+    fun dartDiagnosticsRejectOverflowingMeasurements() {
+        val piece = rectanglePiece("front", 100.0, 60.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "overflow",
+                    apex = PatternPointCm(Double.MAX_VALUE, 0.0),
+                    legStart = PatternPointCm(-Double.MAX_VALUE, 0.0),
+                    legEnd = PatternPointCm(0.0, 1.0)
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "overflowing-dart",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+
+        try {
+            PatternGeometryMetrics.dartGeometryChecks(document)
+            throw AssertionError("Expected overflowing dart dimensions to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("محدوده"))
         }
     }
 
