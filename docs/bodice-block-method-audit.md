@@ -408,9 +408,37 @@ Required before treating dart geometry as production-ready:
    calculation without mutating the original cutting geometry.
 3. Compare the two dart legs after folding and true the adjoining seam to the
    selected method's construction rule.
-4. Validate dart endpoints against their owning boundary and reject degenerate,
-   inverted, or out-of-piece darts.
+4. Validate dart endpoints against the **intended seam/construction line**
+   (for the current waist darts, the waistline construction), not blindly
+   against the outer piece perimeter. Reject degenerate, inverted, or
+   out-of-piece darts using an explicitly defined coordinate/ownership rule.
 5. Add tests for folded-leg equality, preserved seam length, and all three
    native models; then verify with folded paper and a sewn toile.
 
+Important scope correction: the current bodice geometry represents the waist
+as an internal construction line while the cut outline runs continuously from
+shoulder to hem. Therefore a waist-dart leg is not expected to lie on the
+outer perimeter. A generic "dart endpoint lies on piece boundary" validator
+would incorrectly reject the current representation. The validator must
+first model the waist seam/construction path (or represent the waist seam as
+an explicit edge/path) and then validate dart attachment against that path.
+
 No speculative shoulder-dart points or formula were added in this audit.
+
+## Follow-up correction — dart attachment is not necessarily the cut perimeter
+
+The current engine's waist darts are positioned on an internal waistline
+construction (waistlineYAt), while each bodice piece's cut outline is
+continuous from shoulder to hem. The two waist-dart legs therefore belong to
+the waist seam/construction line, not to the outer cut perimeter. A blanket
+validator requiring every dart leg endpoint to lie on the polygon perimeter
+would be conceptually wrong for this document model and would reject valid
+waistline-dart representation.
+
+Before adding geometric validation, the data model needs an explicit
+attachment reference (for example, a named seam path or construction-line ID)
+and a documented convention for how the dart is folded. Validation should
+check the legs against that referenced construction path, not infer ownership
+from proximity to the silhouette. This is a model-contract correction only;
+no code-side dart validation or shoulder-dart geometry is claimed by this
+commit.
