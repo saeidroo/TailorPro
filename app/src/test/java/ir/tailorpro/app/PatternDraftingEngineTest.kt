@@ -182,6 +182,51 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun sleeveCapFrontAndBackLengthsAreDiagnosedAgainstTheirMatchingArmholes() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0),
+            Triple(92.0, 38.0, 30.0),
+            Triple(105.0, 40.0, 34.0),
+            Triple(120.0, 44.0, 38.0),
+            Triple(130.0, 45.0, 42.0)
+        )
+        samples.forEach { sample ->
+            val values = blouseMeasurements().toMutableMap().apply {
+                this[GarmentMeasurementKey.BUST] = sample.first
+                this[GarmentMeasurementKey.SHOULDER] = sample.second
+                this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+            }
+            val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            val frontArmhole = document.pieces.single { it.id == "front" }
+                .edges.single { it.id == "front-armhole" }
+            val backArmhole = document.pieces.single { it.id == "back" }
+                .edges.single { it.id == "back-armhole" }
+            val sleeveCap = document.pieces.single { it.id == "sleeve" }
+                .edges.single { it.id == "sleeve-cap" }
+            assertEquals(2, sleeveCap.segments.size)
+
+            val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
+                sleeveCap.copy(segments = listOf(sleeveCap.segments[0]))
+            )
+            val backCapLength = PatternGeometryMetrics.edgeLengthCm(
+                sleeveCap.copy(segments = listOf(sleeveCap.segments[1]))
+            )
+            val frontEase = frontCapLength - PatternGeometryMetrics.edgeLengthCm(frontArmhole)
+            val backEase = backCapLength - PatternGeometryMetrics.edgeLengthCm(backArmhole)
+            val totalEase = frontEase + backEase
+            assertTrue(frontEase.isFinite() && backEase.isFinite())
+            assertEquals(
+                totalEase,
+                PatternGeometryMetrics.checkSeamJoins(document).single().actualEaseCm,
+                0.0001
+            )
+            // Each half is diagnosed independently; the total must not conceal
+            // one overlong half and one short half that cancel each other out.
+            assertTrue(kotlin.math.abs(frontEase - backEase) < 5.0)
+        }
+    }
+
+    @Test
     fun sleeveEaseDiagnosticsExposeSizeDependentMismatchInsteadOfHidingIt() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0) to true,
