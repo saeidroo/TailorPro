@@ -653,3 +653,19 @@ now assert the three-point back waistline, the 3/16-inch vertical J–M segment,
 and dart-leg placement on horizontal B–J. This corrects the construction
 representation only; the 1/8-inch extensions at I/K and the full fold-and-trace
 seam geometry remain unresolved and require further source/geometry validation.
+
+
+## Follow-up source correction — back dart-leg extensions (Chapter 3, Figure 8)
+
+The Figure 8 instruction says to draw the dart legs from O 1/8 inch past I
+and K. The back dart legs now extend 0.3175 cm beyond the measured I and K
+marks on the horizontal B–J waistline. The original I–K intake remains 3.81 cm;
+the finished construction legs span 4.445 cm because each leg continues
+1/8 inch beyond its corresponding mark. The front dart is not changed because
+its separate Figure 4 construction defines different leg geometry.
+
+A guard now ensures both extended back legs remain on the actual horizontal
+waistline segment. Regression assertions verify the exact extension and
+preserve the independent #20 measurement guide. This records the literal
+Figure 8 drafting instruction; it does not claim that the folded seam line
+has been trued or that the resulting pattern is fit-approved.
