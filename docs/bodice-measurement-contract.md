@@ -47,11 +47,11 @@ The app now collects and uses the #5/#6 centerline measures and the #7/#12/#13/#
 shoulder/neck measures. It does not yet implement the complete Armstrong bodice
 or authorize production cutting.
 
-The reference is Helen Joseph-Armstrong, *Patternmaking for Fashion Design*,
-5th edition, Chapters 2 and 3. The centerline and shoulder construction
-instructions have been checked against the available chapter text and figures.
-Remaining bust/back arcs, waist shaping, side length, neckline refinement and
-armscye geometry still need source tracing, tests and fitting verification.
+مرجع اصلی هلن جوزف-آرمسترانگ، *Patternmaking for Fashion Design*، ویرایش پنجم،
+فصل‌های ۲ و ۳ است. اندازه‌های خط مرکزی، شانه، قوس سینه، عمق و نیم‌فاصله سینه،
+قوس کمر و محل پنس تا سطح هندسه اولیه به موتور متصل شده‌اند. طول پهلو (#11)،
+اصلاح دقیق منحنی یقه و حلقه آستین، تکمیل پنس‌ها و تأیید با نمونه پارچه‌ای هنوز
+باز هستند. این وضعیت به معنی تأیید الگو برای برش نیست.
 
 ## Current fields that must not be conflated
 
@@ -87,12 +87,12 @@ remaining rows still require endpoint audit and fitting verification.
 | Across shoulder (#14) | Front across shoulder | Back across shoulder | Locate shoulder guide and shoulder tip | Integrated with front -1/8 in allowance; back no allowance |
 | Shoulder slope (#7) | Front slope | Back slope | Locate slope point G | Integrated with +1/8 in allowance on both drafts |
 | Shoulder length (#13) | One shared shoulder-length measure | Same #13 value is reused in the back draft | Locate outer neckline/shoulder seam endpoints | Integrated; front uses #13, back uses #13 + 1/2 in |
-| Bust/chest arc | Front bust arc | Back arc | Set independent front/back width | Missing |
-| Bust geometry | Bust depth and span | — | Locate bust point and front dart relationship | Existing fields need landmark audit; span may be distinct |
-| Chest/back width | Across chest | Across back | Establish armhole/chest guidelines | Existing cross fields need protocol verification |
-| Waist shaping | Front waist arc and dart placement | Back waist arc and dart placement | Independent waist widths and dart allocation | Missing |
-| Side length | Front strap/side length as specified | Back side length as specified | Position side-waist/side seam | Missing |
-| Back neck (#12) | — | Upper-neck circumference divided by five | Establish back neckline point F | Derived from NECK and integrated with +1/8 in allowance |
+| قوس سینه (#17/#18) | قوس سینه جلو | قوس پشت | تعیین عرض مستقل جلو و پشت | در موتور اولیه متصل؛ شکل نهایی و پرو باقی است |
+| هندسه سینه (#9/#10) | عمق سینه و نیم‌فاصله | — | تعیین نقطه سینه و مرجع پنس جلو | متصل؛ هندسه کامل پنس هنوز نهایی نیست |
+| عرض سینه و پشت (#15/#16) | کارور جلو | کارور پشت | ساخت خطوط راهنمای حلقه و سینه | ورودی‌ها موجود؛ جایگاه دقیق خطوط راهنما هنوز نیازمند تطبیق منبع است |
+| فرم‌دهی کمر (#19/#20) | قوس کمر و محل پنس جلو | قوس کمر و محل پنس پشت | تعیین عرض کمر و محل پایه پنس | به موتور اولیه متصل؛ بازشدگی پنس جلو و شکل نهایی نیازمند تکمیل است |
+| طول پهلو (#11) | اندازه مشترک پهلو؛ همراه با بند/نوار جلو (#8) در ساخت جلو | همان طول پهلو در ساخت پشت | تعیین نقطه پهلو در خط کمر و طول درز پهلو | هنوز وارد فرم نشده؛ اتصال وابسته به پیاده‌سازی دقیق #8 و نقاط ساخت است |
+| پشت گردن (#12) | — | یک‌پنجم دور بالای گردن | تعیین نقطه گردن پشت | از NECK مشتق و با آزادی ۱/۸ اینچ متصل شده است |
 
 ## Capture protocol requirements
 
@@ -537,3 +537,16 @@ its original tape landmarks and measurement provenance are confirmed.
 سوابق قبلی بدون تغییر باقی می‌مانند و برای رسم الگوی جدید باید این چهار مقدار مستقل ثبت شوند. هیچ مقداری از دور کمر به قوس جلو/پشت یا محل پنس تبدیل نمی‌شود.
 
 **مرجع:** هلن جوزف-آرمسترانگ، *Patternmaking for Fashion Design*، ویرایش پنجم، فصل ۲، تعریف قوس کمر و محل پنس (ص. ۳۸)؛ فصل ۳، رسم بالاتنه جلو و پشت (صص. ۴۷–۴۸). در دستور پایه، عرض کمر پشت با ۱٫۵ اینچ بازشدگی پنس و یک‌چهارم اینچ آزادی ساخته می‌شود. توضیحات اجرایی این بخش فارسی است.
+
+
+## ممیزی منبع اندازه طول پهلو (#11) — ۱۴۰۵/۰۹/۰۲
+
+در فصل دوم، اندازه شماره ۱۱ با دو نشانه مشخص تعریف شده است: علامت زیر صفحه بازو در درز پهلو تا خط کمر پهلو. این اندازه نه «قد کنار گردن تا کمر» است، نه دور بدن و نه جایگزین طول مرکزی جلو/پشت (#5) یا قد کامل (#6). متر از نشانه زیر حلقه آستین تا نقطه کمر پهلو روی مسیر تعیین‌شده قرار می‌گیرد. در نمودار اندازه‌گیری، راست و چپ بدن باید جداگانه کنترل شوند تا عدم تقارن پنهان نماند.
+
+### وابستگی مهم به اندازه شماره ۸
+
+در رسم بالاتنه جلو، دستور فصل سوم ابتدا از نقطه I اندازه بند/نوار جلو (#8) را با ۱/۸ اینچ آزادی تا خط E پیاده می‌کند و نقطه N را می‌سازد؛ سپس طول پهلو (#11) برای تعیین نقاط بعدی پهلو استفاده می‌شود. بنابراین واردکردن #11 به‌تنهایی و بدون #8، هندسه واقعی نقطه N و درز پهلو را بازسازی نمی‌کند. در رسم پشت نیز #11 در ساخت نقطه پهلو به‌کار می‌رود.
+
+**تصمیم اجرایی:** در این مرحله برای #11 کلید ساختگی یا اندازه جلو/پشتِ تکراری ایجاد نمی‌شود. ابتدا باید قرارداد مستقل #8 (بند جلو، از گوشه اتصال گردن و شانه تا علامت زیر صفحه بازو) و نحوه ثبت راست/چپ روشن شود؛ سپس #11 به‌صورت اندازه مستقل و با مختصات واقعی N/O/P در هر دو الگو متصل گردد. تا آن زمان، نقطه انتهایی درز پهلو در موتور فعلی همچنان از هندسه موقت استفاده می‌کند و این محدودیت باید در خروجی الگو حفظ شود.
+
+**منبع:** فصل ۲، بخش Vertical Measurements و Strap Measurements، شکل‌های ۱۰ تا ۱۵؛ فصل ۳، رسم بالاتنه جلو، شکل‌های ۳ و ۴، و رسم بالاتنه پشت، شکل ۸. شرح #11 در فصل ۲: علامت زیر صفحه بازو در درز پهلو تا کمر پهلو؛ شرح #8: از گوشه اتصال گردن و شانه تا علامت زیر صفحه بازو. متن اجرایی این قرارداد فارسی است.
