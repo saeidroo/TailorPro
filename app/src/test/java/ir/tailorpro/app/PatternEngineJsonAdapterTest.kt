@@ -27,19 +27,19 @@ class PatternEngineJsonAdapterTest {
     """.trimIndent()
 
     @Test
-    fun importsCentimetresAsMillimetresAndPreservesConstructionDetails() {
+    fun importsCentimetresAsCentimetresAndPreservesConstructionDetails() {
         val imported = PatternEngineJsonAdapter.fromJson(source, "draft-1", "w_skirt_straight")
         val piece = imported.document.pieces.single()
 
-        assertEquals(100.0, piece.edges[0].segments.single().end.x, 0.0001)
+        assertEquals(10.0, piece.edges[0].segments.single().end.x, 0.0001)
         assertEquals(1, piece.darts.size)
         assertEquals(1, piece.internalLines.size)
         assertEquals(1, piece.notches.size)
         assertEquals(piece.edges[1].id, piece.notches.single().edgeId)
-        assertEquals(100.0, piece.notches.single().offsetMm, 0.0001)
+        assertEquals(10.0, piece.notches.single().offsetCm, 0.0001)
         assertEquals(2, piece.label.cutQuantity)
         assertTrue(piece.label.cutOnFold)
-        assertEquals(50.0, piece.grainline!!.start.x, 0.0001)
+        assertEquals(5.0, piece.grainline!!.start.x, 0.0001)
         assertTrue(imported.document.validate().isEmpty())
         assertEquals(source, imported.sourceJson)
         assertEquals(2, imported.warnings.size)
@@ -47,7 +47,7 @@ class PatternEngineJsonAdapterTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnknownExportVersion() {
-        PatternEngineJsonAdapter.import(source.replace("tailorpro/1", "unknown/9"), "draft", "garment")
+        PatternEngineJsonAdapter.fromJson(source.replace("tailorpro/1", "unknown/9"), "draft", "garment")
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -58,7 +58,7 @@ class PatternEngineJsonAdapterTest {
     @Test
     fun doesNotPretendSeamAllowanceWasNormalized() {
         val imported = PatternEngineJsonAdapter.import(source, "draft", "garment")
-        assertTrue(imported.document.pieces.single().edges.all { it.seamAllowanceMm == 0.0 })
+        assertTrue(imported.document.pieces.single().edges.all { it.seamAllowanceCm == 0.0 })
         assertFalse(imported.warnings.none { it.contains("زاپاس") })
     }
 }
