@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * Creates a self-contained SVG preview from TailorPro Pattern IR.
- * Coordinates and physical dimensions are expressed in millimetres.
+ * Coordinates and physical dimensions are expressed in centimetres.
  * This renderer does not perform nesting, seam-allowance offsets, or print tiling.
  */
 object PatternSvgRenderer {
@@ -18,7 +18,7 @@ object PatternSvgRenderer {
         val errors = document.validate()
         require(errors.isEmpty()) { "Cannot render invalid pattern: ${errors.joinToString("؛ ")}" }
 
-        val bounds = document.pieces.mapNotNull { PatternGeometryMetrics.pieceBoundsMm(it) }
+        val bounds = document.pieces.mapNotNull { PatternGeometryMetrics.pieceBoundsCm(it) }
         require(bounds.isNotEmpty()) { "Pattern has no drawable geometry" }
 
         val minX = bounds.minOf { it.minX } - marginMm
@@ -31,10 +31,10 @@ object PatternSvgRenderer {
 
         return buildString {
             append("""<svg xmlns="http://www.w3.org/2000/svg" version="1.1" """)
-            append("""width="${format(width)}mm" height="${format(height)}mm" """)
+            append("""width="${format(width)}cm" height="${format(height)}cm" """)
             append("""viewBox="${format(minX)} ${format(minY)} ${format(width)} ${format(height)}">""")
             append("<title>${xml(document.garmentId)} - ${xml(document.id)}</title>")
-            append("""<metadata>TailorPro pattern ${xml(document.designVersion)} revision ${document.revision}; units=mm</metadata>""")
+            append("""<metadata>TailorPro pattern ${xml(document.designVersion)} revision ${document.revision}; units=cm</metadata>""")
             append("""<g fill="none" stroke="#111" stroke-width="0.35" stroke-linejoin="round">""")
 
             document.pieces.forEach { piece ->
@@ -63,7 +63,7 @@ object PatternSvgRenderer {
                 piece.grainline?.let { grain ->
                     append("""<path data-grainline="${xml(piece.id)}" d="M ${point(grain.start)} L ${point(grain.end)}" stroke-dasharray="4 1"/>""")
                 }
-                val pieceBounds = PatternGeometryMetrics.pieceBoundsMm(piece)
+                val pieceBounds = PatternGeometryMetrics.pieceBoundsCm(piece)
                 if (pieceBounds != null) {
                     append(
                         """<text x="${format(pieceBounds.minX + 2.0)}" y="${format(pieceBounds.minY + 5.0)}" """ +
@@ -75,7 +75,7 @@ object PatternSvgRenderer {
         }
     }
 
-    private fun point(point: PatternPointMm): String = "${format(point.x)} ${format(point.y)}"
+    private fun point(point: PatternPointCm): String = "${format(point.x)} ${format(point.y)}"
 
     private fun format(value: Double): String = String.format(Locale.US, "%.3f", value)
 
