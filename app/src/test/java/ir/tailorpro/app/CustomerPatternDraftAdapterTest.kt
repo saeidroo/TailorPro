@@ -45,7 +45,7 @@ class CustomerPatternDraftAdapterTest {
         )
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
-        assertEquals(1, missing.count { it == GarmentMeasurementKey.BUST })
+        assertTrue(!missing.contains(GarmentMeasurementKey.BUST))
     }
 
     @Test
@@ -64,6 +64,11 @@ class CustomerPatternDraftAdapterTest {
         assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun adapterRejectsInvalidGarmentLength() {
+        CustomerPatternDraftAdapter.draft("w_blouse", savedMeasurement(), garmentLengthCm = 0.0)
     }
 
     @Test(expected = IllegalArgumentException::class)
