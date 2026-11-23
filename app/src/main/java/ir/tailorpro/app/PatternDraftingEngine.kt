@@ -180,7 +180,9 @@ object PatternDraftingEngine {
             frontShoulder.slopePoint.y +
                 (frontLandmarks.pointB.y - frontShoulder.slopePoint.y) * bustDepthRatio
         )
-        val frontBustPoint = PatternPointCm(frontBustSpan + 0.635, frontBustLevel.y)
+        // H خودِ نقطه سینه است؛ K انتهای خط نیم‌فاصله سینه (#10) است.
+        // این دو نقطه روی یک تراز قرار دارند، اما از نظر هندسی یکی نیستند.
+        val frontBustSpanPoint = PatternPointCm(frontBustSpan + 0.635, frontBustLevel.y)
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
         val frontWaistX = frontWaistWidth
         val backWaistX = backWaistWidth
@@ -322,8 +324,9 @@ object PatternDraftingEngine {
             val dartCenter = dartPlacement + dartIntake / 2.0
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
-                // Figure 4: نوک پنس جلو ۵/۸ اینچ پایین‌تر از نقطه سینه است.
-                PatternPointCm(frontBustPoint.x, frontBustPoint.y + 1.5875)
+                // Figure 4: نوک پنس ۵/۸ اینچ از نقطه سینه H فاصله دارد؛
+                // K فقط انتهای خط نیم‌فاصله است و محل نوک پنس نیست.
+                PatternPointCm(frontBustLevel.x, frontBustLevel.y + 1.5875)
             } else {
                 // Figure 8: از L روی خط کمر، به‌اندازه طول پهلو (#11)
                 // منهای ۱ اینچ، عمود به بالا تا نقطه O رسم می‌شود.
@@ -419,7 +422,7 @@ object PatternDraftingEngine {
                             frontShoulder.slopePoint, frontBustLevel
                         )))
                         add(PatternInternalLine("front-bust-span-10", listOf(
-                            PatternPointCm(0.0, frontBustLevel.y), frontBustPoint
+                            PatternPointCm(0.0, frontBustLevel.y), frontBustSpanPoint
                         )))
                     }
                     if (front && garmentId == "w_shirt") {
