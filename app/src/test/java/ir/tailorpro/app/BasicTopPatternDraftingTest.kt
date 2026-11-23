@@ -15,6 +15,7 @@ class BasicTopPatternDraftingTest {
         sleeveLength = 58.0,
         upperArm = 30.0,
         wrist = 18.0,
+        waistToHip = 18.0,
         ease = 8.0
     )
 
