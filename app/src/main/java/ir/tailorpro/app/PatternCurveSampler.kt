@@ -71,7 +71,7 @@ object PatternCurveSampler {
         }
 
         val target = offsetCm.coerceIn(0.0, total)
-        val upperIndex = measured.indexOfFirst { it.distanceCm >= target }
+        val upperIndex = measured.indexOfFirst { it.distanceCm > target }
             .let { if (it < 0) measured.lastIndex else it }
         val lowerIndex = (upperIndex - 1).coerceAtLeast(0)
         val lower = measured[lowerIndex]
