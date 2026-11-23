@@ -275,35 +275,8 @@ object PatternDraftingEngine {
                 // به پایین مربع می‌شود. محل پنس بین B و J قرار دارد.
                 if (x <= waistSide.x) waistY else waistSide.y
             }
-            // ساخت کمکی پنس جلو بر پایه ترتیب نقاط شکل ۴؛ این خطوط هنوز جایگزین
-            // پنس آزمایشی موجود نیستند و فقط مسیر اندازه‌گیری K–F، P–Q و K–R را ثبت می‌کنند.
-            val frontFigureFourConstruction = if (front) {
-                val pointB = PatternPointCm(0.0, waistY)
-                val pointF = PatternPointCm(frontDartPlacement, waistY + 0.47625)
-                val pointK = frontBustSpanPoint
-                val distanceBF = pointB.distanceTo(pointF)
-                val distancePQ = frontWaistArc + 0.635 - distanceBF
-                val distancePF = waistSide.distanceTo(pointF)
-                require(distancePQ > 0.0 && distancePQ < distancePF) {
-                    "فاصله P تا Q در ساخت پنس جلو باید روی پاره‌خط P–F قرار بگیرد."
-                }
-                val qRatio = distancePQ / distancePF
-                val pointQ = PatternPointCm(
-                    waistSide.x + (pointF.x - waistSide.x) * qRatio,
-                    waistSide.y + (pointF.y - waistSide.y) * qRatio
-                )
-                val distanceKF = pointK.distanceTo(pointF)
-                val distanceKQ = pointK.distanceTo(pointQ)
-                require(distanceKF.isFinite() && distanceKQ.isFinite() && distanceKQ > 0.0) {
-                    "طول‌های K–F و K–Q برای ساخت پنس جلو باید معتبر و مثبت باشند."
-                }
-                // ساق کمکی از K، از Q عبور می‌کند و به‌اندازه K–F تا R ادامه می‌یابد.
-                val pointR = PatternPointCm(
-                    pointK.x + (pointQ.x - pointK.x) * (distanceKF / distanceKQ),
-                    pointK.y + (pointQ.y - pointK.y) * (distanceKF / distanceKQ)
-                )
-                listOf(pointF, pointK, pointQ, pointR)
-            } else null
+                        val frontFigureFourConstruction = null
+
             val dartIntake = if (front) frontDartIntake else backDartIntake
             val dartPlacement = if (front) frontDartPlacement else backDartPlacement
             // Figure 8 پشت: ساق‌ها از نقطه O تا ۱/۸ اینچ پس از I و K
@@ -433,23 +406,6 @@ object PatternDraftingEngine {
                     }))
                     add(PatternInternalLine("$id-side-length-11", listOf(underarm, waistSide)))
                     if (front) {
-                        val figureFour = frontFigureFourConstruction!!
-                        val pointF = figureFour[0]
-                        val pointK = figureFour[1]
-                        val pointQ = figureFour[2]
-                        val pointR = figureFour[3]
-                        add(PatternInternalLine("front-dart-point-f", listOf(
-                            PatternPointCm(0.0, waistY), pointF
-                        )))
-                        add(PatternInternalLine("front-dart-point-k", listOf(
-                            PatternPointCm(0.0, pointK.y), pointK
-                        )))
-                        add(PatternInternalLine("front-dart-point-q", listOf(
-                            waistSide, pointQ
-                        )))
-                        add(PatternInternalLine("front-dart-point-r", listOf(
-                            pointK, pointR
-                        )))
                         add(PatternInternalLine("front-strap-8", listOf(
                             shoulderLandmarks.neckPoint, frontStrapLandmark.pointN
                         )))
@@ -464,8 +420,8 @@ object PatternDraftingEngine {
                         hipSide
                     )))
                     if (front) {
-                        // خط G–H عمق سینه را روی خط شیب مشخص می‌کند؛ خط J–K
-                        // از مرکز جلو عبور می‌کند و انتهای آن، نقطه سینه K است.
+                        // خط G–H عمق سینه را روی خط شیب مشخص می‌کند؛
+                        // خط L–M نیم‌فاصله سینه (#10) را ثبت می‌کند و انتهای آن M است.
                         add(PatternInternalLine("front-bust-depth-9", listOf(
                             frontShoulder.slopePoint, frontBustLevel
                         )))
