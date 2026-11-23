@@ -90,6 +90,14 @@ class PatternDraftingEngineTest {
         assertEquals(baselineFrontD.y + 2.0, changedFrontD.y, 0.0001)
         assertEquals(0.0, changedFrontD.x, 0.0001)
 
+        val baselineBack = baselineDocument.pieces.single { it.id == "back" }
+        val changedBack = centerLengthDocument.pieces.single { it.id == "back" }
+        val baselineBackD = (baselineBack.edges.single { it.id == "back-center" }
+            .segments.single() as PatternSegment.Line).end
+        val changedBackD = (changedBack.edges.single { it.id == "back-center" }
+            .segments.single() as PatternSegment.Line).end
+        assertEquals(baselineBackD.y - 1.0, changedBackD.y, 0.0001)
+
         val changedFullLength = baseline.toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_FULL_LENGTH] = 48.0
         }
