@@ -511,3 +511,24 @@ projection, a projection onto a later segment, a point beyond the first
 segment endpoint, repeated/zero-length segments, and non-finite input geometry.
 It remains a measurement-only helper: no tolerance threshold is imposed and
 no construction point is moved.
+
+## Follow-up verification — sloped waistline attachment distance
+
+The waistline construction stored by the current native engine is a straight
+segment from the centre-waist point to the actual side-waist point. The
+function `waistlineYAt(x)` interpolates linearly between those same endpoints;
+it is not a separate curved waist seam. Each waist-dart leg is placed
+0.2 cm above that line in the vertical coordinate.
+
+The attachment diagnostic, however, reports the shortest **perpendicular**
+distance to the line segment. On a sloped waistline this distance is generally
+less than the 0.2 cm vertical offset (the two quantities coincide only for a
+horizontal line). The earlier 0–0.3 cm test range is therefore a broad
+regression guard, not a sewing tolerance or a method-derived allowance.
+
+A native-model regression test now runs the diagnostic for both bodice pieces
+in `w_blouse`, `w_shirt`, and `w_tunic`, verifies that each attachment
+reference resolves, and checks that the measured perpendicular offsets are
+finite positive values below the 0.2 cm vertical construction offset. This
+test is structural/numeric only; it does not approve the dart for folding,
+seam truing, cutting, or fitting.
