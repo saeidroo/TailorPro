@@ -98,3 +98,21 @@ The three native blocks remain preliminary until:
 - a qualified sewing/fitting review confirms the construction.
 
 A passing length equation alone is not production approval.
+
+## Arc-length sampling implementation note (2026-11-23)
+
+A shared utility now exists at `PatternCurveSampler.sampleAtOffset`. It samples a
+pattern edge by cumulative arc length and returns the interpolated point, a
+unit traversal tangent, the resolved offset, and the measured polyline length.
+Cubic segments are deterministically flattened at 256 steps by default.
+Multi-segment edges retain cumulative distance across segment boundaries.
+
+The SVG renderer uses this same utility for notch placement. This removes its
+previous private 64-step locator, so notch coordinates and seam-walking tools
+can share one sampling convention. Endpoint and multi-segment behavior have
+dedicated unit tests.
+
+This is a measurement/interpolation foundation only. It does not solve the
+sleeve-cap triangle, select cap height, allocate ease, or prove a fit. The
+current sleeve-cap construction remains preliminary until the constrained
+front/back curve investigation and fitting checks are complete.
