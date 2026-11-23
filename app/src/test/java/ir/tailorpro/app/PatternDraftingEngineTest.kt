@@ -11,6 +11,8 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.HIP to 98.0,
         GarmentMeasurementKey.WAIST_TO_HIP to 18.0,
         GarmentMeasurementKey.SHOULDER to 38.0,
+        GarmentMeasurementKey.FRONT_CROSS to 32.0,
+        GarmentMeasurementKey.BACK_CROSS to 36.0,
         GarmentMeasurementKey.BACK_BODICE_LENGTH to 40.0,
         GarmentMeasurementKey.FRONT_BODICE_LENGTH to 42.0,
         GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
@@ -35,6 +37,46 @@ class PatternDraftingEngineTest {
         }
     }
 
+
+
+    @Test
+    fun frontAndBackArmholesUseTheirOwnMeasuredCrossWidths() {
+        val values = blouseMeasurements()
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val front = document.pieces.single { it.id == "front" }
+        val back = document.pieces.single { it.id == "back" }
+        val frontCurve = front.edges.single { it.id == "front-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
+        val backCurve = back.edges.single { it.id == "back-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
+
+        assertTrue(frontCurve.control1.x != backCurve.control1.x)
+        assertTrue(frontCurve.control2.x != backCurve.control2.x)
+
+        val changedFront = values.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_CROSS] = 34.0
+        }
+        val changedDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedFront)
+        val changedFrontCurve = changedDocument.pieces.single { it.id == "front" }
+            .edges.single { it.id == "front-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
+        assertTrue(changedFrontCurve.control1.x != frontCurve.control1.x)
+        assertEquals(backCurve.control1.x,
+            (changedDocument.pieces.single { it.id == "back" }
+                .edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier).control1.x,
+            0.0001)
+    }
+
+    @Test
+    fun nativeArmholeDraftRejectsCrossWidthThatExceedsQuarterBust() {
+        val invalid = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_CROSS] = 60.0
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", invalid)
+        }.isFailure)
+    }
 
     @Test
     fun dartIntakeReturnsDraftedWaistWidthToTheMeasuredQuarterWaist() {
