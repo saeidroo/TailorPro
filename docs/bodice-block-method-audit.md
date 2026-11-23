@@ -442,3 +442,24 @@ check the legs against that referenced construction path, not infer ownership
 from proximity to the silhouette. This is a model-contract correction only;
 no code-side dart validation or shoulder-dart geometry is claimed by this
 commit.
+
+## Follow-up geometry diagnostic — raw dart measurements
+
+The geometry metrics layer now exposes a read-only diagnostic for each stored
+dart: first and second apex-to-leg lengths, their absolute difference, the
+intake chord, and the apex-to-intake-midpoint distance. This intentionally
+does not require equal raw leg lengths and does not claim to fold the dart,
+walk the folded seam, or true the adjoining seam.
+
+The diagnostic rejects non-finite input coordinates and rejects dimensions
+that overflow the numeric range even when the original coordinates are finite.
+Midpoint calculation uses half-coordinate addition to avoid an avoidable
+overflow when averaging large finite values.
+
+Regression tests cover unequal raw leg lengths, non-finite coordinates, and
+overflowing measurements. The test assertion for the non-finite case uses the
+Persian error text so it remains consistent with the project-language rule.
+
+This is a diagnostic foundation only. PatternDart still has no attachment
+reference or fold convention, and no folded geometry or seam-truing operation
+has been implemented. Do not use these metrics as a cutting approval gate.
