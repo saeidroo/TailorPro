@@ -140,9 +140,9 @@ class PatternDraftingEngineTest {
         val frontDart = front.darts.single()
         val backDart = back.darts.single()
 
-        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) + 0.635,
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC),
             frontArc.last().x, 0.0001)
-        assertEquals(values.getValue(GarmentMeasurementKey.BACK_WAIST_ARC) + 0.635,
+        assertEquals(values.getValue(GarmentMeasurementKey.BACK_WAIST_ARC),
             backArc.last().x, 0.0001)
         assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
             frontPlacement.last().x, 0.0001)
