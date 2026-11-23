@@ -33,6 +33,43 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun edgeMetricsAndArcLengthSamplerUseTheSameCubicApproximation() {
+        val edge = PatternEdge(
+            id = "curved-edge",
+            segments = listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(0.0, 100.0),
+                    PatternPointCm(100.0, 100.0),
+                    PatternPointCm(100.0, 0.0)
+                )
+            )
+        )
+        val measured = PatternGeometryMetrics.edgeLengthCm(edge)
+        val sampled = PatternCurveSampler.sampleAtOffset(edge, 0.0).totalLengthCm
+        assertEquals(measured, sampled, 1e-9)
+    }
+
+    @Test
+    fun edgeMetricsAndSamplerAgreeAcrossMultipleSegments() {
+        val edge = PatternEdge(
+            id = "mixed-edge",
+            segments = listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+                PatternSegment.CubicBezier(
+                    PatternPointCm(3.0, 0.0),
+                    PatternPointCm(3.0, 4.0),
+                    PatternPointCm(7.0, 4.0),
+                    PatternPointCm(7.0, 0.0)
+                )
+            )
+        )
+        val measured = PatternGeometryMetrics.edgeLengthCm(edge)
+        val sampled = PatternCurveSampler.sampleAtOffset(edge, 0.0).totalLengthCm
+        assertEquals(measured, sampled, 1e-9)
+    }
+
+    @Test
     fun rectangleAreaAndBoundsAreCalculated() {
         val piece = rectanglePiece("a", 100.0, 60.0)
         assertEquals(6000.0, PatternGeometryMetrics.pieceSignedAreaCm2(piece), 0.001)
