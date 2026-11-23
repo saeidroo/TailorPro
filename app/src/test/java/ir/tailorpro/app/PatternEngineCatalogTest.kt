@@ -46,14 +46,13 @@ class PatternEngineCatalogTest {
             val garment = requireNotNull(GarmentCatalog.findById(id))
             val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
             assertEquals(engineModel, profile.engineModel)
-            assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.DRESS_LENGTH))
             assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.CROTCH_DEPTH))
             assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.TROUSER_INSEAM))
             val values = profile.requiredMeasurementKeys.associateWith { 80.0 }
             val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
-            assertTrue(mapped.keys.containsAll(setOf("bust", "len", "rise", "inseam", "hem")))
-            assertTrue("A trouser one-piece must not be routed through skirt length",
-                "skirtLen" !in mapped)
+            assertTrue(mapped.keys.containsAll(setOf("bust", "back", "rise", "inseam", "hem")))
+            assertTrue("A trouser one-piece must not request unused dress/skirt lengths",
+                "skirtLen" !in mapped && "len" !in mapped)
         }
     }
 
