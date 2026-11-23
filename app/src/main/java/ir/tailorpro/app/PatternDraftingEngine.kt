@@ -173,8 +173,8 @@ object PatternDraftingEngine {
             upperWidthCm: Double,
             front: Boolean
         ): PatternPieceGeometry {
-            // Dart placement remains heuristic; measured D and shoulder landmarks
-            // now define the center/outer neckline points and shoulder seam endpoints.
+            // محل پایه آغازین پنس از اندازه مستقل شماره ۲۰ می‌آید؛
+            // شکل رأس و بازشدگی پنس جلو هنوز نیازمند تکمیل و پرو است.
             val dartReferenceDepth = if (front) max(7.0, bust / 12.0) else 2.5
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
