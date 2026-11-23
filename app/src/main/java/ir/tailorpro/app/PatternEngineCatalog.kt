@@ -78,13 +78,7 @@ object PatternEngineCatalog {
         "b_veil" to PatternEngineProfile("تور عروس", map("len" to GarmentMeasurementKey.DRESS_LENGTH))
     )
 
-    private val dress = map(
-        "bust" to GarmentMeasurementKey.BUST,
-        "waist" to GarmentMeasurementKey.WAIST,
-        "hip" to GarmentMeasurementKey.HIP,
-        "shoulder" to GarmentMeasurementKey.SHOULDER,
-        "back" to GarmentMeasurementKey.BACK_BODICE_LENGTH,
-        "len" to GarmentMeasurementKey.DRESS_LENGTH,
+    private val onePieceLength = map(
         "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
     )
 
@@ -140,7 +134,7 @@ object PatternEngineCatalog {
                 when (group) {
                     GarmentGroup.KIDS -> "پیراهن دخترانه"
                     else -> "پیراهن بلند"
-                }, dress
+                }, upperMap + onePieceLength
             )
             !has.contains(GarmentMeasurementKey.SLEEVE_LENGTH) ->
                 PatternEngineProfile("بلوز دکمه‌دار بی‌آستین", upperMap)
