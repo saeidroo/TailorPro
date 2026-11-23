@@ -63,7 +63,9 @@ enum class GarmentMeasurementKey(val label: String) {
     BACK_SHOULDER_SLOPE("شیب سرشانه پشت (#7)"),
     SHOULDER_LENGTH("طول سرشانه (#13)"),
     FRONT_BUST_ARC("قوس سینه جلو (#17)"),
-    BACK_ARC("قوس پشت (#18)")
+    BACK_ARC("قوس پشت (#18)"),
+    FRONT_BUST_DEPTH("عمق سینه جلو (#9)"),
+    FRONT_BUST_SPAN("نیم‌فاصله سینه جلو (#10)")
 }
 
 enum class GarmentFeature {
@@ -193,6 +195,8 @@ object GarmentCatalog {
         GarmentMeasurementKey.SHOULDER_LENGTH,
         GarmentMeasurementKey.FRONT_BUST_ARC,
         GarmentMeasurementKey.BACK_ARC,
+        GarmentMeasurementKey.FRONT_BUST_DEPTH,
+        GarmentMeasurementKey.FRONT_BUST_SPAN,
         GarmentMeasurementKey.WAIST_TO_HIP,
         // The engine drafts its own preliminary armscye geometry; a measured armhole
         // circumference is not consumed and must not be presented as a required input.
