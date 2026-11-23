@@ -77,9 +77,10 @@ class PatternDraftingEngineTest {
             check.actualEaseCm,
             0.0001
         )
-        // This assertion intentionally verifies reporting, not a fit pass:
-        // the current preliminary sleeve-cap geometry still requires calibration.
-        assertTrue(check.easeDifferenceCm >= 0.0)
+        // Current draft dimensions are deliberately reported as a mismatch;
+        // this test prevents the preliminary block from being mistaken for a fitted sleeve.
+        assertTrue(!check.withinTolerance)
+        assertTrue(check.actualEaseCm < 0.0)
     }
 
     @Test
