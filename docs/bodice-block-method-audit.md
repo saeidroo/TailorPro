@@ -268,3 +268,21 @@ out-of-range values are also rejected.
 This change fixes the input mismatch only. It does not complete the back
 shoulder dart, back armhole, or full Armstrong back draft; those remain
 preliminary pending full-source figure verification and toile fitting.
+
+
+## Follow-up consistency check — obsolete #12 comment removed
+
+After the independent Back Neck (#12) measurement was wired into the engine,
+one nearby source comment still described the old `NECK / 5` derivation. The
+executable code already used `BACK_NECK_WIDTH`, but the stale comment
+contradicted both the measurement instructions and implementation. It has
+been corrected.
+
+A regression test now drafts the same back block twice with different general
+neck circumferences (36 cm and 54 cm) but identical Back Neck (#12) width. It
+asserts that the back-neck edge endpoints remain identical. This guards the
+measurement contract against accidental reintroduction of a circumference
+fraction in the back-neck construction.
+
+The general neck circumference remains separately validated in the current
+engine for now; this change does not remove or remap that field.
