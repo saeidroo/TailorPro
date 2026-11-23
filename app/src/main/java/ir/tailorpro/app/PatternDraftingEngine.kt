@@ -13,12 +13,14 @@ object PatternDraftingEngine {
         garmentId: String,
         measurementsCm: Map<GarmentMeasurementKey, Double>,
         revision: Int = 1,
-        bustEaseCm: Double = 6.0
+        bustEaseCm: Double = 6.0,
+        seamAllowanceCm: Double = 1.0
     ): TailorPatternDocument {
         require(garmentId in setOf("w_blouse", "w_shirt", "w_tunic")) {
             "Basic blouse block is currently enabled only for the first women's upper-body models"
         }
         require(bustEaseCm.isFinite() && bustEaseCm in 0.0..20.0) { "Bust ease must be 0–20 cm" }
+        require(seamAllowanceCm.isFinite() && seamAllowanceCm in 0.0..3.0) { "Seam allowance must be 0–3 cm" }
 
         fun value(key: GarmentMeasurementKey): Double {
             val result = measurementsCm[key]
@@ -74,14 +76,14 @@ object PatternDraftingEngine {
                 PatternEdge("$id-neck", listOf(PatternSegment.CubicBezier(
                     centerNeck, PatternPointCm(0.0, 0.0),
                     PatternPointCm(neckWidth * 0.55, 0.0), neckOuter
-                )), 1.0),
-                PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), 1.0),
+                )), seamAllowanceCm),
+                PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), seamAllowanceCm),
                 PatternEdge("$id-armhole", listOf(PatternSegment.CubicBezier(
                     shoulderTip, armControl1, armControl2, underarm
-                )), 1.0),
-                PatternEdge("$id-side-upper", listOf(PatternSegment.Line(underarm, waistSide)), 1.0),
-                PatternEdge("$id-side-lower", listOf(PatternSegment.Line(waistSide, hemSide)), 1.0),
-                PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), 1.0),
+                )), seamAllowanceCm),
+                PatternEdge("$id-side-upper", listOf(PatternSegment.Line(underarm, waistSide)), seamAllowanceCm),
+                PatternEdge("$id-side-lower", listOf(PatternSegment.Line(waistSide, hemSide)), seamAllowanceCm),
+                PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
                 PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), 1.0)
             )
             val dartCenter = waistX * 0.55
@@ -97,15 +99,30 @@ object PatternDraftingEngine {
                 title = title,
                 edges = edges,
                 darts = listOf(dart),
-                internalLines = listOf(
-                    PatternInternalLine("$id-hipline", listOf(
+                internalLines = buildList {
+                    add(PatternInternalLine("$id-hipline", listOf(
                         PatternPointCm(0.0, armholeDepth), PatternPointCm(quarterHip, armholeDepth)
-                    ))
-                ),
+                    )))
+                    if (front && garmentId == "w_shirt") {
+                        add(PatternInternalLine("button-placket-fold", listOf(
+                            PatternPointCm(3.0, 0.0), PatternPointCm(3.0, garmentLength)
+                        )))
+                        add(PatternInternalLine("button-placket-edge", listOf(
+                            PatternPointCm(6.0, 0.0), PatternPointCm(6.0, garmentLength)
+                        )))
+                    }
+                    if (garmentId == "w_tunic") {
+                        add(PatternInternalLine("$id-side-slit-guide", listOf(
+                            PatternPointCm(quarterHip, garmentLength - 15.0),
+                            PatternPointCm(quarterHip, garmentLength)
+                        )))
+                    }
+                },
                 grainline = PatternGrainline(PatternPointCm(quarterHip * 0.45, waistY + 2.0),
                     PatternPointCm(quarterHip * 0.45, garmentLength - 2.0)),
                 label = PatternLabel(title + " — نیم‌الگوی " + if (front) "جلو" else "پشت",
-                    cutQuantity = if (front) 1 else 2, cutOnFold = front)
+                    cutQuantity = if (front && garmentId == "w_shirt") 2 else if (front) 1 else 2,
+                    cutOnFold = front && garmentId != "w_shirt")
             )
         }
 
@@ -130,9 +147,9 @@ object PatternDraftingEngine {
                     PatternSegment.CubicBezier(sleeveCrown,
                         PatternPointCm(sleeveWidth * 0.8, 0.0),
                         PatternPointCm(sleeveWidth, sleeveCapHeight * 0.45), sleeveTopRight)
-                ), 1.0),
-                PatternEdge("sleeve-right", listOf(PatternSegment.Line(sleeveTopRight, sleeveHemRight)), 1.0),
-                PatternEdge("sleeve-hem", listOf(PatternSegment.Line(sleeveHemRight, sleeveHemLeft)), 1.0),
+                ), seamAllowanceCm),
+                PatternEdge("sleeve-right", listOf(PatternSegment.Line(sleeveTopRight, sleeveHemRight)), seamAllowanceCm),
+                PatternEdge("sleeve-hem", listOf(PatternSegment.Line(sleeveHemRight, sleeveHemLeft)), seamAllowanceCm),
                 PatternEdge("sleeve-left", listOf(PatternSegment.Line(sleeveHemLeft, sleeveTopLeft)), 1.0)
             ),
             grainline = PatternGrainline(PatternPointCm(sleeveWidth / 2.0, 3.0),
