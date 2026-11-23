@@ -8,17 +8,17 @@ const enginePaths = [
 
 const kotlin = readFileSync(kotlinPath, "utf8");
 const engine = enginePaths.map(path => readFileSync(path, "utf8")).join("\n");
-const profiles = [...kotlin.matchAll(/PatternEngineProfile\\(\\s*"([^"]+)"/g)]
+const profiles = [...kotlin.matchAll(/PatternEngineProfile\(\s*"([^"]+)"/g)]
   .map(match => match[1]);
-const declaredModels = [...engine.matchAll(/(?:^|\\n)\\s*(?:A|add)\\([^,\\n]*,\\s*(['"])(.*?)\\1/gm)]
+const declaredModels = [...engine.matchAll(/(?:^|\n)\s*(?:A|add)\([^,\n]*,\s*(['"])(.*?)\1/gm)]
   .map(match => match[2]);
 
 const profileNames = [...new Set(profiles)];
 const modelNames = new Set(declaredModels);
 const missing = profileNames.filter(name => !modelNames.has(name));
 
-console.log(`Kotlin engine profiles: ${profileNames.length}`);
-console.log(`JavaScript model declarations: ${modelNames.size}`);
+console.log(\`Kotlin engine profiles: \${profileNames.length}\`);
+console.log(\`JavaScript model declarations: \${modelNames.size}\`);
 if (missing.length) {
   console.error("PATTERN_ENGINE_MODELS_MISSING=" + missing.join("|"));
   process.exitCode = 1;
