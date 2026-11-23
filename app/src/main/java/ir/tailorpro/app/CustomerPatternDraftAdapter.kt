@@ -20,7 +20,9 @@ object CustomerPatternDraftAdapter {
     fun missingMeasurements(valuesCm: Map<GarmentMeasurementKey, Double>): List<GarmentMeasurementKey> =
         requiredKeys.filter { key ->
             val value = valuesCm[key]
-            value == null || !value.isFinite() || value !in 1.0..500.0
+            value == null || !value.isFinite() ||
+                if (key == GarmentMeasurementKey.WAIST_TO_HIP) value !in 5.0..35.0
+                else value !in 1.0..500.0
         }.sortedBy { it.ordinal }
 
     fun draft(
