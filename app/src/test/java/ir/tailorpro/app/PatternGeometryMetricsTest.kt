@@ -8,10 +8,10 @@ import org.junit.Test
 class PatternGeometryMetricsTest {
     private fun rectanglePiece(id: String, width: Double, height: Double): PatternPieceGeometry {
         val points = listOf(
-            PatternPointMm(0.0, 0.0),
-            PatternPointMm(width, 0.0),
-            PatternPointMm(width, height),
-            PatternPointMm(0.0, height)
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(width, 0.0),
+            PatternPointCm(width, height),
+            PatternPointCm(0.0, height)
         )
         val edges = points.indices.map { index ->
             PatternEdge(
@@ -28,17 +28,17 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
-    fun rectanglePerimeterIsCalculatedInMillimetres() {
-        assertEquals(320.0, PatternGeometryMetrics.piecePerimeterMm(rectanglePiece("a", 100.0, 60.0)), 0.001)
+    fun rectanglePerimeterIsCalculatedInCentimetres() {
+        assertEquals(320.0, PatternGeometryMetrics.piecePerimeterCm(rectanglePiece("a", 100.0, 60.0)), 0.001)
     }
 
     @Test
     fun rectangleAreaAndBoundsAreCalculated() {
         val piece = rectanglePiece("a", 100.0, 60.0)
-        assertEquals(6000.0, PatternGeometryMetrics.pieceSignedAreaMm2(piece), 0.001)
-        val bounds = PatternGeometryMetrics.pieceBoundsMm(piece)!!
-        assertEquals(100.0, bounds.widthMm, 0.001)
-        assertEquals(60.0, bounds.heightMm, 0.001)
+        assertEquals(6000.0, PatternGeometryMetrics.pieceSignedAreaCm2(piece), 0.001)
+        val bounds = PatternGeometryMetrics.pieceBoundsCm(piece)!!
+        assertEquals(100.0, bounds.widthCm, 0.001)
+        assertEquals(60.0, bounds.heightCm, 0.001)
     }
 
     @Test
@@ -49,8 +49,8 @@ class PatternGeometryMetricsTest {
                 PatternSegment.Line(segment.end, segment.start)
             })
         })
-        assertTrue(PatternGeometryMetrics.pieceSignedAreaMm2(piece) > 0.0)
-        assertTrue(PatternGeometryMetrics.pieceSignedAreaMm2(reversed) < 0.0)
+        assertTrue(PatternGeometryMetrics.pieceSignedAreaCm2(piece) > 0.0)
+        assertTrue(PatternGeometryMetrics.pieceSignedAreaCm2(reversed) < 0.0)
     }
 
     @Test
@@ -59,14 +59,14 @@ class PatternGeometryMetricsTest {
             id = "curve",
             segments = listOf(
                 PatternSegment.CubicBezier(
-                    PatternPointMm(0.0, 0.0),
-                    PatternPointMm(0.0, 100.0),
-                    PatternPointMm(100.0, 100.0),
-                    PatternPointMm(100.0, 0.0)
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(0.0, 100.0),
+                    PatternPointCm(100.0, 100.0),
+                    PatternPointCm(100.0, 0.0)
                 )
             )
         )
-        val length = PatternGeometryMetrics.edgeLengthMm(curve)
+        val length = PatternGeometryMetrics.edgeLengthCm(curve)
         assertTrue(length > 100.0)
         assertTrue(length < 250.0)
     }
@@ -87,9 +87,9 @@ class PatternGeometryMetricsTest {
         )
 
         val check = PatternGeometryMetrics.checkPairedSeamLengths(document).single()
-        assertEquals(10.0, check.differenceMm, 0.001)
+        assertEquals(10.0, check.differenceCm, 0.001)
         assertFalse(check.withinTolerance)
-        assertEquals(100.0, PatternGeometryMetrics.edgeLengthMm(first.edges.first()), 0.001)
+        assertEquals(100.0, PatternGeometryMetrics.edgeLengthCm(first.edges.first()), 0.001)
     }
 
     @Test
@@ -110,7 +110,7 @@ class PatternGeometryMetricsTest {
     @Test
     fun emptyPieceHasNoBoundsAndZeroArea() {
         val empty = PatternPieceGeometry("empty", "empty", emptyList(), label = PatternLabel("empty"))
-        assertEquals(null, PatternGeometryMetrics.pieceBoundsMm(empty))
-        assertEquals(0.0, PatternGeometryMetrics.pieceSignedAreaMm2(empty), 0.0)
+        assertEquals(null, PatternGeometryMetrics.pieceBoundsCm(empty))
+        assertEquals(0.0, PatternGeometryMetrics.pieceSignedAreaCm2(empty), 0.0)
     }
 }
