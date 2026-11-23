@@ -428,4 +428,38 @@ class PatternDraftingEngineTest {
     fun blouseDraftRejectsUnsupportedGarmentId() {
         PatternDraftingEngine.draftBasicBlouse("w_trousers_straight", blouseMeasurements())
     }
+
+    @Test
+    fun sourceCenterlineLandmarksKeepFullLengthAndCenterLengthAsSeparateSegments() {
+        val front = BodiceCenterlineLandmarks.front(
+            fullLengthCm = 40.0,
+            centerLengthCm = 30.0
+        )
+        assertEquals(0.0, front.pointA.distanceTo(PatternPointCm(0.0, 0.0)), 0.0001)
+        assertEquals(40.3175, front.pointA.distanceTo(front.pointB), 0.0001)
+        assertEquals(30.0, front.pointB.distanceTo(front.pointD), 0.0001)
+        assertEquals(10.3175, front.pointD.y, 0.0001)
+        assertEquals(10.16, front.pointD.distanceTo(front.squareOutEnd), 0.0001)
+
+        val back = BodiceCenterlineLandmarks.back(
+            fullLengthCm = 38.0,
+            centerLengthCm = 28.0
+        )
+        assertEquals(38.0, back.pointA.distanceTo(back.pointB), 0.0001)
+        assertEquals(28.0, back.pointB.distanceTo(back.pointD), 0.0001)
+        assertEquals(10.0, back.pointD.y, 0.0001)
+        assertEquals(10.16, back.pointD.distanceTo(back.squareOutEnd), 0.0001)
+    }
+
+    @Test
+    fun sourceCenterlineLandmarksRejectCenterLengthThatCannotLocatePointDOnAB() {
+        assertTrue(runCatching {
+            BodiceCenterlineLandmarks.front(fullLengthCm = 30.0, centerLengthCm = 31.0)
+        }.isFailure)
+        assertTrue(runCatching {
+            BodiceCenterlineLandmarks.back(fullLengthCm = Double.NaN, centerLengthCm = 20.0)
+        }.isFailure)
+    }
+
+
 }
