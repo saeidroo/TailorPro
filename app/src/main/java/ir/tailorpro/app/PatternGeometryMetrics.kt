@@ -167,9 +167,13 @@ object PatternGeometryMetrics {
                 }
                 val firstLeg = dart.apex.distanceTo(dart.legStart)
                 val secondLeg = dart.apex.distanceTo(dart.legEnd)
+                val intakeChord = dart.legStart.distanceTo(dart.legEnd)
+                require(firstLeg.isFinite() && secondLeg.isFinite() && intakeChord.isFinite()) {
+                    "ابعاد پنس خارج از محدوده محاسبات عددی هستند."
+                }
                 val midpoint = PatternPointCm(
-                    (dart.legStart.x + dart.legEnd.x) / 2.0,
-                    (dart.legStart.y + dart.legEnd.y) / 2.0
+                    dart.legStart.x / 2.0 + dart.legEnd.x / 2.0,
+                    dart.legStart.y / 2.0 + dart.legEnd.y / 2.0
                 )
                 DartGeometryCheck(
                     pieceId = piece.id,
@@ -177,7 +181,7 @@ object PatternGeometryMetrics {
                     firstLegLengthCm = firstLeg,
                     secondLegLengthCm = secondLeg,
                     legLengthDifferenceCm = abs(firstLeg - secondLeg),
-                    intakeChordCm = dart.legStart.distanceTo(dart.legEnd),
+                    intakeChordCm = intakeChord,
                     apexToIntakeMidpointCm = dart.apex.distanceTo(midpoint)
                 )
             }
