@@ -87,10 +87,23 @@ source explicitly prescribes that operation.
 - Keep the three blocks NOT APPROVED FOR CUTTING until unit tests, Android CI,
   1:1 print verification, and toile/fitting review pass.
 
+## Current implementation checkpoint
+
+The three native profiles now request `FRONT_BODICE_LENGTH` as a distinct
+customer measurement, and the adapter and drafting engine reject a missing
+value. The former fallback that fabricated front length as back length + 2 cm
+has been removed. This is a compatibility tightening: older customer records
+without the front value remain readable, but cannot generate these preliminary
+native blocks until the missing measurement is recorded.
+
+This does not certify the existing front-length tape path. Its exact landmarks
+still require source-figure review and a repeatable measuring protocol. The
+change only prevents the engine from silently inventing a value.
+
 ## Current conclusion
 
 The existing measurement catalog is not sufficient for a demonstrated
-Armstrong Chapter 3 front/back draft. The safe next code change is not to
-rename current fields or add guessed formulas. First verify the full source
-figures and define the exact landmark protocol; then add distinct keys and
-wire them through persistence and the model-specific form.
+Armstrong Chapter 3 front/back draft. Do not rename current fields or add
+guessed formulas. First verify the full source figures and define the exact
+landmark protocol; then add distinct keys and wire them through persistence
+and the model-specific form.
