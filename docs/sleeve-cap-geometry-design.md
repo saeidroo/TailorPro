@@ -163,17 +163,18 @@ The implementation currently borrows selected measurable checks from the book; i
 - Use approximately 2 in (5.08 cm) total biceps ease over the measured arm
   circumference.
 - The book emphasizes that biceps width, cap height, and front/back armhole
-  lengths interact; the digital construction therefore fits each half against
-  its own measured arc and rejects targets outside its bounded curve family.
+  lengths interact. The current solver only imposes separate numerical targets
+  on the heuristic curves; it does not implement the source's walking procedure.
 
-The current solver fixes sleeve-cap endpoints using the heuristic bodice armhole-depth value, then changes cubic control handles to hit two independently prescribed targets (each armhole length + 1.75 cm). This is a numerical curve-length fit, not the book's illustrated paper-sleeve walking and adjustment sequence. In particular, the equal 1.75 cm front/back allocation is a project assumption; the source describes walking the cap, marking front/back correspondence, then centering a notch to equalize the actual ease. It does not establish that every size/body should receive exactly 1.75 cm on each half. The current code therefore cannot claim source-equivalent ease distribution or validated sleeve balance.
+The current solver fixes sleeve-cap endpoints using the heuristic bodice armhole-depth value, then changes cubic control handles to hit two independently prescribed targets (each armhole length + 1.75 cm). This is only a numerical curve-length fit. It is not the book's illustrated paper-sleeve walking and adjustment sequence. The equal 1.75 cm front/back allocation is a project assumption; the source describes walking the cap, marking front/back correspondence, then centering a notch to equalize the actual ease. The current code cannot claim source-equivalent ease distribution or validated sleeve balance.
 
-This is a digital adaptation of Armstrong's walking-and-fitting method, not a
-claim that a mathematical length match replaces a sewn test. The three blocks
-remain construction drafts until a toile/muslin is sewn and fit-reviewed on
-representative bodies, including arm mobility and sleeve hang. The selected
-method and ease constants are versioned in code and tested across the five
-existing size fixtures for all three base garment IDs.
+This is NOT yet a digital implementation of Armstrong's walking-and-fitting
+method. It is a numerical curve-length experiment inspired by selected
+measurements in the reference. Unit-test cases have been written for five size
+fixtures across three model IDs, but no passing Android CI result or physical
+fit review is currently available. The three blocks remain preliminary until
+a toile/muslin is sewn and reviewed on representative bodies, including arm
+mobility and sleeve hang.
 
 ## Scientific implementation audit — 2026-11-23
 
@@ -183,8 +184,8 @@ This audit distinguishes source-supported instructions from the current code. Th
 
 | Feature | Status | Finding |
 | --- | --- | --- |
-| Separate front/back armscye arc measurement | Implemented; mathematically consistent | The engine measures the two drafted Bezier edges independently. |
-| Separate front/back cap edges and seam joins | Implemented; structurally consistent | The model prevents one side's length error from cancelling the other side's error. |
+| Separate front/back armscye arc measurement | Implemented on heuristic geometry | The engine measures its two generated Bezier edges independently; this does not validate their placement or shape. |
+| Separate front/back cap edges and seam joins | Implemented as a data structure | The model reports each imposed length target separately; it does not perform physical sleeve walking. |
 | 3.5 cm total cap-ease baseline | Source-range compatible, not universally verified | It lies within the cited range for sizes 10+, but the excerpt gives a different range below size 10 and warns that body/form differences affect the result. |
 | Exactly 1.75 cm on each half | Project heuristic; not established by source | Armstrong's described walk-and-mark procedure equalizes observed ease using the marks; it does not prescribe an invariant 50/50 numeric split for all bodies. |
 | Biceps width = arm circumference + 5.08 cm | Source-range aligned | The excerpt describes approximately 2 in additional width across biceps. It remains subject to fit and movement review. |
@@ -199,7 +200,7 @@ This audit distinguishes source-supported instructions from the current code. Th
 
 ### Consequence for approval
 
-The current tests can establish that the generated curves are finite, bounded, closed, and numerically close to their imposed arc-length targets. They cannot establish that the bodice block is a correct Armstrong block, that the cap height and fullness are correct, that ease is distributed correctly, or that the sleeve hangs and moves correctly on a body.
+The authored test cases are intended to establish that generated curves are finite, bounded, closed, and numerically close to their imposed arc-length targets. The latest Android CI run is failing and its logs are unavailable, so those tests must not be reported as passing. Even passing tests cannot establish that the bodice block is a correct Armstrong block, that cap height and fullness are correct, that ease is distributed correctly, or that the sleeve hangs and moves correctly on a body.
 
 The three blocks must remain marked PRELIMINARY / NOT APPROVED FOR CUTTING. Do not describe the current implementation as an Armstrong-based solver without the qualification computational adaptation; source method equivalence not established.
 
