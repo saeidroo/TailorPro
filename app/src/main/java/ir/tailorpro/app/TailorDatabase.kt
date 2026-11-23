@@ -105,6 +105,14 @@ data class TailorExpense(
     val notes: String, val createdAt: Long
 )
 
+enum class PatternDocumentStatus { DRAFT, FINAL }
+
+data class TailorPatternRecord(
+    val id: String, val customerId: Long, val garmentId: String, val garmentCategory: String,
+    val garmentName: String, val sourceJson: String, val revision: Int,
+    val status: PatternDocumentStatus, val createdAt: Long, val updatedAt: Long, val finalizedAt: Long?
+)
+
 class TailorDatabase(context: Context) : SQLiteOpenHelper(
     context,
     DATABASE_NAME,
@@ -119,7 +127,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
     companion object {
         private const val DATABASE_NAME = "tailorpro_secure.db"
         private const val LEGACY_DATABASE_NAME = "tailorpro_local.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
     }
 
     private val appContext = context.applicationContext
@@ -175,6 +183,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE INDEX index_measurements_customer ON measurements(customer_id, measured_at DESC)")
         createOrdersTable(db)
         createFinanceTables(db)
+        createPatternDocumentsTable(db)
     }
 
     private fun migratePlaintextDatabase(db: SQLiteDatabase, legacyFile: java.io.File) {
@@ -310,6 +319,17 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE INDEX IF NOT EXISTS index_expenses_date ON expenses(created_at DESC)")
     }
 
+    private fun createPatternDocumentsTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS pattern_documents (" +
+            "id TEXT PRIMARY KEY NOT NULL, customer_id INTEGER NOT NULL, garment_id TEXT NOT NULL, " +
+            "garment_category TEXT NOT NULL, garment_name TEXT NOT NULL, source_json TEXT NOT NULL, " +
+            "revision INTEGER NOT NULL DEFAULT 1, " +
+            "status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT', 'FINAL')), " +
+            "created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, finalized_at INTEGER, " +
+            "FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE CASCADE)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_pattern_documents_customer ON pattern_documents(customer_id, updated_at DESC)")
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createOrdersTable(db)
         if (oldVersion < 3) {
@@ -327,6 +347,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE measurements ADD COLUMN measurement_values TEXT NOT NULL DEFAULT '{}'")
             migrateLegacyMeasurementValues(db)
         }
+        if (oldVersion < 6) createPatternDocumentsTable(db)
     }
 
     /** انتقال مقادیر قدیمی به ساختار توسعه‌یافته بدون حذف یا تغییر رکوردها. */
@@ -657,6 +678,71 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         }
         return result
     }
+
+    /** ثبت پیش‌نویس پس از اعتبارسنجی خروجی موتور و واحد سانتی‌متر. */
+    fun savePatternDraft(customerId: Long, garmentId: String, garmentCategory: String, garmentName: String, sourceJson: String): String {
+        require(garmentId.isNotBlank() && garmentName.isNotBlank()) { "مدل لباس باید مشخص باشد." }
+        require(garmentCategory in setOf("WOMEN", "MEN", "CHILDREN")) { "گروه لباس معتبر نیست." }
+        val id = "pattern-" + java.util.UUID.randomUUID().toString()
+        PatternEngineJsonAdapter.fromJson(sourceJson, id, garmentId, 1)
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("id", id); put("customer_id", customerId); put("garment_id", garmentId)
+            put("garment_category", garmentCategory); put("garment_name", garmentName.trim())
+            put("source_json", sourceJson); put("revision", 1); put("status", PatternDocumentStatus.DRAFT.name)
+            put("created_at", now); put("updated_at", now)
+        }
+        writableDatabase.insertOrThrow("pattern_documents", null, values)
+        return id
+    }
+
+    /** فقط پیش‌نویس قابل ویرایش است؛ نسخه نهایی تغییرناپذیر می‌ماند. */
+    fun updatePatternDraft(id: String, sourceJson: String): Int {
+        val db = writableDatabase
+        val current = getPatternRecord(db, id) ?: throw IllegalArgumentException("پیش‌نویس الگو پیدا نشد.")
+        require(current.status == PatternDocumentStatus.DRAFT) { "الگوی نهایی‌شده قابل ویرایش نیست." }
+        val nextRevision = current.revision + 1
+        PatternEngineJsonAdapter.fromJson(sourceJson, id, current.garmentId, nextRevision)
+        val changed = db.update("pattern_documents", ContentValues().apply {
+            put("source_json", sourceJson); put("revision", nextRevision); put("updated_at", System.currentTimeMillis())
+        }, "id = ? AND status = 'DRAFT'", arrayOf(id))
+        check(changed == 1) { "ذخیره پیش‌نویس انجام نشد." }
+        return nextRevision
+    }
+
+    /** با تأیید صریح کاربر، پیش‌نویس اعتبارسنجی و به نسخه نهایی قفل می‌شود. */
+    fun finalizePatternDraft(id: String): TailorPatternRecord {
+        val db = writableDatabase
+        val current = getPatternRecord(db, id) ?: throw IllegalArgumentException("پیش‌نویس الگو پیدا نشد.")
+        require(current.status == PatternDocumentStatus.DRAFT) { "این الگو قبلاً نهایی شده است." }
+        PatternEngineJsonAdapter.fromJson(current.sourceJson, id, current.garmentId, current.revision)
+        val now = System.currentTimeMillis()
+        val changed = db.update("pattern_documents", ContentValues().apply {
+            put("status", PatternDocumentStatus.FINAL.name); put("updated_at", now); put("finalized_at", now)
+        }, "id = ? AND status = 'DRAFT'", arrayOf(id))
+        check(changed == 1) { "نهایی‌سازی الگو انجام نشد." }
+        return getPatternRecord(db, id) ?: error("نسخه نهایی ذخیره‌شده قابل بازیابی نیست.")
+    }
+
+    fun getPatternDocument(id: String): TailorPatternRecord? = getPatternRecord(readableDatabase, id)
+
+    fun getPatternDocuments(customerId: Long): List<TailorPatternRecord> {
+        val result = mutableListOf<TailorPatternRecord>()
+        readableDatabase.rawQuery("SELECT id, customer_id, garment_id, garment_category, garment_name, source_json, revision, status, created_at, updated_at, finalized_at FROM pattern_documents WHERE customer_id = ? ORDER BY updated_at DESC", arrayOf(customerId.toString())).use { cursor ->
+            while (cursor.moveToNext()) result += cursor.toPatternRecord()
+        }
+        return result
+    }
+
+    private fun getPatternRecord(db: SQLiteDatabase, id: String): TailorPatternRecord? =
+        db.rawQuery("SELECT id, customer_id, garment_id, garment_category, garment_name, source_json, revision, status, created_at, updated_at, finalized_at FROM pattern_documents WHERE id = ?", arrayOf(id)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.toPatternRecord() else null
+        }
+
+    private fun android.database.Cursor.toPatternRecord() = TailorPatternRecord(
+        getString(0), getLong(1), getString(2), getString(3), getString(4), getString(5), getInt(6),
+        PatternDocumentStatus.valueOf(getString(7)), getLong(8), getLong(9), if (isNull(10)) null else getLong(10)
+    )
 
     fun updateOrderStatus(orderId: Long, status: String) {
         writableDatabase.update(
