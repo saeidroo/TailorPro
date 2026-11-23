@@ -314,6 +314,21 @@
       ...top(m, { L: Lc(m) * .72, sl: 1, nk: 'v', open: 2, id: 'mens-three-piece-vest', n: 'جلیقه سه‌تکه' }, null)
     ],
     { ...MAN, len: 78, ease: 14 }, 0);
+
+  /* پوشش‌های محلی: ست زنانهٔ بالاتنه و دامن، و ست مردانهٔ بالاتنه و شلوار. */
+  add(WT, 'لباس محلی زنانه (تقریبی)', [...TF, 'skirtLen'],
+    m => [
+      ...top(m, { L: Lc(m), fl: 2, open: 1, id: 'women-folk-bodice', n: 'بالاتنه محلی زنانه' }, { k: 'long' }, 'shirt'),
+      ...skt(m, { t: 'pleat', pl: 3, n: 'دامن محلی زنانه' })
+    ],
+    { len: 68, skirtLen: 88, ease: 14 }, 1);
+  add(WT, 'لباس کردی مردانه', [...TF, ...FT],
+    m => [
+      ...top(m, { L: Lc(m), fl: 2, open: 2, id: 'kurdi-mens-shirt', n: 'پیراهن کردی مردانه' }, { k: 'long' }, 'shirt'),
+      ...trs(m, { id: 'kurdi-mens-trousers', n: 'شلوار کردی مردانه', ee: 12, hm: 30 })
+    ],
+    { ...MAN, len: 76, rise: 28, inseam: 78, hem: 30, ease: 18 }, 1);
+
   /* لباس‌های چندتکه کودک: کت‌وشلوار، فرم مدرسه و ست خواب. */
   add(KD, 'کت‌وشلوار پسرانه', [...TF, ...FT],
     m => [
