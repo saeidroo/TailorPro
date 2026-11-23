@@ -224,7 +224,10 @@ object PatternGeometryMetrics {
     fun dartAttachmentChecks(document: TailorPatternDocument): List<DartAttachmentCheck> =
         document.pieces.flatMap { piece ->
             piece.darts.map { dart ->
-                val line = dart.attachmentLineId?.let { id -> piece.internalLines.firstOrNull { it.id == id } }
+                val matchingLines = dart.attachmentLineId?.let { id ->
+                    piece.internalLines.filter { it.id == id }
+                }.orEmpty()
+                val line = matchingLines.singleOrNull()
                 DartAttachmentCheck(
                     pieceId = piece.id,
                     dartId = dart.id,
