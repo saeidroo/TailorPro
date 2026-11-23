@@ -93,7 +93,7 @@ class PatternSvgRendererTest {
             })
         })
         val svg = PatternSvgRenderer.render(shifted)
-        assertTrue(svg.contains("<text x=" + "\"" + "0.200" + "\"" + " y=" + "\"" + "0.500" + "\""))
+        assertTrue(svg.contains("<text x=\"20.200\" y=\"15.500\""))
         assertTrue(svg.contains("translate(-19.000 -14.000)"))
     }
 
