@@ -115,6 +115,10 @@ object PatternDraftingEngine {
         // the full bilateral span, so halve only for a centred/symmetric form.
         val frontAcrossChestGuide = frontCross / 2.0 + 0.635
         val backAcrossGuide = backCross / 2.0 + 0.635
+        require(frontAcrossChestGuide < frontBustArc + 0.635 &&
+            backAcrossGuide < backArc + 1.905) {
+            "Across-chest and across-back guide widths must remain inside their corresponding measured bust-arc blocks"
+        }
         require(frontLandmarks.pointB.y + waistToHip < garmentLength &&
             backLandmarks.pointB.y + waistToHip < garmentLength) {
             "Garment length must extend below the measured hip line"
