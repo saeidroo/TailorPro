@@ -191,6 +191,8 @@ object GarmentCatalog {
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
         GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
         GarmentMeasurementKey.SHOULDER_LENGTH,
+        GarmentMeasurementKey.FRONT_BUST_ARC,
+        GarmentMeasurementKey.BACK_ARC,
         GarmentMeasurementKey.WAIST_TO_HIP,
         // The engine drafts its own preliminary armscye geometry; a measured armhole
         // circumference is not consumed and must not be presented as a required input.
