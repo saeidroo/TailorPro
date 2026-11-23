@@ -189,8 +189,10 @@ class PatternDraftingEngineTest {
         val strapGuide = front.internalLines.single { it.id == "front-strap-8" }.points
         val frontSideGuide = front.internalLines.single { it.id == "front-side-length-11" }.points
         val backSideGuide = back.internalLines.single { it.id == "back-side-length-11" }.points
-        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_STRAP) + 2.2225,
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_STRAP) + 0.3175,
             strapGuide.first().distanceTo(strapGuide.last()), 0.0001)
+        assertEquals(front.internalLines.single { it.id == "front-waistline" }.points.last(),
+            strapGuide.last())
         assertEquals(values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
             frontSideGuide.first().distanceTo(frontSideGuide.last()), 0.0001)
         assertEquals(values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
