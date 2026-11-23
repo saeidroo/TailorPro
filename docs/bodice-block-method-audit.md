@@ -402,8 +402,10 @@ that the **unfolded outline** is closed; they do not prove that a dart can be
 folded and sewn without changing the intended seam length.
 
 Required before treating dart geometry as production-ready:
-1. Define the dart convention explicitly (apex, two boundary legs, intake,
-   fold direction, and which leg is the stitching/fold reference).
+1. Complete the dart convention: apex, two boundary legs, intake, the mapping
+   of source legs A/B to `legStart`/`legEnd`, and the exact stitching reference.
+   The current metadata records the source-backed direction and folding method,
+   but deliberately leaves the A/B mapping unresolved.
 2. Implement a deterministic fold transform or equivalent seam-walking
    calculation without mutating the original cutting geometry.
 3. Compare the two dart legs after folding and true the adjoining seam to the
@@ -460,11 +462,11 @@ Regression tests cover unequal raw leg lengths, non-finite coordinates, and
 overflowing measurements. The test assertion for the non-finite case uses the
 Persian error text so it remains consistent with the project-language rule.
 
-This was the initial diagnostic-only state before the explicit attachment
-reference was added in the follow-up section below. The current PatternDart
-model has an optional attachment reference, but still has no fold convention;
-no folded geometry or seam-truing operation has been implemented. Do not use
-these metrics as a cutting approval gate.
+This paragraph records the initial diagnostic-only state before later
+attachment and fold-metadata additions. The current model has an optional
+attachment reference and source-backed fold metadata, but still has no folded
+geometry or seam-truing operation. Do not use these metrics as a cutting
+approval gate.
 
 
 ## Follow-up geometry contract — explicit waist-dart attachment references
@@ -488,10 +490,11 @@ removed that unexplained offset: current native dart endpoints are constructed
 directly on the referenced waistline. The diagnostic remains useful for
 detecting future attachment drift.
 
-No fold direction, folded transform, seam walking, or truing behavior has been
-added. These remain separate decisions requiring a documented method and
-physical verification. Older documents with no attachment reference remain
-valid; new native waist darts carry the reference explicitly.
+At the time this intermediate audit entry was recorded, fold direction,
+folded transform, seam walking, and truing had not yet been implemented. The
+later fold-semantics section below records the source-backed direction and
+method now stored on native waist darts. Folded geometry and seam truing remain
+unimplemented. Older documents with no attachment reference remain valid.
 
 
 A final contract check also requires internal construction-line identifiers to
@@ -531,8 +534,9 @@ can still measure a genuine distance.
 
 This correction establishes geometric attachment to the current straight
 construction line only. It does not establish that the line is the final
-sewing seam, define a fold direction, implement a folded transform, or true
-the adjoining seam. It is not approval for cutting or fitting.
+sewing seam, generate a folded transform, or true the adjoining seam. The
+source-backed fold convention was added in a later audit entry below. It is
+not approval for cutting or fitting.
 
 ## Follow-up audit — waist-dart fold semantics and drafting gaps
 
