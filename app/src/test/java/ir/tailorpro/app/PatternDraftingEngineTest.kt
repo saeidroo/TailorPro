@@ -52,6 +52,9 @@ class PatternDraftingEngineTest {
 
         assertTrue(frontCurve.control1.x != backCurve.control1.x)
         assertTrue(frontCurve.control2.x != backCurve.control2.x)
+        val frontLength = PatternGeometryMetrics.edgeLengthCm(front.edges.single { it.id == "front-armhole" })
+        val backLength = PatternGeometryMetrics.edgeLengthCm(back.edges.single { it.id == "back-armhole" })
+        assertTrue(kotlin.math.abs(frontLength - backLength) > 0.1)
 
         val changedFront = values.toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_CROSS] = 34.0
@@ -64,6 +67,20 @@ class PatternDraftingEngineTest {
         assertEquals(backCurve.control1.x,
             (changedDocument.pieces.single { it.id == "back" }
                 .edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier).control1.x,
+            0.0001)
+
+        val changedBack = values.toMutableMap().apply {
+            this[GarmentMeasurementKey.BACK_CROSS] = 38.0
+        }
+        val changedBackDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedBack)
+        val changedBackCurve = changedBackDocument.pieces.single { it.id == "back" }
+            .edges.single { it.id == "back-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
+        assertTrue(changedBackCurve.control1.x != backCurve.control1.x)
+        assertEquals(frontCurve.control1.x,
+            (changedBackDocument.pieces.single { it.id == "front" }
+                .edges.single { it.id == "front-armhole" }
                 .segments.single() as PatternSegment.CubicBezier).control1.x,
             0.0001)
     }
