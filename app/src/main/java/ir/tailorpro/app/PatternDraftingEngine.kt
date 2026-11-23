@@ -250,7 +250,7 @@ object PatternDraftingEngine {
                     )))
                     add(PatternInternalLine("$id-waist-arc-19", listOf(
                         PatternPointCm(0.0, waistY),
-                        PatternPointCm(if (front) frontWaistWidth else backWaistArc + 0.635, waistY)
+                        PatternPointCm(if (front) frontWaistArc else backWaistArc, waistY)
                     )))
                     add(PatternInternalLine("$id-dart-placement-20", listOf(
                         PatternPointCm(0.0, waistY),
