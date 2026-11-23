@@ -133,3 +133,76 @@ current formulas are universally wrong for every drafting system; it states
 that they are not demonstrated to implement the selected Armstrong method.
 It does not authorize production cutting or customer-facing claims of a
 professionally validated pattern.
+
+
+## Detailed Chapter 3 construction trace (accessible text, pp. 45–49)
+
+This is a paraphrased trace of the point-by-point sequence, included to prevent
+the software team from replacing the chapter with generic quarter-circumference
+geometry. Original diagrams must still be checked in a legitimate full copy.
+
+### Front bodice
+
+The accessible front draft establishes the framework from full length,
+front across-shoulder and center-front length. It then sets the front bust
+boundary from the measured bust arc, applies the stated shoulder slope and
+shoulder length, and locates the bust point from bust depth and bust span.
+The chest guideline and dart placement are then established from their own
+measurements. A separate strap/side construction uses the new-strap and side
+length measurements. The waist is completed from the front waist arc, with
+ease and dart intake handled at that level; the dart point is positioned
+relative to the bust point and the legs are trued. Finally the armhole is
+drawn through the specified shoulder/chest construction marks and the
+neckline is shaped from the shoulder/center-front framework.
+
+Source-specific construction values visible in the text include:
+- full length + 1/8 inch;
+- front across shoulder less 1/8 inch;
+- bust arc + 1/4 inch;
+- shoulder slope + 1/8 inch;
+- across chest + 1/4 inch;
+- bust span + 1/4 inch;
+- waist arc + 1/4 inch ease, with the front dart construction subtracted /
+  added as described in the point sequence;
+- the standard front waist dart point is offset 5/8 inch from the bust point.
+
+These values belong to this particular standard draft and its stated form/cup
+assumptions. They must not be blindly applied to all body shapes or fabrics.
+
+### Back bodice
+
+The back is constructed separately. It starts with full length, back across
+shoulder, center-back length and back arc. It then uses back neck, back
+shoulder slope and shoulder length. Back dart placement and back waist arc
+are handled independently from the front; the back waist calculation has
+its own dart intake and ease. Side length determines the side-waist position.
+A separate shoulder dart is drafted from the shoulder geometry. Across-back
+measurement establishes a guideline used to shape the back armhole.
+
+Source-specific construction values visible in the text include:
+- back arc + 3/4 inch;
+- back neck + 1/8 inch;
+- shoulder slope + 1/8 inch;
+- shoulder length + 1/2 inch;
+- back waist arc + 1 1/2 inches standard dart intake + 1/4 inch ease
+  (the source notes a different standard intake for junior/petite);
+- across back + 1/4 inch;
+- the shoulder-dart geometry is positioned using the measured shoulder
+  length and additional construction marks.
+
+The front and back do not share one common waist-dart intake formula. The
+standard method also distinguishes front waist shaping from back waist and
+shoulder shaping.
+
+### What the current code lacks
+
+The current implementation does not have enough independent input values to
+execute those sequences. It lacks separate full lengths, front/back across
+shoulder, front/back shoulder slope, shoulder length, front/back waist arcs,
+front/back dart placements, front bust arc, back arc, bust depth/span, across
+chest, across back, front strap and side lengths. It also has no explicit
+source-landmark contract for those measurements.
+
+Therefore no honest source-faithful point-by-point conversion can be done by
+renaming FRONT_CROSS or BACK_CROSS, or by reusing BUST/4 and WAIST/4. The
+measurement contract must be expanded before changing the native coordinates.
