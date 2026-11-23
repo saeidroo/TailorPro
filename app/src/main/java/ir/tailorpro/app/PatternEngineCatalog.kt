@@ -60,7 +60,21 @@ object PatternEngineCatalog {
         "w_manteau_coat" to PatternEngineProfile("مانتو یقه‌دار", tailoredTop),
         "w_jacket" to PatternEngineProfile("کت زنانه", tailoredTop),
         "m_jacket" to PatternEngineProfile("کت مردانه (یقهٔ برگردان)", tailoredTop),
-        "m_coat" to PatternEngineProfile("پالتو مردانه", tailoredTop)
+        "m_coat" to PatternEngineProfile("پالتو مردانه", tailoredTop),
+        "k_hat" to PatternEngineProfile("کلاه نوزاد", map("head" to GarmentMeasurementKey.HEAD_CIRCUMFERENCE)),
+        "k_mittens" to PatternEngineProfile("دستکش نوزاد", map(
+            "hand" to GarmentMeasurementKey.PALM_CIRCUMFERENCE,
+            "wrist" to GarmentMeasurementKey.WRIST
+        )),
+        "k_bib" to PatternEngineProfile("پیش‌بند", map(
+            "neck" to GarmentMeasurementKey.NECK,
+            "len" to GarmentMeasurementKey.DRESS_LENGTH
+        )),
+        "b_cape" to PatternEngineProfile("شنل عروس", map(
+            "shoulder" to GarmentMeasurementKey.SHOULDER,
+            "len" to GarmentMeasurementKey.DRESS_LENGTH
+        )),
+        "b_veil" to PatternEngineProfile("تور عروس", map("len" to GarmentMeasurementKey.DRESS_LENGTH))
     )
 
     private val dress = map(
