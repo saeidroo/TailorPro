@@ -157,9 +157,10 @@ object PatternDraftingEngine {
             )
         }
 
-        // Armstrong's basic mounted sleeve: the biceps pattern is about 2 in wider
-        // than the arm circumference. The cap is walked against front/back armscyes
-        // independently, with 1.75 cm ease allocated to each half (3.5 cm total).
+        // Preliminary basic-sleeve prototype. The biceps increment and total cap-ease
+        // baseline are informed by the cited Armstrong range; the cap geometry and
+        // equal front/back ease allocation below are project heuristics, not a
+        // source-verified reproduction of the book's paper drafting procedure.
         val frontBody = bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true)
         val backBody = bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false)
         val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
@@ -266,9 +267,10 @@ object PatternDraftingEngine {
     }
 
     /**
-     * Fits one cubic half-cap to its own armscye length using the Armstrong
-     * sleeve-walking convention. The bounded handle search changes curvature,
-     * not the measured armhole or biceps width; impossible targets are rejected.
+     * Numerically fits one cubic half-cap to an imposed target arc length. This is
+     * only a computational seam-length constraint, not Armstrong's paper
+     * sleeve-walking procedure or proof of a correct cap shape. The bounded
+     * handle search changes curvature; impossible targets are rejected.
      */
     private fun fitSleeveCapHalf(
         start: PatternPointCm,
