@@ -314,6 +314,25 @@
       ...top(m, { L: Lc(m) * .72, sl: 1, nk: 'v', open: 2, id: 'mens-three-piece-vest', n: 'جلیقه سه‌تکه' }, null)
     ],
     { ...MAN, len: 78, ease: 14 }, 0);
+  /* لباس‌های چندتکه کودک: کت‌وشلوار، فرم مدرسه و ست خواب. */
+  add(KD, 'کت‌وشلوار پسرانه', [...TF, ...FT],
+    m => [
+      ...top(m, { L: Lc(m), fl: 3, open: 2, id: 'boy-suit-jacket', n: 'کت پسرانه' }, { k: 'long' }, 'lapel'),
+      ...trs(m, { id: 'boy-suit-trousers', n: 'شلوار کت‌وشلوار پسرانه', ee: 3, hm: 16 })
+    ],
+    { ...BOY, len: 62, rise: 22, inseam: 58, hem: 16, ease: 10 }, 1);
+  add(KD, 'لباس فرم مدرسه', [...TF, ...FT],
+    m => [
+      ...top(m, { L: Lc(m), fl: 2, open: 1.5, id: 'school-uniform-top', n: 'کت یا روپوش فرم مدرسه' }, { k: 'long' }, 'shirt'),
+      ...trs(m, { id: 'school-uniform-trousers', n: 'شلوار فرم مدرسه', ee: 3, hm: 16 })
+    ],
+    { ...BOY, len: 58, rise: 22, inseam: 56, hem: 16, ease: 10 }, 1);
+  add(KD, 'لباس خواب کودک', [...TF, ...FT],
+    m => [
+      ...top(m, { L: Lc(m), fl: 1, id: 'child-pajama-top', n: 'بلوز لباس خواب کودک' }, { k: 'long' }),
+      ...trs(m, { id: 'child-pajama-pants', n: 'شلوار لباس خواب کودک', ee: 2, hm: 16 })
+    ],
+    { ...BOY, len: 54, rise: 22, inseam: 54, hem: 16, ease: 12 }, 1);
 
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
