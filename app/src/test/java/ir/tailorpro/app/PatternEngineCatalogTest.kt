@@ -403,6 +403,24 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun everyCatalogGarmentHasAUsablePatternProfileAndCompleteMeasurementMapping() {
+        GarmentCatalog.garments.forEach { garment ->
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment)) {
+                "${garment.id} (${garment.name}) has no usable pattern profile"
+            }
+            assertTrue("${garment.id} profile asks for unlisted measurements",
+                garment.measurementKeys.containsAll(profile.requiredMeasurementKeys))
+            val values = profile.requiredMeasurementKeys.associateWith { 100.0 }
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values)) {
+                "${garment.id} could not map its required measurements"
+            }
+            assertTrue("${garment.id} produced no engine inputs", mapped.isNotEmpty())
+            assertTrue("${garment.id} produced invalid cm values",
+                mapped.values.all { it.isFinite() && it > 0.0 && it <= 500.0 })
+        }
+    }
+
+    @Test
     fun everyDeclaredProfileHasAllSourceMeasurementsInItsGarmentCatalog() {
         val ids = listOf(
             "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle", "w_skirt_pleated",
