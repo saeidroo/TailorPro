@@ -8,6 +8,34 @@ import org.junit.Test
 class CatalogValidationTest {
 
     @Test
+    fun onlyEditedBodyMeasurementsAreWrittenToANewHistoryRecord() {
+        val values = mapOf(
+            GarmentMeasurementKey.BUST to 92.0,
+            GarmentMeasurementKey.WAIST to 74.0,
+            GarmentMeasurementKey.DRESS_LENGTH to 65.0,
+            GarmentMeasurementKey.FRONT_CROSS to 32.0
+        )
+        val changed = MeasurementCatalog.bodyValuesChangedForSave(
+            setOf(GarmentMeasurementKey.WAIST, GarmentMeasurementKey.DRESS_LENGTH),
+            values
+        )
+        assertEquals(mapOf(GarmentMeasurementKey.WAIST to 74.0), changed)
+    }
+
+    @Test
+    fun unchangedAndGarmentOnlyValuesDoNotCreateBodyMeasurementHistory() {
+        val values = mapOf(
+            GarmentMeasurementKey.BUST to 92.0,
+            GarmentMeasurementKey.DRESS_LENGTH to 65.0
+        )
+        assertTrue(MeasurementCatalog.bodyValuesChangedForSave(emptySet(), values).isEmpty())
+        assertTrue(MeasurementCatalog.bodyValuesChangedForSave(
+            setOf(GarmentMeasurementKey.DRESS_LENGTH), values
+        ).isEmpty())
+    }
+
+
+    @Test
     fun measurementParserAcceptsPersianDigitsAndDecimalSeparator() {
         assertEquals(123.5, parseMeasurementCentimeters("۱۲۳٫۵")!!, 0.0001)
         assertEquals(45.0, parseMeasurementCentimeters("۴۵")!!, 0.0001)
