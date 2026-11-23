@@ -78,25 +78,33 @@ class PatternEngineCatalogTest {
     @Test
     fun everyAccessoryHasDedicatedEngineMeasurements() {
         val cases = mapOf(
-            "k_hat" to mapOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE to 48.0),
-            "k_mittens" to mapOf(
+            "k_hat" to ("کلاه نوزاد" to mapOf(
+                GarmentMeasurementKey.HEAD_CIRCUMFERENCE to 48.0
+            ) to mapOf("head" to 48.0)),
+            "k_mittens" to ("دستکش نوزاد" to mapOf(
                 GarmentMeasurementKey.PALM_CIRCUMFERENCE to 14.0,
                 GarmentMeasurementKey.WRIST to 11.0
-            ),
-            "k_bib" to mapOf(
+            ) to mapOf("hand" to 14.0, "wrist" to 11.0)),
+            "k_bib" to ("پیش‌بند" to mapOf(
                 GarmentMeasurementKey.NECK to 26.0,
                 GarmentMeasurementKey.DRESS_LENGTH to 24.0
-            ),
-            "b_cape" to mapOf(
+            ) to mapOf("neck" to 26.0, "len" to 24.0)),
+            "b_cape" to ("شنل عروس" to mapOf(
                 GarmentMeasurementKey.SHOULDER to 38.0,
                 GarmentMeasurementKey.DRESS_LENGTH to 90.0
-            ),
-            "b_veil" to mapOf(GarmentMeasurementKey.DRESS_LENGTH to 120.0)
+            ) to mapOf("shoulder" to 38.0, "len" to 90.0)),
+            "b_veil" to ("تور عروس" to mapOf(
+                GarmentMeasurementKey.DRESS_LENGTH to 120.0
+            ) to mapOf("len" to 120.0))
         )
-        cases.forEach { (id, values) ->
+        cases.forEach { (id, expected) ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
-            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
-            assertTrue("$id must map at least one dedicated dimension", mapped.isNotEmpty())
+            val (engineModel, sourceAndMapped) = expected
+            val (sourceValues, engineValues) = sourceAndMapped
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals("$id engine model", engineModel, profile.engineModel)
+            assertEquals("$id measurement mapping", engineValues,
+                PatternEngineCatalog.mapMeasurements(garment, sourceValues))
         }
     }
 
