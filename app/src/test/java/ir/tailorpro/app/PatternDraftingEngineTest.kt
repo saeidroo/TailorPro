@@ -34,6 +34,35 @@ class PatternDraftingEngineTest {
         }
     }
 
+
+    @Test
+    fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
+        val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
+        val shirtFront = shirt.pieces.first { it.id == "front" }
+        assertEquals(2, shirtFront.label.cutQuantity)
+        assertTrue(!shirtFront.label.cutOnFold)
+        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-fold" })
+        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-edge" })
+
+        val blouse = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        assertTrue(blouse.pieces.first { it.id == "front" }.label.cutOnFold)
+
+        val tunic = PatternDraftingEngine.draftBasicBlouse("w_tunic", blouseMeasurements())
+        assertTrue(tunic.pieces.first { it.id == "front" }
+            .internalLines.any { it.id == "front-side-slit-guide" })
+        assertTrue(tunic.pieces.first { it.id == "back" }
+            .internalLines.any { it.id == "back-side-slit-guide" })
+    }
+
+    @Test
+    fun selectedSeamAllowanceIsAppliedToEveryEdge() {
+        val document = PatternDraftingEngine.draftBasicBlouse(
+            "w_blouse", blouseMeasurements(), seamAllowanceCm = 1.4
+        )
+        assertTrue(document.pieces.flatMap { it.edges }
+            .all { it.seamAllowanceCm == 1.4 })
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun blouseDraftRejectsMissingMeasurementsInsteadOfInventingThem() {
         PatternDraftingEngine.draftBasicBlouse("w_blouse", mapOf(
