@@ -78,6 +78,8 @@ class CustomerPatternDraftAdapterTest {
                 engineInputs, MeasurementCatalog.fieldsFor(garment).map { it.key }.toSet())
             assertTrue("$garmentId must not request unused armhole circumference",
                 GarmentMeasurementKey.ARMHOLE !in garment.measurementKeys)
+            assertTrue("$garmentId must not request unused neck circumference",
+                GarmentMeasurementKey.NECK !in garment.measurementKeys)
         }
     }
 
