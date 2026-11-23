@@ -319,8 +319,8 @@ object PatternDraftingEngine {
             val dart = PatternDart(
                 "$id-waist-dart",
                 dartApex,
-                PatternPointCm(dartCenter - dartHalf, waistlineYAt(dartCenter - dartHalf) - 0.2),
-                PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf) - 0.2),
+                PatternPointCm(dartCenter - dartHalf, waistlineYAt(dartCenter - dartHalf)),
+                PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf)),
                 attachmentLineId = "$id-waistline"
             )
             return PatternPieceGeometry(
