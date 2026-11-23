@@ -79,6 +79,27 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun ambiguousShirtNamesAndCottonTrousersResolveToTheirCorrectEngineBlocks() {
+        val expected = mapOf(
+            "m_shirt_formal" to "پیراهن مردانه",
+            "m_shirt_casual" to "پیراهن مردانه",
+            "m_shirt_short" to "پیراهن آستین‌کوتاه مردانه",
+            "m_chino" to "شلوار ساده (پارچه‌ای)",
+            "k_boy_shirt" to "پیراهن پسرانه",
+            "t_traditional_shirt" to "پیراهن سنتی"
+        )
+        expected.forEach { (id, engineModel) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals("$id engine model", engineModel, profile.engineModel)
+            val sourceValues = profile.requiredMeasurementKeys.associateWith { 70.0 }
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, sourceValues))
+            assertEquals("$id must map every engine input",
+                profile.measurementMap.keys, mapped.keys)
+        }
+    }
+
+    @Test
     fun everyWearableCatalogGarmentResolvesToAPatternProfile() {
         val unsupported = GarmentCatalog.garments
             .filter { PatternEngineCatalog.profileFor(it) == null }

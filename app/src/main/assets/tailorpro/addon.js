@@ -265,6 +265,14 @@
   add(KD, 'بلوز دخترانه', TF, m => top(m,{L:Lc(m),fl:2,id:'girls-blouse',n:'بلوز دخترانه'},{k:'long'}), {...KID,len:48,ease:8},1);
   add(KD, 'پیراهن دخترانه', [...TF, 'skirtLen'], m => dress(m,{sl:1,nk:'round',id:'girls-dress',n:'بالاتنه پیراهن دخترانه'},{k:'short'},{t:'aline',fl:8,n:'دامن پیراهن دخترانه'}), {...KID,len:48,skirtLen:52,ease:8},1);
 
+  /* پیراهن پسرانه و پیراهن سنتی: مدل مستقل با بلوک بالاتنهٔ کامل. */
+  add(KD, 'پیراهن پسرانه', TF,
+    m => top(m, { L: Lc(m), fl: 2, open: 1.5, id: 'boy-shirt', n: 'پیراهن پسرانه' }, { k: 'long' }, 'shirt'),
+    { ...KID, len: 54, ease: 8 }, 1);
+  add(WT, 'پیراهن سنتی', TF,
+    m => top(m, { L: Lc(m), fl: 2, open: 1.5, id: 'traditional-shirt', n: 'پیراهن سنتی' }, { k: 'long' }, 'shirt'),
+    { len: 72, ease: 12 });
+
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
   tabs();

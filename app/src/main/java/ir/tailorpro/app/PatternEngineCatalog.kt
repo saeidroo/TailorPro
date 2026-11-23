@@ -54,6 +54,12 @@ object PatternEngineCatalog {
         "m_jeans" to PatternEngineProfile("شلوار جین مردانه", trouser),
         "m_baggy" to PatternEngineProfile("شلوار بگی (گشاد)", trouser),
         "m_shorts" to PatternEngineProfile("شلوارک (شورت)", trouser),
+        "m_chino" to PatternEngineProfile("شلوار ساده (پارچه‌ای)", trouser),
+        "m_shirt_formal" to PatternEngineProfile("پیراهن مردانه", tailoredTop),
+        "m_shirt_casual" to PatternEngineProfile("پیراهن مردانه", tailoredTop),
+        "m_shirt_short" to PatternEngineProfile("پیراهن آستین‌کوتاه مردانه", tailoredTop),
+        "k_boy_shirt" to PatternEngineProfile("پیراهن پسرانه", tailoredTop),
+        "t_traditional_shirt" to PatternEngineProfile("پیراهن سنتی", tailoredTop),
         "k_trousers" to PatternEngineProfile("شلوار بچگانه", trouser),
         "k_pants_baby" to PatternEngineProfile("شلوار نوزادی", trouser),
         "k_skirt" to PatternEngineProfile("دامن دخترانه", waistHipLength),
@@ -99,12 +105,12 @@ object PatternEngineCatalog {
                 "t_azari", "t_qashqai", "t_baluchi", "t_local_dress",
                 "s_robe", "s_maternity", "s_plus_size", "s_costume", "s_dance",
                 "s_religious", "s_chador") ||
-            text.contains("پیراهن") || text.contains("سارافون") || text.contains("سرهمی") ||
+            (!id.contains("shirt") && text.contains("پیراهن")) || text.contains("سارافون") || text.contains("سرهمی") ||
             text.contains("اورال") || text.contains("جامپسوت")
         val isOuterwear = id.contains("manteau") || id.contains("abaya") ||
             id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
             id.contains("poncho") || text.contains("مانتو") || text.contains("پالتو") ||
-            text.contains("کت") || text.contains("بارانی")
+            text.contains("کت ") || text.contains("کت‌") || text.contains("بارانی")
         val has = garment.measurementKeys
         // مدل‌های بدون آستین و لباس کودک ممکن است اندازهٔ آستین نداشته باشند؛
         // در این حالت فقط اندازه‌های واقعاً موجود را به پروفایل بالاتنه می‌فرستیم.
