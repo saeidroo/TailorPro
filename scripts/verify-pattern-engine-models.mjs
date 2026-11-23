@@ -10,6 +10,14 @@ const kotlin = readFileSync(kotlinPath, "utf8");
 const engine = enginePaths.map(path => readFileSync(path, "utf8")).join("\n");
 const profiles = [...kotlin.matchAll(/PatternEngineProfile\(\s*"([^"]+)"/g)]
   .map(match => match[1]);
+const inferredStart = kotlin.indexOf("private fun inferredProfile");
+const inferredEnd = kotlin.indexOf("fun profileFor", inferredStart);
+if (inferredStart < 0 || inferredEnd < 0) {
+  throw new Error("Could not locate inferredProfile() for engine model verification");
+}
+const inferredProfiles = [...kotlin.slice(inferredStart, inferredEnd)
+  .matchAll(/PatternEngineProfile\\(\\s*"([^"]+)"/g)]
+  .map(match => match[1]);
 const declaredModels = [
   ...[...engine.matchAll(/(?:^|\n)\s*(?:A|add)\([^,\n]*,\s*(['"])(.*?)\1/gm)]
     .map(match => match[2]),
@@ -18,11 +26,11 @@ const declaredModels = [
     .map(match => match[2]),
 ];
 
-const profileNames = [...new Set(profiles)];
+const profileNames = [...new Set([...profiles, ...inferredProfiles])];
 const modelNames = new Set(declaredModels);
 const missing = profileNames.filter(name => !modelNames.has(name));
 
-console.log("Kotlin engine profiles: " + profileNames.length);
+console.log("Kotlin explicit engine profiles: " + profiles.length);\nconsole.log("Kotlin inferred engine profiles: " + inferredProfiles.length);\nconsole.log("Kotlin unique engine models to verify: " + profileNames.length);
 console.log("JavaScript model declarations: " + modelNames.size);
 if (missing.length) {
   console.error("PATTERN_ENGINE_MODELS_MISSING=" + missing.join("|"));
