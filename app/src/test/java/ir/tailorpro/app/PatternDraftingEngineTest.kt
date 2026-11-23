@@ -36,6 +36,20 @@ class PatternDraftingEngineTest {
 
 
     @Test
+    fun dartIntakeReturnsDraftedWaistWidthToTheMeasuredQuarterWaist() {
+        val values = blouseMeasurements()
+        val expectedQuarterWaist = (values.getValue(GarmentMeasurementKey.WAIST) + 6.0) / 4.0
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+            val waistSide = (piece.edges.first { it.id.endsWith("side-upper") }
+                .segments.single() as PatternSegment.Line).end
+            val dart = piece.darts.single()
+            val intake = dart.legEnd.x - dart.legStart.x
+            assertEquals(expectedQuarterWaist, waistSide.x - intake, 0.0001)
+        }
+    }
+
+    @Test
     fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
         val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
         val shirtFront = shirt.pieces.first { it.id == "front" }
