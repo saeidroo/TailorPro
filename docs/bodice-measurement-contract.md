@@ -315,3 +315,15 @@ separate front/back #6 inputs, retain #5 as its own measured quantity, and map
 each to the construction points specified by the source figures. Do not simply
 rename the existing fields or substitute #6 values into #5 storage; existing
 customer records and form semantics must remain intact during the transition.
+
+
+## Customer-facing labels and storage compatibility
+
+The customer measurement form displays `GarmentMeasurementKey.label` directly.
+The existing persisted keys remain `FRONT_BODICE_LENGTH` and
+`BACK_BODICE_LENGTH` for compatibility, but their visible labels now say
+`طول مرکزی جلو (#5)` and `طول مرکزی پشت (#5)`. This is a terminology correction,
+not a data migration and not a claim that the current drafting engine consumes
+these measurements correctly. The engine's separate #5-to-`waistY` mismatch
+described above remains unresolved until the distinct Full Length (#6) inputs
+and source-traced construction are implemented.
