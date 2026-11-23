@@ -61,7 +61,9 @@ enum class GarmentMeasurementKey(val label: String) {
     BACK_ACROSS_SHOULDER("عرض سرشانه پشت (#14)"),
     FRONT_SHOULDER_SLOPE("شیب سرشانه جلو (#7)"),
     BACK_SHOULDER_SLOPE("شیب سرشانه پشت (#7)"),
-    SHOULDER_LENGTH("طول سرشانه (#13)")
+    SHOULDER_LENGTH("طول سرشانه (#13)"),
+    FRONT_BUST_ARC("قوس سینه جلو (#17)"),
+    BACK_ARC("قوس پشت (#18)")
 }
 
 enum class GarmentFeature {
