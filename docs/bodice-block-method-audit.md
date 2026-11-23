@@ -534,47 +534,81 @@ construction line only. It does not establish that the line is the final
 sewing seam, define a fold direction, implement a folded transform, or true
 the adjoining seam. It is not approval for cutting or fitting.
 
-## Follow-up audit — native waist-dart fold readiness
+## Follow-up audit — waist-dart fold semantics and drafting gaps
 
-The current native fixture was inspected with the existing raw dart-geometry
-diagnostic. For the checked `w_blouse` fixture (bust 92 cm, waist 74 cm and
-the measurement values in `PatternDraftingEngineTest.blouseMeasurements()`),
-the current un-folded leg lengths are:
+### Verified fold instruction
 
-| Piece | First leg | Second leg | Absolute difference |
-| --- | ---: | ---: | ---: |
-| Front | 13.5493 cm | 12.8170 cm | 0.7323 cm |
-| Back | 11.3459 cm | 11.4300 cm | 0.0841 cm |
+The fifth edition of Helen Joseph-Armstrong's *Patternmaking for Fashion
+Design*, Chapter 1, "More About Darts" (pp. 75–76, Figures 1, 4 and 5),
+provides a usable rule for waist darts:
 
-These are observations of the current prototype, not acceptable tolerances.
-The front legs are visibly non-equal in raw geometry; the back legs are closer
-but are not exactly equal either. Raw leg equality alone is not a complete
-fold/truing criterion, and these values must not be "fixed" by moving an apex
-or endpoint without a verified drafting procedure.
+- Waistline dart excess is folded toward the center front or center back.
+- The excess is placed on the back side of the pattern and the wrong side of
+  the garment.
+- The folded dart must follow the shape of the seam it lies against; otherwise
+  it can twist during stitching.
+- The illustrated method cups the pattern, crease-folds one dart leg to the
+  dart point and folds it over to the other leg. With the dart folded, the
+  waistline is traced across the fold to establish the shape of the dart
+  excess.
 
-A more fundamental representation gap also remains. In each current native
-piece, the line named `<pieceId>-waistline` is a `PatternInternalLine`; it is not a
-`PatternEdge` in the cut boundary. `PatternDart` stores an apex, two leg
-points and an optional construction-line reference, but has no explicit
-fold direction, fold/hinge contract, folded transform, cut-edge opening,
-resulting seam path, or truing record. Consequently, the current model can
-mark and measure a dart, but cannot yet faithfully represent its folded
-state or prove that its intake has been removed from the pattern boundary.
+For the current half-pattern coordinate frame, the center front/back is
+x = 0 and the body extends toward positive x. Therefore the documented
+waist-dart excess direction is toward the centerline. This is a direct
+coordinate mapping of the source instruction, not a guessed fold direction.
 
-A regression test now records the observed raw leg lengths and confirms that
-the waistline remains an internal construction line. The test is a guard
-against silent geometry drift, not a sewing approval.
+The native `PatternDart` model now records three explicit, backward-compatible
+properties: `foldDirection`, `excessSide`, and `foldMethod`. The three
+native models set them to centerline, back side of pattern, and cup-and-trace.
+Legacy dart instances retain `UNSPECIFIED` defaults. Tests cover the metadata
+for all three native models and preserve the legacy default.
 
-Do not implement a fold transform or auto-equalize these legs until the
-selected source's complete dart-folding/truing instructions and figure
-orientation have been verified. The next method review must establish:
-- which dart leg is the stationary reference and which is moved;
-- the fold direction and hinge/crease convention for the garment-piece
-  coordinate system;
-- whether the dart is folded on paper and the adjoining seam is then trued;
-- which seam edges are walked or blended after folding;
-- how the pattern boundary represents the removed wedge and its notch marks.
+### What is still not implemented
 
-Until those semantics are verified and checked on a paper/toile sample, the
-native waist darts remain preliminary construction marks and are not approved
-for cutting.
+The source's cupping-and-tracing operation is not equivalent to a simple
+rigid 2D rotation. The current waistline is only an internal construction
+line, not a cut/sewing edge. The model still has no folded boundary, traced
+seam segment, crease/fold-leg identity, notch transfer, or seam-truing result.
+The new properties document the sewing instruction; they do not claim that a
+folded pattern has been generated.
+
+### Drafting geometry still differs from the source
+
+A second check against Chapter 3, "Drafting the Basic Pattern Set", Figures 4,
+7 and 8, shows that the current dart construction itself is still incomplete:
+
+- Front Figure 4 determines the second waist-dart leg by measuring K–F and
+  drawing K–R equal to K–F, then places the dart point 5/8 inch from the bust
+  point and redraws the legs to F and R. The current engine instead uses a
+  heuristic front intake and does not construct R from that equal-distance
+  operation.
+- Back Figures 7–8 define the waist arc plus a 1 1/2-inch dart intake and
+  1/4-inch ease, place the dart from the measured dart-placement point, and
+  locate its apex from the side-length construction. The current engine's
+  back apex expression remains a heuristic and does not implement the full
+  I–K–L–O construction sequence.
+- Back Figure 9 also describes a separate shoulder dart. Its point/leg
+  geometry remains unresolved in the project audit; it must not be inferred
+  from the waist-dart model or fabricated from unclear figure coordinates.
+
+Accordingly, no automatic leg equalization, fold transform, or seam-boundary
+mutation has been added. The next geometry implementation must first map the
+Chapter 3 construction points to the engine's coordinate frame, then add
+front and back source-derived construction separately. The folded waistline
+must be traced with the documented cupping method, not approximated by a
+straight rotation. After that, adjoining seam lines must be trued with the
+dart folded, and the result checked on paper and in a sewn toile.
+
+These changes improve traceability and make the fold instruction explicit;
+they do not complete the bodice block, approve the darts for production, or
+make the three native models ready for cutting.
+
+### References
+
+- Helen Joseph-Armstrong, *Patternmaking for Fashion Design*, 5th ed.,
+  Chapter 1, "More About Darts", pp. 75–76, Figures 1, 4 and 5; Chapter 3,
+  "Drafting the Basic Pattern Set", Figures 4, 7, 8 and 9.
+- Pearson publisher listing and table of contents:
+  https://www.pearson.com/en-us/pearsonplus/p/9780137549436
+- Textual preview of the fifth edition used to verify the cited instructions:
+  https://dokumen.pub/patternmaking-for-fashion-design-with-dvd-5nbsped-0135018765-9780135018767.html
