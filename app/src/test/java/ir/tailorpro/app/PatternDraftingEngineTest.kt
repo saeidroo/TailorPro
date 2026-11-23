@@ -97,6 +97,26 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun sleeveEaseDiagnosticsExposeSizeDependentMismatchInsteadOfHidingIt() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0) to true,
+            Triple(92.0, 38.0, 30.0) to true,
+            Triple(105.0, 40.0, 34.0) to false
+        )
+        samples.forEach { (sample, expectedWithinTolerance) ->
+            val values = blouseMeasurements().toMutableMap().apply {
+                this[GarmentMeasurementKey.BUST] = sample.first
+                this[GarmentMeasurementKey.SHOULDER] = sample.second
+                this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+            }
+            val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            val check = PatternGeometryMetrics.checkSeamJoins(document).single()
+            assertTrue(check.actualEaseCm.isFinite())
+            assertEquals(expectedWithinTolerance, check.withinTolerance)
+        }
+    }
+
+    @Test
     fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
         val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
         val shirtFront = shirt.pieces.first { it.id == "front" }
