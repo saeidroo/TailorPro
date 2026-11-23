@@ -66,7 +66,6 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.WAIST,
             GarmentMeasurementKey.HIP,
             GarmentMeasurementKey.WAIST_TO_HIP,
-            GarmentMeasurementKey.NECK,
             GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
             GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
             GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
@@ -102,8 +101,8 @@ class CustomerPatternDraftAdapterTest {
                 engineInputs, MeasurementCatalog.fieldsFor(garment).map { it.key }.toSet())
             assertTrue("$garmentId must not request unused armhole circumference",
                 GarmentMeasurementKey.ARMHOLE !in garment.measurementKeys)
-            assertTrue("$garmentId must require neck circumference for Back Neck (#12)",
-                GarmentMeasurementKey.NECK in garment.measurementKeys)
+            assertTrue("$garmentId must not require generic neck circumference; Back Neck (#12) is separate",
+                GarmentMeasurementKey.NECK !in garment.measurementKeys)
             assertTrue("$garmentId must not request legacy full-span shoulder",
                 GarmentMeasurementKey.SHOULDER !in garment.measurementKeys)
         }
@@ -133,7 +132,7 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST_TO_HIP))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_CROSS))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_CROSS))
-        assertTrue(missing.contains(GarmentMeasurementKey.NECK))
+        assertTrue(!missing.contains(GarmentMeasurementKey.NECK))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_ACROSS_SHOULDER))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE))
@@ -244,12 +243,8 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
-    fun adapterRejectsOutOfRangeShoulderAndNeckMeasurements() {
+    fun adapterRejectsOutOfRangeShoulderMeasurements() {
         val values = savedMeasurement().detailedValues().toMutableMap()
-        values[GarmentMeasurementKey.NECK] = 10.0
-        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
-            .contains(GarmentMeasurementKey.NECK))
-        values[GarmentMeasurementKey.NECK] = 36.0
         values[GarmentMeasurementKey.FRONT_ACROSS_SHOULDER] = 60.0
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER))
