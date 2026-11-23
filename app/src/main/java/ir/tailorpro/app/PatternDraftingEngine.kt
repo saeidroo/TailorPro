@@ -197,48 +197,58 @@ object PatternDraftingEngine {
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
             val shoulderTip = shoulderLandmarks.shoulderTip
-            // #8 در نسخه پنجم «بند جدید» از گوشه گردن/شانه تا پایین نوار کمر در درز پهلو است؛
-            // آزادی ساخت آن ۱/۸ اینچ است. نقطه کمر پهلو روی خط عمودی عرض الگو قرار می‌گیرد.
-            val provisionalUnderarm = PatternPointCm(upperWidthCm, armholeDepth)
             val waistSide: PatternPointCm
             val underarm: PatternPointCm
+            val frontSideConstruction: List<PatternPointCm>?
+            val frontOffsetConstruction: List<PatternPointCm>?
+            val frontWaistConstruction: List<PatternPointCm>?
+            val backSquareConstruction: List<PatternPointCm>?
             if (front) {
-                val strapOrigin = shoulderLandmarks.neckPoint
-                val strapHorizontalRun = waistX - strapOrigin.x
-                val strapLength = frontStrap + 0.3175
-                require(strapLength > kotlin.math.abs(strapHorizontalRun)) {
-                    "بند جلو (#8) برای رسیدن به خط پهلوی کمر کافی نیست."
+                // Armstrong Fig. 3: N is the measured #8 + 1/8 in intersection
+                // on E; O is squared up by #11; P is offset 1 1/4 in outward.
+                val pointN = frontStrapLandmark.pointN
+                val pointO = PatternPointCm(pointN.x, pointN.y - sideLength)
+                require(pointO.y > shoulderTip.y) {
+                    "طول پهلو (#11) نقطه O را بالاتر از خط شانه قرار می‌دهد."
                 }
-                val strapVerticalRun = sqrt(
-                    strapLength * strapLength - strapHorizontalRun * strapHorizontalRun
-                )
-                waistSide = PatternPointCm(
-                    waistX, strapOrigin.y + strapVerticalRun
-                )
-                // #11 از علامت زیر صفحه بازو تا کمر پهلو است.
-                // نقطه زیر بغل روی خط عمودی عرض قوس سینه قرار می‌گیرد و فاصله مستقیم
-                // آن تا کمر پهلو با #11 برابر می‌شود؛ شکل‌دهی N/O/P هنوز کامل نیست.
-                val sideHorizontalRun = upperWidthCm - waistSide.x
-                require(sideLength > kotlin.math.abs(sideHorizontalRun)) {
-                    "طول پهلو (#11) برای فاصله افقی بین خط سینه و کمر کافی نیست."
+                val outwardOffset = 3.175
+                require(sideLength > outwardOffset) {
+                    "طول پهلو (#11) برای ساخت مثلث کمکی N-O-P کافی نیست."
                 }
-                val sideVerticalRun = sqrt(
-                    sideLength * sideLength - sideHorizontalRun * sideHorizontalRun
+                val pointP = PatternPointCm(
+                    pointN.x + outwardOffset,
+                    pointO.y + sqrt(sideLength * sideLength - outwardOffset * outwardOffset)
                 )
-                underarm = PatternPointCm(
-                    upperWidthCm, waistSide.y - sideVerticalRun
+                val waistPointF = PatternPointCm(
+                    frontDartPlacement, waistY + 0.47625
                 )
-                require(underarm.y > 0.0) {
-                    "ترکیب بند جلو (#8) و طول پهلو (#11) نقطه زیر بغل را بالاتر از ابتدای الگو می‌برد."
-                }
+                underarm = pointO
+                waistSide = pointP
+                frontSideConstruction = listOf(pointN, pointO)
+                frontOffsetConstruction = listOf(pointN, pointP)
+                frontWaistConstruction = listOf(pointP, waistPointF)
+                backSquareConstruction = null
             } else {
-                underarm = provisionalUnderarm
-                val horizontalRun = waistX - underarm.x
+                // Armstrong Fig. 8: J-M is squared down 3/16 in; M-N is #11.
+                // M is the back waist-arc endpoint; N lies on the vertical E line.
+                val pointM = PatternPointCm(waistX, waistY + 0.47625)
+                val horizontalRun = upperWidthCm - pointM.x
                 require(sideLength > kotlin.math.abs(horizontalRun)) {
-                    "طول پهلو (#11) باید از اختلاف افقی نقطه زیر بغل تا قوس کمر بیشتر باشد."
+                    "طول پهلو (#11) برای فاصله افقی M تا خط کناری پشت کافی نیست."
                 }
                 val verticalRun = sqrt(sideLength * sideLength - horizontalRun * horizontalRun)
-                waistSide = PatternPointCm(waistX, underarm.y + verticalRun)
+                val pointN = PatternPointCm(upperWidthCm, pointM.y - verticalRun)
+                require(pointN.y > shoulderTip.y) {
+                    "طول پهلو (#11) نقطه N پشت را بالاتر از خط شانه قرار می‌دهد."
+                }
+                underarm = pointN
+                waistSide = pointM
+                frontSideConstruction = null
+                frontOffsetConstruction = null
+                frontWaistConstruction = null
+                backSquareConstruction = listOf(
+                    PatternPointCm(waistX, waistY), pointM
+                )
             }
             require(waistSide.y + waistToHip < garmentLength) {
                 "طول پهلو و فاصله کمر تا باسن باید نقطه پهلو را بالاتر از انتهای الگو نگه دارند."
@@ -332,6 +342,11 @@ object PatternDraftingEngine {
                         add(PatternInternalLine("front-strap-8", listOf(
                             shoulderLandmarks.neckPoint, frontStrapLandmark.pointN
                         )))
+                        add(PatternInternalLine("front-side-length-construction-11", frontSideConstruction!!))
+                        add(PatternInternalLine("front-side-offset-1-25", frontOffsetConstruction!!))
+                        add(PatternInternalLine("front-waistline-p-f", frontWaistConstruction!!))
+                    } else {
+                        add(PatternInternalLine("back-side-square-down-3-16", backSquareConstruction!!))
                     }
                     add(PatternInternalLine("$id-hipline", listOf(
                         PatternPointCm(0.0, waistY + waistToHip),
