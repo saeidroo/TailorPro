@@ -91,6 +91,9 @@ class PatternDraftingEngineTest {
         assertEquals(spanGuide.last().y, depthGuide.last().y, 0.0001)
         assertEquals(bustPoint.x, dartApex.x, 0.0001)
         assertEquals(1.5875, dartApex.y - bustPoint.y, 0.0001)
+        val dart = front.darts.single()
+        assertEquals(bustPoint.x,
+            (dart.legStart.x + dart.legEnd.x) / 2.0, 0.0001)
     }
 
     @Test
