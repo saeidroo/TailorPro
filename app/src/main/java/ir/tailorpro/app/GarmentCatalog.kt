@@ -27,8 +27,6 @@ enum class GarmentMeasurementKey(val label: String) {
     NECK("دور گردن"),
     FRONT_BODICE_LENGTH("طول مرکزی جلو (#5)"),
     BACK_BODICE_LENGTH("طول مرکزی پشت (#5)"),
-    FRONT_FULL_LENGTH("قد کامل جلو (#6)"),
-    BACK_FULL_LENGTH("قد کامل پشت (#6)"),
     BUST_POINT_DISTANCE("فاصله سینه"),
     BUST_HEIGHT("بلندی سینه"),
     FRONT_CROSS_BACK("کارور جلو و پشت"),
@@ -55,7 +53,10 @@ enum class GarmentMeasurementKey(val label: String) {
     TRAIN_LENGTH("قد دنباله"),
     HEAD_CIRCUMFERENCE("دور سر"),
     PALM_CIRCUMFERENCE("دور کف دست"),
-    CHILD_HEIGHT("قد کودک")
+    CHILD_HEIGHT("قد کودک"),
+    // Appended to preserve existing enum ordinals and legacy ordering.
+    FRONT_FULL_LENGTH("قد کامل جلو (#6)"),
+    BACK_FULL_LENGTH("قد کامل پشت (#6)")
 }
 
 enum class GarmentFeature {
