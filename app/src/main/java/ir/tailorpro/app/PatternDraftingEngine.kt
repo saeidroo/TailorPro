@@ -215,9 +215,15 @@ object PatternDraftingEngine {
                 require(sideLength > outwardOffset) {
                     "طول پهلو (#11) برای ساخت مثلث کمکی N-O-P کافی نیست."
                 }
+                // Solve the isosceles N-O-P construction: N-O = O-P = #11,
+                // while the direct N-P distance is exactly 1 1/4 inches.
+                val halfBaseVertical = outwardOffset * outwardOffset / (2.0 * sideLength)
+                val outwardHorizontalRun = sqrt(
+                    outwardOffset * outwardOffset - halfBaseVertical * halfBaseVertical
+                )
                 val pointP = PatternPointCm(
-                    pointN.x + outwardOffset,
-                    pointO.y + sqrt(sideLength * sideLength - outwardOffset * outwardOffset)
+                    pointN.x + outwardHorizontalRun,
+                    pointN.y - halfBaseVertical
                 )
                 val waistPointF = PatternPointCm(
                     frontDartPlacement, waistY + 0.47625
