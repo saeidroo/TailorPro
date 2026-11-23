@@ -47,6 +47,14 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun shoulderSpanIsNotPresentedAsArmstrongFrontAndBackAcrossShoulder() {
+        val instruction = MeasurementCatalog.definition(GarmentMeasurementKey.SHOULDER).instruction
+        assertTrue(instruction.contains("عرض کامل دو سرشانه"))
+        assertTrue(instruction.contains("Across Shoulder جلو و پشت"))
+        assertTrue(instruction.contains("یکی نیست"))
+    }
+
+    @Test
     fun crossWidthInstructionsUseTheOneInchAboveMidArmholeLandmark() {
         val front = MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_CROSS).instruction
         val back = MeasurementCatalog.definition(GarmentMeasurementKey.BACK_CROSS).instruction
