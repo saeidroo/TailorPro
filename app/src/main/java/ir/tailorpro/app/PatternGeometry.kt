@@ -83,13 +83,25 @@ data class PatternSeamPair(
     val secondEdgeId: String
 )
 
+/** A seam path may consist of multiple consecutive edges, e.g. front + back armholes. */
+data class PatternSeamPath(val pieceId: String, val edgeIds: List<String>)
+
+/** Compares two joined seam paths while preserving intentional ease as explicit design data. */
+data class PatternSeamJoin(
+    val id: String,
+    val firstPath: PatternSeamPath,
+    val secondPath: PatternSeamPath,
+    val expectedEaseCm: Double = 0.0
+)
+
 data class TailorPatternDocument(
     val id: String,
     val garmentId: String,
     val designVersion: String,
     val revision: Int,
     val pieces: List<PatternPieceGeometry>,
-    val seamPairs: List<PatternSeamPair> = emptyList()
+    val seamPairs: List<PatternSeamPair> = emptyList(),
+    val seamJoins: List<PatternSeamJoin> = emptyList()
 ) {
     fun validate(toleranceCm: Double = DEFAULT_GEOMETRY_TOLERANCE_CM): List<String> = buildList {
         if (id.isBlank()) add("شناسه سند الگو الزامی است.")
@@ -195,6 +207,21 @@ data class TailorPatternDocument(
             if (pair.firstEdgeId !in edgeIdsByPiece[pair.firstPieceId].orEmpty() ||
                 pair.secondEdgeId !in edgeIdsByPiece[pair.secondPieceId].orEmpty()) {
                 add("اتصال درز ${pair.id} به قطعه یا لبه ناموجود اشاره می‌کند.")
+            }
+        }
+        if (seamJoins.map { it.id }.distinct().size != seamJoins.size) {
+            add("شناسه اتصال چندبخشی درزها باید یکتا باشد.")
+        }
+        seamJoins.forEach { join ->
+            if (join.id.isBlank()) add("شناسه اتصال چندبخشی درز الزامی است.")
+            if (!join.expectedEaseCm.isFinite() || join.expectedEaseCm < 0.0) {
+                add("آزادی درز ${join.id} باید عددی و نامنفی باشد.")
+            }
+            listOf(join.firstPath, join.secondPath).forEach { path ->
+                if (path.edgeIds.isEmpty() || path.edgeIds.distinct().size != path.edgeIds.size ||
+                    path.edgeIds.any { it !in edgeIdsByPiece[path.pieceId].orEmpty() }) {
+                    add("مسیر اتصال ${join.id} به قطعه یا لبه ناموجود اشاره می‌کند.")
+                }
             }
         }
     }
