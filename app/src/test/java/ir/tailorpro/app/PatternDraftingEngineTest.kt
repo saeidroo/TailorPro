@@ -432,29 +432,33 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun dartLegsFollowTheActualWaistSideEndpointAfterFrontSideConstruction() {
+    fun dartLegsFollowTheSourceWaistlineSegmentsForFrontAndBack() {
         val values = blouseMeasurements()
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
-        listOf("front", "back").forEach { pieceId ->
-            val piece = document.pieces.single { it.id == pieceId }
-            val waistline = piece.internalLines.single {
-                it.id == "$pieceId-waistline"
-            }.points
-            val dart = piece.darts.single()
-            val startExpectedY = waistline.first().y +
-                (waistline.last().y - waistline.first().y) *
-                (dart.legStart.x / waistline.last().x)
-            val endExpectedY = waistline.first().y +
-                (waistline.last().y - waistline.first().y) *
-                (dart.legEnd.x / waistline.last().x)
+        val front = document.pieces.single { it.id == "front" }
+        val back = document.pieces.single { it.id == "back" }
+        val frontWaistline = front.internalLines.single { it.id == "front-waistline" }.points
+        val backWaistline = back.internalLines.single { it.id == "back-waistline" }.points
+        val frontDart = front.darts.single()
+        val backDart = back.darts.single()
 
-            assertEquals(startExpectedY, dart.legStart.y, 0.0001)
-            assertEquals(endExpectedY, dart.legEnd.y, 0.0001)
-        }
+        // جلوی الگو به خط P وصل می‌شود؛ پشت طبق شکل ۸ از B–J افقی
+        // و سپس از J–M با مربع‌کردن ۳/۱۶ اینچ ساخته می‌شود.
+        val frontYAt = frontWaistline.first().y +
+            (frontWaistline.last().y - frontWaistline.first().y) *
+            (frontDart.legStart.x / frontWaistline.last().x)
+        assertEquals(frontYAt, frontDart.legStart.y, 0.0001)
+        assertEquals(frontYAt, frontDart.legEnd.y, 0.0001)
+
+        assertEquals(3, backWaistline.size)
+        assertEquals(backWaistline.first().y, backWaistline[1].y, 0.0001)
+        assertEquals(0.47625, backWaistline[2].y - backWaistline[1].y, 0.0001)
+        assertEquals(backWaistline.first().y, backDart.legStart.y, 0.0001)
+        assertEquals(backWaistline.first().y, backDart.legEnd.y, 0.0001)
     }
 
     @Test
-    fun nativeWaistDartAttachmentDiagnosticMeasuresTheSlopedConstructionLineForAllModels() {
+    fun nativeWaistDartAttachmentDiagnosticMeasuresTheSourceConstructionPolylineForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
             val checks = PatternGeometryMetrics.dartAttachmentChecks(document)
