@@ -69,6 +69,13 @@ class PatternEngineCatalogTest {
         }
         val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
         assertEquals(102.0, mapped["hip"])
+        assertTrue("Sleeved dress blocks require sleeve length",
+            profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.SLEEVE_LENGTH))
+        assertTrue("Sleeved dress blocks require upper-arm circumference",
+            profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.UPPER_ARM))
+        assertTrue("Sleeved dress blocks require wrist circumference",
+            profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.WRIST))
+        assertTrue(mapped.keys.containsAll(setOf("sleeve", "arm", "wrist")))
     }
 
     @Test
