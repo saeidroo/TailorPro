@@ -60,9 +60,13 @@ class CatalogValidationTest {
         assertTrue(field.instruction.contains("یک مقدار مشترک است"))
         assertTrue(field.instruction.contains("جایگزین Full Length (#6) مستقل جلو و پشت"))
         assertEquals("قد کنار گردن تا کمر (عمومی)", field.key.label)
-        val blouse = requireNotNull(GarmentCatalog.findById("w_blouse"))
-        assertTrue(GarmentMeasurementKey.FRONT_FULL_LENGTH in blouse.measurementKeys)
-        assertTrue(GarmentMeasurementKey.BACK_FULL_LENGTH in blouse.measurementKeys)
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id requires front Full Length (#6)",
+                GarmentMeasurementKey.FRONT_FULL_LENGTH in garment.measurementKeys)
+            assertTrue("$id requires back Full Length (#6)",
+                GarmentMeasurementKey.BACK_FULL_LENGTH in garment.measurementKeys)
+        }
     }
 
     @Test
