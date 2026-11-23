@@ -46,7 +46,7 @@ book’s figures and a repeatable fitting protocol before implementation.
 | Center length | Center front | Center back | Establish center neckline/waist relationship | Existing lengths need endpoint audit |
 | Across shoulder | Front across shoulder | Back across shoulder | Shoulder framework | Missing as separate fields |
 | Shoulder slope | Front slope | Back slope | Set shoulder angle | Missing |
-| Shoulder length | Front shoulder length | Back shoulder length | Locate shoulder tip | Missing |
+| Shoulder length | One shared shoulder-length measure (#13), used in both drafts | Same #13 value is reused in the back draft | Locate shoulder tip | Missing as a distinct field |
 | Bust/chest arc | Front bust arc | Back arc | Set independent front/back width | Missing |
 | Bust geometry | Bust depth and span | — | Locate bust point and front dart relationship | Existing fields need landmark audit; span may be distinct |
 | Chest/back width | Across chest | Across back | Establish armhole/chest guidelines | Existing cross fields need protocol verification |
@@ -229,6 +229,12 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | D–S / S–T back guideline | One-quarter D–B; across back (16) | BACK_CROSS / 2 used only as Bézier control input | Partial semantic relation; landmark is not constructed |
 | Armhole | French curve touches H, T, N and square line | Cubic curve from heuristic controls | Not source-traceable |
 | Neckline | 3/8 in angle and curve F to D | Fixed neck width/depth clamps | Heuristic |
+
+
+
+### Source clarification — shoulder-length measurement
+
+The Chapter 2 measurement chart lists shoulder length (#13) as one measurement, while across shoulder (#14) is explicitly split into front and back values. Chapter 3 then uses the same shoulder-length input (#13) in both the front instruction G–I and the back instruction F–H. Therefore, do not create separate front/back shoulder-length fields unless a different drafting method is deliberately selected. The existing generic `SHOULDER` field is still not a valid substitute: it is a full tip-to-tip span, whereas #13 runs from shoulder tip to neck. Across-shoulder front/back and shoulder length remain three distinct quantities.
 
 ### Consequences for the current engine
 
