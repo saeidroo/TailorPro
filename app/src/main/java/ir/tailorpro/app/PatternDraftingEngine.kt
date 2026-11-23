@@ -324,7 +324,12 @@ object PatternDraftingEngine {
                 dartApex,
                 PatternPointCm(dartCenter - dartHalf, waistlineYAt(dartCenter - dartHalf)),
                 PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf)),
-                attachmentLineId = "$id-waistline"
+                attachmentLineId = "$id-waistline",
+                // آرمسترانگ: اضافه پنس کمر به سمت مرکز جلو/پشت خوابانده می‌شود.
+                // شکل نهایی درز با کاپ‌کردن الگو و ردیابی خط درز تعیین می‌شود.
+                foldDirection = PatternDartFoldDirection.TOWARD_CENTERLINE,
+                excessSide = PatternDartExcessSide.BACK_SIDE_OF_PATTERN,
+                foldMethod = PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM
             )
             return PatternPieceGeometry(
                 id = id,
