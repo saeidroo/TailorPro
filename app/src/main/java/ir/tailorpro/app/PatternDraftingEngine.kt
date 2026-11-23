@@ -96,7 +96,8 @@ object PatternDraftingEngine {
             waistX: Double,
             front: Boolean
         ): PatternPieceGeometry {
-            val neckDepth = if (front) max(7.0, bust / 12.0) else 2.5
+            // Retained only as a heuristic dart-placement reference; D is measured above.
+            val dartReferenceDepth = if (front) max(7.0, bust / 12.0) else 2.5
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = PatternPointCm(neckWidth, 0.0)
             val shoulderTip = PatternPointCm(shoulderHalf, shoulderDrop)
@@ -138,7 +139,7 @@ object PatternDraftingEngine {
             val dartHalf = dartIntake / 2.0
             val dart = PatternDart(
                 "$id-waist-dart",
-                PatternPointCm(dartCenter, max(neckDepth + 10.0, waistY - 11.0)),
+                PatternPointCm(dartCenter, max(dartReferenceDepth + 10.0, waistY - 11.0)),
                 PatternPointCm(dartCenter - dartHalf, waistY - 0.2),
                 PatternPointCm(dartCenter + dartHalf, waistY - 0.2)
             )
