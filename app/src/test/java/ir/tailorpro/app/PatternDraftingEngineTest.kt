@@ -306,6 +306,20 @@ class PatternDraftingEngineTest {
         assertEquals(frontExpected, underarmX(values, "front"), 0.0001)
         assertEquals(backExpected, underarmX(values, "back"), 0.0001)
 
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val frontGuide = document.pieces.single { it.id == "front" }.internalLines
+            .single { it.id == "front-bust-arc-square-up" }.points
+        val backGuide = document.pieces.single { it.id == "back" }.internalLines
+            .single { it.id == "back-bust-arc-square-up" }.points
+        val frontWaistY = frontGuide.first().y
+        val backWaistY = backGuide.first().y
+        assertEquals(frontExpected, frontGuide.first().x, 0.0001)
+        assertEquals(frontExpected, frontGuide.last().x, 0.0001)
+        assertEquals(27.94, frontWaistY - frontGuide.last().y, 0.0001)
+        assertEquals(backExpected, backGuide.first().x, 0.0001)
+        assertEquals(backExpected, backGuide.last().x, 0.0001)
+        assertEquals(27.94, backWaistY - backGuide.last().y, 0.0001)
+
         val changedFrontArc = values.toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_BUST_ARC] = 26.0
         }
