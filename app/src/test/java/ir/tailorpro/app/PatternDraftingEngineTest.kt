@@ -310,6 +310,28 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun dartLegsFollowTheActualWaistSideEndpointAfterFrontSideConstruction() {
+        val values = blouseMeasurements()
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        listOf("front", "back").forEach { pieceId ->
+            val piece = document.pieces.single { it.id == pieceId }
+            val waistline = piece.internalLines.single {
+                it.id == "$pieceId-waistline"
+            }.points
+            val dart = piece.darts.single()
+            val startExpectedY = waistline.first().y +
+                (waistline.last().y - waistline.first().y) *
+                (dart.legStart.x / waistline.last().x) - 0.2
+            val endExpectedY = waistline.first().y +
+                (waistline.last().y - waistline.first().y) *
+                (dart.legEnd.x / waistline.last().x) - 0.2
+
+            assertEquals(startExpectedY, dart.legStart.y, 0.0001)
+            assertEquals(endExpectedY, dart.legEnd.y, 0.0001)
+        }
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrImpossibleStrapAndSideLength() {
         listOf(
             GarmentMeasurementKey.FRONT_STRAP,
