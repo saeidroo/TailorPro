@@ -222,10 +222,13 @@ class PatternDraftingEngineTest {
 
             assertEquals(expectedPq, pointP.distanceTo(pointQ), 0.0001)
             assertEquals(pointK.distanceTo(pointF), pointK.distanceTo(pointR), 0.0001)
-            // Q باید روی مسیر P–F قرار داشته باشد؛ این کنترل، طول را به جای مختصات حدسی می‌سنجد.
+            // Q روی پاره‌خط P–F و R روی امتداد K–Q قرار می‌گیرد.
             val pf = pointP.distanceTo(pointF)
+            val kq = pointK.distanceTo(pointQ)
+            assertEquals(pf, pointP.distanceTo(pointQ) + pointQ.distanceTo(pointF), 0.0001)
+            assertEquals(pointK.distanceTo(pointR), kq + pointQ.distanceTo(pointR), 0.0001)
             assertTrue(pointP.distanceTo(pointQ) < pf)
-            assertTrue(pointK.distanceTo(pointQ) > 0.0)
+            assertTrue(kq > 0.0)
         }
     }
 
