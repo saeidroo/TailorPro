@@ -66,6 +66,15 @@ class CustomerPatternDraftAdapterTest {
             .contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
     }
 
+    @Test
+    fun adapterPassesDesignEaseAndSeamAllowanceToNativeEngine() {
+        val document = CustomerPatternDraftAdapter.draft(
+            "w_blouse", savedMeasurement(), garmentLengthCm = 65.0,
+            bustEaseCm = 4.0, seamAllowanceCm = 1.6
+        )
+        assertTrue(document.pieces.flatMap { it.edges }.all { it.seamAllowanceCm == 1.6 })
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun adapterRejectsInvalidGarmentLength() {
         CustomerPatternDraftAdapter.draft("w_blouse", savedMeasurement(), garmentLengthCm = 0.0)
