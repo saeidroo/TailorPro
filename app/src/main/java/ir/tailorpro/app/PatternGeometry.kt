@@ -390,6 +390,9 @@ data class TailorPatternDocument(
                 }
             }
 
+            if (piece.internalLines.map { it.id }.distinct().size != piece.internalLines.size) {
+                add("شناسه خطوط سازنده در قطعه ${piece.id} باید یکتا باشد.")
+            }
             piece.internalLines.forEach { line ->
                 if (line.id.isBlank() || line.points.size < 2 || line.points.any { !it.isFinite() }) {
                     add("خط داخلی قطعه ${piece.id} معتبر نیست.")
