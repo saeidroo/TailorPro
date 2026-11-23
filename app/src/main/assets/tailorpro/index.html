@@ -69,6 +69,8 @@ select{font:inherit;width:100%;margin-bottom:8px;padding:8px;color:var(--tx);bac
         <button class="btn" id="bSvg">خروجی SVG</button>
         <button class="btn" id="bPrint">چاپ / PDF (A4 تکه‌ای)</button>
         <button class="btn g" id="bJson">قالب TailorPro (JSON)</button>
+        <button class="btn" id="bDraft">ذخیره پیش‌نویس در پرونده مشتری</button>
+        <button class="btn g" id="bFinalize" disabled>تأیید نهایی الگو</button>
         <textarea id="json" hidden readonly></textarea>
       </div>
       <div class="card"><h2>جدول اندازهٔ قطعات (سانتی‌متر)</h2><div id="tbl"></div></div>
@@ -261,7 +263,7 @@ kd(KD,'هودی بچگانه',TF,m=>[...top(m,{L:Lc(m),fl:0,tk:1,id:'khoodie',n:
 A(IR,'روسری مربع',[],()=>[rc('scarf','روسری',100,100,'۱ عدد · لبه‌ها رولد')]);A(IR,'شال',[],()=>[rc('shawl','شال',70,180,'۱ عدد · لبه‌ها رولد')]);
 A(IR,'شلوار گشاد محلی (تقریبی)',FT,m=>trs(m,{ee:20,rr:6,hm:32,kn:0,id:'folktr',n:'شلوار محلی'}),{hem:32});
 A(CP,'یقهٔ برگردان (کت)',FB,m=>col(m,'lapel'));A(CP,'کلاه هود',['shoulder'],m=>hood(m));A(CP,'جیب کانگورویی',[],()=>[rc('kang','جیب کانگورویی',30,18,'۱ عدد')]);
-const CATS=[...new Set(MODELS.map(x=>x.cat))];let cat=CATS[0],cur=0,last=null;const MD=()=>MODELS[cur];
+const CATS=[...new Set(MODELS.map(x=>x.cat))];let cat=CATS[0],cur=0,last=null;window.tpDraftId=null;window.tpDraftDirty=false;const MD=()=>MODELS[cur];
 /* ================= 3) آداپتور FreeSewing → قالب TailorPro (آمادهٔ اتصال) =================
    ورودی: part.paths[*].ops با واحد mm. خروجی همان ساختار D.* (سانتی‌متر). نیازمند باندل JS خود FreeSewing */
 function fsToTP(part,id,name){
@@ -372,6 +374,30 @@ $('#tabs').addEventListener('change',e=>{if(e.target.id==='cs'){cat=e.target.val
 $('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.H}" width="${last.FW}mm" height="${last.H}mm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.7}.sew{fill:none;stroke:#555;stroke-width:.45;stroke-dasharray:3 2}.gr{stroke:#111;stroke-width:.5;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.35;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:6.2px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.5}</style>${last.g}</svg>`,'image/svg+xml');
 $('#bPrint').onclick=printPdf;
 $('#bJson').onclick=()=>{const t=$('#json');t.hidden=!t.hidden;if(!t.hidden)t.select()};
+$('#bDraft').onclick=()=>{
+  if(!last){say('ابتدا الگو را بسازید');return}
+  const source=$('#json').value;
+  if(window.Android&&Android.savePatternDraft){
+    const result=window.tpDraftId&&window.tpDraftDirty
+      ? Android.updatePatternDraft(window.tpDraftId,source)
+      : (window.tpDraftId||Android.savePatternDraft(source));
+    if(!result){say('ذخیره پیش‌نویس انجام نشد');return}
+    if(!window.tpDraftId)window.tpDraftId=result;
+    window.tpDraftDirty=false;$('#bFinalize').disabled=false;
+    say('پیش‌نویس الگو ذخیره شد؛ پس از بررسی می‌توانید تأیید نهایی کنید');
+  }else{
+    save('tailorpro-pattern.json',source,'application/json');
+  }
+};
+$('#bFinalize').onclick=()=>{
+  if(!window.tpDraftId||window.tpDraftDirty){say('ابتدا نسخه فعلی را ذخیره کنید');return}
+  const result=window.Android&&Android.finalizePatternDraft
+    ? Android.finalizePatternDraft(window.tpDraftId) : '';
+  if(result==='FINAL'){
+    window.tpDraftId=null;window.tpDraftDirty=false;$('#bFinalize').disabled=true;
+    say('نسخه نهایی الگو تأیید و قفل شد');
+  }
+};
 /* ===== API برای برنامهٔ میزبان (از Kotlin با evaluateJavascript صدا زده می‌شود) ===== */
 window.tpSetModel=function(k){const i=typeof k==='number'?k:MODELS.findIndex(x=>x.name===k||x.name.indexOf(k)>=0);if(i<0)return false;
   cur=i;cat=MODELS[i].cat;Object.assign(M,DEF,MD().p);$('#fw').value=MD().p.fw||150;tabs();fields();render();return true};
@@ -380,7 +406,7 @@ window.tpConfigure=function(c){
   const fail=message=>{
     last=null;$('#paper').textContent=message;$('#stats').textContent='';
     $('#tbl').textContent='';$('#qc').textContent=message;
-    ['#bSvg','#bPrint','#bJson'].forEach(id=>$(id).disabled=true);
+    ['#bSvg','#bPrint','#bJson','#bDraft','#bFinalize'].forEach(id=>$(id).disabled=true);
     return {ok:false,error:message};
   };
   if(!c||typeof c.model!=='string'||!c.measurements||typeof c.measurements!=='object')
@@ -392,7 +418,7 @@ window.tpConfigure=function(c){
   const missing=required.filter(k=>!Number.isFinite(Number(c.measurements[k]))||Number(c.measurements[k])<=0);
   if(missing.length)return fail('اندازه‌های لازم ارسال نشده‌اند: '+missing.join(', '));
   required.forEach(k=>M[k]=Number(c.measurements[k]));
-  $('#bSvg').disabled=false;$('#bPrint').disabled=false;$('#bJson').disabled=false;
+  $('#bSvg').disabled=false;$('#bPrint').disabled=false;$('#bJson').disabled=false;$('#bDraft').disabled=false;$('#bFinalize').disabled=true;
   $('#fw').value=MD().p.fw||150;tabs();fields();render();
   return {ok:true,model:MD().name,required:required};
 };
