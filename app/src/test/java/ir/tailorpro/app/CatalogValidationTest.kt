@@ -42,6 +42,8 @@ class CatalogValidationTest {
         assertTrue(front.contains("مرکز گردن جلو"))
         assertTrue(front.contains("برجستگی سینه"))
         assertTrue(front.contains("Full length شماره ۶ نیست"))
+        assertTrue(front.contains("طول کانتوری است"))
+        assertTrue(front.contains("مختصات عمودی مستقیم الگو"))
         assertFalse(front.contains("کنار گردن"))
         assertTrue(back.contains("مرکز گردن پشت"))
         assertTrue(back.contains("مرکز خط کمر پشت"))
