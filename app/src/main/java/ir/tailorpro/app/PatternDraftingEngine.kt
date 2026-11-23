@@ -208,6 +208,26 @@ object PatternDraftingEngine {
             PatternPointCm(frontAcrossChestPointM.x, frontLandmarks.pointA.y),
             PatternPointCm(frontAcrossChestPointM.x, frontLandmarks.pointB.y)
         )
+        // Figure 9: D-S is one quarter of D-B. S-T is #16 + 1/4 inch;
+        // square a vertical construction guide up and down from T.
+        val backDToB = backLandmarks.pointD.distanceTo(backLandmarks.pointB)
+        val backPointS = PatternPointCm(
+            backLandmarks.pointD.x +
+                (backLandmarks.pointB.x - backLandmarks.pointD.x) * 0.25,
+            backLandmarks.pointD.y +
+                (backLandmarks.pointB.y - backLandmarks.pointD.y) * 0.25
+        )
+        require(backDToB > 0.0) {
+            "خط D–B پشت برای ساخت نقطه S باید طول مثبت داشته باشد."
+        }
+        val backPointT = PatternPointCm(
+            backPointS.x + backAcrossGuide,
+            backPointS.y
+        )
+        val backAcrossSquareGuide = listOf(
+            PatternPointCm(backPointT.x, backLandmarks.pointA.y),
+            PatternPointCm(backPointT.x, backLandmarks.pointB.y)
+        )
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
         val frontWaistX = frontWaistWidth
         val backWaistX = backWaistWidth
@@ -443,6 +463,15 @@ object PatternDraftingEngine {
                         PatternPointCm(0.0, waistY + waistToHip),
                         hipSide
                     )))
+                    if (!front) {
+                        add(PatternInternalLine("back-center-quarter-d-b", listOf(
+                            backLandmarks.pointD, backPointS
+                        )))
+                        add(PatternInternalLine("back-across-16-s-t", listOf(
+                            backPointS, backPointT
+                        )))
+                        add(PatternInternalLine("back-across-square-guide", backAcrossSquareGuide))
+                    }
                     if (front) {
                         add(PatternInternalLine("front-bust-depth-9", listOf(
                             frontShoulder.slopePoint, frontBustLevel
