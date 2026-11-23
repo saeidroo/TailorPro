@@ -1,0 +1,66 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternCurveSamplerTest {
+    @Test
+    fun samplesMultiSegmentEdgeByCumulativeArcLength() {
+        val edge = PatternEdge(
+            "two-lines",
+            listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(3.0, 0.0), PatternPointCm(3.0, 4.0))
+            )
+        )
+        val sample = PatternCurveSampler.sampleAtOffset(edge, 5.0)
+        assertEquals(3.0, sample.point.x, 1e-9)
+        assertEquals(2.0, sample.point.y, 1e-9)
+        assertEquals(0.0, sample.tangentX, 1e-9)
+        assertEquals(1.0, sample.tangentY, 1e-9)
+        assertEquals(7.0, sample.totalLengthCm, 1e-9)
+    }
+
+    @Test
+    fun samplesCubicCurveAtArcLengthRatherThanParameterFraction() {
+        val edge = PatternEdge(
+            "curve",
+            listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(0.0, 10.0),
+                    PatternPointCm(10.0, 10.0),
+                    PatternPointCm(10.0, 0.0)
+                )
+            )
+        )
+        val full = PatternCurveSampler.sampleAtOffset(edge, 0.0)
+        val middle = PatternCurveSampler.sampleAtOffset(edge, full.totalLengthCm / 2.0)
+        assertEquals(5.0, middle.point.x, 0.02)
+        assertTrue(middle.point.y > 7.0)
+        assertEquals(1.0, kotlin.math.hypot(middle.tangentX, middle.tangentY), 1e-9)
+    }
+
+    @Test
+    fun samplesExactStartAndEnd() {
+        val edge = PatternEdge(
+            "line",
+            listOf(PatternSegment.Line(PatternPointCm(2.0, 3.0), PatternPointCm(8.0, 3.0)))
+        )
+        val start = PatternCurveSampler.sampleAtOffset(edge, 0.0)
+        val end = PatternCurveSampler.sampleAtOffset(edge, 6.0)
+        assertEquals(2.0, start.point.x, 1e-9)
+        assertEquals(8.0, end.point.x, 1e-9)
+        assertEquals(0.0, end.point.y, 1e-9)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOffsetBeyondEdgeLength() {
+        val edge = PatternEdge(
+            "line",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0)))
+        )
+        PatternCurveSampler.sampleAtOffset(edge, 2.1)
+    }
+}
