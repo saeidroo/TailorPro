@@ -123,7 +123,7 @@ object PatternSvgRenderer {
     }
 
     private fun locateOnEdge(edge: PatternEdge, offsetCm: Double): Pair<PatternPointCm, PatternPointCm> {
-        var remaining = offsetCm
+        var remaining = offsetCm.coerceAtMost(PatternGeometryMetrics.edgeLengthCm(edge))
         edge.segments.forEach { segment ->
             val points = when (segment) {
                 is PatternSegment.Line -> listOf(segment.start, segment.end)
