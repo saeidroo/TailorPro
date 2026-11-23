@@ -43,9 +43,9 @@ object PatternDraftingEngine {
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
         val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
-        val frontLength = measurementsCm[GarmentMeasurementKey.FRONT_BODICE_LENGTH]
-            ?.also { require(it.isFinite() && it in 1.0..500.0) }
-            ?: backLength + 2.0
+        // Never infer a customer's front bodice length from the back length.
+        // The input remains preliminary until its exact source landmarks are audited.
+        val frontLength = value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
         val sleeveLength = value(GarmentMeasurementKey.SLEEVE_LENGTH)
         val upperArm = value(GarmentMeasurementKey.UPPER_ARM)
         val wrist = value(GarmentMeasurementKey.WRIST)
