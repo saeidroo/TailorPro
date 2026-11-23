@@ -1,6 +1,6 @@
 # Sleeve-cap geometry design — independent front/back matching
 
-Status: design investigation; not production geometry.
+Status: Armstrong-based sleeve-cap solver implemented; sewn fitting review pending.
 
 ## Scope
 
@@ -49,12 +49,12 @@ shape bounds, return a diagnostic instead of stretching the cap without limit.
 
 ## Ease policy
 
-Keep the existing 1.5 cm total ease as a provisional design input only. Before
-using it to generate a fitted cap, define and validate how it is allocated
-between front and back. Do not assume equal allocation or proportional
-allocation is a tailoring standard without fitting evidence. The diagnostics
-must expose front ease, back ease, total ease, and each side's deviation from
-its target.
+The adopted Armstrong basic-sleeve target is 3.5 cm total cap ease (1.75 cm
+front and 1.75 cm back). Each half is checked against its own armscye and its
+own target; the two values are never combined to conceal a mismatch. The
+nominal 3.5 cm is within the source's 1.25–1.5 in total range. It remains a
+baseline for the fitted woven basic sleeve, not a universal value for knits,
+shirts with lowered armholes, oversized blocks, or style sleeves.
 
 ## Solver and acceptance sequence
 
@@ -140,7 +140,7 @@ the construction method must define which landmarks constitute that depth.
 The new tests cover cubic bounds, empty edges, and all five existing size
 fixtures across all three native blocks. They verify finite positive curve
 descriptors without asserting that the current block is correctly fitted.
-No sleeve-cap formula, bicep width, cap rise, or ease allocation was changed.
+At that earlier diagnostic stage, no sleeve-cap formula, bicep width, cap rise, or ease allocation had yet been changed. The later adopted Armstrong method below supersedes that investigation status.
 
 ## Adopted construction method — Helen Joseph-Armstrong (2026-11-23)
 
