@@ -35,6 +35,9 @@ object PatternDraftingEngine {
         val waist = value(GarmentMeasurementKey.WAIST)
         val hip = value(GarmentMeasurementKey.HIP)
         val waistToHip = value(GarmentMeasurementKey.WAIST_TO_HIP)
+        require(waistToHip in 5.0..35.0) {
+            "Waist-to-hip depth must be measured within the supported 5–35 cm range"
+        }
         val shoulder = value(GarmentMeasurementKey.SHOULDER)
         val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
         val frontLength = measurementsCm[GarmentMeasurementKey.FRONT_BODICE_LENGTH]
