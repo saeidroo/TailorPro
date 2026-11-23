@@ -192,7 +192,7 @@ object GarmentCatalog {
         GarmentMeasurementKey.WAIST_TO_HIP,
         // The engine drafts its own preliminary armscye geometry; a measured armhole
         // circumference is not consumed and must not be presented as a required input.
-        // The engine also requires the customer's front length; it never infers it.
+        // The engine requires separate front/back Center Length (#5) and Full Length (#6).
         GarmentMeasurementKey.FRONT_BODICE_LENGTH,
         GarmentMeasurementKey.FRONT_FULL_LENGTH,
         GarmentMeasurementKey.BACK_FULL_LENGTH
