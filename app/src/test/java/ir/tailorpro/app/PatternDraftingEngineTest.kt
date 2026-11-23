@@ -259,6 +259,42 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun frontStrapLandmarkIntersectsElevenInchEConstructionLine() {
+        val pointI = PatternPointCm(4.0, 0.0)
+        val landmark = BodiceFrontStrapLandmark.locateN(
+            pointI = pointI,
+            eLineX = 20.0,
+            newStrapCm = 30.0,
+            waistlineY = 40.0
+        )
+
+        assertEquals(20.0, landmark.pointN.x, 0.0001)
+        assertEquals(30.0 + 0.3175,
+            pointI.distanceTo(landmark.pointN), 0.0001)
+        assertTrue(landmark.pointN.y in (40.0 - 27.94)..40.0)
+    }
+
+    @Test
+    fun frontStrapLandmarkRejectsUnreachableOrOutOfGuideIntersections() {
+        assertTrue(runCatching {
+            BodiceFrontStrapLandmark.locateN(
+                pointI = PatternPointCm(4.0, 0.0),
+                eLineX = 20.0,
+                newStrapCm = 10.0,
+                waistlineY = 40.0
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            BodiceFrontStrapLandmark.locateN(
+                pointI = PatternPointCm(4.0, 0.0),
+                eLineX = 20.0,
+                newStrapCm = 50.0,
+                waistlineY = 40.0
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrImpossibleStrapAndSideLength() {
         listOf(
             GarmentMeasurementKey.FRONT_STRAP,
