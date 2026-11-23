@@ -678,7 +678,22 @@ private fun FabricCalculatorPage(
                                     val json = JSONObject().apply {
                                         engineValues.forEach { (key, value) -> put(key, value) }
                                     }.toString()
-                                    context.startActivity(TailorProPatternActivity.intent(context, json, patternProfile.engineModel))
+                                    val categoryKey = when (selectedGroup) {
+                                        GarmentGroup.WOMENS -> "WOMEN"
+                                        GarmentGroup.MENS -> "MEN"
+                                        GarmentGroup.KIDS -> "CHILDREN"
+                                    }
+                                    context.startActivity(
+                                        TailorProPatternActivity.intent(
+                                            context = context,
+                                            customerId = selectedCustomer.id,
+                                            garmentId = selectedGarment.id,
+                                            garmentCategory = categoryKey,
+                                            garmentName = selectedGarment.name,
+                                            measurementsJson = json,
+                                            model = patternProfile.engineModel
+                                        )
+                                    )
                                     patternMessage = ""
                                 }
                             },
