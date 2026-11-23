@@ -159,19 +159,62 @@ object PatternDraftingEngine {
             label = PatternLabel("آستین پایه", cutQuantity = 2)
         )
 
+        val rawPieces = listOf(
+            bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true),
+            bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false),
+            sleeve
+        )
+        // Match notches are positioned from measured edge lengths, not guessed coordinates.
+        val piecesWithNotches = rawPieces.map { piece ->
+            when (piece.id) {
+                "front" -> {
+                    val edge = piece.edges.first { it.id == "front-armhole" }
+                    val length = PatternGeometryMetrics.edgeLengthCm(edge)
+                    piece.copy(notches = listOf(PatternNotch("front-armhole-single", edge.id, length * 0.5)))
+                }
+                "back" -> {
+                    val edge = piece.edges.first { it.id == "back-armhole" }
+                    val length = PatternGeometryMetrics.edgeLengthCm(edge)
+                    piece.copy(notches = listOf(
+                        PatternNotch("back-armhole-double-1", edge.id, length / 3.0),
+                        PatternNotch("back-armhole-double-2", edge.id, length * 2.0 / 3.0)
+                    ))
+                }
+                "sleeve" -> {
+                    val edge = piece.edges.first { it.id == "sleeve-cap" }
+                    val length = PatternGeometryMetrics.edgeLengthCm(edge)
+                    piece.copy(notches = listOf(
+                        PatternNotch("sleeve-cap-front-match", edge.id, length / 3.0),
+                        PatternNotch("sleeve-cap-back-match", edge.id, length * 2.0 / 3.0)
+                    ))
+                }
+                else -> piece
+            }
+        }
         val document = TailorPatternDocument(
             id = "$garmentId-basic-block-r$revision",
             garmentId = garmentId,
             designVersion = "tailorpro-basic-blouse-block/0.1",
             revision = revision,
-            pieces = listOf(
-                bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true),
-                bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false),
-                sleeve
+            pieces = piecesWithNotches,
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    id = "sleeve-cap-to-front-back-armhole",
+                    firstPath = PatternSeamPath(listOf(
+                        PatternSeamEdgeRef("front", "front-armhole"),
+                        PatternSeamEdgeRef("back", "back-armhole")
+                    )),
+                    secondPath = PatternSeamPath(listOf(
+                        PatternSeamEdgeRef("sleeve", "sleeve-cap")
+                    )),
+                    expectedEaseCm = SLEEVE_CAP_EASE_CM
+                )
             )
         )
         val errors = document.validate()
         require(errors.isEmpty()) { "Generated blouse block is invalid: ${errors.joinToString("؛ ")}" }
         return document
     }
+
+    const val SLEEVE_CAP_EASE_CM = 1.5
 }
