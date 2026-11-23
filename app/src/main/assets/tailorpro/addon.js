@@ -186,6 +186,66 @@
   add(OP, 'سرهمی زنانه', [...TF, 'skirtLen'], m => [...top(m, { L: 0, id: 'w-jumpsuit-top', n: 'بالاتنه سرهمی' }, { k: 'short' }), ...trs(m, { id: 'w-jumpsuit-pants', n: 'پایین‌تنه سرهمی', ee: 8, rr: 2 })], { len: 42, skirtLen: 78, ease: 14 });
   add(OP, 'اورال شورت زنانه', [...TF, 'skirtLen'], m => [...top(m, { L: 0, id: 'w-romper-top', n: 'بالاتنه اورال' }, { k: 'short' }), ...trs(m, { id: 'w-romper-short', n: 'شورت اورال', is: 20, hm: 40, kn: 0 })], { len: 42, skirtLen: 24, ease: 12 });
 
+  /* اکسسوری‌های اختصاصی؛ همه ابعاد بر حسب سانتی‌متر هستند. */
+  Object.assign(M, {head:48, hand:14, neck:26});
+  Object.assign(DEF, {head:48, hand:14, neck:26});
+  Object.assign(LBL, {head:'دور سر', hand:'دور کف دست', neck:'دور گردن'});
+
+  add(CP, 'کلاه نوزاد', ['head'], m => {
+    const r=m.head/6.283185307, h=Math.max(12,r*1.05);
+    const pts=[[0,0],...cub([0,0],[r*.25,-h*.18],[r*.75,-h*.18],[r,-h*.02],16),
+      ...cub([r,-h*.02],[r*1.05,h*.5],[r*.55,h],[0,h],16),
+      ...cub([0,h],[-r*.55,h],[-r*1.05,h*.5],[-r,-h*.02],16),
+      ...cub([-r,-h*.02],[-r*.75,-h*.18],[-r*.25,-h*.18],[0,0],16)];
+    return [{id:'baby-hat-crown',name:'تاج کلاه نوزاد',note:'۲ پنل هم‌شکل؛ درز تاج کنترل شود',fold:false,pts,inner:[],grain:[[0,4],[0,h-4]],notches:[],dims:[{a:[-r,0],b:[r,0],d:3,c:'عرض تاج'}]},
+      rc('baby-hat-band','نوار دور کلاه',m.head+2,5,'۱ عدد')];
+  }, {head:48});
+
+  add(CP, 'دستکش نوزاد', ['hand','wrist'], m => {
+    const w=Math.max(m.hand*.62,m.wrist*.9), h=Math.max(9,m.hand*.78);
+    const pts=[[0,0],...cub([0,0],[-w*.1,-h*.25],[-w*.65,-h*.5],[-w*.55,-h*.85],12),
+      ...cub([-w*.55,-h*.85],[-w*.35,-h*1.08],[-w*.12,-h*.88],[0,-h*.62],10),
+      ...cub([0,-h*.62],[w*.12,-h*.88],[w*.35,-h*1.08],[w*.55,-h*.85],10),
+      ...cub([w*.55,-h*.85],[w*.65,-h*.5],[w*.1,-h*.25],[0,0],12)];
+    return [{id:'baby-mitten',name:'دستکش نوزاد',note:'۲ لایه برای هر دست؛ کف دست و مچ ملاک است',fold:false,pts,inner:[],grain:[[0,-2],[0,-h*.55]],notches:[],dims:[
+      {a:[-w*.55,-h*.4],b:[w*.55,-h*.4],d:3,c:'عرض کف دست',v:m.hand},
+      {a:[-w*.35,0],b:[w*.35,0],d:-3,c:'دهانه مچ',v:m.wrist}] }];
+  }, {hand:14,wrist:11});
+
+  add(CP, 'پیش‌بند', ['neck','len'], m => {
+    const w=Math.max(18,m.neck*.72), h=m.len;
+    const pts=[[-w*.32,0],...cub([-w*.32,0],[-w*.2,3],[-w*.5,8],[-w*.5,13],12),
+      [-w*.5,h*.72],...cub([-w*.5,h*.72],[-w*.52,h*.94],[0,h],[0,h],12),
+      ...cub([0,h],[w*.52,h*.94],[w*.5,h*.72],[w*.5,h*.72],12),[w*.5,13],
+      ...cub([w*.5,13],[w*.5,8],[w*.2,3],[w*.32,0],12)];
+    return [{id:'bib-body',name:'پیش‌بند کودک',note:'۱ عدد؛ بند گردن جداگانه',fold:false,pts,inner:[],grain:[[0,5],[0,h-5]],notches:[],dims:[
+      {a:[-w*.5,h*.72],b:[w*.5,h*.72],d:3,c:'عرض پایین'},
+      {a:[0,0],b:[0,h],d:-3,c:'قد پیش‌بند',v:h}]},
+      rc('bib-neck-strap','بند گردن پیش‌بند',m.neck+12,3,'۱ عدد')];
+  }, {neck:26,len:24});
+
+  add(CP, 'شنل عروس', ['shoulder','len'], m => {
+    const ri=Math.max(8,m.shoulder*.24), ro=ri+m.len;
+    const sector=(id,name,start,end)=>{
+      const pts=[];
+      for(let j=0;j<=36;j++){const t=start+(end-start)*j/36;pts.push([ro*Math.cos(t),ro*Math.sin(t)]);}
+      for(let j=36;j>=0;j--){const t=start+(end-start)*j/36;pts.push([ri*Math.cos(t),ri*Math.sin(t)]);}
+      return {id,name,note:'قطاع منحنی؛ پیش از برش پرو شود',fold:false,pts,inner:[],grain:[[ri+4,0],[ro-4,0]],notches:[],dims:[{a:[ri,0],b:[ro,0],d:3,c:'قد شنل',v:m.len}]};
+    };
+    return [sector('bridal-cape-back','شنل پشت',Math.PI,2*Math.PI),
+      sector('bridal-cape-left','شنل جلو چپ',Math.PI/2,Math.PI),
+      sector('bridal-cape-right','شنل جلو راست',0,Math.PI/2)];
+  }, {shoulder:38,len:90});
+
+  add(CP, 'تور عروس', ['len'], m => {
+    const w=Math.max(70,m.len*.9), h=m.len;
+    const pts=[[-w/2,0],...cub([-w/2,0],[-w*.52,h*.3],[-w*.35,h*.85],[0,h],20),
+      ...cub([0,h],[w*.35,h*.85],[w*.52,h*.3],[w/2,0],20)];
+    return [{id:'bridal-veil',name:'تور عروس',note:'۱ لایه؛ لبه پایین منحنی',fold:true,pts,inner:[],grain:[[0,5],[0,h-5]],notches:[],dims:[
+      {a:[-w/2,0],b:[w/2,0],d:3,c:'عرض اتصال'},
+      {a:[0,0],b:[0,h],d:-3,c:'قد تور',v:h}]}];
+  }, {len:120});
+
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
   tabs();
