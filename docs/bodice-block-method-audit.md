@@ -582,13 +582,19 @@ folded pattern has been generated.
 A second check against Chapter 3, "Drafting the Basic Pattern Set", Figures 4,
 7 and 8, shows that the current dart construction itself is still incomplete:
 
-- Front Figure 4 determines the second waist-dart leg by measuring K–F and
-  drawing K–R equal to K–F, then places the dart point 5/8 inch from the bust
-  point and redraws the legs to F and R. The engine now records F, K, Q and R
-  construction guides and verifies P–Q and K–R lengths for all three native
-  models. However, the actual dart legs still use the heuristic intake; the
-  guide points are not yet connected to the final dart geometry, and the
-  5/8-inch apex direction remains provisional pending a legible source figure.
+- The front Figure 4 transcription is not consistent across the accessible
+  secondary copies. The Magdalena Knezevic transcription and the searchable
+  fifth-edition PDF text describe M–F and M–Q (through P), with the second
+  length equal to M–F, then redraw the legs from a point offset from the bust
+  point to F and Q. A separate Dokumen transcription instead labels the
+  construction K–F / K–Q / K–R and gives a different apex offset. The small
+  reproduced diagram is not sufficiently legible to resolve these differences.
+  The previous code treated the bust-span endpoint as K and implemented the
+  K–F / P–Q / K–R interpretation. That mapping was not adequately supported.
+  Those four provisional construction guides and their tests have now been
+  removed; the engine retains only the separately identified bust-depth (H)
+  and bust-span (M) measurement guides. The actual front waist dart remains
+  heuristic and is not represented as an Armstrong Figure 4 construction.
 - Back Figures 7–8 define the waist arc plus a 1 1/2-inch dart intake and
   1/4-inch ease, place the dart from the measured dart-placement point, and
   locate its apex from the side-length construction. At the time this audit
@@ -605,13 +611,13 @@ A second check against Chapter 3, "Drafting the Basic Pattern Set", Figures 4,
   geometry remains unresolved in the project audit; it must not be inferred
   from the waist-dart model or fabricated from unclear figure coordinates.
 
-Accordingly, no automatic leg equalization, fold transform, or seam-boundary
-mutation has been added. The next front-dart geometry step must connect the
-verified Figure 4 construction to the actual dart legs only after the apex
-direction is resolved against a legible source figure. The folded waistline
-must be traced with the documented cupping method, not approximated by a
-straight rotation. After that, adjoining seam lines must be trued with the
-dart folded, and the result checked on paper and in a sewn toile.
+Accordingly, no automatic front-leg equalization, fold transform, or
+seam-boundary mutation has been added. Before drafting the front waist dart,
+the conflicting Figure 4 point labels and apex offset must be resolved against
+a legible copy of the printed figure. The folded waistline must then be traced
+with the documented cupping method, not approximated by a straight rotation.
+After that, adjoining seam lines must be trued with the dart folded, and the
+result checked on paper and in a sewn toile.
 
 These changes improve traceability and make the fold instruction explicit;
 they do not complete the bodice block, approve the darts for production, or
@@ -624,8 +630,12 @@ make the three native models ready for cutting.
   "Drafting the Basic Pattern Set", Figures 4, 7, 8 and 9.
 - Pearson publisher listing and table of contents:
   https://www.pearson.com/en-us/pearsonplus/p/9780137549436
-- Textual preview of the fifth edition used to verify the cited instructions:
+- Textual preview of the fifth edition used for the earlier point-label
+  interpretation (contains a conflicting transcription):
   https://dokumen.pub/patternmaking-for-fashion-design-with-dvd-5nbsped-0135018765-9780135018767.html
+- Secondary educational transcription of the front/back bodice draft and
+  reproduced Figure 4:
+  https://magdalenaknezevic.wordpress.com/
 
 
 ## Follow-up source correction — back waist-dart apex (Chapter 3, Figure 8)
@@ -644,14 +654,13 @@ models. This is a narrow correction to the back waist-dart apex only. It does
 not resolve the source's 1/8-inch extensions at I and K, implement dart folding
 or seam truing, or complete the back shoulder dart.
 
-The front waist-dart construction remains incomplete. The engine now records
-Figure 4 construction guides F, K, Q and R and tests the source-derived P–Q
-and K–R distances for all three native models. These guides are not yet used
-to define the actual waist-dart legs or the curved waistline seam. The apex
-still uses a provisional vertical 5/8-inch offset from H; the source's exact
-direction has not been verified against a legible Figure 4. Therefore the
-current geometry is a measured construction trace, not a completed
-source-faithful front waist dart.
+The front waist-dart construction remains incomplete. The earlier F/K/Q/R
+guides were removed after a source cross-check found conflicting point labels
+and apex offsets in the available secondary transcriptions. The current engine
+keeps the bust-depth endpoint H and bust-span endpoint M as distinct
+measurement landmarks, but the actual front dart still uses a heuristic
+intake and a provisional vertical 5/8-inch offset from H. It is not a
+source-faithful Figure 4 construction.
 
 
 ## Follow-up source correction — segmented back waistline (Chapter 3, Figure 8)
@@ -696,20 +705,19 @@ measured endpoints independently of the extended legs.
 
 ## ممیزی تکمیلی پنس کمر جلو — فصل ۳، شکل ۴
 
-متن دستور شکل ۴ در نسخه پنجم کتاب، ترتیب ساخت زیر را مشخص می‌کند:
+متن و شکل‌های قابل‌دسترسی از فصل ۳، درباره نقاط پنس جلوی شکل ۴ یکسان نیستند:
 
-۱. نقطه F از محل پنس (#20) روی خط کمر با مربع‌کردن ۳/۱۶ اینچ به پایین ساخته می‌شود.
-۲. فاصله P تا Q برابر قوس کمر جلو (#19) به‌علاوه ۱/۴ اینچ آزادی، پس از کسر فاصله B تا F است.
-۳. ابتدا خط K–F رسم و اندازه‌گیری می‌شود؛ سپس ساق دوم از K، از Q عبور می‌کند و به‌اندازه K–F ادامه می‌یابد تا نقطه R تعیین شود.
-۴. نقطه نوک پنس در فاصله ۵/۸ اینچ از نقطه سینه قرار می‌گیرد و ساق‌های نهایی از نوک پنس به F و R بازترسیم می‌شوند.
-۵. خط کمر با قوس ملایم از B به F و از R به P اصلاح می‌شود.
+- بازنشر آموزشی Magdalena Knezevic و متن قابل جست‌وجوی فایل PDF نسخه پنجم، مسیرهایی با نقطه M را توصیف می‌کنند: رسم M–F و M–Q از مسیر P، برابر کردن طول آن‌ها، تعیین نوک پنس با فاصله‌ای از نقطه سینه و بازترسیم ساق‌ها به F و Q. در بازنشر آموزشی فاصله نوک پنس ۱/۲ اینچ ذکر شده، درحالی‌که متن PDF قابل جست‌وجو ۵/۸ اینچ را نشان می‌دهد.
+- بازنشر Dokumen برای همان Figure 4، حروف K و R و مسیر K–F / K–Q / K–R را ذکر می‌کند. این اختلاف در نام نقاط و مسیر رسم، با تصویر کوچک و کم‌وضوح موجود قابل حل قطعی نیست.
+- در تصویر بازنشرشده، نقطه M در ناحیه نیم‌فاصله/سینه دیده می‌شود و K در ناحیه پهلو/زیر بغل قرار دارد؛ بنابراین استفاده قبلی از انتهای نیم‌فاصله به‌عنوان K و ساخت راهنماهای K–F / P–Q / K–R قابل اتکا نبود.
 
-**وضعیت پیاده‌سازی فعلی موتور با این دستور یکسان نیست:**
+**اصلاح انجام‌شده در موتور:**
 
-- نقاط سازنده F، K، Q و R اکنون در هر سه مدل native به‌صورت خطوط داخلی مستقل ثبت می‌شوند. F با مربع‌کردن ۳/۱۶ اینچ از محل #20 ساخته شده؛ Q روی مسیر P–F با طول P–Q = قوس کمر جلو + ۱/۴ اینچ − B–F قرار می‌گیرد؛ R روی امتداد K–Q ساخته می‌شود تا K–R = K–F باشد. تست‌ها این روابط را کنترل می‌کنند.
-- این چهار نقطه هنوز فقط راهنمای سازنده‌اند. ساق‌های واقعی PatternDart همچنان از بازشدگی تخمینی `min(3.0, max(1.5, (bust - waist) / 20.0))` و محل پنس #20 ساخته می‌شوند؛ این فرمول از دستور شکل ۴ یا جدول شخصی‌سازی منبع استخراج نشده است.
-- نقطه H (محل تقاطع عمق سینه با خط شیب) از نقطه K (انتهای خط نیم‌فاصله سینه) تفکیک شده است. فاصله ۵/۸ اینچ از H رعایت می‌شود، اما جهت دقیق این جابه‌جایی در مختصات موتور از تصویر خوانای Figure 4 تأیید نشده؛ مختصات عمودی فعلی فقط جای‌نگهدار مقدماتی است.
-- ساق‌های پنس نهایی هنوز از F و R بازترسیم نشده‌اند و خطوط کمکی به هندسه نهایی متصل نیستند. منحنی‌های ملایم B–F و R–P، اصلاح خط کمر، تاخوردن و true کردن درز نیز پیاده‌سازی نشده‌اند.
+- چهار راهنمای موقت F/K/Q/R که بر اساس برداشت ناسازگار قبلی ساخته شده بودند، حذف شدند؛ تست‌های عددی وابسته به همان برداشت نیز حذف شدند.
+- راهنمای مستقل عمق سینه با انتهای H و راهنمای نیم‌فاصله سینه با انتهای M حفظ شدند و نام‌گذاری آن‌ها در تست اصلاح شد.
+- ساق‌های واقعی پنس جلو هنوز از بازشدگی تخمینی `min(3.0, max(1.5, (bust - waist) / 20.0)` و محل پنس #20 ساخته می‌شوند. رأس فعلی نیز ۵/۸ اینچ در راستای عمودی از H جابه‌جا می‌شود؛ جهت این جابه‌جایی هنوز با شکل خوانا تأیید نشده است.
+
+بنابراین پنس جلوی فعلی صرفاً یک تقریب مقدماتی است و نباید «پنس آرمسترانگ تکمیل‌شده» یا آماده برش معرفی شود. گام بعدی، حل اختلاف نام نقاط و فاصله/جهت رأس با نسخه خوانای شکل چاپی است؛ تا آن زمان هیچ هندسه حدسی جدیدی به ساق‌های نهایی متصل نمی‌شود.
 
 بنابراین پنس جلوی فعلی صرفاً یک تقریب مقدماتی است و نباید «پنس آرمسترانگ تکمیل‌شده» یا آماده برش معرفی شود. گام بعدی هندسه، تعریف مجدد این landmarks نیست؛ آن‌ها به‌عنوان راهنمای سازنده ثبت شده‌اند. ابتدا باید جهت نقطه رأس با تصویر خوانای منبع تأیید شود. سپس می‌توان ساق‌های نهایی را با F و R مرتبط کرد و قوس‌های B–F و R–P را ساخت؛ هر تغییر باید با تست مستقل طول‌ها، اتصال خط کمر و بسته‌شدن پنس بررسی شود. تا زمان تأیید جهت رأس، هیچ مختصات حدسی به پنس نهایی منتقل نمی‌شود.
 
