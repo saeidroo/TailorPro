@@ -1002,7 +1002,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun armstrongSleeveWalkingFitsFrontAndBackCapsIndependentlyWithMatchingNotches() {
+    fun heuristicSleeveCapLengthTargetsAndProportionalNotchesRemainConsistent() {
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val checks = PatternGeometryMetrics.checkSeamJoins(document)
         assertEquals(2, checks.size)
