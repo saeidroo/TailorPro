@@ -175,6 +175,10 @@ object PatternGeometryMetrics {
                     dart.legStart.x / 2.0 + dart.legEnd.x / 2.0,
                     dart.legStart.y / 2.0 + dart.legEnd.y / 2.0
                 )
+                val apexToMidpoint = dart.apex.distanceTo(midpoint)
+                require(apexToMidpoint.isFinite()) {
+                    "فاصله رأس پنس تا مرکز دهانه خارج از محدوده محاسبات عددی است."
+                }
                 DartGeometryCheck(
                     pieceId = piece.id,
                     dartId = dart.id,
@@ -182,7 +186,7 @@ object PatternGeometryMetrics {
                     secondLegLengthCm = secondLeg,
                     legLengthDifferenceCm = abs(firstLeg - secondLeg),
                     intakeChordCm = intakeChord,
-                    apexToIntakeMidpointCm = dart.apex.distanceTo(midpoint)
+                    apexToIntakeMidpointCm = apexToMidpoint
                 )
             }
         }
