@@ -5,57 +5,57 @@ import kotlin.math.hypot
 /**
  * TailorPro-owned pattern intermediate representation.
  *
- * Geometry is stored in millimetres. Customer/body measurements remain centimetres
+ * Geometry is stored in centimetres. Customer/body measurements remain centimetres
  * and must be converted by an explicit adapter before a pattern module creates geometry.
  * This model deliberately contains no garment drafting formulas or customer data.
  */
-data class PatternPointMm(val x: Double, val y: Double) {
+data class PatternPointCm(val x: Double, val y: Double) {
     fun isFinite(): Boolean = x.isFinite() && y.isFinite()
-    fun distanceTo(other: PatternPointMm): Double = hypot(x - other.x, y - other.y)
+    fun distanceTo(other: PatternPointCm): Double = hypot(x - other.x, y - other.y)
 }
 
 sealed interface PatternSegment {
-    val start: PatternPointMm
-    val end: PatternPointMm
+    val start: PatternPointCm
+    val end: PatternPointCm
 
     data class Line(
-        override val start: PatternPointMm,
-        override val end: PatternPointMm
+        override val start: PatternPointCm,
+        override val end: PatternPointCm
     ) : PatternSegment
 
     data class CubicBezier(
-        override val start: PatternPointMm,
-        val control1: PatternPointMm,
-        val control2: PatternPointMm,
-        override val end: PatternPointMm
+        override val start: PatternPointCm,
+        val control1: PatternPointCm,
+        val control2: PatternPointCm,
+        override val end: PatternPointCm
     ) : PatternSegment
 }
 
 data class PatternEdge(
     val id: String,
     val segments: List<PatternSegment>,
-    val seamAllowanceMm: Double = 0.0
+    val seamAllowanceCm: Double = 0.0
 )
 
-data class PatternInternalLine(val id: String, val points: List<PatternPointMm>)
+data class PatternInternalLine(val id: String, val points: List<PatternPointCm>)
 
 data class PatternDart(
     val id: String,
-    val apex: PatternPointMm,
-    val legStart: PatternPointMm,
-    val legEnd: PatternPointMm
+    val apex: PatternPointCm,
+    val legStart: PatternPointCm,
+    val legEnd: PatternPointCm
 )
 
 data class PatternNotch(
     val id: String,
     val edgeId: String,
-    /** Distance from the beginning of the edge, in millimetres. */
-    val offsetMm: Double
+    /** Distance from the beginning of the edge, in centimetres. */
+    val offsetCm: Double
 )
 
 data class PatternGrainline(
-    val start: PatternPointMm,
-    val end: PatternPointMm
+    val start: PatternPointCm,
+    val end: PatternPointCm
 )
 
 data class PatternLabel(
@@ -91,12 +91,12 @@ data class TailorPatternDocument(
     val pieces: List<PatternPieceGeometry>,
     val seamPairs: List<PatternSeamPair> = emptyList()
 ) {
-    fun validate(toleranceMm: Double = DEFAULT_GEOMETRY_TOLERANCE_MM): List<String> = buildList {
+    fun validate(toleranceCm: Double = DEFAULT_GEOMETRY_TOLERANCE_CM): List<String> = buildList {
         if (id.isBlank()) add("شناسه سند الگو الزامی است.")
         if (garmentId.isBlank()) add("شناسه مدل لباس در سند الگو الزامی است.")
         if (designVersion.isBlank()) add("نسخه طراحی الگو مشخص نشده است.")
         if (revision <= 0) add("شماره بازبینی الگو باید بزرگ‌تر از صفر باشد.")
-        if (!toleranceMm.isFinite() || toleranceMm < 0.0) {
+        if (!toleranceCm.isFinite() || toleranceCm < 0.0) {
             add("تلرانس هندسی معتبر نیست.")
             return@buildList
         }
@@ -121,7 +121,7 @@ data class TailorPatternDocument(
 
             piece.edges.forEach { edge ->
                 if (edge.id.isBlank()) add("شناسه لبه در قطعه ${piece.id} خالی است.")
-                if (!edge.seamAllowanceMm.isFinite() || edge.seamAllowanceMm < 0.0) {
+                if (!edge.seamAllowanceCm.isFinite() || edge.seamAllowanceCm < 0.0) {
                     add("زاپاس دوخت لبه ${edge.id} معتبر نیست.")
                 }
                 if (edge.segments.isEmpty()) {
@@ -135,7 +135,7 @@ data class TailorPatternDocument(
                         (!segment.control1.isFinite() || !segment.control2.isFinite())) {
                         add("نقاط کنترل منحنی لبه ${edge.id} معتبر نیستند.")
                     }
-                    if (index > 0 && edge.segments[index - 1].end.distanceTo(segment.start) > toleranceMm) {
+                    if (index > 0 && edge.segments[index - 1].end.distanceTo(segment.start) > toleranceCm) {
                         add("قطعات مسیر لبه ${edge.id} به یکدیگر متصل نیستند.")
                     }
                 }
@@ -143,13 +143,13 @@ data class TailorPatternDocument(
 
             if (piece.edges.isNotEmpty() && piece.edges.all { it.segments.isNotEmpty() }) {
                 piece.edges.zipWithNext().forEach { (first, second) ->
-                    if (first.segments.last().end.distanceTo(second.segments.first().start) > toleranceMm) {
+                    if (first.segments.last().end.distanceTo(second.segments.first().start) > toleranceCm) {
                         add("لبه‌های مرزی قطعه ${piece.id} به هم متصل نیستند.")
                     }
                 }
                 val firstPoint = piece.edges.first().segments.first().start
                 val lastPoint = piece.edges.last().segments.last().end
-                if (firstPoint.distanceTo(lastPoint) > toleranceMm) {
+                if (firstPoint.distanceTo(lastPoint) > toleranceCm) {
                     add("مسیر مرزی قطعه ${piece.id} بسته نیست.")
                 }
             }
@@ -166,7 +166,7 @@ data class TailorPatternDocument(
                 }
             }
             piece.notches.forEach { notch ->
-                if (notch.id.isBlank() || !notch.offsetMm.isFinite() || notch.offsetMm < 0.0) {
+                if (notch.id.isBlank() || !notch.offsetCm.isFinite() || notch.offsetCm < 0.0) {
                     add("علامت تطبیق در قطعه ${piece.id} معتبر نیست.")
                 }
                 if (notch.edgeId !in edgeIdsByPiece.getValue(piece.id)) {
@@ -175,7 +175,7 @@ data class TailorPatternDocument(
             }
             piece.grainline?.let { grain ->
                 if (!grain.start.isFinite() || !grain.end.isFinite() ||
-                    grain.start.distanceTo(grain.end) <= toleranceMm) {
+                    grain.start.distanceTo(grain.end) <= toleranceCm) {
                     add("خط راه پارچه در قطعه ${piece.id} معتبر نیست.")
                 }
             }
@@ -197,6 +197,6 @@ data class TailorPatternDocument(
     }
 
     companion object {
-        const val DEFAULT_GEOMETRY_TOLERANCE_MM = 0.1
+        const val DEFAULT_GEOMETRY_TOLERANCE_CM = 0.1
     }
 }
