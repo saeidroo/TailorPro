@@ -164,6 +164,21 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun duplicateConstructionLineIdsAreRejected() {
+        val line = PatternInternalLine(
+            id = "waistline",
+            points = listOf(PatternPointCm(0.0, 10.0), PatternPointCm(20.0, 10.0))
+        )
+        val piece = rectangleDocument().pieces.single().copy(
+            internalLines = listOf(line, line.copy(points = listOf(
+                PatternPointCm(0.0, 12.0), PatternPointCm(20.0, 12.0)
+            )))
+        )
+        val document = rectangleDocument().copy(pieces = listOf(piece))
+        assertTrue(document.validate().any { it.contains("شناسه خطوط سازنده") })
+    }
+
+    @Test
     fun geometryToleranceMustBeFiniteAndNonNegative() {
         val errors = rectangleDocument().validate(Double.NaN)
         assertEquals(1, errors.size)
