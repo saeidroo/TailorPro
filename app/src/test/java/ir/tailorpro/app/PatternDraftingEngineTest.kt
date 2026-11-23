@@ -184,6 +184,13 @@ class PatternDraftingEngineTest {
             val values = blouseMeasurements()
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
             val front = document.pieces.single { it.id == "front" }
+            val obsoleteFigureFourGuides = setOf(
+                "front-dart-point-f",
+                "front-dart-point-k",
+                "front-dart-point-q",
+                "front-dart-point-r"
+            )
+            assertTrue(front.internalLines.none { it.id in obsoleteFigureFourGuides })
             val depthGuide = front.internalLines.single { it.id == "front-bust-depth-9" }.points
             val spanGuide = front.internalLines.single { it.id == "front-bust-span-10" }.points
             // H انتهای خط عمق سینه است؛ M انتهای خط نیم‌فاصله (#10) است.
