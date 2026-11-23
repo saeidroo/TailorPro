@@ -28,7 +28,8 @@ object CustomerPatternDraftAdapter {
         savedMeasurement: TailorMeasurement,
         garmentLengthCm: Double,
         revision: Int = 1,
-        bustEaseCm: Double = 6.0
+        bustEaseCm: Double = 6.0,
+        seamAllowanceCm: Double = 1.0
     ): TailorPatternDocument {
         require(garmentId in SUPPORTED_GARMENT_IDS) {
             "این اتصال فعلاً فقط برای بلوز، شومیز و تونیک پایه فعال است."
@@ -47,7 +48,8 @@ object CustomerPatternDraftAdapter {
             garmentId = garmentId,
             measurementsCm = values,
             revision = revision,
-            bustEaseCm = bustEaseCm
+            bustEaseCm = bustEaseCm,
+            seamAllowanceCm = seamAllowanceCm
         )
     }
 
