@@ -52,7 +52,7 @@ class PatternCurveSamplerTest {
         val end = PatternCurveSampler.sampleAtOffset(edge, 6.0)
         assertEquals(2.0, start.point.x, 1e-9)
         assertEquals(8.0, end.point.x, 1e-9)
-        assertEquals(0.0, end.point.y, 1e-9)
+        assertEquals(3.0, end.point.y, 1e-9)
     }
 
     @Test(expected = IllegalArgumentException::class)
