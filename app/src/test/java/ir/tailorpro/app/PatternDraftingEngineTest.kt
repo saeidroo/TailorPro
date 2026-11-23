@@ -174,6 +174,24 @@ class PatternDraftingEngineTest {
         ))
     }
 
+    @Test
+    fun blouseDraftRejectsUnmeasuredOrOutOfRangeWaistToHipDepth() {
+        val missing = blouseMeasurements().toMutableMap().apply {
+            remove(GarmentMeasurementKey.WAIST_TO_HIP)
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", missing)
+        }.isFailure)
+        listOf(2.0, 40.0).forEach { depth ->
+            val invalid = blouseMeasurements().toMutableMap().apply {
+                this[GarmentMeasurementKey.WAIST_TO_HIP] = depth
+            }
+            assertTrue(runCatching {
+                PatternDraftingEngine.draftBasicBlouse("w_blouse", invalid)
+            }.isFailure)
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun blouseDraftRejectsUnsupportedGarmentId() {
         PatternDraftingEngine.draftBasicBlouse("w_trousers_straight", blouseMeasurements())
