@@ -226,17 +226,27 @@ back waist-dart apex with a project heuristic
 (`max(dartReferenceDepth + 10, waistY - 11)`). It does not construct a
 separate back shoulder dart.
 
-The accessible Chapter 3 back-draft trace describes a distinct shoulder-dart
-construction in addition to the back waist shaping. The current model therefore
-has a semantic gap: one generic "back dart" field could be mistaken for both
-dart locations, while the implementation supports only the waist dart. The
-measurement instruction now explicitly says "back waist dart placement" and
-warns that shoulder-dart placement is not captured or drafted.
+Chapter 3, Figure 9 does include a distinct back shoulder dart in the
+basic back-bodice draft, in addition to the waist dart. Its construction is
+derived from existing draft landmarks; it does **not** call for a separate
+customer measurement key. The text specifies: locate P halfway along F–H;
+draw P–Q for 3 inches toward the waist-dart point O; mark P–R as 1/4 inch;
+then construct the two shoulder-dart legs using the stated 1/8-inch extension
+and equal-leg instruction, connecting them to F and H.
 
-**No shoulder-dart coordinate or measurement has been fabricated in this
-change.** A separate field must not be added until the exact reference
-landmarks, measurement direction, dart intake, apex, legs, and shoulder-seam
-truing can be verified against the complete Chapter 3 text and figures.
+The current engine still drafts only the back waist dart. Its BACK_DART_PLACEMENT
+input is the waist-dart placement (#20), not a shoulder-dart coordinate. The
+field label and instruction correctly limit it to that role.
+
+**No shoulder-dart geometry has been added yet.** The text extraction confirms
+the dimensions and landmark sequence, but the available publisher preview
+omits the relevant Chapter 3 pages (44–50), and the accessible text copy does
+not expose Figure 9 clearly enough to disambiguate the side of P for each mark
+and the precise equal-leg construction. Those details affect the shoulder
+seam after the dart is closed. The next implementation step must verify the
+actual Figure 9 geometry and then test the folded/closed shoulder seam against
+the front shoulder before adding a new PatternDart. No extra measurement
+field should be invented.
 
 The catalog integrity test now covers all three native upper-body models
 (`w_blouse`, `w_shirt`, `w_tunic`) rather than checking only the blouse.
@@ -284,8 +294,10 @@ asserts that the back-neck edge endpoints remain identical. This guards the
 measurement contract against accidental reintroduction of a circumference
 fraction in the back-neck construction.
 
-The general neck circumference remains separately validated in the current
-engine for now; this change does not remove or remap that field.
+The general neck circumference is optional for these native drafts. It
+remains a separately stored body measurement when the user chooses to record
+it, but the adapter and engine do not require or use it for the back-neck
+construction.
 
 
 ## Follow-up correction — general neck circumference is not a drafting prerequisite
@@ -310,3 +322,25 @@ The measurement-entry page is catalog-driven and displays all non-legacy
 body fields; persisted detailed measurements are keyed by enum name in JSON,
 so the new field remains compatible with existing saved records. This was
 verified by source inspection, not by an executed Android database test.
+
+
+## Source verification correction — back shoulder dart belongs to the basic draft
+
+A closer transcription check of Chapter 3, Figures 7–10 corrected the earlier
+audit wording. Figure 9 is part of the basic back-bodice draft and explicitly
+constructs a shoulder dart; it is not merely a later design manipulation.
+The construction derives from the shoulder midpoint and the back waist-dart
+point, using the source's 3-inch, 1/4-inch, and 1/8-inch marks. It does not
+introduce another body-measurement number.
+
+This means the previous statement that a separate shoulder-dart measurement
+must be added was too strong and is withdrawn. The current BACK_DART_PLACEMENT
+key remains specifically the back waist-dart location (#20). The shoulder dart
+should be a second, separately identified PatternDart generated from the
+Figure 9 construction, not a reinterpretation of that key.
+
+The exact Figure 9 diagram is still needed before coding its leg endpoints and
+seam truing. The publisher preview available for inspection omits the
+corresponding pages, and the text extraction alone does not safely resolve
+the endpoint orientation. No speculative shoulder-dart geometry has been
+committed. The pattern remains preliminary and requires a sewn toile fit.
