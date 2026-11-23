@@ -34,6 +34,7 @@ object PatternDraftingEngine {
         val bust = value(GarmentMeasurementKey.BUST)
         val waist = value(GarmentMeasurementKey.WAIST)
         val hip = value(GarmentMeasurementKey.HIP)
+        val waistToHip = value(GarmentMeasurementKey.WAIST_TO_HIP)
         val shoulder = value(GarmentMeasurementKey.SHOULDER)
         val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
         val frontLength = measurementsCm[GarmentMeasurementKey.FRONT_BODICE_LENGTH]
@@ -45,8 +46,8 @@ object PatternDraftingEngine {
         val garmentLength = value(GarmentMeasurementKey.DRESS_LENGTH)
         require(hip >= waist * 0.85) { "Hip measurement is inconsistent with waist" }
         require(shoulder < bust && shoulder > 15.0) { "Shoulder measurement is outside the supported block range" }
-        require(frontLength < garmentLength && backLength < garmentLength) {
-            "Garment length must extend below the bodice waistline"
+        require(frontLength + waistToHip < garmentLength && backLength + waistToHip < garmentLength) {
+            "Garment length must extend below the measured hip line"
         }
         require(sleeveLength > 10.0 && upperArm > wrist * 0.75) { "Sleeve measurements are inconsistent" }
 
@@ -70,6 +71,7 @@ object PatternDraftingEngine {
             val shoulderTip = PatternPointCm(shoulderHalf, shoulderDrop)
             val underarm = PatternPointCm(quarterBust, armholeDepth)
             val waistSide = PatternPointCm(waistX, waistY)
+            val hipSide = PatternPointCm(quarterHip, waistY + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
             val armControl1 = PatternPointCm(shoulderTip.x + 1.0, shoulderTip.y + armholeDepth * 0.25)
@@ -84,7 +86,8 @@ object PatternDraftingEngine {
                     shoulderTip, armControl1, armControl2, underarm
                 )), seamAllowanceCm),
                 PatternEdge("$id-side-upper", listOf(PatternSegment.Line(underarm, waistSide)), seamAllowanceCm),
-                PatternEdge("$id-side-lower", listOf(PatternSegment.Line(waistSide, hemSide)), seamAllowanceCm),
+                PatternEdge("$id-side-waist-to-hip", listOf(PatternSegment.Line(waistSide, hipSide)), seamAllowanceCm),
+                PatternEdge("$id-side-hip-to-hem", listOf(PatternSegment.Line(hipSide, hemSide)), seamAllowanceCm),
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
                 PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), seamAllowanceCm)
             )
@@ -102,8 +105,12 @@ object PatternDraftingEngine {
                 edges = edges,
                 darts = listOf(dart),
                 internalLines = buildList {
+                    add(PatternInternalLine("$id-waistline", listOf(
+                        PatternPointCm(0.0, waistY), PatternPointCm(waistX, waistY)
+                    )))
                     add(PatternInternalLine("$id-hipline", listOf(
-                        PatternPointCm(0.0, armholeDepth), PatternPointCm(quarterHip, armholeDepth)
+                        PatternPointCm(0.0, waistY + waistToHip),
+                        PatternPointCm(quarterHip, waistY + waistToHip)
                     )))
                     if (front && garmentId == "w_shirt") {
                         add(PatternInternalLine("button-placket-fold", listOf(
