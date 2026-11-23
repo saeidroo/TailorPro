@@ -1013,7 +1013,7 @@ class PatternDraftingEngineTest {
             jk[0].distanceTo(jk[1]),
             0.0001
         )
-        assertEquals(dl[0].y + (jk[0].y - dl[0].y), dl[1].y, 0.0001)
+        assertEquals(dl[0].distanceTo(dl[1]), dl[1].distanceTo(jk[0]), 0.0001)
         assertEquals(dl[0].y, lm[0].y, 0.0001)
         assertEquals(
             values.getValue(GarmentMeasurementKey.FRONT_CROSS) / 2.0 + 0.635,
