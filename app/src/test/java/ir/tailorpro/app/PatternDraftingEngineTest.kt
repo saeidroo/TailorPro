@@ -209,6 +209,12 @@ class PatternDraftingEngineTest {
             back.neckPoint.distanceTo(back.shoulderTip), 0.0001
         )
         assertEquals(
+            back.neckPoint.distanceTo(back.shoulderTip),
+            back.neckPoint.distanceTo(back.slopePoint) +
+                back.slopePoint.distanceTo(back.shoulderTip),
+            0.0001
+        )
+        assertEquals(
             values.getValue(GarmentMeasurementKey.NECK) / 5.0 + 0.3175,
             back.neckPoint.x, 0.0001
         )
