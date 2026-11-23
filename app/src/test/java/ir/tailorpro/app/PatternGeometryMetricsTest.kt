@@ -28,6 +28,75 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun dartDiagnosticsReportRawDimensionsWithoutAssumingEqualLegs() {
+        val piece = rectanglePiece("front", 100.0, 60.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "waist-dart",
+                    apex = PatternPointCm(20.0, 20.0),
+                    legStart = PatternPointCm(18.0, 0.0),
+                    legEnd = PatternPointCm(23.0, 0.0)
+                )
+            ),
+            internalLines = listOf(
+                PatternInternalLine(
+                    id = "waistline",
+                    points = listOf(PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0))
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "dart-diagnostic",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+
+        val check = PatternGeometryMetrics.dartGeometryChecks(document).single()
+        assertEquals("front", check.pieceId)
+        assertEquals("waist-dart", check.dartId)
+        assertEquals(kotlin.math.hypot(2.0, 20.0), check.firstLegLengthCm, 1e-9)
+        assertEquals(kotlin.math.hypot(3.0, 20.0), check.secondLegLengthCm, 1e-9)
+        assertEquals(5.0, check.intakeChordCm, 1e-9)
+        assertEquals(
+            kotlin.math.abs(check.firstLegLengthCm - check.secondLegLengthCm),
+            check.legLengthDifferenceCm,
+            1e-9
+        )
+        assertTrue(check.legLengthDifferenceCm > 0.0)
+        assertTrue(document.validate().isEmpty())
+    }
+
+    @Test
+    fun dartDiagnosticsRejectNonFiniteCoordinates() {
+        val piece = rectanglePiece("front", 100.0, 60.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "invalid",
+                    apex = PatternPointCm(Double.NaN, 1.0),
+                    legStart = PatternPointCm(0.0, 0.0),
+                    legEnd = PatternPointCm(1.0, 0.0)
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "invalid-dart",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+
+        try {
+            PatternGeometryMetrics.dartGeometryChecks(document)
+            throw AssertionError("Expected non-finite dart coordinates to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("finite"))
+        }
+    }
+
+    @Test
     fun rectanglePerimeterIsCalculatedInCentimetres() {
         assertEquals(320.0, PatternGeometryMetrics.piecePerimeterCm(rectanglePiece("a", 100.0, 60.0)), 0.001)
     }
