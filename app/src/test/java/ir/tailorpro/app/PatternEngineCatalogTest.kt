@@ -219,6 +219,41 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun traditionalRegionalOutfitsMapToSeparateGarmentPieces() {
+        val women'sSets = listOf(
+            "t_kurdi_women", "t_kurdi_gown", "t_faghiane",
+            "t_azari", "t_qashqai", "t_baluchi", "t_local_dress"
+        )
+        women'sSets.forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals("لباس محلی زنانه (تقریبی)", profile.engineModel)
+            assertTrue(profile.requiredMeasurementKeys.containsAll(setOf(
+                GarmentMeasurementKey.BUST,
+                GarmentMeasurementKey.SLEEVE_LENGTH,
+                GarmentMeasurementKey.SKIRT_LENGTH
+            )))
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+                garment, profile.requiredMeasurementKeys.associateWith { 75.0 }
+            ))
+            assertTrue(mapped.keys.containsAll(setOf("bust", "sleeve", "skirtLen")))
+        }
+
+        val mens = requireNotNull(GarmentCatalog.findById("t_kurdi_men"))
+        val mensProfile = requireNotNull(PatternEngineCatalog.profileFor(mens))
+        assertEquals("لباس کردی مردانه", mensProfile.engineModel)
+        assertTrue(mensProfile.requiredMeasurementKeys.containsAll(setOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.TROUSER_INSEAM,
+            GarmentMeasurementKey.CROTCH_DEPTH
+        )))
+        val mensMapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+            mens, mensProfile.requiredMeasurementKeys.associateWith { 85.0 }
+        ))
+        assertTrue(mensMapped.keys.containsAll(setOf("bust", "inseam", "rise", "hem")))
+    }
+
+    @Test
     fun everyWearableCatalogGarmentResolvesToAPatternProfile() {
         val unsupported = GarmentCatalog.garments
             .filter { PatternEngineCatalog.profileFor(it) == null }
