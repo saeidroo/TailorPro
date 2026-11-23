@@ -103,20 +103,13 @@ object PatternGeometryMetrics {
 
     fun pieceBoundsCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsCm? {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
-        val points = piece.edges.flatMap { edge ->
-            edge.segments.flatMap { segment ->
-                when (segment) {
-                    is PatternSegment.Line -> listOf(segment.start, segment.end)
-                    is PatternSegment.CubicBezier -> flatten(segment, curveSteps)
-                }
-            }
-        }.filter { it.isFinite() }
-        if (points.isEmpty()) return null
+        val bounds = piece.edges.mapNotNull { edgeBoundsCm(it, curveSteps) }
+        if (bounds.isEmpty()) return null
         return BoundsCm(
-            minX = points.minOf { it.x },
-            minY = points.minOf { it.y },
-            maxX = points.maxOf { it.x },
-            maxY = points.maxOf { it.y }
+            minX = bounds.minOf { it.minX },
+            minY = bounds.minOf { it.minY },
+            maxX = bounds.maxOf { it.maxX },
+            maxY = bounds.maxOf { it.maxY }
         )
     }
 
