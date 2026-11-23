@@ -61,7 +61,20 @@ class PatternDraftingEngineTest {
         val sleeve = document.pieces.single { it.id == "sleeve" }
         assertEquals(1, front.notches.size)
         assertEquals(2, back.notches.size)
-        assertEquals(2, sleeve.notches.size)
+        assertEquals(3, sleeve.notches.size)
+        val sleeveCap = sleeve.edges.single { it.id == "sleeve-cap" }
+        val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
+            sleeveCap.copy(segments = listOf(sleeveCap.segments.first()))
+        )
+        val backCapLength = PatternGeometryMetrics.edgeLengthCm(
+            sleeveCap.copy(segments = listOf(sleeveCap.segments.last()))
+        )
+        assertEquals(front.notches.single().offsetCm,
+            sleeve.notches.first { it.id == "sleeve-cap-front-match" }.offsetCm, 0.0001)
+        assertEquals(frontCapLength + backCapLength / 3.0,
+            sleeve.notches.first { it.id == "sleeve-cap-back-double-1" }.offsetCm, 0.0001)
+        assertEquals(frontCapLength + backCapLength * 2.0 / 3.0,
+            sleeve.notches.first { it.id == "sleeve-cap-back-double-2" }.offsetCm, 0.0001)
         listOf(front, back, sleeve).forEach { piece ->
             piece.notches.forEach { notch ->
                 val edge = piece.edges.single { it.id == notch.edgeId }
