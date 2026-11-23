@@ -10,6 +10,8 @@ object CustomerPatternDraftAdapter {
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
         GarmentMeasurementKey.SHOULDER,
+        GarmentMeasurementKey.FRONT_CROSS,
+        GarmentMeasurementKey.BACK_CROSS,
         GarmentMeasurementKey.BACK_BODICE_LENGTH,
         GarmentMeasurementKey.WAIST_TO_HIP,
         GarmentMeasurementKey.SLEEVE_LENGTH,
@@ -21,8 +23,12 @@ object CustomerPatternDraftAdapter {
         requiredKeys.filter { key ->
             val value = valuesCm[key]
             value == null || !value.isFinite() ||
-                if (key == GarmentMeasurementKey.WAIST_TO_HIP) value !in 5.0..35.0
-                else value !in 1.0..500.0
+                when (key) {
+                    GarmentMeasurementKey.WAIST_TO_HIP -> value !in 5.0..35.0
+                    GarmentMeasurementKey.FRONT_CROSS,
+                    GarmentMeasurementKey.BACK_CROSS -> value !in 18.0..60.0
+                    else -> value !in 1.0..500.0
+                }
         }.sortedBy { it.ordinal }
 
     fun draft(
