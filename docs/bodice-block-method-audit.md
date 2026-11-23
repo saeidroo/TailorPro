@@ -584,9 +584,11 @@ A second check against Chapter 3, "Drafting the Basic Pattern Set", Figures 4,
 
 - Front Figure 4 determines the second waist-dart leg by measuring K–F and
   drawing K–R equal to K–F, then places the dart point 5/8 inch from the bust
-  point and redraws the legs to F and R. The current engine instead uses a
-  heuristic front intake and does not construct R from that equal-distance
-  operation.
+  point and redraws the legs to F and R. The engine now records F, K, Q and R
+  construction guides and verifies P–Q and K–R lengths for all three native
+  models. However, the actual dart legs still use the heuristic intake; the
+  guide points are not yet connected to the final dart geometry, and the
+  5/8-inch apex direction remains provisional pending a legible source figure.
 - Back Figures 7–8 define the waist arc plus a 1 1/2-inch dart intake and
   1/4-inch ease, place the dart from the measured dart-placement point, and
   locate its apex from the side-length construction. At the time this audit
@@ -604,9 +606,9 @@ A second check against Chapter 3, "Drafting the Basic Pattern Set", Figures 4,
   from the waist-dart model or fabricated from unclear figure coordinates.
 
 Accordingly, no automatic leg equalization, fold transform, or seam-boundary
-mutation has been added. The next geometry implementation must first map the
-Chapter 3 construction points to the engine's coordinate frame, then add
-front and back source-derived construction separately. The folded waistline
+mutation has been added. The next front-dart geometry step must connect the
+verified Figure 4 construction to the actual dart legs only after the apex
+direction is resolved against a legible source figure. The folded waistline
 must be traced with the documented cupping method, not approximated by a
 straight rotation. After that, adjoining seam lines must be trued with the
 dart folded, and the result checked on paper and in a sewn toile.
