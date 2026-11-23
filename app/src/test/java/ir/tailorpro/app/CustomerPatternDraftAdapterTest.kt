@@ -29,7 +29,7 @@ class CustomerPatternDraftAdapterTest {
     fun savedCustomerMeasurementsGenerateNativePatternForSupportedModels() {
         CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
             val document = CustomerPatternDraftAdapter.draft(
-                garmentId, savedMeasurement(), revision = 3
+                garmentId, savedMeasurement(), garmentLengthCm = 65.0, revision = 3
             )
             assertTrue(document.validate().isEmpty())
             assertEquals(garmentId, document.garmentId)
@@ -44,7 +44,7 @@ class CustomerPatternDraftAdapterTest {
             mapOf(GarmentMeasurementKey.BUST to 92.0)
         )
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST))
-        assertTrue(missing.contains(GarmentMeasurementKey.DRESS_LENGTH))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
         assertEquals(1, missing.count { it == GarmentMeasurementKey.BUST })
     }
 
@@ -68,6 +68,6 @@ class CustomerPatternDraftAdapterTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun adapterRejectsModelsWithoutAnImplementedNativeBlock() {
-        CustomerPatternDraftAdapter.draft("m_shirt_formal", savedMeasurement())
+        CustomerPatternDraftAdapter.draft("m_shirt_formal", savedMeasurement(), garmentLengthCm = 65.0)
     }
 }
