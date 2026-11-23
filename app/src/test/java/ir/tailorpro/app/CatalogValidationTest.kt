@@ -36,6 +36,29 @@ class CatalogValidationTest {
 
 
     @Test
+    fun bodiceLengthFieldsUseArmstrongCenterLengthLandmarks() {
+        val front = MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).instruction
+        val back = MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).instruction
+        assertTrue(front.contains("مرکز گردن جلو"))
+        assertTrue(front.contains("برجستگی سینه"))
+        assertFalse(front.contains("کنار گردن"))
+        assertTrue(back.contains("مرکز گردن پشت"))
+        assertTrue(back.contains("مرکز خط کمر پشت"))
+    }
+
+    @Test
+    fun crossWidthInstructionsUseTheOneInchAboveMidArmholeLandmark() {
+        val front = MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_CROSS).instruction
+        val back = MeasurementCatalog.definition(GarmentMeasurementKey.BACK_CROSS).instruction
+        assertTrue(front.contains("۲٫۵۴ سانتی‌متر"))
+        assertTrue(front.contains("وسط حلقه آستین جلو"))
+        assertTrue(back.contains("۲٫۵۴ سانتی‌متر"))
+        assertTrue(back.contains("وسط حلقه آستین پشت"))
+        assertTrue(front.contains("بر ۲ تقسیم"))
+        assertTrue(back.contains("بر ۲ تقسیم"))
+    }
+
+    @Test
     fun measurementParserAcceptsPersianDigitsAndDecimalSeparator() {
         assertEquals(123.5, parseMeasurementCentimeters("۱۲۳٫۵")!!, 0.0001)
         assertEquals(45.0, parseMeasurementCentimeters("۴۵")!!, 0.0001)
