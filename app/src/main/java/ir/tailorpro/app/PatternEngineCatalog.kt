@@ -38,6 +38,9 @@ object PatternEngineCatalog {
         "len" to GarmentMeasurementKey.DRESS_LENGTH
     )
 
+    private val jumpsuitBodice = tailoredTop - "len"
+    private val sleevelessTop = tailoredTop - setOf("sleeve", "arm", "wrist")
+
     private val profiles = mapOf(
         "w_skirt_straight" to PatternEngineProfile("دامن راسته", waistHipLength),
         "w_skirt_a_line" to PatternEngineProfile("دامن A-line", waistHipLength),
@@ -90,12 +93,7 @@ object PatternEngineCatalog {
     private val onePieceLength = map(
         "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
     )
-
-    private val jumpsuitBodice = tailoredTop - "len"
-
-    private val sleevelessTop = tailoredTop - setOf("sleeve", "arm", "wrist")
-
-    private fun inferredProfile(garment: GarmentDefinition): PatternEngineProfile? {
+private fun inferredProfile(garment: GarmentDefinition): PatternEngineProfile? {
         val id = garment.id
         val text = (garment.name + " " + garment.subcategory).lowercase()
         val group = garment.group
