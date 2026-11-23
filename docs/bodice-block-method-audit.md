@@ -669,3 +669,10 @@ waistline segment. Regression assertions verify the exact extension and
 preserve the independent #20 measurement guide. This records the literal
 Figure 8 drafting instruction; it does not claim that the folded seam line
 has been trued or that the resulting pattern is fit-approved.
+
+
+The original measured I–K dart intake is now retained as a separate internal
+construction guide (`back-dart-intake-i-k`). This keeps the 1.5-inch intake
+measurement distinguishable from the finished dart legs, which extend 1/8 inch
+past both marks as directed in Figure 8. A regression assertion checks both
+measured endpoints independently of the extended legs.
