@@ -98,7 +98,11 @@ object PatternEngineCatalog {
             id == "t_jafi" || text.contains("شلوار")
         val isOnePiece = id.contains("dress") || id.contains("sundress") ||
             id.contains("jumpsuit") || id.contains("playsuit") || id.contains("romper") ||
-            id.contains("bodysuit") || id.contains("sleepwear") ||
+            id.contains("sleepwear") ||
+            id in setOf("t_kurdi_women", "t_kurdi_gown", "t_kras", "t_faghiane",
+                "t_azari", "t_qashqai", "t_baluchi", "t_local_dress",
+                "s_robe", "s_maternity", "s_plus_size", "s_costume", "s_dance",
+                "s_religious", "s_chador") ||
             text.contains("پیراهن") || text.contains("سارافون") || text.contains("سرهمی") ||
             text.contains("اورال") || text.contains("جامپسوت")
         val isOuterwear = id.contains("manteau") || id.contains("abaya") ||
@@ -106,6 +110,9 @@ object PatternEngineCatalog {
             id.contains("poncho") || text.contains("مانتو") || text.contains("پالتو") ||
             text.contains("کت") || text.contains("بارانی")
         val has = garment.measurementKeys
+        // مدل‌های بدون آستین و لباس کودک ممکن است اندازهٔ آستین نداشته باشند؛
+        // در این حالت فقط اندازه‌های واقعاً موجود را به پروفایل بالاتنه می‌فرستیم.
+        val upperMap = if (has.containsAll(tailoredTop.values)) tailoredTop else sleevelessTop
         val profile = when {
             // کت، مانتو و پالتو باید پیش از لباس یک‌تکه تشخیص داده شوند؛
             // عنوان زیرگروه «لباس بیرونی» نباید آن‌ها را به پیراهن تبدیل کند.
@@ -114,7 +121,7 @@ object PatternEngineCatalog {
                     GarmentGroup.MENS -> "کت مردانه (یقهٔ برگردان)"
                     GarmentGroup.KIDS -> "مانتو دخترانه"
                     else -> "مانتو ساده (بدون یقه)"
-                }, tailoredTop
+                }, upperMap
             )
             isSkirt -> PatternEngineProfile(
                 if (id.contains("circle") || id.contains("godet")) "دامن کلوش (کامل)" else "دامن راسته",
@@ -133,9 +140,9 @@ object PatternEngineCatalog {
                     else -> "پیراهن بلند"
                 }, dress
             )
-            group == GarmentGroup.MENS -> PatternEngineProfile("پیراهن مردانه", tailoredTop)
-            group == GarmentGroup.KIDS -> PatternEngineProfile("بلوز دخترانه", tailoredTop)
-            else -> PatternEngineProfile("بلوز ساده", tailoredTop)
+            group == GarmentGroup.MENS -> PatternEngineProfile("پیراهن مردانه", upperMap)
+            group == GarmentGroup.KIDS -> PatternEngineProfile("بلوز دخترانه", upperMap)
+            else -> PatternEngineProfile("بلوز ساده", upperMap)
         }
         return profile.takeIf { has.containsAll(it.requiredMeasurementKeys) }
     }
