@@ -206,16 +206,22 @@ object PatternDraftingEngine {
                 waistSide = PatternPointCm(
                     waistX, strapOrigin.y + strapVerticalRun
                 )
-                // #11 فاصله علامت زیر صفحه بازو تا کمر پهلو است؛ در این مدل
-                // راستای خط پهلو از نقطه موقت حلقه به سمت کمر پهلو امتداد می‌یابد.
-                val sideDx = provisionalUnderarm.x - waistSide.x
-                val sideDy = provisionalUnderarm.y - waistSide.y
-                val provisionalSideLength = sqrt(sideDx * sideDx + sideDy * sideDy)
-                require(provisionalSideLength > 0.0) { "هندسه اولیه طول پهلو معتبر نیست." }
-                underarm = PatternPointCm(
-                    waistSide.x + sideDx / provisionalSideLength * sideLength,
-                    waistSide.y + sideDy / provisionalSideLength * sideLength
+                // #11 از علامت زیر صفحه بازو تا کمر پهلو است.
+                // نقطه زیر بغل روی خط عمودی عرض قوس سینه قرار می‌گیرد و فاصله مستقیم
+                // آن تا کمر پهلو با #11 برابر می‌شود؛ شکل‌دهی N/O/P هنوز کامل نیست.
+                val sideHorizontalRun = upperWidthCm - waistSide.x
+                require(sideLength > kotlin.math.abs(sideHorizontalRun)) {
+                    "طول پهلو (#11) برای فاصله افقی بین خط سینه و کمر کافی نیست."
+                }
+                val sideVerticalRun = sqrt(
+                    sideLength * sideLength - sideHorizontalRun * sideHorizontalRun
                 )
+                underarm = PatternPointCm(
+                    upperWidthCm, waistSide.y - sideVerticalRun
+                )
+                require(underarm.y > 0.0) {
+                    "ترکیب بند جلو (#8) و طول پهلو (#11) نقطه زیر بغل را بالاتر از ابتدای الگو می‌برد."
+                }
             } else {
                 underarm = provisionalUnderarm
                 val horizontalRun = waistX - underarm.x
