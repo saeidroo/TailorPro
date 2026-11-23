@@ -55,7 +55,7 @@ object PatternSvgRenderer {
                 piece.internalLines.forEach { line ->
                     append("<polyline data-internal-line=\"${xml(line.id)}\" points=\"")
                     append(line.points.joinToString(" ") { point(it) })
-                    append("\" stroke-dasharray=\"2 1\"/>")
+                    append("\" stroke-dasharray=\"0.2 0.1\"/>")
                 }
                 piece.darts.forEach { dart ->
                     append("""<path data-dart="${xml(dart.id)}" d="M ${point(dart.legStart)} L ${point(dart.apex)} L ${point(dart.legEnd)}" stroke-dasharray="2 1"/>""")
@@ -66,7 +66,7 @@ object PatternSvgRenderer {
                 val pieceBounds = PatternGeometryMetrics.pieceBoundsCm(piece)
                 if (pieceBounds != null) {
                     append(
-                        """<text x="${format(pieceBounds.minX + 2.0)}" y="${format(pieceBounds.minY + 5.0)}" """ +
+                        """<text x="${format(pieceBounds.minX + 0.2)}" y="${format(pieceBounds.minY + 0.5)}" """ +
                             """font-size="3.5" fill="#111" stroke="none">${xml(piece.label.text)}</text>"""
                     )
                 }
