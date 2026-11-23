@@ -30,7 +30,7 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.HIP, MeasurementSection.LOWER_BODY, "دور برجسته‌ترین قسمت باسن."),
         MeasurementFieldDefinition(GarmentMeasurementKey.SHOULDER, MeasurementSection.UPPER_BODY, "عرض کامل دو سرشانه از نوک تا نوک، از پشت. این فقط عرض دوطرفهٔ سرشانه در قرارداد فعلی برنامه است؛ با اندازه‌های مستقل Across Shoulder جلو و پشت آرمسترانگ (هرکدام از نوک سرشانه تا مرکز گردن همان سمت) یکی نیست."),
         MeasurementFieldDefinition(GarmentMeasurementKey.NECK, MeasurementSection.UPPER_BODY, "دور گردن در محل اتصال یقه."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "طول مرکزی جلو (#5 / Center length): از مرکز گردن جلو تا مرکز خط کمر جلو؛ متر از روی برجستگی سینه عبور می‌کند. این اندازه Full length شماره ۶ نیست."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "طول مرکزی جلو (#5 / Center length): از مرکز گردن جلو تا مرکز خط کمر جلو؛ متر از روی برجستگی سینه عبور می‌کند. این اندازه Full length شماره ۶ نیست؛ چون مسیر متر از روی برجستگی سینه می‌گذرد، مقدار آن طول کانتوری است و نباید بدون تبدیل مستند، مختصات عمودی مستقیم الگو فرض شود."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BACK_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "طول مرکزی پشت (#5 / Center length): از مرکز گردن پشت تا مرکز خط کمر پشت در امتداد خط مرکزی بدن. این اندازه Full length شماره ۶ نیست."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BUST_POINT_DISTANCE, MeasurementSection.UPPER_BODY, "فاصله بین دو نوک سینه."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BUST_HEIGHT, MeasurementSection.UPPER_BODY, "از کنار گردن تا نوک سینه."),
