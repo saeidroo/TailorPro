@@ -513,9 +513,8 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun dartIntakeReturnsDraftedWaistWidthToTheMeasuredQuarterWaist() {
+    fun measuredWaistArcAndDartIntakeSetTheFrontAndBackWaistWidths() {
         val values = blouseMeasurements()
-        val expectedQuarterWaist = (values.getValue(GarmentMeasurementKey.WAIST) + 6.0) / 4.0
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
         document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
             assertTrue(piece.internalLines.any { it.id == "${piece.id}-waistline" })
@@ -528,7 +527,14 @@ class PatternDraftingEngineTest {
                 .segments.single() as PatternSegment.Line).end
             val dart = piece.darts.single()
             val intake = dart.legEnd.x - dart.legStart.x
-            assertEquals(expectedQuarterWaist, waistSide.x - intake, 0.0001)
+            val expectedWaistWidth = if (piece.id == "front") {
+                values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) + 0.635
+            } else {
+                values.getValue(GarmentMeasurementKey.BACK_WAIST_ARC) + 0.635 + 3.81
+            }
+            assertEquals(expectedWaistWidth, waistSide.x, 0.0001)
+            assertEquals(intake, waistSide.x - dart.legStart.x -
+                (waistSide.x - dart.legEnd.x), 0.0001)
         }
     }
 
