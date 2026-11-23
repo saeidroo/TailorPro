@@ -263,6 +263,7 @@
   add(MD_, 'پالتو مردانه', TF, m => top(m,{L:Lc(m),fl:7,open:3,id:'mens-overcoat',n:'پالتو مردانه'},{k:'long'},'shirt'), {...MAN,len:112,ease:24});
   add(MD_, 'پیراهن مردانه', TF, m => top(m,{L:Lc(m),fl:2,open:1.5,id:'mens-shirt',n:'پیراهن مردانه'},{k:'long'},'shirt'), {...MAN,len:76,ease:10});
   add(KD, 'بلوز دخترانه', TF, m => top(m,{L:Lc(m),fl:2,id:'girls-blouse',n:'بلوز دخترانه'},{k:'long'}), {...KID,len:48,ease:8},1);
+  add(KD, 'پیراهن دخترانه', [...TF, 'skirtLen'], m => dress(m,{sl:1,nk:'round',id:'girls-dress',n:'بالاتنه پیراهن دخترانه'},{k:'short'},{t:'aline',fl:8,n:'دامن پیراهن دخترانه'}), {...KID,len:48,skirtLen:52,ease:8},1);
 
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
