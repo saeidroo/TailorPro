@@ -181,3 +181,68 @@ bodice pieces. This is a symmetric prototype approximation, not the source's
 separate front/back across-shoulder input. The form instruction, engine comment,
 and unit test now state this limitation. Do not rename or reinterpret existing
 customer values; add separate keys only with an end-to-end storage/UI migration.
+## Chapter 3 drafting traceability — front and back bodice
+
+Source checked against the accessible Chapter 3 text, printed pp. 40–43, figures 1–10. This is a dependency audit, not a claim that the current engine implements the book. Source allowances are inch-based; any future port must convert constants explicitly (1 inch = 2.54 cm).
+
+### Front bodice sequence (printed pp. 40–41)
+
+| Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
+| --- | --- | --- | --- |
+| A–B vertical framework | Full length (6) + 1/8 in | No distinct full-length key; current front center length is used as a Y extent | Missing; must not alias |
+| A–C shoulder framework | Across shoulder (14) − 1/8 in; square 3 in | One shared full tip-to-tip SHOULDER, halved for both pieces | Wrong semantic input; separate front/back values required |
+| B–D center line | Center-front length (5); square 4 in | FRONT_BODICE_LENGTH | Candidate match only; endpoint protocol needs confirmation |
+| B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | BUST/4 + ease/4 | Not equivalent; front bust arc missing |
+| B–G shoulder slope | Shoulder slope (7) + 1/8 in, touching C line | Fixed shoulderDrop = 3.0 | Heuristic; source input missing |
+| G–H bust level | Bust depth (9) | No direct coordinate; armhole depth estimated from bust circumference | Missing; bust depth must be independent |
+| G–I shoulder tip | Shoulder length (13) | Shared shoulder half-span | Missing; shoulder length is not total shoulder span |
+| J–K bust point location | Bust span (10) + 1/4 in | BUST_POINT_DISTANCE exists but is not used by this draft | Existing field requires endpoint audit and adapter wiring |
+| D–L midline | One-half D–J | No explicit source construction | Missing |
+| L–M chest guideline | Across chest (15) + 1/4 in | FRONT_CROSS / 2 influences heuristic Bézier controls | Partial semantic relation only; curve does not anchor the source landmark |
+| B–F dart placement | Dart placement (20); square 3/16 in | Dart center derived from waist width | Missing; current dart position is heuristic |
+| I–N new strap | New strap (8) + 1/8 in | No equivalent point/measurement | Missing |
+| N–O side length | Side length (11) | No independent side-length input | Missing |
+| P–Q waist arc | Waist arc (19) + 1/4 in ease, less B–F; dart legs measured from K–F | WAIST/4 + bustEase/4 and one calculated intake | Not equivalent; front waist arc and source dart placement missing |
+| Dart point | 5/8 in from bust point; redraw dart legs | Dart apex based on neck depth and waist Y | Heuristic; does not use bust point |
+| Armhole | Curve rule touches G, M, and square line | Cubic curve controls from shoulder tip, cross half-width and estimated depth | Not source-traceable; source guide points absent |
+| Neckline | Curve I to D, inside angle by 1/8 in | Fixed neck width/depth clamps | Heuristic; source shoulder and center-neck points absent |
+
+### Back bodice sequence (printed pp. 42–43)
+
+| Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
+| --- | --- | --- | --- |
+| A–B vertical framework | Full length (6) | No distinct full-length key | Missing |
+| A–C shoulder framework | Across shoulder (14); square 3 in | Shared SHOULDER / 2 | Wrong semantic input; back across-shoulder is separate |
+| B–D center line | Center-back length (5); square 4 in | BACK_BODICE_LENGTH | Candidate match only; confirm exact landmarks |
+| B–E back width | Back arc (18) + 3/4 in | BUST/4 + ease/4 | Not equivalent; back arc missing |
+| A–F back neck | Back neck (12) + 1/8 in | Fixed neckWidth | Missing distinct back-neck input |
+| B–G shoulder slope | Shoulder slope (7) + 1/8 in | Fixed shoulderDrop = 3.0 | Heuristic; source slope input missing |
+| F–H shoulder length | Shoulder length (13) + 1/2 in | Shared shoulder half-span | Missing; shoulder length is independent |
+| B–I dart placement | Dart placement (20) | Dart center derived from waist width | Missing |
+| B–J waist width | Waist arc (19) + 1 1/2 in dart intake + 1/4 in ease (standard size) | Shared waist quarter and same calculated intake as front | Not equivalent; back waist arc and source dart allocation missing |
+| I–K dart intake / L center | Source intake and center | One symmetric project heuristic intake | Not source-traceable |
+| J–M waistline | Square down 3/16 in | No corresponding source construction | Missing |
+| M–N side length | Side length (11) | Side seam uses center-back length as vertical extent | Missing |
+| L–O back dart point | Square up 1 in less than M–N; dart legs through I/K | One generic dart apex based on neck depth and waist Y | Heuristic |
+| F–P shoulder-dart location | One-half of F–H | No back shoulder dart geometry | Missing |
+| P–Q shoulder dart | 3 in direction O; 1/4 in offset and balanced dart legs | No equivalent | Missing |
+| D–S / S–T back guideline | One-quarter D–B; across back (16) | BACK_CROSS / 2 used only as Bézier control input | Partial semantic relation; landmark is not constructed |
+| Armhole | French curve touches H, T, N and square line | Cubic curve from heuristic controls | Not source-traceable |
+| Neckline | 3/8 in angle and curve F to D | Fixed neck width/depth clamps | Heuristic |
+
+### Consequences for the current engine
+
+The current implementation uses quarter-circumference values for bust, waist and hip; a shared shoulder half-span; fixed shoulder drop; estimated armhole depth; formula-derived dart intake; and one generic dart per bodice. Armstrong's Chapter 3 instead constructs front and back from independent arcs, separate shoulder/slope/length landmarks, front bust-point geometry, different waist/dart operations, and distinct armhole guide points.
+
+Accordingly, quarterBust, shoulderHalf, armholeDepth, shoulderDrop, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. Changing their constants cannot make the draft Armstrong-compliant.
+
+### Safe implementation order
+
+1. Define distinct Persian-described keys for full length; front/back across shoulder, shoulder slope and shoulder length; front bust arc; back arc; bust depth and span; front/back dart placement; front/back waist arc; side length; and back neck.
+2. Verify endpoints, tape path, posture and repeatability against the source figures before exposing each key in the customer form.
+3. Wire each approved key through garment requirements, UI, JSON persistence, legacy handling, adapter, engine and tests as one compatibility-reviewed change.
+4. Implement numbered source construction as explicit named points and constraints; do not retain heuristic coordinates as silent fallbacks.
+5. Reconstruct the sleeve only after source-based front and back armscyes exist; then walk the sleeve cap against each matching armscye and validate notches/ease.
+6. Keep all three blocks preliminary and NOT APPROVED FOR CUTTING until automated tests, a functioning Android CI build, 1:1 print checks, and toile/fitting review are completed.
+
+Source: Helen Joseph-Armstrong, Patternmaking for Fashion Design, 5th ed., Chapter 3, Front Bodice Draft and Back Bodice Draft, printed pp. 40–43. Accessible text preview: https://dokumen.pub/patternmaking-for-fashion-design-with-dvd-5nbsped-0135018765-9780135018767.html
