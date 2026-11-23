@@ -42,9 +42,13 @@ object PatternDraftingEngine {
         val shoulder = value(GarmentMeasurementKey.SHOULDER)
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
+        // These legacy keys currently hold Center Length (#5), not Full Length (#6).
+        // The prototype below uses them as vertical waistY coordinates, which is NOT
+        // source-equivalent: the front tape path passes over the bust and is a contour
+        // length. Keep this block explicitly preliminary until separate #6 vertical
+        // framework inputs and source-traced geometry are implemented.
         val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
-        // Never infer a customer's front bodice length from the back length.
-        // The input remains preliminary until its exact source landmarks are audited.
+        // Never infer a customer's front center length from the back center length.
         val frontLength = value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
         val sleeveLength = value(GarmentMeasurementKey.SLEEVE_LENGTH)
         val upperArm = value(GarmentMeasurementKey.UPPER_ARM)
