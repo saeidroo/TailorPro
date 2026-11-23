@@ -76,6 +76,31 @@ object PatternGeometryMetrics {
         } / 2.0
     }
 
+    /**
+     * Bounds of one edge, including sampled cubic control geometry.
+     * The vertical span is a geometric diagnostic, not a body measurement.
+     */
+    fun edgeBoundsCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsCm? {
+        require(curveSteps >= 2) { "curveSteps must be at least 2" }
+        val points = edge.segments.flatMap { segment ->
+            when (segment) {
+                is PatternSegment.Line -> listOf(segment.start, segment.end)
+                is PatternSegment.CubicBezier -> flatten(segment, curveSteps)
+            }
+        }.filter { it.isFinite() }
+        if (points.isEmpty()) return null
+        return BoundsCm(
+            minX = points.minOf { it.x },
+            minY = points.minOf { it.y },
+            maxX = points.maxOf { it.x },
+            maxY = points.maxOf { it.y }
+        )
+    }
+
+    /** Vertical extent of a curve in centimetres; useful for sleeve-triangle diagnostics. */
+    fun edgeVerticalSpanCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double? =
+        edgeBoundsCm(edge, curveSteps)?.heightCm
+
     fun pieceBoundsCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsCm? {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         val points = piece.edges.flatMap { edge ->
