@@ -533,3 +533,48 @@ This correction establishes geometric attachment to the current straight
 construction line only. It does not establish that the line is the final
 sewing seam, define a fold direction, implement a folded transform, or true
 the adjoining seam. It is not approval for cutting or fitting.
+
+## Follow-up audit — native waist-dart fold readiness
+
+The current native fixture was inspected with the existing raw dart-geometry
+diagnostic. For the checked `w_blouse` fixture (bust 92 cm, waist 74 cm and
+the measurement values in `PatternDraftingEngineTest.blouseMeasurements()`),
+the current un-folded leg lengths are:
+
+| Piece | First leg | Second leg | Absolute difference |
+| --- | ---: | ---: | ---: |
+| Front | 13.5493 cm | 12.8170 cm | 0.7323 cm |
+| Back | 11.3459 cm | 11.4300 cm | 0.0841 cm |
+
+These are observations of the current prototype, not acceptable tolerances.
+The front legs are visibly non-equal in raw geometry; the back legs are closer
+but are not exactly equal either. Raw leg equality alone is not a complete
+fold/truing criterion, and these values must not be "fixed" by moving an apex
+or endpoint without a verified drafting procedure.
+
+A more fundamental representation gap also remains. In each current native
+piece, `$pieceId-waistline` is a `PatternInternalLine`; it is not a
+`PatternEdge` in the cut boundary. `PatternDart` stores an apex, two leg
+points and an optional construction-line reference, but has no explicit
+fold direction, fold/hinge contract, folded transform, cut-edge opening,
+resulting seam path, or truing record. Consequently, the current model can
+mark and measure a dart, but cannot yet faithfully represent its folded
+state or prove that its intake has been removed from the pattern boundary.
+
+A regression test now records the observed raw leg lengths and confirms that
+the waistline remains an internal construction line. The test is a guard
+against silent geometry drift, not a sewing approval.
+
+Do not implement a fold transform or auto-equalize these legs until the
+selected source's complete dart-folding/truing instructions and figure
+orientation have been verified. The next method review must establish:
+- which dart leg is the stationary reference and which is moved;
+- the fold direction and hinge/crease convention for the garment-piece
+  coordinate system;
+- whether the dart is folded on paper and the adjoining seam is then trued;
+- which seam edges are walked or blended after folding;
+- how the pattern boundary represents the removed wedge and its notch marks.
+
+Until those semantics are verified and checked on a paper/toile sample, the
+native waist darts remain preliminary construction marks and are not approved
+for cutting.
