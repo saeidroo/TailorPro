@@ -22,6 +22,16 @@ class PatternDraftingEngineTest {
     )
 
     @Test
+    fun nativeBodiceDraftRejectsMissingFrontLengthInsteadOfInferringFromBack() {
+        val values = blouseMeasurements().toMutableMap().apply {
+            remove(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        }.isFailure)
+    }
+
+    @Test
     fun firstCatalogBlouseModelsProduceValidatedCentimetrePatternBlocks() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
