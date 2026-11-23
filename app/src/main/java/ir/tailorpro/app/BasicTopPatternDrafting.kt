@@ -16,6 +16,7 @@ data class BasicTopDraftMeasurementsCm(
     val upperArm: Double,
     val wrist: Double,
     val hip: Double,
+    val waistToHip: Double? = null,
     val ease: Double = 8.0
 ) {
     fun validate(): List<String> = buildList {
@@ -23,6 +24,9 @@ data class BasicTopDraftMeasurementsCm(
             bust, waist, shoulder, backLength, garmentLength,
             sleeveLength, upperArm, wrist, hip
         )
+        if (waistToHip == null || !waistToHip.isFinite() || waistToHip !in 5.0..35.0) {
+            add("فاصله عمودی کمر تا باسن باید با متر و بر حسب سانتی‌متر ثبت شود.")
+        }
         if (values.any { !it.isFinite() || it <= 0.0 } || !ease.isFinite() || ease < 0.0) {
             add("اندازه‌های بدن باید معتبر و مثبت باشند و آزادی لباس نمی‌تواند منفی باشد.")
         }
@@ -62,6 +66,7 @@ object BasicTopPatternDrafting {
                 GarmentMeasurementKey.BUST to m.bust,
                 GarmentMeasurementKey.WAIST to m.waist,
                 GarmentMeasurementKey.HIP to m.hip,
+                GarmentMeasurementKey.WAIST_TO_HIP to requireNotNull(m.waistToHip),
                 GarmentMeasurementKey.SHOULDER to m.shoulder,
                 GarmentMeasurementKey.BACK_BODICE_LENGTH to m.backLength,
                 GarmentMeasurementKey.FRONT_BODICE_LENGTH to (m.backLength + 2.0),
