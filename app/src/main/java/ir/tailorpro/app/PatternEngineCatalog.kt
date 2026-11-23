@@ -87,6 +87,10 @@ object PatternEngineCatalog {
     )
 
 
+    private val onePieceLength = map(
+        "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+    )
+
     private val sleevelessTop = tailoredTop - setOf("sleeve", "arm", "wrist")
 
     private fun inferredProfile(garment: GarmentDefinition): PatternEngineProfile? {
