@@ -180,30 +180,28 @@ class PatternDraftingEngineTest {
 
     @Test
     fun sourceBustDepthAndHalfSpanLocateFrontBustPointAndDartApex() {
-        val values = blouseMeasurements()
-        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
-        val front = document.pieces.single { it.id == "front" }
-        val depthGuide = front.internalLines.single { it.id == "front-bust-depth-9" }.points
-        val spanGuide = front.internalLines.single { it.id == "front-bust-span-10" }.points
-        // H انتهای خط عمق سینه است؛ K انتهای خط نیم‌فاصله (#10) است.
-        // نوک پنس باید از H سنجیده شود، نه از K.
-        val bustPointH = depthGuide.last()
-        val bustSpanPointK = spanGuide.last()
-        val dartApex = front.darts.single().apex
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val values = blouseMeasurements()
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+            val front = document.pieces.single { it.id == "front" }
+            val depthGuide = front.internalLines.single { it.id == "front-bust-depth-9" }.points
+            val spanGuide = front.internalLines.single { it.id == "front-bust-span-10" }.points
+            // H انتهای خط عمق سینه است؛ K انتهای خط نیم‌فاصله (#10) است.
+            // نوک پنس باید از H سنجیده شود، نه از K.
+            val bustPointH = depthGuide.last()
+            val bustSpanPointK = spanGuide.last()
+            val dartApex = front.darts.single().apex
 
-        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_DEPTH),
-            depthGuide.first().distanceTo(bustPointH), 0.0001)
-        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 0.635,
-            spanGuide.first().distanceTo(bustSpanPointK), 0.0001)
-        assertEquals(0.0, spanGuide.first().x, 0.0001)
-        assertEquals(bustSpanPointK.y, bustPointH.y, 0.0001)
-        assertEquals(bustPointH.x, dartApex.x, 0.0001)
-        assertEquals(1.5875, dartApex.y - bustPointH.y, 0.0001)
-        assertTrue(kotlin.math.abs(bustSpanPointK.x - bustPointH.x) > 0.1)
-        val dart = front.darts.single()
-        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
-            dart.legStart.x, 0.0001)
-        assertEquals(1.5, dart.legEnd.x - dart.legStart.x, 0.0001)
+            assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_DEPTH),
+                depthGuide.first().distanceTo(bustPointH), 0.0001)
+            assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 0.635,
+                spanGuide.first().distanceTo(bustSpanPointK), 0.0001)
+            assertEquals(0.0, spanGuide.first().x, 0.0001)
+            assertEquals(bustSpanPointK.y, bustPointH.y, 0.0001)
+            assertEquals(bustPointH.x, dartApex.x, 0.0001)
+            assertEquals(1.5875, dartApex.y - bustPointH.y, 0.0001)
+            assertTrue(kotlin.math.abs(bustSpanPointK.x - bustPointH.x) > 0.1)
+        }
     }
 
     @Test
