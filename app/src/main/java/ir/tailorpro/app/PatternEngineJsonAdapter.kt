@@ -5,7 +5,7 @@ import org.json.JSONObject
 import kotlin.math.max
 import kotlin.math.min
 
-/** Loss-aware import of the legacy tailorpro/1 engine export into millimetre geometry. */
+/** Loss-aware import of the legacy tailorpro/1 engine export into centimetre geometry. */
 data class PatternEngineImport(
     val document: TailorPatternDocument,
     val sourceJson: String,
@@ -87,20 +87,20 @@ object PatternEngineJsonAdapter {
         )
     }
 
-    private fun readPoints(array: JSONArray?, context: String): List<PatternPointMm> {
+    private fun readPoints(array: JSONArray?, context: String): List<PatternPointCm> {
         require(array != null) { "$context is missing" }
         return (0 until array.length()).map { index -> readPoint(array.optJSONArray(index), "$context point $index") }
     }
 
-    private fun readPoint(array: JSONArray?, context: String): PatternPointMm {
+    private fun readPoint(array: JSONArray?, context: String): PatternPointCm {
         require(array != null && array.length() >= 2) { "$context is invalid" }
         val x = array.optDouble(0, Double.NaN)
         val y = array.optDouble(1, Double.NaN)
         require(x.isFinite() && y.isFinite()) { "$context contains non-finite coordinates" }
-        return PatternPointMm(x * 10.0, y * 10.0)
+        return PatternPointCm(x, y)
     }
 
-    private fun nearestEdge(point: PatternPointMm, boundary: List<PatternPointMm>): Pair<Int, Double> {
+    private fun nearestEdge(point: PatternPointCm, boundary: List<PatternPointCm>): Pair<Int, Double> {
         var bestIndex = -1
         var bestDistance = Double.POSITIVE_INFINITY
         var bestOffset = 0.0
@@ -113,7 +113,7 @@ object PatternEngineJsonAdapter {
             val t = if (lengthSquared <= 0.0) 0.0 else
                 ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
             val clamped = max(0.0, min(1.0, t))
-            val projected = PatternPointMm(start.x + clamped * dx, start.y + clamped * dy)
+            val projected = PatternPointCm(start.x + clamped * dx, start.y + clamped * dy)
             val distance = point.distanceTo(projected)
             if (distance < bestDistance) {
                 bestDistance = distance
