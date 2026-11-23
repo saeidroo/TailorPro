@@ -147,7 +147,26 @@
   }, { len: 75, ease: 18 });
   // دامن‌های زنانه
   add(SK, 'دامن فون', FS, m => skt(m, { t: 'aline', fl: 12, n: 'دامن فون' }), { skirtLen: 70 });
-  add(SK, 'دامن ترک‌دار شش‌ترک', FS, m => skt(m, { t: 'aline', fl: 10, n: 'دامن شش‌ترک (پنل پایه)' }), { skirtLen: 75 });
+  const sixGoreSkirt = m => {
+    const L=m.skirtLen, H=20, w=(m.waist+m.ease)/6, h=(m.hip+m.ease)/6, hem=h+Math.max(5,L*.12);
+    const right=[...cub([w/2,0],[w/2+(h-w)*.16,5],[h/2-(h-w)*.08,15],[h/2,H],12),
+      ...cub([h/2,H],[h/2+(hem-h)*.2,H+(L-H)*.45],[hem/2-(hem-h)*.1,L-5],[hem/2,L],16).slice(1)];
+    const left=right.map(([x,y])=>[-x,y]).reverse();
+    const outline=[[ -w/2,0],[w/2,0],...right.slice(1),...left.slice(0,-1)];
+    return Array.from({length:6},(_,i)=>({
+      id:'w-six-gore-'+(i+1),name:'دامن شش‌ترک · پنل '+(i+1),
+      note:'۶ پنل هم‌شکل؛ هر پنل یک بار برش شود؛ مجموعاً ۶ پنل',
+      fold:false,pts:outline.map(([x,y])=>[x+w/2+2,y]),inner:[],
+      grain:[[w/2+2,7],[w/2+2,L-7]],notches:[[w/2+2,H]],
+      dims:[
+        {a:[2,0],b:[w+2,0],d:3,c:'یک‌ششم دور کمر',v:w},
+        {a:[2,H],b:[h+2,H],d:3,c:'یک‌ششم دور باسن',v:h},
+        {a:[2,L],b:[hem+2,L],d:-3,c:'یک‌ششم لبه پایین',v:hem},
+        {a:[w+2,0],b:[hem+2,L],d:3,c:'قد دامن',v:L}
+      ]
+    }));
+  };
+  add(SK, 'دامن ترک‌دار شش‌ترک', FS, m => sixGoreSkirt(m), { skirtLen: 75 });
   add(SK, 'دامن پلیسه', FS, m => skt(m, { t: 'pleat', pl: 2, n: 'دامن پلیسه' }), { skirtLen: 65 });
   add(SK, 'دامن کمرکش', FS, m => [...skt(m, { t: 'pleat', pl: 1.5, n: 'دامن کمرکش' }), wb(m)], { skirtLen: 60 });
   add(SK, 'دامن لنگی', FS, m => [...skt(m, { t: 'aline', fl: 8, n: 'دامن لنگی' }), rc('w-wrap-tie', 'بند دامن لنگی', m.waist * 1.3, 6, '۲ عدد')], { skirtLen: 68 });
