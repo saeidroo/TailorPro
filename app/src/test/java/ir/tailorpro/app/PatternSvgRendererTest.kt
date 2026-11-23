@@ -13,7 +13,7 @@ class PatternSvgRendererTest {
         )
         val edges = points.indices.map { index ->
             PatternEdge(
-                id = "edge-${index + 1}",
+                id = "edge-" + (index + 1),
                 segments = listOf(PatternSegment.Line(points[index], points[(index + 1) % points.size])),
                 seamAllowanceCm = 10.0
             )
@@ -72,9 +72,9 @@ class PatternSvgRendererTest {
             label = PatternLabel("Back")
         )
         val svg = PatternSvgRenderer.render(single.copy(pieces = listOf(single.pieces.single(), secondPiece)))
-        assertTrue(svg.contains("data-piece-layout=\\"front\\" transform=\\"translate(1.000 1.000)\\""))
-        assertTrue(svg.contains("data-piece-layout=\\"back\\" transform=\\"translate(104.000 1.000)\\""))
-        assertTrue(svg.contains("width=\\"205.000cm\\" height=\\"62.000cm\\""))
+        assertTrue(svg.contains("data-piece-layout=\"front\" transform=\"translate(1.000 1.000)\""))
+        assertTrue(svg.contains("data-piece-layout=\"back\" transform=\"translate(104.000 1.000)\""))
+        assertTrue(svg.contains("width=\"205.000cm\" height=\"62.000cm\""))
     }
 
     @Test(expected = IllegalArgumentException::class)
