@@ -60,7 +60,7 @@ book’s figures and a repeatable fitting protocol before implementation.
 
 | Family | Front | Back | Drafting purpose | Implementation status |
 | --- | --- | --- | --- | --- |
-| Full length | Required | Required | Establish vertical framework | Missing as distinct field |
+| Full length (#6) | Required | Required | Establish vertical framework | Distinct front/back keys exist; geometric A–B construction remains incomplete |
 | Center length | Center front | Center back | Establish center neckline/waist relationship | Existing lengths need endpoint audit |
 | Across shoulder | Front across shoulder | Back across shoulder | Shoulder framework | Missing as separate fields |
 | Shoulder slope | Front slope | Back slope | Set shoulder angle | Missing |
@@ -207,7 +207,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 
 | Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
 | --- | --- | --- | --- |
-| A–B vertical framework | Full length (6) + 1/8 in | No distinct full-length key; current front center length is used as a Y extent | Missing; must not alias |
+| A–B vertical framework | Full length (6) + 1/8 in | FRONT_FULL_LENGTH feeds front waistY; the prototype does not yet model source point A or the 1/8 in front allowance | Inputs present; A–B coordinate frame is not source-traced |
 | A–C shoulder framework | Across shoulder (14) − 1/8 in; square 3 in | One shared full tip-to-tip SHOULDER, halved for both pieces | Wrong semantic input; separate front/back values required |
 | B–D center line | Center-front length (5); square 4 in | FRONT_BODICE_LENGTH | Candidate match only; endpoint protocol needs confirmation |
 | B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | BUST/4 + ease/4 | Not equivalent; front bust arc missing |
@@ -229,7 +229,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 
 | Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
 | --- | --- | --- | --- |
-| A–B vertical framework | Full length (6) | No distinct full-length key | Missing |
+| A–B vertical framework | Full length (6) | BACK_FULL_LENGTH feeds back waistY; the prototype does not yet model source point A | Input present; A–B coordinate frame is not source-traced |
 | A–C shoulder framework | Across shoulder (14); square 3 in | Shared SHOULDER / 2 | Wrong semantic input; back across-shoulder is separate |
 | B–D center line | Center-back length (5); square 4 in | BACK_BODICE_LENGTH | Candidate match only; confirm exact landmarks |
 | B–E back width | Back arc (18) + 3/4 in | BUST/4 + ease/4 | Not equivalent; back arc missing |
