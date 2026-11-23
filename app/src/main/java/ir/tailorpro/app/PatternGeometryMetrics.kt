@@ -35,6 +35,17 @@ object PatternGeometryMetrics {
         val withinTolerance: Boolean
     )
 
+    /** Raw dart dimensions only; this does not simulate folding or seam truing. */
+    data class DartGeometryCheck(
+        val pieceId: String,
+        val dartId: String,
+        val firstLegLengthCm: Double,
+        val secondLegLengthCm: Double,
+        val legLengthDifferenceCm: Double,
+        val intakeChordCm: Double,
+        val apexToIntakeMidpointCm: Double
+    )
+
     data class CurveGeometryCheck(
         val arcLengthCm: Double,
         val chordLengthCm: Double,
@@ -142,6 +153,35 @@ object PatternGeometryMetrics {
             maxY = bounds.maxOf { it.maxY }
         )
     }
+
+    /**
+     * Measures the stored dart annotation without assuming that its legs should
+     * already be equal. A patternmaking method may require folding and truing;
+     * those operations are intentionally not inferred by this diagnostic.
+     */
+    fun dartGeometryChecks(document: TailorPatternDocument): List<DartGeometryCheck> =
+        document.pieces.flatMap { piece ->
+            piece.darts.map { dart ->
+                require(dart.apex.isFinite() && dart.legStart.isFinite() && dart.legEnd.isFinite()) {
+                    "Dart points must be finite"
+                }
+                val firstLeg = dart.apex.distanceTo(dart.legStart)
+                val secondLeg = dart.apex.distanceTo(dart.legEnd)
+                val midpoint = PatternPointCm(
+                    (dart.legStart.x + dart.legEnd.x) / 2.0,
+                    (dart.legStart.y + dart.legEnd.y) / 2.0
+                )
+                DartGeometryCheck(
+                    pieceId = piece.id,
+                    dartId = dart.id,
+                    firstLegLengthCm = firstLeg,
+                    secondLegLengthCm = secondLeg,
+                    legLengthDifferenceCm = abs(firstLeg - secondLeg),
+                    intakeChordCm = dart.legStart.distanceTo(dart.legEnd),
+                    apexToIntakeMidpointCm = dart.apex.distanceTo(midpoint)
+                )
+            }
+        }
 
     /**
      * Reports paired seam-length differences. It does not silently alter geometry:
