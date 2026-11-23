@@ -165,10 +165,12 @@ Source-specific construction values visible in the text include:
 - bust span + 1/4 inch;
 - waist arc + 1/4 inch ease, with the front dart construction subtracted /
   added as described in the point sequence;
-- the standard front waist dart point is offset 5/8 inch from the bust point.
+- one searchable secondary transcription gives a 5/8-inch front dart-point offset; another educational transcription gives 1/2 inch. Because the reproduced Figure 4 is not legible enough to resolve the discrepancy, neither value is treated as a verified universal rule.
 
 These values belong to this particular standard draft and its stated form/cup
 assumptions. They must not be blindly applied to all body shapes or fabrics.
+The front dart-point offset is additionally disputed between the available
+secondary transcriptions; its exact value and direction remain unresolved.
 
 ### Back bodice
 
