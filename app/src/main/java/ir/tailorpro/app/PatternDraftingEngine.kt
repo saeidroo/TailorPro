@@ -69,6 +69,10 @@ object PatternDraftingEngine {
         val quarterHip = hip / 4.0 + bustEaseCm / 4.0
         require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
 
+        // Legacy project input: one full tip-to-tip shoulder span, shared by both
+        // pieces. Armstrong records front and back across-shoulder measurements
+        // separately (shoulder tip to the corresponding center-neck line); this
+        // single value is only a symmetric prototype approximation.
         val shoulderHalf = shoulder / 2.0
         val neckWidth = min(9.0, max(6.0, bust / 12.0))
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
