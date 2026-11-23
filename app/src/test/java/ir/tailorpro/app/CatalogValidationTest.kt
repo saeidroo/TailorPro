@@ -52,6 +52,10 @@ class CatalogValidationTest {
         assertEquals("طول مرکزی پشت (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).key.label)
         assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_FULL_LENGTH).instruction.contains("قد کامل جلو"))
         assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.BACK_FULL_LENGTH).instruction.contains("قد کامل پشت"))
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).instruction.contains("over bridge"))
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).instruction.contains("over bridge"))
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_FULL_LENGTH).instruction.contains("موازی خط مرکزی جلو"))
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.BACK_FULL_LENGTH).instruction.contains("موازی خط مرکزی پشت"))
     }
 
     @Test
