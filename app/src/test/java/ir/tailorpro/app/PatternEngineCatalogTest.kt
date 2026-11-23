@@ -220,11 +220,11 @@ class PatternEngineCatalogTest {
 
     @Test
     fun traditionalRegionalOutfitsMapToSeparateGarmentPieces() {
-        val women'sSets = listOf(
+        val womenSets = listOf(
             "t_kurdi_women", "t_kurdi_gown", "t_faghiane",
             "t_azari", "t_qashqai", "t_baluchi", "t_local_dress"
         )
-        women'sSets.forEach { id ->
+        womenSets.forEach { id ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
             val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
             assertEquals("لباس محلی زنانه (تقریبی)", profile.engineModel)
