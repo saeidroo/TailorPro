@@ -213,3 +213,42 @@ The three blocks must remain marked PRELIMINARY / NOT APPROVED FOR CUTTING. Do n
 6. Run the unit suite and Android CI on the exact branch head, then print 1:1 patterns and conduct toile/muslin fitting across representative sizes.
 
 Until these steps are complete, source alignment is PARTIAL, geometric length matching is a numerical property only, and production approval is WITHHELD.
+
+## Bodice-block audit — 2026-11-23
+
+The source review must not stop at the sleeve. The current body draft itself
+contains unverified construction assumptions that directly determine the
+armscye the sleeve is being fitted to:
+
+- `armholeDepth = max(18, bust / 6 + 6)` is a project heuristic; no
+  Armstrong derivation has been documented for this formula.
+- The armhole Bezier control points use a fixed 0.65 interpolation from half
+  front/back cross width and a second control-point ordinate of
+  `armholeDepth - 2`. Neither is yet tied to verified drafting landmarks
+  or a traceable textbook construction step.
+- `shoulderDrop = 3.0`, neck width/depth clamps, and dart intake
+  `clamp((bust - waist) / 20, 1.5, 3.0)` are heuristics. Front and back
+  waist darts currently share the same intake and are not derived from a
+  documented personal-dart allocation or fitting method.
+- The same `bustEaseCm` is added to bust, waist, and hip quarter widths.
+  This silently assumes equal ease at three different body levels. There is no
+  separate waist/hip ease contract or source justification in the current
+  engine. It can alter side-seam shaping and dart take-up even when the
+  intended garment ease differs by level.
+- When no front bodice length is supplied, the engine invents
+  `backLength + 2.0 cm`. This is a compatibility fallback, not a
+  measured front length or a verified universal body relationship.
+- `FRONT_CROSS` and `BACK_CROSS` are used to position armhole
+  control points, but their measurement protocol and exact drafting landmarks
+  must be verified before treating those points as authoritative construction
+  coordinates.
+
+These assumptions mean that even a perfectly measured sleeve-cap arc match
+currently matches a sleeve to a *heuristically drafted armscye*. It does not
+validate the armscye itself. The next body-block work must establish the
+measurement landmarks and source-traceable formulas first; only then can
+sleeve walking be treated as meaningful fit evidence.
+
+No formula above is being replaced in this documentation-only audit. Do not
+silently introduce standard-looking constants or new customer measurements
+without a named construction source and a repeatable measuring protocol.
