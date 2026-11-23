@@ -172,7 +172,13 @@ object GarmentCatalog {
     /** Only native blouse blocks currently require the measured waist-to-hip depth. */
     // WAIST_TO_HIP is intentionally limited to the three models with native drafting support.
     private val nativeBlouseMeasurements = (womensShirtMeasurements -
-        GarmentMeasurementKey.ARMHOLE) + setOf(
+        setOf(
+            // The current native prototype derives a provisional neckline from bust;
+            // it does not consume measured neck circumference until a collar/neckline
+            // construction is implemented for these three models.
+            GarmentMeasurementKey.ARMHOLE,
+            GarmentMeasurementKey.NECK
+        )) + setOf(
         GarmentMeasurementKey.WAIST_TO_HIP,
         // The engine drafts its own preliminary armscye geometry; a measured armhole
         // circumference is not consumed and must not be presented as a required input.
