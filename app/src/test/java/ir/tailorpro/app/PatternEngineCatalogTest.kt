@@ -57,6 +57,38 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun infantRomperAndSleepwearUseDedicatedOnePieceEngineModels() {
+        val cases = mapOf(
+            "k_romper" to "سرهمی نوزاد",
+            "k_sleepwear_baby" to "لباس خواب نوزاد"
+        )
+        cases.forEach { (id, expectedModel) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals(expectedModel, profile.engineModel)
+            assertTrue(profile.requiredMeasurementKeys.containsAll(setOf(
+                GarmentMeasurementKey.CROTCH_DEPTH,
+                GarmentMeasurementKey.DRESS_LENGTH
+            )))
+            val values = profile.requiredMeasurementKeys.associateWith { 55.0 }
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+            assertTrue(mapped.keys.containsAll(setOf("bust", "back", "rise", "len")))
+        }
+        val romper = requireNotNull(PatternEngineCatalog.mapMeasurements(
+            requireNotNull(GarmentCatalog.findById("k_romper")),
+            PatternEngineCatalog.profileFor(requireNotNull(GarmentCatalog.findById("k_romper")))!!
+                .requiredMeasurementKeys.associateWith { 45.0 }
+        ))
+        assertTrue("Romper needs its short-leg length", "skirtLen" in romper)
+        val sleepwearProfile = requireNotNull(PatternEngineCatalog.profileFor(
+            requireNotNull(GarmentCatalog.findById("k_sleepwear_baby"))
+        ))
+        assertTrue(sleepwearProfile.requiredMeasurementKeys.containsAll(setOf(
+            GarmentMeasurementKey.TROUSER_INSEAM, GarmentMeasurementKey.HEM
+        )))
+    }
+
+    @Test
     fun womenAndInfantBodysuitsMapBodiceAndCrotchMeasurements() {
         val cases = mapOf(
             "w_bodysuit" to "بادی زنانه",
