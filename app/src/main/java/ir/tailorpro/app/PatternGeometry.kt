@@ -18,8 +18,9 @@ data class PatternPointCm(val x: Double, val y: Double) {
  * Source-measured centerline construction landmarks for the Armstrong basic bodice.
  *
  * Coordinates use a local drafting frame: A is the origin, positive Y runs from
- * A toward B, and positive X is the square-out direction into the bodice piece.
- * The native preliminary engine uses A/B to place the waist and D as the
+ * A toward B, and positive X is the construction square-out direction.
+ * Piece orientation is assigned by the consuming draft. The native preliminary
+ * engine uses A/B to place the waist and D as the
  * center-front/back neckline endpoint. The helper does not define the remaining
  * shoulder, neckline-start, armhole, dart, or waist-shaping geometry.
  */
