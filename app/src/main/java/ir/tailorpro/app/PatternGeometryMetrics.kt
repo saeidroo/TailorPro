@@ -1,6 +1,7 @@
 package ir.tailorpro.app
 
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * Deterministic geometry measurements for TailorPro Pattern IR.
