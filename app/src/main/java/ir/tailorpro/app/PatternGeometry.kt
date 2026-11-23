@@ -64,6 +64,127 @@ data class BodiceCenterlineLandmarks(
     }
 }
 
+/**
+ * Source-measured shoulder construction landmarks for the Armstrong basic bodice.
+ *
+ * Front: A-C is Across Shoulder (#14) less 1/8 in; B-G is Shoulder Slope (#7)
+ * plus 1/8 in; G-I is Shoulder Length (#13). I is the outer neckline endpoint.
+ * Back: A-C is Across Shoulder (#14); B-G is Shoulder Slope (#7) plus 1/8 in;
+ * A-F is Back Neck (#12) plus 1/8 in; F-H is Shoulder Length (#13) plus 1/2 in
+ * and its line passes through G. H is the shoulder tip.
+ *
+ * This helper only constructs the measured shoulder/neck landmarks. It does not
+ * draft the armscye, bust/waist arcs, darts, or a complete neckline curve.
+ */
+data class BodiceShoulderLandmarks(
+    val acrossShoulderGuide: PatternPointCm,
+    val slopePoint: PatternPointCm,
+    val neckPoint: PatternPointCm,
+    val shoulderTip: PatternPointCm
+) {
+    companion object {
+        const val FRONT_ACROSS_SHOULDER_ALLOWANCE_CM = 0.3175
+        const val SHOULDER_SLOPE_ALLOWANCE_CM = 0.3175
+        const val BACK_NECK_ALLOWANCE_CM = 0.3175
+        const val BACK_SHOULDER_LENGTH_EASE_CM = 1.27
+        const val SHOULDER_GUIDE_DEPTH_CM = 7.62
+
+        fun front(
+            centerline: BodiceCenterlineLandmarks,
+            acrossShoulderCm: Double,
+            shoulderSlopeCm: Double,
+            shoulderLengthCm: Double
+        ): BodiceShoulderLandmarks {
+            requirePositive(acrossShoulderCm, "Front Across Shoulder (#14)")
+            requirePositive(shoulderSlopeCm, "Front Shoulder Slope (#7)")
+            requirePositive(shoulderLengthCm, "Shoulder Length (#13)")
+            val guide = PatternPointCm(
+                acrossShoulderCm - FRONT_ACROSS_SHOULDER_ALLOWANCE_CM, 0.0
+            )
+            require(guide.x > 0.0) { "Front Across Shoulder (#14) is too small" }
+            val slopePoint = slopeIntersection(
+                centerline.pointB, guide.x,
+                shoulderSlopeCm + SHOULDER_SLOPE_ALLOWANCE_CM,
+                "Front Shoulder Slope (#7)"
+            )
+            require(slopePoint.y in 0.0..SHOULDER_GUIDE_DEPTH_CM) {
+                "Front shoulder slope does not meet the 3-inch construction guide"
+            }
+            val horizontal = sqrt(
+                shoulderLengthCm * shoulderLengthCm - slopePoint.y * slopePoint.y
+            )
+            val neckX = slopePoint.x - horizontal
+            require(neckX > 0.0 && neckX < slopePoint.x) {
+                "Shoulder Length (#13) cannot locate the front shoulder-neck point"
+            }
+            return BodiceShoulderLandmarks(
+                guide, slopePoint, PatternPointCm(neckX, 0.0), slopePoint
+            )
+        }
+
+        fun back(
+            centerline: BodiceCenterlineLandmarks,
+            acrossShoulderCm: Double,
+            shoulderSlopeCm: Double,
+            shoulderLengthCm: Double,
+            backNeckWidthCm: Double
+        ): BodiceShoulderLandmarks {
+            requirePositive(acrossShoulderCm, "Back Across Shoulder (#14)")
+            requirePositive(shoulderSlopeCm, "Back Shoulder Slope (#7)")
+            requirePositive(shoulderLengthCm, "Shoulder Length (#13)")
+            requirePositive(backNeckWidthCm, "Back Neck (#12)")
+            val guide = PatternPointCm(acrossShoulderCm, 0.0)
+            val slopePoint = slopeIntersection(
+                centerline.pointB, guide.x,
+                shoulderSlopeCm + SHOULDER_SLOPE_ALLOWANCE_CM,
+                "Back Shoulder Slope (#7)"
+            )
+            require(slopePoint.y in 0.0..SHOULDER_GUIDE_DEPTH_CM) {
+                "Back shoulder slope does not meet the 3-inch construction guide"
+            }
+            val neckPoint = PatternPointCm(
+                backNeckWidthCm + BACK_NECK_ALLOWANCE_CM, 0.0
+            )
+            require(neckPoint.x < slopePoint.x) {
+                "Back Neck (#12) must end inward of the shoulder tip"
+            }
+            val shoulderLengthWithEase = shoulderLengthCm + BACK_SHOULDER_LENGTH_EASE_CM
+            val neckToSlope = neckPoint.distanceTo(slopePoint)
+            require(neckToSlope <= shoulderLengthWithEase) {
+                "Back Shoulder Length (#13) is too short to pass through the measured slope point"
+            }
+            val scale = shoulderLengthWithEase / neckToSlope
+            val shoulderTip = PatternPointCm(
+                neckPoint.x + (slopePoint.x - neckPoint.x) * scale,
+                neckPoint.y + (slopePoint.y - neckPoint.y) * scale
+            )
+            return BodiceShoulderLandmarks(guide, slopePoint, neckPoint, shoulderTip)
+        }
+
+        private fun slopeIntersection(
+            waistPoint: PatternPointCm,
+            guideX: Double,
+            slopeLengthCm: Double,
+            label: String
+        ): PatternPointCm {
+            requirePositive(slopeLengthCm, label)
+            require(slopeLengthCm > guideX) {
+                "$label must be longer than its horizontal across-shoulder offset"
+            }
+            val vertical = sqrt(slopeLengthCm * slopeLengthCm - guideX * guideX)
+            val point = PatternPointCm(guideX, waistPoint.y - vertical)
+            require(point.isFinite() && point.y >= 0.0) {
+                "$label does not intersect the shoulder guide above the waist"
+            }
+            return point
+        }
+
+        private fun requirePositive(value: Double, label: String) {
+            require(value.isFinite() && value > 0.0) { "$label must be finite and positive" }
+        }
+    }
+}
+
 sealed interface PatternSegment {
     val start: PatternPointCm
     val end: PatternPointCm
