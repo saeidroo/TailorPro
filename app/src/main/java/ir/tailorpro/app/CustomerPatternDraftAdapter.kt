@@ -10,6 +10,7 @@ object CustomerPatternDraftAdapter {
         GarmentMeasurementKey.WAIST,
         GarmentMeasurementKey.HIP,
         GarmentMeasurementKey.NECK,
+        GarmentMeasurementKey.BACK_NECK_WIDTH,
         GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
         GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
@@ -46,6 +47,7 @@ object CustomerPatternDraftAdapter {
                     GarmentMeasurementKey.FRONT_CROSS,
                     GarmentMeasurementKey.BACK_CROSS -> value !in 18.0..60.0
                     GarmentMeasurementKey.NECK -> value !in 25.0..60.0
+                    GarmentMeasurementKey.BACK_NECK_WIDTH -> value !in 4.0..15.0
                     GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
                     GarmentMeasurementKey.BACK_ACROSS_SHOULDER -> value !in 15.0..35.0
                     GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
