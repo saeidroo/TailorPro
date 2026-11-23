@@ -47,9 +47,7 @@ class PatternEngineCatalogTest {
 
     @Test
     fun everyWearableCatalogGarmentResolvesToAPatternProfile() {
-        val nonWearableAccessories = setOf("k_hat", "k_mittens", "k_bib", "b_cape", "b_veil")
         val unsupported = GarmentCatalog.garments
-            .filterNot { it.id in nonWearableAccessories }
             .filter { PatternEngineCatalog.profileFor(it) == null }
             .map { "${it.id}: ${it.name}" }
         assertTrue("Garments without a pattern profile: ${unsupported.joinToString()}", unsupported.isEmpty())
@@ -74,6 +72,31 @@ class PatternEngineCatalogTest {
                 profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.DRESS_LENGTH))
             assertTrue("$id needs skirt/leg length",
                 profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.SKIRT_LENGTH))
+        }
+    }
+
+    @Test
+    fun everyAccessoryHasDedicatedEngineMeasurements() {
+        val cases = mapOf(
+            "k_hat" to mapOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE to 48.0),
+            "k_mittens" to mapOf(
+                GarmentMeasurementKey.PALM_CIRCUMFERENCE to 14.0,
+                GarmentMeasurementKey.WRIST to 11.0
+            ),
+            "k_bib" to mapOf(
+                GarmentMeasurementKey.NECK to 26.0,
+                GarmentMeasurementKey.DRESS_LENGTH to 24.0
+            ),
+            "b_cape" to mapOf(
+                GarmentMeasurementKey.SHOULDER to 38.0,
+                GarmentMeasurementKey.DRESS_LENGTH to 90.0
+            ),
+            "b_veil" to mapOf(GarmentMeasurementKey.DRESS_LENGTH to 120.0)
+        )
+        cases.forEach { (id, values) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+            assertTrue("$id must map at least one dedicated dimension", mapped.isNotEmpty())
         }
     }
 
