@@ -84,7 +84,7 @@ object PatternDraftingEngine {
                 PatternEdge("$id-side-upper", listOf(PatternSegment.Line(underarm, waistSide)), seamAllowanceCm),
                 PatternEdge("$id-side-lower", listOf(PatternSegment.Line(waistSide, hemSide)), seamAllowanceCm),
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
-                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), 1.0)
+                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), seamAllowanceCm)
             )
             val dartCenter = waistX * 0.55
             val dartHalf = dartIntake / 2.0
@@ -150,7 +150,7 @@ object PatternDraftingEngine {
                 ), seamAllowanceCm),
                 PatternEdge("sleeve-right", listOf(PatternSegment.Line(sleeveTopRight, sleeveHemRight)), seamAllowanceCm),
                 PatternEdge("sleeve-hem", listOf(PatternSegment.Line(sleeveHemRight, sleeveHemLeft)), seamAllowanceCm),
-                PatternEdge("sleeve-left", listOf(PatternSegment.Line(sleeveHemLeft, sleeveTopLeft)), 1.0)
+                PatternEdge("sleeve-left", listOf(PatternSegment.Line(sleeveHemLeft, sleeveTopLeft)), seamAllowanceCm)
             ),
             grainline = PatternGrainline(PatternPointCm(sleeveWidth / 2.0, 3.0),
                 PatternPointCm(sleeveWidth / 2.0, sleeveLength - 3.0)),
