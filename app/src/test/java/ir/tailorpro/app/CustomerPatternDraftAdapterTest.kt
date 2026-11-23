@@ -40,6 +40,14 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun waistToHipIsNotForcedOnUnrelatedWomenTops() {
+        listOf("w_crop_top", "w_top", "w_tshirt").forEach { garmentId ->
+            val garment = GarmentCatalog.garments.single { it.id == garmentId }
+            assertTrue(!garment.measurementKeys.contains(GarmentMeasurementKey.WAIST_TO_HIP))
+        }
+    }
+
+    @Test
     fun savedCustomerMeasurementsGenerateNativePatternForSupportedModels() {
         CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
             val document = CustomerPatternDraftAdapter.draft(
