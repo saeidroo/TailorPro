@@ -252,3 +252,49 @@ Accordingly, quarterBust, shoulderHalf, armholeDepth, shoulderDrop, dartIntake, 
 6. Keep all three blocks preliminary and NOT APPROVED FOR CUTTING until automated tests, a functioning Android CI build, 1:1 print checks, and toile/fitting review are completed.
 
 Source: Helen Joseph-Armstrong, Patternmaking for Fashion Design, 5th ed., Chapter 3, Front Bodice Draft (printed pp. 46–47) and Back Bodice Draft (printed pp. 48–49). Accessible Pearson page-place preview: https://api.pageplace.de/preview/DT0400.9781292037486_A24622054/preview-9781292037486_A24622054.pdf
+
+## Implementation architecture audit — 2026-11-23
+
+The current UI and persistence paths were inspected before adding source-specific
+measurement keys. The following constraints are confirmed in the current code:
+
+- The customer measurement notebook renders `MeasurementCatalog.entryFields`.
+  That list currently contains every catalog field whose kind is `BODY`.
+  Adding a new source-specific key as `BODY` therefore exposes it in the
+  general customer notebook for every customer, not only when one of the three
+  native women's blocks is selected.
+- The native fabric/pattern screen instead renders
+  `MeasurementCatalog.fieldsFor(selectedGarment)`; the model-specific
+  `GarmentDefinition.measurementKeys` set is the gate for its visible fields.
+  The three native profiles share `nativeBlouseMeasurements`.
+- The adapter has its own explicit `requiredKeys` set. A field appearing in
+  the model form does not make it an input to the adapter or drafting engine.
+  The engine reads its own explicit keys with `value(key)`; unconsumed values
+  would be collected but would not alter the geometry.
+- Saved detailed values are serialized by enum name in
+  `measurementValuesJson` and decoded by matching `GarmentMeasurementKey`
+  names. This supports new JSON keys without adding a dedicated SQLite column,
+  but existing customer records naturally have no values for newly introduced
+  measurements. Legacy columns do not contain the source-specific Chapter 2/3
+  measurements.
+- The customer history save path filters edited values by
+  `MeasurementValueKind.BODY`; new true body measurements must preserve that
+  classification if they are intended to become reusable customer history.
+
+### Safe consequence
+
+Do not add the Chapter 2/3 measurement keys to the enum in isolation. The next
+implementation must decide how source-specific drafting measurements are
+presented in the general customer notebook, then update the catalog definitions,
+the three model requirements, the adapter, engine consumption, JSON round-trip
+tests, and old-record/missing-value tests together. In particular, never treat
+a value as implemented merely because it appears in the form or survives JSON
+serialization. A drafting input is complete only when its measured landmark
+feeds the corresponding named construction point/constraint in the engine.
+
+The current native adapter still requires the earlier prototype inputs
+(`BUST`, `WAIST`, `HIP`, `SHOULDER`, `FRONT_CROSS`, `BACK_CROSS`,
+front/back bodice lengths, waist-to-hip depth, sleeve length, upper arm and
+wrist). Those requirements are prototype dependencies, not a source-complete
+Armstrong measurement set. Keep this distinction visible until the source-based
+engine replaces them.
