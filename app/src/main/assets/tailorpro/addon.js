@@ -109,7 +109,7 @@
   add(OP, 'پیراهن یقه قایقی', [...TS,'skirtLen'], m => dress(m,{id:'w-boat-dress',n:'بالاتنه یقه قایقی',sl:1,nk:'boat'},null,{t:'aline',fl:10,n:'دامن پیراهن'}), {len:42,skirtLen:82,ease:8});
   add(OP, 'پیراهن آستین‌دار کلوش', [...TF,'skirtLen'], m => dress(m,{id:'w-sleeve-flare',n:'بالاتنه پیراهن کلوش'}, {k:'q3'}, {t:'circle',n:'دامن کلوش'}), {len:42,skirtLen:82,ease:10,fw:170});
   add(OP, 'پیراهن ساحلی زنانه', [...TS,'skirtLen'], m => dress(m,{id:'w-beach',n:'بالاتنه ساحلی',sl:1,nk:'scoop'},null,{t:'pleat',pl:2.4,n:'دامن چین‌دار ساحلی'}), {len:42,skirtLen:92,ease:18});
-  add(OP, 'پیراهن بارداری چین‌دار', [...TS,'skirtLen'], m => dress(m,{id:'w-maternity-gather','n':'بالاتنه بارداری',sl:1},{k:'short'},{t:'pleat',pl:2.2,n:'دامن چین‌دار'}), {len:48,skirtLen:90,ease:24});
+  add(OP, 'پیراهن بارداری چین‌دار', [...TS,'skirtLen'], m => dress(m,{id:'w-maternity-gather',n:'بالاتنه بارداری',sl:1},{k:'short'},{t:'pleat',pl:2.2,n:'دامن چین‌دار'}), {len:48,skirtLen:90,ease:24});
   add(OP, 'تونیک بلند زنانه', TF, m => womanTop(m,'w-long-tunic','تونیک بلند',{fl:8,tk:2},{k:'q3'},'band'), {len:104,ease:14});
 
   /* ── ۴) تکمیل کاتالوگ زنانه: مدل‌های مستقل با پارامترهای برش مشخص ── */
