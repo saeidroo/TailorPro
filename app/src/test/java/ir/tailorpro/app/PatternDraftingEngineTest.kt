@@ -16,6 +16,8 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE to 44.5,
         GarmentMeasurementKey.BACK_SHOULDER_SLOPE to 44.5,
         GarmentMeasurementKey.SHOULDER_LENGTH to 14.5,
+        GarmentMeasurementKey.FRONT_BUST_ARC to 25.4,
+        GarmentMeasurementKey.BACK_ARC to 21.9075,
         GarmentMeasurementKey.FRONT_CROSS to 32.0,
         GarmentMeasurementKey.BACK_CROSS to 36.0,
         GarmentMeasurementKey.BACK_BODICE_LENGTH to 42.5,
@@ -286,6 +288,35 @@ class PatternDraftingEngineTest {
         }
         assertEquals(baseFront, shoulderEdge(changedBackSlope, "front"))
         assertTrue(baseBack != shoulderEdge(changedBackSlope, "back"))
+    }
+
+    @Test
+    fun sourceBustAndBackArcsSetIndependentUpperBodiceWidthsWithArmstrongAllowances() {
+        val values = blouseMeasurements()
+        fun underarmX(input: Map<GarmentMeasurementKey, Double>, pieceId: String): Double {
+            val edge = PatternDraftingEngine.draftBasicBlouse("w_blouse", input)
+                .pieces.single { it.id == pieceId }
+                .edges.single { it.id == "$pieceId-armhole" }
+            return (edge.segments.single() as PatternSegment.CubicBezier).end.x
+        }
+
+        // Armstrong size 10: #17 = 10 in, #18 = 8 5/8 in.
+        val frontExpected = 10.0 * 2.54 + 0.635
+        val backExpected = 8.625 * 2.54 + 1.905
+        assertEquals(frontExpected, underarmX(values, "front"), 0.0001)
+        assertEquals(backExpected, underarmX(values, "back"), 0.0001)
+
+        val changedFrontArc = values.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BUST_ARC] = 26.0
+        }
+        assertEquals(26.0 + 0.635, underarmX(changedFrontArc, "front"), 0.0001)
+        assertEquals(backExpected, underarmX(changedFrontArc, "back"), 0.0001)
+
+        val changedBackArc = values.toMutableMap().apply {
+            this[GarmentMeasurementKey.BACK_ARC] = 23.0
+        }
+        assertEquals(frontExpected, underarmX(changedBackArc, "front"), 0.0001)
+        assertEquals(23.0 + 1.905, underarmX(changedBackArc, "back"), 0.0001)
     }
 
     @Test
