@@ -114,7 +114,7 @@ object PatternSvgRenderer {
                     append("<path data-notch=\"${xml(notch.id)}\" data-notch-edge=\"${xml(notch.edgeId)}\" d=\"M ${point(start)} L ${point(end)}\"/>")
                 }
                 append(
-                    """<text x="${format(layout.minX + 0.2)}" y="${format(layout.minY + 0.5)}" font-size="0.35" fill="#111" stroke="none">${xml(piece.label.text)}</text>"""
+                    """<text x="0.200" y="0.500" font-size="0.35" fill="#111" stroke="none">${xml(piece.label.text)}</text>"""
                 )
                 append("</g>")
             }
