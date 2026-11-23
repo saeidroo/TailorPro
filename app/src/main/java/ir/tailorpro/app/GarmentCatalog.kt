@@ -119,7 +119,8 @@ object GarmentCatalog {
         GarmentMeasurementKey.BACK_CROSS,
         GarmentMeasurementKey.FRONT_BODICE_LENGTH,
         GarmentMeasurementKey.BACK_BODICE_LENGTH,
-        GarmentMeasurementKey.ARMHOLE
+        GarmentMeasurementKey.ARMHOLE,
+        GarmentMeasurementKey.DRESS_LENGTH
     )
     private val fittedBodiceMeasurements = upperBodyMeasurements + setOf(
         GarmentMeasurementKey.NECK_TO_WAIST,
