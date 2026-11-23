@@ -242,7 +242,7 @@ object PatternDraftingEngine {
         val document = TailorPatternDocument(
             id = "$garmentId-basic-block-r$revision",
             garmentId = garmentId,
-            designVersion = "tailorpro-basic-blouse-block/0.1",
+            designVersion = "tailorpro-basic-blouse-block/0.2-armstrong-sleeve",
             revision = revision,
             pieces = piecesWithNotches,
             seamJoins = listOf(
