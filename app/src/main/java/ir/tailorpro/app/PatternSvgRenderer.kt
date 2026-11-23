@@ -10,7 +10,7 @@ import java.util.Locale
 object PatternSvgRenderer {
     fun render(
         document: TailorPatternDocument,
-        marginMm: Double = DEFAULT_MARGIN_MM
+        marginCm: Double = DEFAULT_MARGIN_CM
     ): String {
         require(marginMm.isFinite() && marginMm >= 0.0) {
             "marginMm must be finite and non-negative"
