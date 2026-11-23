@@ -140,6 +140,8 @@ object PatternEngineCatalog {
                     else -> "پیراهن بلند"
                 }, dress
             )
+            !has.contains(GarmentMeasurementKey.SLEEVE_LENGTH) ->
+                PatternEngineProfile("بلوز دکمه‌دار بی‌آستین", upperMap)
             group == GarmentGroup.MENS -> PatternEngineProfile("پیراهن مردانه", upperMap)
             group == GarmentGroup.KIDS -> PatternEngineProfile("بلوز دخترانه", upperMap)
             else -> PatternEngineProfile("بلوز ساده", upperMap)
