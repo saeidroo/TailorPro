@@ -9,7 +9,7 @@ class CustomerPatternDraftAdapterTest {
         "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"NECK":36.0,
         "FRONT_ACROSS_SHOULDER":21.5,"BACK_ACROSS_SHOULDER":22.0,
         "FRONT_SHOULDER_SLOPE":44.5,"BACK_SHOULDER_SLOPE":44.5,"SHOULDER_LENGTH":14.5,
-        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,"FRONT_BUST_DEPTH":24.0,"FRONT_BUST_SPAN":9.5,"FRONT_WAIST_ARC":17.78,"BACK_WAIST_ARC":16.8275,"FRONT_DART_PLACEMENT":8.255,"BACK_DART_PLACEMENT":8.255,
+        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,"FRONT_BUST_DEPTH":24.0,"FRONT_BUST_SPAN":9.5,"FRONT_WAIST_ARC":17.78,"BACK_WAIST_ARC":16.8275,"FRONT_DART_PLACEMENT":8.255,"BACK_DART_PLACEMENT":8.255,"FRONT_STRAP":24.0,"SIDE_LENGTH":20.0,
         "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "FRONT_FULL_LENGTH":46.0,"BACK_FULL_LENGTH":44.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
@@ -80,6 +80,8 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.BACK_WAIST_ARC,
             GarmentMeasurementKey.FRONT_DART_PLACEMENT,
             GarmentMeasurementKey.BACK_DART_PLACEMENT,
+            GarmentMeasurementKey.FRONT_STRAP,
+            GarmentMeasurementKey.SIDE_LENGTH,
             GarmentMeasurementKey.FRONT_CROSS,
             GarmentMeasurementKey.BACK_CROSS,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
@@ -152,7 +154,9 @@ class CustomerPatternDraftAdapterTest {
                 it != GarmentMeasurementKey.FRONT_WAIST_ARC &&
                 it != GarmentMeasurementKey.BACK_WAIST_ARC &&
                 it != GarmentMeasurementKey.FRONT_DART_PLACEMENT &&
-                it != GarmentMeasurementKey.BACK_DART_PLACEMENT
+                it != GarmentMeasurementKey.BACK_DART_PLACEMENT &&
+                it != GarmentMeasurementKey.FRONT_STRAP &&
+                it != GarmentMeasurementKey.SIDE_LENGTH
         }
         val missing = CustomerPatternDraftAdapter.missingMeasurements(values)
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_BUST_ARC))
@@ -163,6 +167,8 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_WAIST_ARC))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_DART_PLACEMENT))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_DART_PLACEMENT))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_STRAP))
+        assertTrue(missing.contains(GarmentMeasurementKey.SIDE_LENGTH))
         assertTrue(values.containsKey(GarmentMeasurementKey.BUST))
         assertTrue(values.containsKey(GarmentMeasurementKey.NECK))
     }
@@ -215,6 +221,21 @@ class CustomerPatternDraftAdapterTest {
                 else -> 8.255
             }
         }
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
+    }
+
+
+    @Test
+    fun adapterRequiresAndValidatesFrontStrapAndSideLength() {
+        val values = savedMeasurement().detailedValues().toMutableMap()
+        values.remove(GarmentMeasurementKey.FRONT_STRAP)
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_STRAP))
+        values[GarmentMeasurementKey.FRONT_STRAP] = 24.0
+        values[GarmentMeasurementKey.SIDE_LENGTH] = 8.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.SIDE_LENGTH))
+        values[GarmentMeasurementKey.SIDE_LENGTH] = 20.0
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
     }
 
