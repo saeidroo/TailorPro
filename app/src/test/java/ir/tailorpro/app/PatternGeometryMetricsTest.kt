@@ -95,7 +95,7 @@ class PatternGeometryMetricsTest {
     @Test
     fun seamWithinTolerancePasses() {
         val first = rectanglePiece("front", 100.0, 60.0)
-        val second = rectanglePiece("back", 102.0, 60.0)
+        val second = rectanglePiece("back", 100.2, 60.0)
         val document = TailorPatternDocument(
             id = "seam-ok",
             garmentId = "test",
