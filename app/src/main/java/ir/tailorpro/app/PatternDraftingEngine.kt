@@ -65,7 +65,8 @@ object PatternDraftingEngine {
             backCross / 2.0 < bust / 4.0 + bustEaseCm / 4.0) {
             "Front and back cross widths must be narrower than the drafted quarter-bust width"
         }
-        require(frontFullLength + waistToHip < garmentLength && backFullLength + waistToHip < garmentLength) {
+        require(frontLandmarks.pointB.y + waistToHip < garmentLength &&
+            backLandmarks.pointB.y + waistToHip < garmentLength) {
             "Garment length must extend below the measured hip line"
         }
         require(sleeveLength > 10.0 && upperArm > wrist * 0.75) { "Sleeve measurements are inconsistent" }
