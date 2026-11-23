@@ -49,6 +49,10 @@ object PatternDraftingEngine {
         val backArc = value(GarmentMeasurementKey.BACK_ARC)
         val frontBustDepth = value(GarmentMeasurementKey.FRONT_BUST_DEPTH)
         val frontBustSpan = value(GarmentMeasurementKey.FRONT_BUST_SPAN)
+        val frontWaistArc = value(GarmentMeasurementKey.FRONT_WAIST_ARC)
+        val backWaistArc = value(GarmentMeasurementKey.BACK_WAIST_ARC)
+        val frontDartPlacement = value(GarmentMeasurementKey.FRONT_DART_PLACEMENT)
+        val backDartPlacement = value(GarmentMeasurementKey.BACK_DART_PLACEMENT)
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
         // Armstrong Chapter 3 uses A–B = Full Length (#6), then B–D = Center
@@ -88,6 +92,12 @@ object PatternDraftingEngine {
         require(frontBustSpan in 5.0..20.0) {
             "نیم‌فاصله سینه جلو (#10) باید بین ۵ تا ۲۰ سانتی‌متر باشد."
         }
+        require(frontWaistArc in 10.0..35.0 && backWaistArc in 10.0..35.0) {
+            "قوس کمر جلو و پشت (#19) باید هرکدام بین ۱۰ تا ۳۵ سانتی‌متر باشند."
+        }
+        require(frontDartPlacement in 5.0..25.0 && backDartPlacement in 5.0..25.0) {
+            "محل پنس جلو و پشت (#20) باید هرکدام بین ۵ تا ۲۵ سانتی‌متر باشند."
+        }
         require(frontCross in 18.0..60.0 && backCross in 18.0..60.0) {
             "Front and back cross measurements must each be within 18–60 cm"
         }
@@ -110,6 +120,18 @@ object PatternDraftingEngine {
         }
         val quarterWaist = waist / 4.0 + bustEaseCm / 4.0
         val quarterHip = hip / 4.0 + bustEaseCm / 4.0
+        // قوس کمر (#19) یک اندازه مستقل از خط مرکزی تا پهلو است؛
+        // آزادی یک‌چهارم اینچ به هر نیم‌الگو افزوده می‌شود.
+        val frontWaistWidth = frontWaistArc + 0.635
+        // در دستور پایه آرمسترانگ برای پشت، ۱٫۵ اینچ جای پنس نیز به عرض افزوده می‌شود.
+        val backDartIntake = 3.81
+        val backWaistWidth = backWaistArc + 0.635 + backDartIntake
+        require(frontDartPlacement + 0.75 < frontWaistWidth) {
+            "محل پنس جلو (#20) باید پیش از انتهای قوس کمر جلو (#19) باشد."
+        }
+        require(backDartPlacement + backDartIntake < backWaistWidth) {
+            "محل پنس پشت (#20) باید داخل عرض قوس کمر پشت (#19) قرار بگیرد."
+        }
         require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
 
         // Source-derived shoulder and neckline landmarks. #12 is the upper-neck
@@ -136,9 +158,11 @@ object PatternDraftingEngine {
         )
         val frontBustPoint = PatternPointCm(frontBustSpan + 0.635, frontBustLevel.y)
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
-        val dartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
-        val frontWaistX = max(quarterWaist + dartIntake, 9.0)
-        val backWaistX = max(quarterWaist + dartIntake, 9.0)
+        // مقدار پنس جلو هنوز با قاعده موقت اختلاف دور سینه و کمر تعیین می‌شود؛
+        // اندازه شماره ۲۰ فقط محل شروع پنس را مشخص می‌کند.
+        val frontDartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
+        val frontWaistX = frontWaistWidth
+        val backWaistX = backWaistWidth
 
         fun bodyPiece(
             id: String,
@@ -191,9 +215,11 @@ object PatternDraftingEngine {
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
                 PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), seamAllowanceCm)
             )
-            // در پنس جلو، مرکز پایه‌ها زیر نقطه سینه قرار می‌گیرد؛ مقدار دقیق محل
-            // پنس شماره ۲۰ هنوز ورودی مستقل نشده و این جای‌گذاری موقت است.
-            val dartCenter = if (front) frontBustPoint.x else waistX * 0.55
+            // شماره ۲۰ محل پایه آغازین پنس را از خط مرکزی مشخص می‌کند.
+            // پایه دوم به اندازه بازشدگی پنس از آن فاصله می‌گیرد.
+            val dartIntake = if (front) frontDartIntake else backDartIntake
+            val dartPlacement = if (front) frontDartPlacement else backDartPlacement
+            val dartCenter = dartPlacement + dartIntake / 2.0
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
                 // نوک پنس جلو ۵/۸ اینچ پایین‌تر از نقطه سینه قرار می‌گیرد.
@@ -222,6 +248,14 @@ object PatternDraftingEngine {
                     add(PatternInternalLine("$id-bust-arc-square-up", listOf(
                         PatternPointCm(upperWidthCm, waistY),
                         PatternPointCm(upperWidthCm, waistY - 27.94)
+                    )))
+                    add(PatternInternalLine("$id-waist-arc-19", listOf(
+                        PatternPointCm(0.0, waistY),
+                        PatternPointCm(if (front) frontWaistWidth else backWaistArc + 0.635, waistY)
+                    )))
+                    add(PatternInternalLine("$id-dart-placement-20", listOf(
+                        PatternPointCm(0.0, waistY),
+                        PatternPointCm(dartPlacement, waistY)
                     )))
                     add(PatternInternalLine("$id-waistline", listOf(
                         PatternPointCm(0.0, waistY), PatternPointCm(waistX, waistY)
