@@ -177,6 +177,17 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun emptyAndDegenerateEdgesKeepZeroLengthMetric() {
+        assertEquals(0.0, PatternGeometryMetrics.edgeLengthCm(PatternEdge("empty", emptyList())), 0.0)
+        val point = PatternPointCm(2.0, 3.0)
+        val degenerate = PatternEdge(
+            "point",
+            listOf(PatternSegment.CubicBezier(point, point, point, point))
+        )
+        assertEquals(0.0, PatternGeometryMetrics.edgeLengthCm(degenerate), 0.0)
+    }
+
+    @Test
     fun emptyPieceHasNoBoundsAndZeroArea() {
         val empty = PatternPieceGeometry("empty", "empty", emptyList(), label = PatternLabel("empty"))
         assertEquals(null, PatternGeometryMetrics.pieceBoundsCm(empty))
