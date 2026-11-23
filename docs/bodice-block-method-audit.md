@@ -636,3 +636,20 @@ not resolve the source's 1/8-inch extensions at I and K, implement dart folding
 or seam truing, or complete the back shoulder dart. The front waist-dart
 construction remains incomplete because the Figure 4 K–F/K–R point mapping
 has not yet been established against the engine's coordinate landmarks.
+
+
+## Follow-up source correction — segmented back waistline (Chapter 3, Figure 8)
+
+A second review found that the back waistline had been represented as one
+diagonal segment from B directly to M. Figure 8 instead squares J down to M
+by 3/16 inch: B–J is horizontal and J–M is vertical. The back construction
+line is now represented as the explicit three-point polyline B–J–M. Since
+the dart legs and midpoint L fall on B–J, their attachment coordinates now
+use the horizontal B–J level rather than interpolating along the former
+diagonal approximation. The Figure 8 apex O is measured vertically from L.
+
+The front waistline remains a separate construction and is unchanged. Tests
+now assert the three-point back waistline, the 3/16-inch vertical J–M segment,
+and dart-leg placement on horizontal B–J. This corrects the construction
+representation only; the 1/8-inch extensions at I/K and the full fold-and-trace
+seam geometry remain unresolved and require further source/geometry validation.
