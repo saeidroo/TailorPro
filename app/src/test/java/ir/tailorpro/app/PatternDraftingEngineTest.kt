@@ -227,6 +227,12 @@ class PatternDraftingEngineTest {
         assertTrue(runCatching {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", impossible)
         }.isFailure)
+        val tooLong = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.SIDE_LENGTH] = 35.0
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", tooLong)
+        }.isFailure)
     }
 
     @Test
