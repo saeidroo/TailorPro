@@ -972,8 +972,16 @@ class PatternDraftingEngineTest {
                 .edges.single { it.id == "front-armhole" }
                 .segments.single() as PatternSegment.CubicBezier
 
-        val original = frontArmholeControls(values)
+        val originalDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val original = originalDocument.pieces.single { it.id == "front" }
+            .edges.single { it.id == "front-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
         val changed = frontArmholeControls(changedBustSpan)
+        val frontInternalLineIds = originalDocument.pieces.single { it.id == "front" }
+            .internalLines.map { it.id }.toSet()
+
+        assertTrue("front-bust-depth-9" in frontInternalLineIds)
+        assertFalse("front-bust-span-10" in frontInternalLineIds)
 
         // In the source draft, #10 locates K; M is located from L using #15.
         // Until the complete L/M construction is implemented, #10 must not
