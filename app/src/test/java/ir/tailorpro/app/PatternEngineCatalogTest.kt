@@ -77,34 +77,53 @@ class PatternEngineCatalogTest {
 
     @Test
     fun everyAccessoryHasDedicatedEngineMeasurements() {
+        data class AccessoryCase(
+            val engineModel: String,
+            val sourceValues: Map<GarmentMeasurementKey, Double>,
+            val engineValues: Map<String, Double>
+        )
         val cases = mapOf(
-            "k_hat" to ("کلاه نوزاد" to mapOf(
-                GarmentMeasurementKey.HEAD_CIRCUMFERENCE to 48.0
-            ) to mapOf("head" to 48.0)),
-            "k_mittens" to ("دستکش نوزاد" to mapOf(
-                GarmentMeasurementKey.PALM_CIRCUMFERENCE to 14.0,
-                GarmentMeasurementKey.WRIST to 11.0
-            ) to mapOf("hand" to 14.0, "wrist" to 11.0)),
-            "k_bib" to ("پیش‌بند" to mapOf(
-                GarmentMeasurementKey.NECK to 26.0,
-                GarmentMeasurementKey.DRESS_LENGTH to 24.0
-            ) to mapOf("neck" to 26.0, "len" to 24.0)),
-            "b_cape" to ("شنل عروس" to mapOf(
-                GarmentMeasurementKey.SHOULDER to 38.0,
-                GarmentMeasurementKey.DRESS_LENGTH to 90.0
-            ) to mapOf("shoulder" to 38.0, "len" to 90.0)),
-            "b_veil" to ("تور عروس" to mapOf(
-                GarmentMeasurementKey.DRESS_LENGTH to 120.0
-            ) to mapOf("len" to 120.0))
+            "k_hat" to AccessoryCase(
+                "کلاه نوزاد",
+                mapOf(GarmentMeasurementKey.HEAD_CIRCUMFERENCE to 48.0),
+                mapOf("head" to 48.0)
+            ),
+            "k_mittens" to AccessoryCase(
+                "دستکش نوزاد",
+                mapOf(
+                    GarmentMeasurementKey.PALM_CIRCUMFERENCE to 14.0,
+                    GarmentMeasurementKey.WRIST to 11.0
+                ),
+                mapOf("hand" to 14.0, "wrist" to 11.0)
+            ),
+            "k_bib" to AccessoryCase(
+                "پیش‌بند",
+                mapOf(
+                    GarmentMeasurementKey.NECK to 26.0,
+                    GarmentMeasurementKey.DRESS_LENGTH to 24.0
+                ),
+                mapOf("neck" to 26.0, "len" to 24.0)
+            ),
+            "b_cape" to AccessoryCase(
+                "شنل عروس",
+                mapOf(
+                    GarmentMeasurementKey.SHOULDER to 38.0,
+                    GarmentMeasurementKey.DRESS_LENGTH to 90.0
+                ),
+                mapOf("shoulder" to 38.0, "len" to 90.0)
+            ),
+            "b_veil" to AccessoryCase(
+                "تور عروس",
+                mapOf(GarmentMeasurementKey.DRESS_LENGTH to 120.0),
+                mapOf("len" to 120.0)
+            )
         )
         cases.forEach { (id, expected) ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
-            val (engineModel, sourceAndMapped) = expected
-            val (sourceValues, engineValues) = sourceAndMapped
             val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
-            assertEquals("$id engine model", engineModel, profile.engineModel)
-            assertEquals("$id measurement mapping", engineValues,
-                PatternEngineCatalog.mapMeasurements(garment, sourceValues))
+            assertEquals("$id engine model", expected.engineModel, profile.engineModel)
+            assertEquals("$id measurement mapping", expected.engineValues,
+                PatternEngineCatalog.mapMeasurements(garment, expected.sourceValues))
         }
     }
 
