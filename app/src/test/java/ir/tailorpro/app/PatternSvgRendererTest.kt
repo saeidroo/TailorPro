@@ -63,6 +63,20 @@ class PatternSvgRendererTest {
         assertTrue(svg.contains("Front &amp; main"))
     }
 
+    @Test
+    fun multiplePiecesAreSeparatedHorizontallyInsteadOfOverlapping() {
+        val single = sampleDocument()
+        val secondPiece = single.pieces.single().copy(
+            id = "back",
+            title = "Back",
+            label = PatternLabel("Back")
+        )
+        val svg = PatternSvgRenderer.render(single.copy(pieces = listOf(single.pieces.single(), secondPiece)))
+        assertTrue(svg.contains("data-piece-layout=\\"front\\" transform=\\"translate(1.000 1.000)\\""))
+        assertTrue(svg.contains("data-piece-layout=\\"back\\" transform=\\"translate(104.000 1.000)\\""))
+        assertTrue(svg.contains("width=\\"205.000cm\\" height=\\"62.000cm\\""))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun invalidPatternCannotBeRendered() {
         PatternSvgRenderer.render(sampleDocument().copy(revision = 0))
