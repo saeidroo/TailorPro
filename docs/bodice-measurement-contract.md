@@ -26,8 +26,8 @@ coordinates and all measuring landmarks can be certified.
 | `BACK_CROSS` | Across-back width as currently described | Back arc or across-shoulder |
 | `SHOULDER` | One full tip-to-tip shoulder span, shared by front/back in the prototype | Armstrong's separate front and back across-shoulder measures, individual shoulder length, or shoulder slope |
 | `ARMHOLE` | Armscye circumference | Armhole depth |
-| `FRONT_BODICE_LENGTH` | Existing front length field | Full length, center-front length, or side length without a defined landmark |
-| `BACK_BODICE_LENGTH` | Existing back length field | Full length, center-back length, or side length without a defined landmark |
+| `FRONT_BODICE_LENGTH` | Front center length (#5) per the current form instruction; source endpoint protocol still needs confirmation | Full length (#6) or side length |
+| `BACK_BODICE_LENGTH` | Back center length (#5) per the current form instruction; source endpoint protocol still needs confirmation | Full length (#6) or side length |
 | `BUST_POINT_DISTANCE` | Existing bust-point spacing | Bust span unless its endpoints and convention are explicitly aligned |
 | `BUST_HEIGHT` | Existing neck-to-bust-point length | A substitute for front length or bust depth unless the reference landmark is confirmed |
 
