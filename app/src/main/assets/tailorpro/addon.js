@@ -246,6 +246,24 @@
       {a:[0,0],b:[0,h],d:-3,c:'قد تور',v:h}]}];
   }, {len:120});
 
+  /* نام‌های رسمی پروفایل‌های Kotlin باید دقیقاً در بانک MODELS موجود باشند. */
+  add(SK, 'دامن راسته', FS, m => skt(m,{t:'straight',n:'دامن راسته'}), {skirtLen:65});
+  add(SK, 'دامن A-line', FS, m => skt(m,{t:'aline',n:'دامن A-line'}), {skirtLen:70});
+  add(SK, 'دامن کلوش (کامل)', FS, m => skt(m,{t:'circle',n:'دامن کلوش کامل'}), {skirtLen:75,fw:170});
+  add(SK, 'دامن چین‌دار', FS, m => skt(m,{t:'pleat',pl:2,n:'دامن چین‌دار'}), {skirtLen:68});
+  add(TR, 'شلوار ساده (پارچه‌ای)', FT, m => trs(m,{id:'plain-trouser',n:'شلوار ساده پارچه‌ای'}), {hem:22});
+  add(TR, 'شلوار پاچه‌تنگ', FT, m => trs(m,{id:'slim-trouser',n:'شلوار پاچه‌تنگ',hm:17}), {hem:17});
+  add(TR, 'شلوار پاچه‌گشاد', FT, m => trs(m,{id:'wide-trouser',n:'شلوار پاچه‌گشاد',hm:34,kn:0}), {hem:34});
+  add(TR, 'شلوار بگی (گشاد)', FT, m => trs(m,{id:'baggy-trouser',n:'شلوار بگی',hm:38,ee:12}), {hem:38});
+  add(TR, 'شلوار دمپا', FT, m => trs(m,{id:'flare-trouser',n:'شلوار دمپا',hm:38,kn:2}), {hem:38});
+  add(TR, 'شلوار جین', FT, m => trs(m,{id:'jeans-trouser',n:'شلوار جین',hm:22}), {hem:22});
+  add(TR, 'شلوارک (شورت)', FT, m => trs(m,{id:'shorts-trouser',n:'شلوارک',is:25,hm:42,kn:0}), {inseam:25,hem:42});
+  add(MN, 'مانتو ساده (بدون یقه)', TF, m => top(m,{L:Lc(m),fl:4,open:2,id:'plain-manto',n:'مانتو ساده'}), {len:95,ease:12});
+  add(MN, 'مانتو یقه‌دار', TF, m => top(m,{L:Lc(m),fl:4,open:2,id:'collar-manto',n:'مانتو یقه‌دار'},{k:'long'},'shirt'), {len:100,ease:14});
+  add(MD_, 'پالتو مردانه', TF, m => top(m,{L:Lc(m),fl:7,open:3,id:'mens-overcoat',n:'پالتو مردانه'},{k:'long'},'shirt'), {...MAN,len:112,ease:24});
+  add(MD_, 'پیراهن مردانه', TF, m => top(m,{L:Lc(m),fl:2,open:1.5,id:'mens-shirt',n:'پیراهن مردانه'},{k:'long'},'shirt'), {...MAN,len:76,ease:10});
+  add(KD, 'بلوز دخترانه', TF, m => top(m,{L:Lc(m),fl:2,id:'girls-blouse',n:'بلوز دخترانه'},{k:'long'}), {...KID,len:48,ease:8},1);
+
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
   tabs();
