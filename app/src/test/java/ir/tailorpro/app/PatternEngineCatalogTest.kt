@@ -403,6 +403,27 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun allFormalAndBridalDressProfilesRetainTrainLengthInTheirMeasurementCatalog() {
+        val ids = listOf(
+            "f_evening_simple", "f_evening_gown", "f_maxi", "f_princess",
+            "f_mermaid", "f_train", "f_bandeau", "f_sleeved", "f_engagement",
+            "f_formal_girl", "b_wedding", "b_mermaid", "b_princess", "b_civil"
+        )
+        ids.forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue("$id must expose skirt length",
+                GarmentMeasurementKey.SKIRT_LENGTH in garment.measurementKeys)
+            assertTrue("$id must expose train length",
+                GarmentMeasurementKey.TRAIN_LENGTH in garment.measurementKeys)
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertTrue("$id must map skirt length",
+                GarmentMeasurementKey.SKIRT_LENGTH in profile.requiredMeasurementKeys)
+            assertTrue("$id must map train length",
+                GarmentMeasurementKey.TRAIN_LENGTH in profile.requiredMeasurementKeys)
+        }
+    }
+
+    @Test
     fun mensWorkUniformUsesTheCombinedWorkwearGenerator() {
         val garment = requireNotNull(GarmentCatalog.findById("m_work_uniform"))
         val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))

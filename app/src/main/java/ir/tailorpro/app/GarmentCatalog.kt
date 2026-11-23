@@ -310,11 +310,14 @@ object GarmentCatalog {
             id.startsWith("w_") && (id.contains("dress") || id.contains("sundress")) ->
                 dressMeasurements
             id == "f_formal_girl" ->
-                childDress
+                childDress + GarmentMeasurementKey.TRAIN_LENGTH
             id == "f_train" ->
                 dressMeasurements + setOf(GarmentMeasurementKey.TRAIN_LENGTH, GarmentMeasurementKey.WAIST_TO_FLOOR)
             id.startsWith("f_") || id.startsWith("b_") ->
-                dressMeasurements + GarmentMeasurementKey.WAIST_TO_FLOOR
+                dressMeasurements + setOf(
+                    GarmentMeasurementKey.TRAIN_LENGTH,
+                    GarmentMeasurementKey.WAIST_TO_FLOOR
+                )
             id == "t_kurdi_men" ->
                 mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "t_kurdi_women" || id == "t_kurdi_gown" ||
