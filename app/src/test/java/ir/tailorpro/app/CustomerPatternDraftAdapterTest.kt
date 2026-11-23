@@ -9,6 +9,7 @@ class CustomerPatternDraftAdapterTest {
         "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"NECK":36.0,
         "FRONT_ACROSS_SHOULDER":21.5,"BACK_ACROSS_SHOULDER":22.0,
         "FRONT_SHOULDER_SLOPE":44.5,"BACK_SHOULDER_SLOPE":44.5,"SHOULDER_LENGTH":14.5,
+        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,
         "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "FRONT_FULL_LENGTH":46.0,"BACK_FULL_LENGTH":44.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
@@ -125,6 +126,20 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_FULL_LENGTH))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_FULL_LENGTH))
         assertTrue(!missing.contains(GarmentMeasurementKey.BUST))
+    }
+
+    @Test
+    fun adapterRequiresAndValidatesBothSourceArcMeasurements() {
+        val values = savedMeasurement().detailedValues().toMutableMap()
+        values.remove(GarmentMeasurementKey.FRONT_BUST_ARC)
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_BUST_ARC))
+        values[GarmentMeasurementKey.FRONT_BUST_ARC] = 25.4
+        values[GarmentMeasurementKey.BACK_ARC] = 12.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.BACK_ARC))
+        values[GarmentMeasurementKey.BACK_ARC] = 21.9
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
     }
 
     @Test
