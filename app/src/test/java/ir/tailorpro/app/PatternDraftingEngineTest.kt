@@ -213,6 +213,40 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun frontStrapLocatesWaistSideAndSideLengthLocatesUnderarm() {
+        val values = blouseMeasurements()
+        val first = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            .pieces.single { it.id == "front" }
+        val firstStrap = first.internalLines.single { it.id == "front-strap-8" }.points
+        val firstSide = first.internalLines.single { it.id == "front-side-length-11" }.points
+        val firstWaist = first.internalLines.single { it.id == "front-waistline" }.points
+
+        assertEquals(firstWaist.last(), firstStrap.last())
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) + 0.635,
+            firstSide.last().x, 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_BUST_ARC) + 0.635,
+            firstSide.first().x, 0.0001
+        )
+
+        val longerStrapValues = values.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_STRAP] =
+                getValue(GarmentMeasurementKey.FRONT_STRAP) + 1.0
+        }
+        val longerFront = PatternDraftingEngine.draftBasicBlouse("w_blouse", longerStrapValues)
+            .pieces.single { it.id == "front" }
+        val longerWaist = longerFront.internalLines.single { it.id == "front-waistline" }.points
+        val longerSide = longerFront.internalLines.single { it.id == "front-side-length-11" }.points
+        assertTrue(longerWaist.last().y > firstWaist.last().y)
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
+            longerSide.first().distanceTo(longerSide.last()), 0.0001
+        )
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrImpossibleStrapAndSideLength() {
         listOf(
             GarmentMeasurementKey.FRONT_STRAP,
