@@ -215,3 +215,30 @@ A source review of the active branch found a missing comma after the
 expression in the Kotlin list. This is a compile-time syntax defect, unrelated
 to the drafting geometry. The comma has been restored. A clean Android/Kotlin
 build still needs to confirm that no additional compilation errors remain.
+
+
+## Follow-up audit — back waist dart is not the back shoulder dart
+
+The active measurement form previously labelled `BACK_DART_PLACEMENT` only as
+"back dart placement". In the Kotlin engine this value is used as the horizontal
+starting coordinate of the **back waist dart**. The engine then invents the
+back waist-dart apex with a project heuristic
+(`max(dartReferenceDepth + 10, waistY - 11)`). It does not construct a
+separate back shoulder dart.
+
+The accessible Chapter 3 back-draft trace describes a distinct shoulder-dart
+construction in addition to the back waist shaping. The current model therefore
+has a semantic gap: one generic "back dart" field could be mistaken for both
+dart locations, while the implementation supports only the waist dart. The
+measurement instruction now explicitly says "back waist dart placement" and
+warns that shoulder-dart placement is not captured or drafted.
+
+**No shoulder-dart coordinate or measurement has been fabricated in this
+change.** A separate field must not be added until the exact reference
+landmarks, measurement direction, dart intake, apex, legs, and shoulder-seam
+truing can be verified against the complete Chapter 3 text and figures.
+
+The catalog integrity test now covers all three native upper-body models
+(`w_blouse`, `w_shirt`, `w_tunic`) rather than checking only the blouse.
+This remains a structural test: it does not validate the geometry or source
+fidelity of any dart.
