@@ -5,6 +5,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PatternDraftingEngineTest {
+    @Test
+    fun measurementCatalogHasUniqueKeysAndDefinesEveryNativeBlouseInput() {
+        val definitions = MeasurementCatalog.fields.associateBy { it.key }
+        assertEquals(MeasurementCatalog.fields.size, definitions.size)
+        val blouse = GarmentCatalog.findById("w_blouse")
+            ?: error("Native blouse definition must exist")
+        assertTrue(blouse.measurementKeys.all { it in definitions })
+        assertTrue(MeasurementCatalog.entryFields.none {
+            it.kind == MeasurementValueKind.LEGACY
+        })
+    }
+
     private fun blouseMeasurements() = mapOf(
         GarmentMeasurementKey.BUST to 92.0,
         GarmentMeasurementKey.WAIST to 74.0,
