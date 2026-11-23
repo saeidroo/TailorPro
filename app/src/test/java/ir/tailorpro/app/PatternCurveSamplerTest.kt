@@ -43,6 +43,22 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun exactSegmentBoundaryUsesForwardSegmentTangent() {
+        val edge = PatternEdge(
+            "corner",
+            listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(3.0, 0.0), PatternPointCm(3.0, 4.0))
+            )
+        )
+        val corner = PatternCurveSampler.sampleAtOffset(edge, 3.0)
+        assertEquals(3.0, corner.point.x, 1e-9)
+        assertEquals(0.0, corner.point.y, 1e-9)
+        assertEquals(0.0, corner.tangentX, 1e-9)
+        assertEquals(1.0, corner.tangentY, 1e-9)
+    }
+
+    @Test
     fun samplesExactStartAndEnd() {
         val edge = PatternEdge(
             "line",
