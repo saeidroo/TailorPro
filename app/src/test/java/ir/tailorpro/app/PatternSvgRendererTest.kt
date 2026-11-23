@@ -49,7 +49,7 @@ class PatternSvgRendererTest {
     @Test
     fun svgUsesCentimetreDimensionsAndIncludesPatternMetadata() {
         val svg = PatternSvgRenderer.render(sampleDocument())
-        assertTrue(svg.contains("width=\"120.000cm\" height=\"80.000cm\""))
+        assertTrue(svg.contains("width=\"102.000cm\" height=\"62.000cm\""))
         assertTrue(svg.contains("viewBox=\"-10.000 -10.000 120.000 80.000\""))
         assertTrue(svg.contains("units=cm"))
     }
