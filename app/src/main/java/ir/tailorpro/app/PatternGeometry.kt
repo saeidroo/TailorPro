@@ -169,8 +169,11 @@ data class TailorPatternDocument(
                 if (notch.id.isBlank() || !notch.offsetCm.isFinite() || notch.offsetCm < 0.0) {
                     add("علامت تطبیق در قطعه ${piece.id} معتبر نیست.")
                 }
-                if (notch.edgeId !in edgeIdsByPiece.getValue(piece.id)) {
+                val notchEdge = piece.edges.firstOrNull { it.id == notch.edgeId }
+                if (notchEdge == null) {
                     add("علامت تطبیق ${notch.id} به لبه‌ای ناموجود اشاره می‌کند.")
+                } else if (notch.offsetCm > PatternGeometryMetrics.edgeLengthCm(notchEdge) + toleranceCm) {
+                    add("موقعیت علامت تطبیق ${notch.id} از طول لبه بیشتر است.")
                 }
             }
             piece.grainline?.let { grain ->
