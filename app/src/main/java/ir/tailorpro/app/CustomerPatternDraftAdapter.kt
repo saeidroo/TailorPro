@@ -8,6 +8,7 @@ object CustomerPatternDraftAdapter {
     private val requiredKeys = setOf(
         GarmentMeasurementKey.BUST,
         GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.NECK,
         GarmentMeasurementKey.HIP,
         GarmentMeasurementKey.BACK_NECK_WIDTH,
         GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
