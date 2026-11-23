@@ -11,13 +11,16 @@ Armstrong's measurement instructions define Center Length (#5) as neck-to-waist 
 The source figure places A at the top of the centerline, B at its lower end, and D between them: A–B is Full Length (#6), B–D is Center Length (#5), and the 4-inch square-out starts at D. The current helper's local frame (A at zero, positive Y toward B, D at A–B minus #5) matches that landmark order. Armstrong's size-10 chart provides a useful regression fixture: front #5 = 14 5/8 in and #6 = 17 5/8 in; back #5 = 16 3/4 in and #6 = 17 1/2 in. The new test checks those published values after conversion to centimetres.
 
 The engine now implements the measured A–B / B–D centerline relationship and
-uses D as the provisional neckline endpoint. It does not yet implement the
-source-derived shoulder construction or complete neckline curve.
+the source-derived front/back shoulder construction landmarks. Across Shoulder
+(#14), Shoulder Slope (#7), Shoulder Length (#13), and Back Neck (#12) now
+locate the measured shoulder and outer-neck points. The neck circumference is
+entered as a body measurement; the engine derives Back Neck (#12) by dividing
+that circumference by five, then applies the source 1/8-inch allowance.
 
-For the three native preliminary blocks, neck circumference (#12 in the reference) is not currently a required input: the prototype derives a provisional neckline width from bust and does not consume the measured neck value. This is a deliberate limitation of the current prototype, not a statement that neck measurement is unnecessary for a source-complete bodice, collar, or fitted neckline. Other garment profiles retain their existing neck-measurement requirements. The outer endpoint and curve shape remain heuristic, and the prototype's
-shoulder and armhole construction is not source-equivalent. #5 is used only
-through the measured B–D distance; it is never substituted as a vertical
-coordinate by itself.
+The neckline curve between D and the outer-neck point is still provisional,
+and the armscye, bust/waist arcs, darts and side shaping remain heuristic. #5
+is used only through the measured B–D distance; it is never substituted as a
+vertical coordinate by itself.
 
 ## Full Length (#6) and Center Length (#5) are separate inputs
 
@@ -56,7 +59,11 @@ coordinates and all measuring landmarks can be certified.
 | `BUST` | Full bust circumference | Front bust arc or back arc |
 | `FRONT_CROSS` | Across-front/chest width as currently described | Front bust arc or across-shoulder |
 | `BACK_CROSS` | Across-back width as currently described | Back arc or across-shoulder |
-| `SHOULDER` | One full tip-to-tip shoulder span, shared by front/back in the prototype | Armstrong's separate front and back across-shoulder measures, individual shoulder length, or shoulder slope |
+| `SHOULDER` | Legacy full tip-to-tip shoulder span, retained for old records and unrelated profiles | Any of the new source-specific front/back #14, #7, or #13 measurements |
+| `FRONT_ACROSS_SHOULDER` / `BACK_ACROSS_SHOULDER` | Separate #14 values, one per bodice side | Full bilateral shoulder width or front/back cross width |
+| `FRONT_SHOULDER_SLOPE` / `BACK_SHOULDER_SLOPE` | Separate diagonal #7 values from center waist to shoulder-tip mark | Vertical shoulder drop or a shoulder angle in degrees |
+| `SHOULDER_LENGTH` | Shoulder tip to shoulder/neck point (#13), shared by front/back | Across shoulder (#14) or shoulder slope (#7) |
+| `NECK` | Upper-neck circumference; the native engine derives #12 as circumference / 5 | Direct Back Neck (#12) value or neckline curve length |
 | `ARMHOLE` | Armscye circumference | Armhole depth |
 | `FRONT_BODICE_LENGTH` | Front center length (#5) per the current form instruction; source endpoint protocol still needs confirmation | Full length (#6) or side length |
 | `BACK_BODICE_LENGTH` | Back center length (#5) per the current form instruction; source endpoint protocol still needs confirmation | Full length (#6) or side length |
@@ -69,22 +76,22 @@ measurement. Preserve legacy values for historical customer records.
 ## Required measurement families before a source-traceable draft
 
 The following families are identified by the accessible Chapter 3 front/back
-draft instructions. Exact endpoints and tape path must be checked against the
-book’s figures and a repeatable fitting protocol before implementation.
+draft instructions. Implemented rows have source-defined construction formulas;
+remaining rows still require endpoint audit and fitting verification.
 
 | Family | Front | Back | Drafting purpose | Implementation status |
 | --- | --- | --- | --- | --- |
-| Full length (#6) | Required | Required | Establish vertical framework | Distinct front/back keys exist; geometric A–B construction remains incomplete |
-| Center length | Center front | Center back | Establish center neckline/waist relationship | Existing lengths need endpoint audit |
-| Across shoulder | Front across shoulder | Back across shoulder | Shoulder framework | Missing as separate fields |
-| Shoulder slope | Front slope | Back slope | Set shoulder angle | Missing |
-| Shoulder length | One shared shoulder-length measure (#13), used in both drafts | Same #13 value is reused in the back draft | Locate shoulder tip | Missing as a distinct field |
+| Full length (#6) | Required | Required | Establish vertical framework | Integrated into A–B and waist point B |
+| Center length | Center front | Center back | Establish center neckline/waist relationship | Integrated into B–D and center neckline endpoint D |
+| Across shoulder (#14) | Front across shoulder | Back across shoulder | Locate shoulder guide and shoulder tip | Integrated with front -1/8 in allowance; back no allowance |
+| Shoulder slope (#7) | Front slope | Back slope | Locate slope point G | Integrated with +1/8 in allowance on both drafts |
+| Shoulder length (#13) | One shared shoulder-length measure | Same #13 value is reused in the back draft | Locate outer neckline/shoulder seam endpoints | Integrated; front uses #13, back uses #13 + 1/2 in |
 | Bust/chest arc | Front bust arc | Back arc | Set independent front/back width | Missing |
 | Bust geometry | Bust depth and span | — | Locate bust point and front dart relationship | Existing fields need landmark audit; span may be distinct |
 | Chest/back width | Across chest | Across back | Establish armhole/chest guidelines | Existing cross fields need protocol verification |
 | Waist shaping | Front waist arc and dart placement | Back waist arc and dart placement | Independent waist widths and dart allocation | Missing |
 | Side length | Front strap/side length as specified | Back side length as specified | Position side-waist/side seam | Missing |
-| Back neck | — | Back neck measurement | Establish back neckline | Missing as distinct arc/width input |
+| Back neck (#12) | — | Upper-neck circumference divided by five | Establish back neckline point F | Derived from NECK and integrated with +1/8 in allowance |
 
 ## Capture protocol requirements
 
