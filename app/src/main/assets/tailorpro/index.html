@@ -84,7 +84,7 @@ select{font:inherit;width:100%;margin-bottom:8px;padding:8px;color:var(--tx);bac
 <script>
 /* ================= 1) هندسهٔ پایه ================= */
 const bez=(a,b,c,n=14)=>{const r=[];for(let i=1;i<=n;i++){const t=i/n,u=1-t;r.push([u*u*a[0]+2*u*t*b[0]+t*t*c[0],u*u*a[1]+2*u*t*b[1]+t*t*c[1]])}return r};
-const cub=(a,b,c,d,n=16)=>{const r=[];for(let i=1;i<=n;i++){const t=i/n,u=1-t;r.push([u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]])}return r};
+const cub=(a,b,c,d,n=16)=>{const r=[];for(let i=1;i<=n;i++){const t=i/n,u=1-t;r.push([u*u*u*a[0]+0.3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]])}return r};
 const plen=a=>a.reduce((s,p,i)=>i?s+Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1]):0,0);
 const dedupe=a=>a.filter((p,i)=>!i||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1e-3);
 
@@ -290,20 +290,20 @@ function build(p,sa,hs){
   const mx=Math.min(...xs),mn=Math.min(...ys),px=P.map(q=>q[0]),py=P.map(q=>q[1]);
   return{p,P,C,DM,cw,ch,mx,mn,w:Math.max(...xs)-mx,h:Math.max(...ys)-mn,px0:Math.min(...px),px1:Math.max(...px),py0:Math.min(...py),py1:Math.max(...py)};
 }
-const pts2s=(a,x,y)=>a.map(q=>(q[0]-x).toFixed(1)+','+(q[1]-y).toFixed(1)).join(' ');
+const pts2s=(a,x,y)=>a.map(q=>(q[0]-x).toFixed(2)+','+(q[1]-y).toFixed(2)).join(' ');
 function pieceSvg(b,tx,ty){
   const o=[tx-b.mx,ty-b.mn],T=a=>a.map(q=>[q[0]+o[0],q[1]+o[1]]),P=T(b.P),C=T(b.C),g=T(b.p.grain);
   const cx=o[0]+b.px0+(b.px1-b.px0)*.62,cy=o[1]+b.py0+(b.py1-b.py0)*.58;
   let s=`<polygon class="cut" points="${pts2s(C,0,0)}"/><polygon class="sew" points="${pts2s(P,0,0)}"/>`;
   (b.p.inner||[]).forEach(pl=>s+=`<polyline class="dr" points="${pts2s(T(pl),0,0)}"/>`);
-  if(g.length){const[a,c]=g;s+=`<line class="gr" x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/><path class="gr" d="M${a[0]-3},${a[1]+7}L${a[0]},${a[1]}L${a[0]+3},${a[1]+7}M${c[0]-3},${c[1]-7}L${c[0]},${c[1]}L${c[0]+3},${c[1]-7}"/>`}
-  b.p.notches.forEach(q=>s+=`<circle cx="${q[0]+o[0]}" cy="${q[1]*10+o[1]}" r="1.6" fill="#111"/>`);
+  if(g.length){const[a,c]=g;s+=`<line class="gr" x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/><path class="gr" d="M${a[0]-0.3},${a[1]+0.7}L${a[0]},${a[1]}L${a[0]+0.3},${a[1]+0.7}M${c[0]-0.3},${c[1]-0.7}L${c[0]},${c[1]}L${c[0]+0.3},${c[1]-0.7}"/>`}
+  b.p.notches.forEach(q=>s+=`<circle cx="${q[0]+o[0]}" cy="${q[1]+o[1]}" r="0.16" fill="#111"/>`);
   b.DM.forEach(m=>{const[a,bb,A,B]=T([m.a,m.b,m.A,m.B]),dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1,px=-dy/l*0.25,py=dx/l*0.25;
     let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>89)ang-=180;if(ang<-90)ang+=180;
     s+=`<path class="dm" d="${m.e.d?`M${a}L${A}M${bb}L${B}`:''}M${A}L${B}M${A[0]-px},${A[1]-py}L${A[0]+px},${A[1]+py}M${B[0]-px},${B[1]-py}L${B[0]+px},${B[1]+py}"/>`;
     s+=`<text class="dt" transform="translate(${(A[0]+B[0])/2},${(A[1]+B[1])/2}) rotate(${ang.toFixed(1)})" dy="-0.18">${m.e.c} \u202A${m.v.toFixed(1)} cm\u202C</text>`});
-  s+=`<text class="lb" x="${cx}" y="${cy}">${b.p.name}</text><text class="lb" style="font-size:.65px" x="${cx}" y="${cy+9}">${b.p.note}</text><text class="lb" style="font-size:.65px" x="${cx}" y="${cy+17}">برش با زاپاس: \u202A${b.cw.toFixed(1)}×${b.ch.toFixed(1)} cm\u202C</text>`;
-  if(b.p.fold)s+=`<text class="lb" style="font-size:.65px" transform="translate(${o[0]+4},${o[1]+b.py0+(b.py1-b.py0)*.85}) rotate(-90)">لبهٔ تا</text>`;
+  s+=`<text class="lb" x="${cx}" y="${cy}">${b.p.name}</text><text class="lb" style="font-size:.65px" x="${cx}" y="${cy+0.9}">${b.p.note}</text><text class="lb" style="font-size:.65px" x="${cx}" y="${cy+1.7}">برش با زاپاس: \u202A${b.cw.toFixed(1)}×${b.ch.toFixed(1)} cm\u202C</text>`;
+  if(b.p.fold)s+=`<text class="lb" style="font-size:.65px" transform="translate(${o[0]+0.4},${o[1]+b.py0+(b.py1-b.py0)*.85}) rotate(-90)">لبهٔ تا</text>`;
   return s;
 }
 function pack(items,FW){const G=2;let x=G,y=G,rh=0;items.sort((a,b)=>b.h-a.h);
@@ -350,7 +350,7 @@ function render(){
   const items=bs.flatMap(b=>[b]).map(b=>({b,w:b.w,h:b.h}));
   items.push({cal:1,w:10,h:10});
   const H=pack(items,FW);
-  let g='';items.forEach(it=>{if(it.cal)g+=`<rect x="${it.x}" y="${it.y}" width="100" height="100" fill="none" stroke="#111" stroke-width=".6"/><text class="lb" x="${it.x+5}" y="${it.y+4.8}">مربع تست</text><text class="lb" x="${it.x+5}" y="${it.y+6}">۱۰×۱۰ سانتی‌متر</text>`;else g+=pieceSvg(it.b,it.x,it.y)});
+  let g='';items.forEach(it=>{if(it.cal)g+=`<rect x="${it.x}" y="${it.y}" width="10" height="10" fill="none" stroke="#111" stroke-width=".06"/><text class="lb" x="${it.x+5}" y="${it.y+4.8}">مربع تست</text><text class="lb" x="${it.x+5}" y="${it.y+6}">۱۰×۱۰ سانتی‌متر</text>`;else g+=pieceSvg(it.b,it.x,it.y)});
   last={g,FW,H,pcs,m:{...M},sa,hs};
   $('#paper').innerHTML=`<svg viewBox="0 0 ${FW} ${H}" width="${FW}cm" height="${H}cm" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
   $('#stats').innerHTML=`قطعات: <b>${pcs.length}</b> · طول چیدمان روی پارچه ${FW} سانتی‌متری: <b>${(H/100).toFixed(2)} متر</b> · صفحات A4 برای چاپ: <b>${pages().n}</b>`;
@@ -363,7 +363,7 @@ function printPdf(){
   const{cx,cy,w,h}=pages(),{g,FW,H}=last;let s=`<svg width="0" height="0" style="position:absolute"><defs><g id="lay">${g}</g></defs></svg>`;
   for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){
     s+=`<div class="pg"><svg width="21cm" height="29.7cm" viewBox="${i*w-.5} ${j*h-.5} 21 29.7"><rect x="${i*w-.5}" y="${j*h-.5}" width="21" height="29.7" fill="#fff"/><use href="#lay"/>
-    <g stroke="#c00" stroke-width=".4"><path d="M${i*w} ${j*h+4}v-4h4M${i*w+200-4} ${j*h}h4v4M${i*w} ${j*h+283}v4h4M${i*w+200} ${j*h+283}v4h-4"/></g>
+    <g stroke="#c00" stroke-width=".04"><path d="M${i*w} ${j*h+.4}v-.4h.4M${i*w+19.6} ${j*h}h.4v.4M${i*w} ${j*h+28.3}v.4h.4M${i*w+20} ${j*h+28.3}v.4h-.4"/></g>
     <text class="lb" x="${i*w+10}" y="${j*h+29.3}" style="font-size:.4px">صفحه ${j*cx+i+1} — ردیف ${j+1}، ستون ${i+1}</text></svg></div>`}
   $('#print').innerHTML=s;
   try{(window.Android&&Android.printPage?Android.printPage():window.print())}catch(e){say('چاپ در این محیط در دسترس نیست')}
@@ -371,7 +371,7 @@ function printPdf(){
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.tagName==='INPUT')M[k]=+e.target.value;if(e.target.closest('#app'))render()});
 function pick(){Object.assign(M,DEF,MD().p);$('#fw').value=MD().p.fw||150;tabs();fields();render()}
 $('#tabs').addEventListener('change',e=>{if(e.target.id==='cs'){cat=e.target.value;cur=MODELS.findIndex(x=>x.cat===cat)}else cur=+e.target.value;pick()});
-$('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.H}" width="${last.FW}mm" height="${last.H}mm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.07}.sew{fill:none;stroke:#555;stroke-width:.045;stroke-dasharray:.3 .2}.gr{stroke:#111;stroke-width:.05;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:.9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.035;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:.62px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.05}</style>${last.g}</svg>`,'image/svg+xml');
+$('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.H}" width="${last.FW}cm" height="${last.H}cm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.07}.sew{fill:none;stroke:#555;stroke-width:.045;stroke-dasharray:.3 .2}.gr{stroke:#111;stroke-width:.05;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:.9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.035;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:.62px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.05}</style>${last.g}</svg>`,'image/svg+xml');
 $('#bPrint').onclick=printPdf;
 $('#bJson').onclick=()=>{const t=$('#json');t.hidden=!t.hidden;if(!t.hidden)t.select()};
 $('#bDraft').onclick=()=>{
