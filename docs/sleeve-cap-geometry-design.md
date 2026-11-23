@@ -141,3 +141,42 @@ The new tests cover cubic bounds, empty edges, and all five existing size
 fixtures across all three native blocks. They verify finite positive curve
 descriptors without asserting that the current block is correctly fitted.
 No sleeve-cap formula, bicep width, cap rise, or ease allocation was changed.
+
+## Adopted construction method — Helen Joseph-Armstrong (2026-11-23)
+
+Selected source: Helen Joseph-Armstrong, *Patternmaking for Fashion Design*,
+5th edition, Pearson, Chapter 3, “The Basic Sleeve” and “Adjusting Sleeve to
+Armhole of Bodice” (printed pages 60–69). This is the sole construction
+reference for the current basic mounted sleeve; Aldrich and other methods are
+not mixed into this block.
+
+The implementation follows the book's sleeve-walking and cap-ease control
+principles:
+
+- Measure the front and back bodice armscyes as separate curved paths.
+- Walk each sleeve-cap half against its corresponding armscye; never use a
+  combined length that can hide a short front with an overlong back.
+- Use 1.25–1.5 in total cap ease for the basic sleeve. The selected nominal
+  value is 1.38 in (3.5 cm), split evenly at 1.75 cm per side so both joins
+  have an explicit and independently testable target.
+- Keep the one-notch front / two-notch back convention and add a center cap
+  notch at the crown.
+- Use approximately 2 in (5.08 cm) total biceps ease over the measured arm
+  circumference.
+- The book emphasizes that biceps width, cap height, and front/back armhole
+  lengths interact; the digital construction therefore fits each half against
+  its own measured arc and rejects targets outside its bounded curve family.
+
+The solver keeps the underarm endpoints and center crown fixed, preserves
+vertical underarm tangents and a horizontal tangent through the crown, and
+solves a bounded cubic control-shape factor until each half reaches its own
+armscye length plus 1.75 cm. Front and back cap halves are separate edges and
+separate seam joins in the pattern document. The resulting checks must each
+pass the seam-length tolerance; aggregate ease alone is not accepted.
+
+This is a digital adaptation of Armstrong's walking-and-fitting method, not a
+claim that a mathematical length match replaces a sewn test. The three blocks
+remain construction drafts until a toile/muslin is sewn and fit-reviewed on
+representative bodies, including arm mobility and sleeve hang. The selected
+method and ease constants are versioned in code and tested across the five
+existing size fixtures for all three base garment IDs.
