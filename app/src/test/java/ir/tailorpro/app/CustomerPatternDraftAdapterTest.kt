@@ -231,6 +231,10 @@ class CustomerPatternDraftAdapterTest {
         values.remove(GarmentMeasurementKey.FRONT_STRAP)
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.FRONT_STRAP))
+        values[GarmentMeasurementKey.FRONT_STRAP] = 24.0
+        values[GarmentMeasurementKey.SIDE_LENGTH] = 20.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_STRAP))
         values[GarmentMeasurementKey.FRONT_STRAP] = 38.0
         values[GarmentMeasurementKey.SIDE_LENGTH] = 8.0
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
