@@ -19,8 +19,9 @@ data class PatternPointCm(val x: Double, val y: Double) {
  *
  * Coordinates use a local drafting frame: A is the origin, positive Y runs from
  * A toward B, and positive X is the square-out direction into the bodice piece.
- * This is a construction reference only; it is not yet wired into the legacy
- * heuristic piece outline.
+ * The native preliminary engine uses A/B to place the waist and D as the
+ * center-front/back neckline endpoint. The helper does not define the remaining
+ * shoulder, neckline-start, armhole, dart, or waist-shaping geometry.
  */
 data class BodiceCenterlineLandmarks(
     val pointA: PatternPointCm,
