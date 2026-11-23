@@ -327,3 +327,4 @@ not a data migration and not a claim that the current drafting engine consumes
 these measurements correctly. The engine's separate #5-to-`waistY` mismatch
 described above remains unresolved until the distinct Full Length (#6) inputs
 and source-traced construction are implemented.
+\n\n## Existing NECK_TO_WAIST key is not an automatic #6 substitute\n\nThe legacy `NECK_TO_WAIST` field is a single generic side-neck-to-natural-waist\nmeasurement. The Armstrong drafting framework distinguishes front and back\nFull Length (#6) inputs. Do not alias this one-value legacy key to either side,\nand do not copy it into both sides. Its visible label and instruction now make\nthat limitation explicit. A future migration may reuse stored values only after\nits original tape landmarks and measurement provenance are confirmed.\n
