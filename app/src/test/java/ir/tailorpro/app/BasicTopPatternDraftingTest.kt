@@ -1,0 +1,56 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BasicTopPatternDraftingTest {
+    private val measurements = BasicTopDraftMeasurementsCm(
+        bust = 92.0,
+        waist = 74.0,
+        shoulder = 38.0,
+        backLength = 40.0,
+        garmentLength = 66.0,
+        sleeveLength = 58.0,
+        upperArm = 30.0,
+        wrist = 18.0,
+        ease = 8.0
+    )
+
+    @Test
+    fun blouseShirtAndTunicProduceClosedCmPatternDocuments() {
+        BasicTopPatternDrafting.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
+            val document = BasicTopPatternDrafting.draft(garmentId, measurements)
+            assertTrue("$garmentId: ${document.validate()}", document.validate().isEmpty())
+            assertEquals(3, document.pieces.size)
+            assertEquals(setOf("front", "back", "sleeve"), document.pieces.map { it.id }.toSet())
+            val svg = PatternSvgRenderer.render(document)
+            assertTrue(svg.contains("width=\""))
+            assertTrue(svg.contains("cm\""))
+            assertTrue(svg.contains("units=cm"))
+        }
+    }
+
+    @Test
+    fun draftRejectsUnsupportedGarmentAndImplausibleMeasurements() {
+        val unsupportedRejected = runCatching {
+            BasicTopPatternDrafting.draft("m_suit", measurements)
+        }.isFailure
+        assertTrue(unsupportedRejected)
+
+        val invalid = measurements.copy(wrist = 36.0)
+        assertTrue(invalid.validate().isNotEmpty())
+        assertTrue(runCatching {
+            BasicTopPatternDrafting.draft("w_blouse", invalid)
+        }.isFailure)
+    }
+
+    @Test
+    fun draftRetainsSeamAllowanceAndGrainlines() {
+        val document = BasicTopPatternDrafting.draft("w_tunic", measurements, seamAllowanceCm = 1.2)
+        assertTrue(document.pieces.all { it.edges.single().seamAllowanceCm == 1.2 })
+        assertTrue(document.pieces.all { it.grainline != null })
+        assertTrue(document.pieces.first().label.cutOnFold)
+        assertEquals(2, document.pieces.last().label.cutQuantity)
+    }
+}
