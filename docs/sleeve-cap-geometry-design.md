@@ -1,0 +1,100 @@
+# Sleeve-cap geometry design — independent front/back matching
+
+Status: design investigation; not production geometry.
+
+## Scope
+
+This work remains limited to the three native upper-body blocks:
+- `w_blouse`
+- `w_shirt`
+- `w_tunic`
+
+The current armhole curves are distinct because they use `FRONT_CROSS` and
+`BACK_CROSS`. The sleeve cap is already represented as two cubic Bezier
+segments, but its current control points are driven by one legacy cap-height
+formula. The resulting front and back cap lengths do not reliably match their
+corresponding armholes across sizes. Do not mark the block seam-compatible.
+
+## Geometric contract
+
+Treat the two seam pairs independently:
+
+- front target: measured front-armhole arc length + allocated front ease
+- back target: measured back-armhole arc length + allocated back ease
+
+The total ease is not sufficient evidence of fit. A positive error on one side
+must never cancel a negative error on the other side.
+
+The sleeve cap remains two connected cubic segments with a shared crown point.
+Each half may have its own control handles and curvature profile. The front
+segment must join the front armhole; the back segment must join the back
+armhole. Preserve the existing front single-notch and back double-notch
+convention.
+
+## Required geometric parameters
+
+For each half, the construction function must make explicit:
+1. endpoint positions (underarm and shared crown);
+2. endpoint tangent directions;
+3. cap rise / crown height;
+4. independent control-handle placement or a bounded shape parameter;
+5. target arc length and achieved arc length;
+6. front/back notch locations measured along their own arc lengths.
+
+A single scalar arc length does not uniquely determine a curve. Therefore the
+curve family must be constrained by an explicit tailoring construction rule
+(tangent and handle relationships), not by arbitrary control-point movement.
+If the requested length cannot be achieved inside the approved cap-height and
+shape bounds, return a diagnostic instead of stretching the cap without limit.
+
+## Ease policy
+
+Keep the existing 1.5 cm total ease as a provisional design input only. Before
+using it to generate a fitted cap, define and validate how it is allocated
+between front and back. Do not assume equal allocation or proportional
+allocation is a tailoring standard without fitting evidence. The diagnostics
+must expose front ease, back ease, total ease, and each side's deviation from
+its target.
+
+## Solver and acceptance sequence
+
+1. Measure front and back armhole arc lengths separately using the same
+   deterministic curve-length routine used by seam diagnostics.
+2. Derive the two target cap lengths from an explicitly versioned ease policy.
+3. Generate each half from a constrained curve family with shared crown
+   continuity. Preserve tangent continuity at the crown; reject a cusp or
+   unintended tangent reversal.
+4. Search only within a documented, physically plausible cap-rise interval.
+   Record the selected rise and shape parameter for each half.
+5. Re-measure both generated curves at a sufficiently high sampling resolution.
+6. Place front and back notches by arc-length fractions on their matching
+   half-curves. The front single notch and both back notches must map to the
+   corresponding armhole fractions.
+7. Validate at least five body-size fixtures and additional boundary fixtures.
+   Assert each half's ease error independently, not only the combined seam.
+8. Check bounds, curve continuity, crown position, cap rise, monotonicity, and
+   notch ordering. A diagnostic failure must keep the document preliminary.
+
+## Inputs and constraints
+
+Do not add a new customer measurement such as front/back armhole depth unless
+the measurement method is clearly defined, repeatable, and exposed in the
+measurement form. The current front/back cross widths are useful shaping inputs
+but are not equivalent to armhole depth or armhole arc length.
+
+The sleeve width (`UPPER_ARM + 4 cm`) and wrist width
+(`WRIST + 3 cm`) are outside this investigation and must remain unchanged
+unless separate fitting evidence requires revision.
+
+## Exit criteria
+
+The three native blocks remain preliminary until:
+- a documented cap-shape rule produces plausible curves across the supported
+  size range;
+- front and back cap lengths each meet their separately approved ease target;
+- crown and underarm transitions are geometrically continuous;
+- notches correspond to the correct front/back seam locations;
+- unit tests and Android CI pass on the exact branch head;
+- a qualified sewing/fitting review confirms the construction.
+
+A passing length equation alone is not production approval.
