@@ -279,7 +279,7 @@ object PatternDraftingEngine {
             val dartIntake = if (front) frontDartIntake else backDartIntake
             val dartPlacement = if (front) frontDartPlacement else backDartPlacement
             // Figure 8 پشت: ساق‌ها از نقطه O تا ۱/۸ اینچ پس از I و K
-            // ادامه می‌یابند؛ جلو از دستور جداگانه Figure 4 پیروی می‌کند.
+            // ادامه می‌یابند؛ پنس جلوی فعلی هنوز هندسه‌ای مقدماتی و مستقل دارد.
             val backDartLegExtension = if (front) 0.0 else 0.3175
             require(
                 dartPlacement - backDartLegExtension > 0.0 &&
