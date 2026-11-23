@@ -194,6 +194,7 @@ object GarmentCatalog {
         val childUpper = setOf(
             GarmentMeasurementKey.CHILD_HEIGHT,
             GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.HIP,
             GarmentMeasurementKey.SHOULDER,
             GarmentMeasurementKey.NECK,
             GarmentMeasurementKey.SLEEVE_LENGTH,
