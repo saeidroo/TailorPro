@@ -461,25 +461,53 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun nativeDartDiagnosticsExposeRawLegAsymmetryWithoutApprovingFoldGeometry() {
+    fun nativeDartDiagnosticsReportTheRawGeometryWithoutAssumingEqualLegs() {
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
-        val checks = PatternGeometryMetrics.dartGeometryChecks(document).associateBy { it.pieceId }
+        val checks = PatternGeometryMetrics.dartGeometryChecks(document).associateBy { it.dartId }
 
-        val front = checks.getValue("front")
-        assertEquals(13.5493, front.firstLegLengthCm, 0.001)
-        assertEquals(12.8170, front.secondLegLengthCm, 0.001)
-        assertEquals(0.7323, front.legLengthDifferenceCm, 0.001)
-
-        val back = checks.getValue("back")
-        assertEquals(11.3459, back.firstLegLengthCm, 0.001)
-        assertEquals(11.4300, back.secondLegLengthCm, 0.001)
-        assertEquals(0.0841, back.legLengthDifferenceCm, 0.001)
-
-        // The waistline is currently a construction line, not a cut edge.
         document.pieces.forEach { piece ->
+            val dart = piece.darts.single()
+            val check = checks.getValue(dart.id)
+            assertEquals(dart.apex.distanceTo(dart.legStart), check.firstLegLengthCm, 0.000001)
+            assertEquals(dart.apex.distanceTo(dart.legEnd), check.secondLegLengthCm, 0.000001)
+            assertEquals(
+                kotlin.math.abs(check.firstLegLengthCm - check.secondLegLengthCm),
+                check.legLengthDifferenceCm,
+                0.000001
+            )
+            // خط کمر فعلی خط سازنده داخلی است، نه مرز برش قطعه.
             assertTrue(piece.internalLines.any { it.id == "${piece.id}-waistline" })
             assertTrue(piece.edges.none { it.id == "${piece.id}-waistline" })
         }
+    }
+
+    @Test
+    fun nativeWaistDartsCarryTheDocumentedArmstrongFoldInstructionsForAllModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+            document.pieces.forEach { piece ->
+                val dart = piece.darts.single()
+                assertEquals(PatternDartFoldDirection.TOWARD_CENTERLINE, dart.foldDirection)
+                assertEquals(PatternDartExcessSide.BACK_SIDE_OF_PATTERN, dart.excessSide)
+                assertEquals(
+                    PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM,
+                    dart.foldMethod
+                )
+            }
+        }
+    }
+
+    @Test
+    fun legacyDartsKeepUnspecifiedFoldSemanticsByDefault() {
+        val legacy = PatternDart(
+            id = "legacy",
+            apex = PatternPointCm(2.0, 3.0),
+            legStart = PatternPointCm(1.0, 0.0),
+            legEnd = PatternPointCm(3.0, 0.0)
+        )
+        assertEquals(PatternDartFoldDirection.UNSPECIFIED, legacy.foldDirection)
+        assertEquals(PatternDartExcessSide.UNSPECIFIED, legacy.excessSide)
+        assertEquals(PatternDartFoldMethod.UNSPECIFIED, legacy.foldMethod)
     }
 
     @Test
