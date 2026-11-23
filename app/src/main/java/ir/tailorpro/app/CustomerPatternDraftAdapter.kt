@@ -1,9 +1,8 @@
 package ir.tailorpro.app
 
 /**
- * Explicit bridge from a customer's saved centimetre measurements to the native
- * preliminary blouse block. Catalog membership alone does not imply that a
- * production-approved pattern exists.
+ * Explicit bridge from saved/customer-entered centimetre measurements to the native
+ * preliminary blouse block. Catalog membership alone does not imply production approval.
  */
 object CustomerPatternDraftAdapter {
     private val requiredKeys = setOf(
@@ -30,6 +29,22 @@ object CustomerPatternDraftAdapter {
         revision: Int = 1,
         bustEaseCm: Double = 6.0,
         seamAllowanceCm: Double = 1.0
+    ): TailorPatternDocument = draft(
+        garmentId = garmentId,
+        measurementsCm = savedMeasurement.detailedValues(),
+        garmentLengthCm = garmentLengthCm,
+        revision = revision,
+        bustEaseCm = bustEaseCm,
+        seamAllowanceCm = seamAllowanceCm
+    )
+
+    fun draft(
+        garmentId: String,
+        measurementsCm: Map<GarmentMeasurementKey, Double>,
+        garmentLengthCm: Double,
+        revision: Int = 1,
+        bustEaseCm: Double = 6.0,
+        seamAllowanceCm: Double = 1.0
     ): TailorPatternDocument {
         require(garmentId in SUPPORTED_GARMENT_IDS) {
             "این اتصال فعلاً فقط برای بلوز، شومیز و تونیک پایه فعال است."
@@ -37,8 +52,7 @@ object CustomerPatternDraftAdapter {
         require(garmentLengthCm.isFinite() && garmentLengthCm in 1.0..500.0) {
             "قد نهایی لباس باید جداگانه و بر حسب سانتی‌متر مشخص شود."
         }
-        val values = savedMeasurement.detailedValues() +
-            (GarmentMeasurementKey.DRESS_LENGTH to garmentLengthCm)
+        val values = measurementsCm + (GarmentMeasurementKey.DRESS_LENGTH to garmentLengthCm)
         val missing = missingMeasurements(values)
         require(missing.isEmpty()) {
             "اندازه‌های لازم برای الگوسازی ثبت نشده‌اند: " +
