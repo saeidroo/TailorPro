@@ -56,6 +56,8 @@ class CatalogValidationTest {
         assertTrue(back.contains("وسط حلقه آستین پشت"))
         assertTrue(front.contains("بر ۲ تقسیم"))
         assertTrue(back.contains("بر ۲ تقسیم"))
+        assertTrue(front.contains("خط مرکزی جلو دقیقاً وسط"))
+        assertTrue(back.contains("خط مرکزی پشت دقیقاً وسط"))
     }
 
     @Test
