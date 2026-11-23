@@ -275,7 +275,7 @@ object PatternDraftingEngine {
                 // به پایین مربع می‌شود. محل پنس بین B و J قرار دارد.
                 if (x <= waistSide.x) waistY else waistSide.y
             }
-            
+
             val dartIntake = if (front) frontDartIntake else backDartIntake
             val dartPlacement = if (front) frontDartPlacement else backDartPlacement
             // Figure 8 پشت: ساق‌ها از نقطه O تا ۱/۸ اینچ پس از I و K
