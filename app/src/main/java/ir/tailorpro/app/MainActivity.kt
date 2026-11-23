@@ -388,6 +388,11 @@ private fun FabricCalculatorPage(
             storedBodyValues.forEach { (key, value) -> put(key, value.toString()) }
         }
     }
+    // Prefilled values remain available to the pattern engine, but are not treated
+    // as newly measured until the user edits the corresponding body field.
+    val editedMeasurementKeys = remember(selectedCustomerId) {
+        mutableSetOf<GarmentMeasurementKey>()
+    }
     val parsedMeasurementValues = measurementValues.mapNotNull { (key, raw) ->
         raw.toDoubleOrNull()?.let { key to it }
     }.toMap()
@@ -556,6 +561,7 @@ private fun FabricCalculatorPage(
                                 value = measurementValues[field.key] ?: "",
                                 onValueChange = { raw ->
                                     measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
+                                    editedMeasurementKeys.add(field.key)
                                     patternMessage = ""
                                     validationMessages = emptyList()
                                     validationPassed = false
@@ -650,14 +656,15 @@ private fun FabricCalculatorPage(
                         validationPassed = errors.isEmpty()
                         saveMessage = ""
                         if (errors.isEmpty() && selectedCustomer != null) {
-                            val bodyValues = parsedValues.filterKeys {
-                                MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY
-                            }
+                            val bodyValues = MeasurementCatalog.bodyValuesChangedForSave(
+                                editedMeasurementKeys, parsedValues
+                            )
                             if (bodyValues.isNotEmpty()) {
                                 database.addDetailedMeasurement(selectedCustomer.id, bodyValues)
-                                saveMessage = "اندازه‌های بدنی این مشتری در پرونده‌اش ذخیره شد."
+                                editedMeasurementKeys.clear()
+                                saveMessage = "فقط اندازه‌های بدنیِ تغییرکرده در سابقه جدید ثبت شدند."
                             } else {
-                                saveMessage = "این مدل فقط اندازه‌های مخصوص لباس دارد؛ چیزی به‌عنوان اندازه بدن مشتری ذخیره نشد."
+                                saveMessage = "اندازه‌های قبلی برای این سفارش استفاده شدند؛ اندازه بدنی جدیدی تغییر نکرد تا سابقه تازه‌ای ساخته شود."
                             }
                         }
                     },
