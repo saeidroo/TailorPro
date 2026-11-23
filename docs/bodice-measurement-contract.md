@@ -87,6 +87,16 @@ source explicitly prescribes that operation.
 - Keep the three blocks NOT APPROVED FOR CUTTING until unit tests, Android CI,
   1:1 print verification, and toile/fitting review pass.
 
+## Native input/catalog alignment checkpoint
+
+The native `w_blouse`, `w_shirt`, and `w_tunic` catalog profiles no longer
+require `ARMHOLE` circumference. The current native draft engine constructs
+its own preliminary armscye curve and does not consume that circumference, so
+requesting it in the customer form implied a dependency that did not exist.
+Other garment profiles retain their existing `ARMHOLE` requirement. This
+change does not validate the generated armscye geometry or replace a source-
+defined armscye depth/curve construction method.
+
 ## Current implementation checkpoint
 
 The three native profiles now request `FRONT_BODICE_LENGTH` as a distinct
