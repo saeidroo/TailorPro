@@ -283,6 +283,41 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun allPatternBoundariesAreClosedAndEveryNotchReferencesAnExistingEdge() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+
+        document.pieces.forEach { piece ->
+            assertTrue("Piece ${piece.id} must contain boundary edges", piece.edges.isNotEmpty())
+            piece.edges.zipWithNext().forEach { (current, next) ->
+                assertEquals(
+                    "Boundary gap between ${current.id} and ${next.id}",
+                    current.segments.last().end,
+                    next.segments.first().start
+                )
+            }
+            assertEquals(
+                "Piece ${piece.id} boundary must close",
+                piece.edges.last().segments.last().end,
+                piece.edges.first().segments.first().start
+            )
+
+            piece.notches.forEach { notch ->
+                val matchingEdges = piece.edges.filter { it.id == notch.edgeId }
+                assertEquals("Notch ${notch.id} must resolve to exactly one edge", 1, matchingEdges.size)
+                val edgeLength = PatternGeometryMetrics.edgeLengthCm(matchingEdges.single())
+                assertTrue("Notch ${notch.id} must lie on its edge", notch.offsetCm in 0.0..edgeLength)
+            }
+        }
+
+        val sleeve = document.pieces.single { it.id == "sleeve" }
+        assertEquals(
+            listOf("sleeve-cap-front", "sleeve-cap-back", "sleeve-right", "sleeve-hem", "sleeve-left"),
+            sleeve.edges.map { it.id }
+        )
+        assertTrue(sleeve.edges.none { it.id == "sleeve-cap" })
+    }
+
+    @Test
     fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
         val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
         val shirtFront = shirt.pieces.first { it.id == "front" }
