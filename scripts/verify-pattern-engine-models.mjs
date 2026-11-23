@@ -14,7 +14,7 @@ const declaredModels = [
   ...[...engine.matchAll(/(?:^|\n)\s*(?:A|add)\([^,\n]*,\s*(['"])(.*?)\1/gm)]
     .map(match => match[2]),
   // The men's model helper takes the model name as its first argument.
-  ...[...engine.matchAll(/(?:^|\n)\s*mn\(\s*(['"])(.*?)\1/gm)]
+  ...[...engine.matchAll(/(?:^|[^A-Za-z0-9_$])mn\(\s*(['"])(.*?)\1/g)]
     .map(match => match[2]),
 ];
 
