@@ -263,7 +263,9 @@ data class PatternDart(
     val id: String,
     val apex: PatternPointCm,
     val legStart: PatternPointCm,
-    val legEnd: PatternPointCm
+    val legEnd: PatternPointCm,
+    /** شناسه خط سازنده‌ای که دهانه پنس به آن متصل است؛ برای اسناد قدیمی اختیاری است. */
+    val attachmentLineId: String? = null
 )
 
 data class PatternNotch(
@@ -397,6 +399,11 @@ data class TailorPatternDocument(
                 if (dart.id.isBlank() || !dart.apex.isFinite() ||
                     !dart.legStart.isFinite() || !dart.legEnd.isFinite()) {
                     add("تعریف پنس در قطعه ${piece.id} معتبر نیست.")
+                }
+                dart.attachmentLineId?.let { lineId ->
+                    if (lineId.isBlank() || piece.internalLines.none { it.id == lineId }) {
+                        add("خط اتصال پنس ${dart.id} در قطعه ${piece.id} وجود ندارد.")
+                    }
                 }
             }
             piece.notches.forEach { notch ->
