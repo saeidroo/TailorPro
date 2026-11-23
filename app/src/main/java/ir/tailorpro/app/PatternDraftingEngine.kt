@@ -275,8 +275,14 @@ object PatternDraftingEngine {
             }
             val dartIntake = if (front) frontDartIntake else backDartIntake
             val dartPlacement = if (front) frontDartPlacement else backDartPlacement
-            require(dartPlacement > 0.0 && dartPlacement + dartIntake < waistSide.x) {
-                "دهانه پنس باید به‌طور کامل روی خط کمر واقعی همین نیم‌الگو قرار بگیرد."
+            // Figure 8 پشت: ساق‌ها از نقطه O تا ۱/۸ اینچ پس از I و K
+            // ادامه می‌یابند؛ جلو از دستور جداگانه Figure 4 پیروی می‌کند.
+            val backDartLegExtension = if (front) 0.0 else 0.3175
+            require(
+                dartPlacement - backDartLegExtension > 0.0 &&
+                    dartPlacement + dartIntake + backDartLegExtension < waistSide.x
+            ) {
+                "پایه‌های پنس با امتداد روش رسم باید به‌طور کامل روی خط کمر واقعی قرار بگیرند."
             }
             val hipSide = PatternPointCm(quarterHip, waistSide.y + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
@@ -330,8 +336,14 @@ object PatternDraftingEngine {
             val dart = PatternDart(
                 "$id-waist-dart",
                 dartApex,
-                PatternPointCm(dartCenter - dartHalf, waistlineYAt(dartCenter - dartHalf)),
-                PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf)),
+                PatternPointCm(
+                    dartCenter - dartHalf - backDartLegExtension,
+                    waistlineYAt(dartCenter - dartHalf - backDartLegExtension)
+                ),
+                PatternPointCm(
+                    dartCenter + dartHalf + backDartLegExtension,
+                    waistlineYAt(dartCenter + dartHalf + backDartLegExtension)
+                ),
                 attachmentLineId = "$id-waistline",
                 // آرمسترانگ: اضافه پنس کمر به سمت مرکز جلو/پشت خوابانده می‌شود.
                 // شکل نهایی درز با کاپ‌کردن الگو و ردیابی خط درز تعیین می‌شود.
