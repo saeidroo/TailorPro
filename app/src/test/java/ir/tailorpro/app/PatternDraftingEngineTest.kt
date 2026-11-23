@@ -69,12 +69,27 @@ class PatternDraftingEngineTest {
         val backCapLength = PatternGeometryMetrics.edgeLengthCm(
             sleeveCap.copy(segments = listOf(sleeveCap.segments.last()))
         )
-        assertEquals(front.notches.single().offsetCm,
-            sleeve.notches.first { it.id == "sleeve-cap-front-match" }.offsetCm, 0.0001)
-        assertEquals(frontCapLength + backCapLength / 3.0,
-            sleeve.notches.first { it.id == "sleeve-cap-back-double-1" }.offsetCm, 0.0001)
-        assertEquals(frontCapLength + backCapLength * 2.0 / 3.0,
-            sleeve.notches.first { it.id == "sleeve-cap-back-double-2" }.offsetCm, 0.0001)
+        val frontArmhole = front.edges.single { it.id == "front-armhole" }
+        val backArmhole = back.edges.single { it.id == "back-armhole" }
+        val frontSleeveNotch = sleeve.notches.single { it.id == "sleeve-cap-front-match" }
+        val backSleeveNotches = sleeve.notches.filter { it.id.startsWith("sleeve-cap-back-double") }
+            .sortedBy { it.offsetCm }
+        assertEquals(
+            front.notches.single().offsetCm / PatternGeometryMetrics.edgeLengthCm(frontArmhole),
+            frontSleeveNotch.offsetCm / frontCapLength,
+            0.0001
+        )
+        assertEquals(2, backSleeveNotches.size)
+        assertEquals(
+            back.notches.first().offsetCm / PatternGeometryMetrics.edgeLengthCm(backArmhole),
+            (backSleeveNotches.first().offsetCm - frontCapLength) / backCapLength,
+            0.0001
+        )
+        assertEquals(
+            back.notches.last().offsetCm / PatternGeometryMetrics.edgeLengthCm(backArmhole),
+            (backSleeveNotches.last().offsetCm - frontCapLength) / backCapLength,
+            0.0001
+        )
         listOf(front, back, sleeve).forEach { piece ->
             piece.notches.forEach { notch ->
                 val edge = piece.edges.single { it.id == notch.edgeId }
