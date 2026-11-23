@@ -1,0 +1,64 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternEngineJsonAdapterTest {
+    private val source = """
+        {
+          "format":"tailorpro/1",
+          "units":"cm",
+          "garment":4,
+          "seamAllowance":1,
+          "hemAllowance":2,
+          "pieces":[{
+            "id":"front",
+            "name":"Front",
+            "note":"۲ عدد",
+            "fold":true,
+            "pts":[[0,0],[10,0],[10,20],[0,20]],
+            "inner":[[[2,10],[3,8],[4,10]],[[5,5],[6,6]]],
+            "grain":[[5,2],[5,18]],
+            "notches":[[10,10]]
+          }]
+        }
+    """.trimIndent()
+
+    @Test
+    fun importsCentimetresAsMillimetresAndPreservesConstructionDetails() {
+        val imported = PatternEngineJsonAdapter.import(source, "draft-1", "w_skirt_straight")
+        val piece = imported.document.pieces.single()
+
+        assertEquals(100.0, piece.edges[0].segments.single().end.x, 0.0001)
+        assertEquals(1, piece.darts.size)
+        assertEquals(1, piece.internalLines.size)
+        assertEquals(1, piece.notches.size)
+        assertEquals(piece.edges[1].id, piece.notches.single().edgeId)
+        assertEquals(50.0, piece.notches.single().offsetMm, 0.0001)
+        assertEquals(2, piece.label.cutQuantity)
+        assertTrue(piece.label.cutOnFold)
+        assertEquals(50.0, piece.grainline!!.start.x, 0.0001)
+        assertTrue(imported.document.validate().isEmpty())
+        assertEquals(source, imported.sourceJson)
+        assertEquals(2, imported.warnings.size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnknownExportVersion() {
+        PatternEngineJsonAdapter.import(source.replace("tailorpro/1", "unknown/9"), "draft", "garment")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonFiniteCoordinates() {
+        PatternEngineJsonAdapter.import(source.replace("[10,20]", "[1e999,20]"), "draft", "garment")
+    }
+
+    @Test
+    fun doesNotPretendSeamAllowanceWasNormalized() {
+        val imported = PatternEngineJsonAdapter.import(source, "draft", "garment")
+        assertTrue(imported.document.pieces.single().edges.all { it.seamAllowanceMm == 0.0 })
+        assertFalse(imported.warnings.none { it.contains("زاپاس") })
+    }
+}
