@@ -56,6 +56,28 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun outerwearMustNotBeMisclassifiedAsOnePieceDress() {
+        listOf("w_manteau_simple", "w_manteau_coat", "m_jacket", "m_coat", "k_coat").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertTrue("$id must use an upper-body outerwear profile",
+                profile.engineModel.contains("مانتو") || profile.engineModel.contains("کت"))
+        }
+    }
+
+    @Test
+    fun onePieceGarmentsMustKeepSeparateBodiceAndSkirtLengths() {
+        listOf("w_dress_long", "w_jumpsuit", "k_girl_dress").forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertTrue("$id needs dress length",
+                profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.DRESS_LENGTH))
+            assertTrue("$id needs skirt/leg length",
+                profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.SKIRT_LENGTH))
+        }
+    }
+
+    @Test
     fun everyDeclaredProfileHasAllSourceMeasurementsInItsGarmentCatalog() {
         val ids = listOf(
             "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle", "w_skirt_pleated",
