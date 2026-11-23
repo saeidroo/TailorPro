@@ -273,6 +273,22 @@
     m => top(m, { L: Lc(m), fl: 2, open: 1.5, id: 'traditional-shirt', n: 'پیراهن سنتی' }, { k: 'long' }, 'shirt'),
     { len: 72, ease: 12 });
 
+
+  /* بادی زنانه و نوزادی: بالاتنهٔ متصل به فاق؛ تمام ابعاد بر حسب cm. */
+  const bodysuitGusset = (m, id, name) => {
+    const w = Math.max(8, m.hip * .22), h = Math.max(8, m.rise);
+    return [{ id, name, note: 'قطعه فاق بادی · برای هر لباس یک مجموعه', fold: false,
+      pts: [[0,0],[w,0],[w-2,h*.48],[w*.5,h],[2,h*.48]],
+      inner: [], grain: [[w*.5,3],[w*.5,h-3]], notches: [[w*.5,0]],
+      dims: [{a:[0,0],b:[w,0],d:3,c:'عرض فاق'},{a:[w*.5,0],b:[w*.5,h],d:3,c:'طول فاق'}] }];
+  };
+  add(WT, 'بادی زنانه', [...TF, 'rise'],
+    m => [...top(m,{L:Lc(m),fl:1,sl:1,nk:'scoop',id:'w-bodysuit',n:'بادی زنانه'},{k:'short'}), ...bodysuitGusset(m,'w-bodysuit-gusset','فاق بادی زنانه')],
+    {len:58,ease:6});
+  add(KD, 'بادی نوزاد', [...TF, 'rise'],
+    m => [...top(m,{L:Lc(m),fl:1,sl:1,nk:'round',id:'k-bodysuit',n:'بادی نوزاد'},{k:'short'}), ...bodysuitGusset(m,'k-bodysuit-gusset','فاق بادی نوزاد')],
+    {...KID,len:38,ease:8},1);
+
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
   tabs();
