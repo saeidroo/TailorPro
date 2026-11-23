@@ -67,6 +67,14 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun activeMeasurementMapCanBeDraftedWithoutFabricatingCustomerHistory() {
+        val document = CustomerPatternDraftAdapter.draft(
+            "w_blouse", savedMeasurement().detailedValues(), garmentLengthCm = 65.0
+        )
+        assertTrue(document.validate().isEmpty())
+    }
+
+    @Test
     fun adapterPassesDesignEaseAndSeamAllowanceToNativeEngine() {
         val document = CustomerPatternDraftAdapter.draft(
             "w_blouse", savedMeasurement(), garmentLengthCm = 65.0,
