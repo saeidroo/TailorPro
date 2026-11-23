@@ -24,7 +24,7 @@ coordinates and all measuring landmarks can be certified.
 | `BUST` | Full bust circumference | Front bust arc or back arc |
 | `FRONT_CROSS` | Across-front/chest width as currently described | Front bust arc or across-shoulder |
 | `BACK_CROSS` | Across-back width as currently described | Back arc or across-shoulder |
-| `SHOULDER` | One shoulder-to-shoulder span | Individual shoulder length or shoulder slope |
+| `SHOULDER` | One full tip-to-tip shoulder span, shared by front/back in the prototype | Armstrong's separate front and back across-shoulder measures, individual shoulder length, or shoulder slope |
 | `ARMHOLE` | Armscye circumference | Armhole depth |
 | `FRONT_BODICE_LENGTH` | Existing front length field | Full length, center-front length, or side length without a defined landmark |
 | `BACK_BODICE_LENGTH` | Existing back length field | Full length, center-back length, or side length without a defined landmark |
@@ -168,3 +168,16 @@ three native profiles remain preliminary and not approved for cutting.
 
 Source preview:
 https://api.pageplace.de/preview/DT0400.9781292037486_A24622054/preview-9781292037486_A24622054.pdf
+
+
+### Additional source distinction — across shoulder versus shoulder span
+
+Chapter 2, printed p. 37 (preview p. 37), defines across-shoulder separately:
+front is shoulder tip to center-front neck; back is shoulder tip to center-back
+neck. The measurement chart stores front and back values independently.
+TailorPro's existing SHOULDER key is a single full tip-to-tip span. The current
+engine halves that value and uses the same shoulder-tip x coordinate for both
+bodice pieces. This is a symmetric prototype approximation, not the source's
+separate front/back across-shoulder input. The form instruction, engine comment,
+and unit test now state this limitation. Do not rename or reinterpret existing
+customer values; add separate keys only with an end-to-end storage/UI migration.
