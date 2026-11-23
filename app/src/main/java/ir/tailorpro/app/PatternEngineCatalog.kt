@@ -69,7 +69,7 @@ object PatternEngineCatalog {
         "shoulder" to GarmentMeasurementKey.SHOULDER,
         "back" to GarmentMeasurementKey.BACK_BODICE_LENGTH,
         "len" to GarmentMeasurementKey.DRESS_LENGTH,
-        "skirtLen" to GarmentMeasurementKey.DRESS_LENGTH
+        "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
     )
 
     private val sleevelessTop = tailoredTop - setOf("sleeve", "arm", "wrist")
