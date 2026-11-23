@@ -110,10 +110,11 @@ object PatternDraftingEngine {
         require(frontCross in 18.0..60.0 && backCross in 18.0..60.0) {
             "Front and back cross measurements must each be within 18–60 cm"
         }
-        require(frontCross / 2.0 < bust / 4.0 + bustEaseCm / 4.0 &&
-            backCross / 2.0 < bust / 4.0 + bustEaseCm / 4.0) {
-            "Front and back cross widths must be narrower than the drafted quarter-bust width"
-        }
+        // Chapter 3 uses separate across-chest (#15) and across-back (#16)
+        // construction widths, each with 1/4 inch ease. The input fields store
+        // the full bilateral span, so halve only for a centred/symmetric form.
+        val frontAcrossChestGuide = frontCross / 2.0 + 0.635
+        val backAcrossGuide = backCross / 2.0 + 0.635
         require(frontLandmarks.pointB.y + waistToHip < garmentLength &&
             backLandmarks.pointB.y + waistToHip < garmentLength) {
             "Garment length must extend below the measured hip line"
@@ -271,17 +272,17 @@ object PatternDraftingEngine {
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
             // Project convention: FRONT_CROSS/BACK_CROSS store the full bilateral span.
-            // Armstrong pp. 37–38 permits measuring across the model and halving it only
-            // when the center lines are accurately centered. The half-span is used here as
-            // a preliminary x-control input; it does not geometrically reproduce the source
-            // armscye landmark or compensate for left/right asymmetry.
-            val measuredCrossHalf = (if (front) frontCross else backCross) / 2.0
+            // Armstrong Chapter 2 permits halving a cross-body measurement only when the
+            // centre line is confirmed centred. The #15/#16 + 1/4-inch guide widths now
+            // influence the curve controls; the curve still does not pass through the
+            // source's complete G-M-square / H-T-square landmark sequence.
+            val acrossBodyGuide = if (front) frontAcrossChestGuide else backAcrossGuide
             val armControl1 = PatternPointCm(
-                shoulderTip.x + (measuredCrossHalf - shoulderTip.x) * 0.65,
+                shoulderTip.x + (acrossBodyGuide - shoulderTip.x) * 0.65,
                 shoulderTip.y + armholeDepth * 0.25
             )
             val armControl2 = PatternPointCm(
-                measuredCrossHalf + (upperWidthCm - measuredCrossHalf) * 0.65,
+                acrossBodyGuide + (upperWidthCm - acrossBodyGuide) * 0.65,
                 armholeDepth - 2.0
             )
             val edges = listOf(
