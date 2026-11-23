@@ -491,3 +491,12 @@ No fold direction, folded transform, seam walking, or truing behavior has been
 added. These remain separate decisions requiring a documented method and
 physical verification. Older documents with no attachment reference remain
 valid; new native waist darts carry the reference explicitly.
+
+
+A final contract check also requires internal construction-line identifiers to
+be unique within each piece. A dart attachment reference must resolve to
+exactly one line; an absent or ambiguous target is reported as unresolved.
+This avoids silently measuring against the first of multiple same-named lines.
+The legacy JSON importer still creates darts without attachment metadata, which
+remains valid under the optional-reference compatibility rule; this audit does
+not claim that imported legacy darts have been semantically attached.
