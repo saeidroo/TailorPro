@@ -334,21 +334,22 @@ Armstrong measurement set. Keep this distinction visible until the source-based
 engine replaces them.
 
 
-## Geometry status — #5 remains separate from the #6 prototype reference
+## Geometry status — measured A–B / B–D landmarks are connected
 
-The earlier prototype passed `FRONT_BODICE_LENGTH` and `BACK_BODICE_LENGTH`
-(Center Length #5) directly to `waistY`. That mismatch was corrected when
-`FRONT_FULL_LENGTH` and `BACK_FULL_LENGTH` were added as separate persisted
-keys. The current engine now reads #5 independently and passes #6 to its
-prototype `waistY` values.
+The earlier prototype incorrectly passed `FRONT_BODICE_LENGTH` and
+`BACK_BODICE_LENGTH` (Center Length #5) directly to `waistY`. Separate
+persisted #6 keys corrected the input distinction. The current engine now
+constructs `BodiceCenterlineLandmarks` for each side:
+- A–B is Full Length (#6); the front includes the source 1/8-inch allowance.
+- B–D is Center Length (#5).
+- B sets the waistline; D is the endpoint of the provisional neckline curve
+  and the upper endpoint of the center edge.
 
-This is only an input-separation correction. The current `waistY` coordinate
-still does not prove that the source A–B line is represented correctly: the
-engine's `centerNeck` starts at a nonzero `neckDepth`, and there is no explicit
-A/B/D landmark model or source-defined neckline endpoint at D. The next engine
-revision must reconcile the coordinate origin and model A–B and B–D explicitly
-before claiming source-equivalent construction. Preserve the #5 and #6 keys
-and existing customer values; do not alias or migrate one into the other.
+The #5 value is not used as a vertical coordinate by itself. The remaining
+neckline start, shoulder geometry, armscye, dart shaping and waist shaping are
+still heuristic. Preserve the #5 and #6 persisted keys and existing customer
+values; do not alias or migrate one into the other. This partial integration
+does not make the block source-complete or approved for cutting.
 
 
 ## Source centerline landmark helper — 2026-11-23
