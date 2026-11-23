@@ -80,6 +80,27 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun backNeckGeometryIsIndependentOfGeneralNeckCircumference() {
+        val firstValues = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.NECK] = 36.0
+            this[GarmentMeasurementKey.BACK_NECK_WIDTH] = 8.0
+        }
+        val secondValues = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.NECK] = 54.0
+            this[GarmentMeasurementKey.BACK_NECK_WIDTH] = 8.0
+        }
+        val first = PatternDraftingEngine.draftBasicBlouse("w_blouse", firstValues)
+        val second = PatternDraftingEngine.draftBasicBlouse("w_blouse", secondValues)
+        val firstNeck = first.pieces.single { it.id == "back" }
+            .edges.single { it.id == "back-neck" }.segments.single()
+        val secondNeck = second.pieces.single { it.id == "back" }
+            .edges.single { it.id == "back-neck" }.segments.single()
+
+        assertEquals(firstNeck.start, secondNeck.start)
+        assertEquals(firstNeck.end, secondNeck.end)
+    }
+
+    @Test
     fun nativeBackNeckMeasurementIsRequiredAndValidated() {
         val missing = blouseMeasurements().toMutableMap().apply {
             remove(GarmentMeasurementKey.BACK_NECK_WIDTH)
