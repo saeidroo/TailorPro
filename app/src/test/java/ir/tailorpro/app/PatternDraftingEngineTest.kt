@@ -174,6 +174,8 @@ class PatternDraftingEngineTest {
         assertEquals(frontCurve.end, backCurve.start)
         assertEquals(0.0, frontCurve.end.y - frontCurve.control2.y, 0.0001)
         assertEquals(0.0, backCurve.control1.y - backCurve.start.y, 0.0001)
+        assertTrue(frontCurve.control1.y >= frontCurve.end.y)
+        assertTrue(backCurve.control2.y >= backCurve.start.y)
         assertTrue(backCurve.control1.x > backCurve.start.x)
         assertTrue(frontCurve.end.x > frontCurve.control2.x)
 
