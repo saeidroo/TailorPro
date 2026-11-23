@@ -164,7 +164,8 @@ object GarmentCatalog {
     private val womensShirtMeasurements = upperBodyMeasurements + setOf(
         GarmentMeasurementKey.NECK,
         GarmentMeasurementKey.WRIST,
-        GarmentMeasurementKey.ARMHOLE
+        GarmentMeasurementKey.ARMHOLE,
+        GarmentMeasurementKey.WAIST_TO_HIP
     )
     /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
     private val mensTshirtMeasurements = (upperBodyMeasurements - GarmentMeasurementKey.WRIST) + setOf(
