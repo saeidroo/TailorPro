@@ -482,12 +482,11 @@ reference resolves and the shortest distance from each dart leg endpoint to
 the referenced polyline. It intentionally reports distances rather than
 applying an unverified pass/fail tolerance or moving the geometry.
 
-The current engine places both waist-dart endpoints 0.2 cm above the computed
-waistline (`waistlineYAt(x) - 0.2`). This offset was preserved rather than
-silently removed. The new diagnostic and native-engine regression test expose
-that gap (within the current test bound of 0–0.3 cm) so its purpose can be
-reviewed against the chosen drafting method before any correction. This is not
-yet proof that the legs are correctly attached for sewing.
+At the time this audit entry was first recorded, both waist-dart endpoints
+were placed 0.2 cm above the computed waistline. A later geometry correction
+removed that unexplained offset: current native dart endpoints are constructed
+directly on the referenced waistline. The diagnostic remains useful for
+detecting future attachment drift.
 
 No fold direction, folded transform, seam walking, or truing behavior has been
 added. These remain separate decisions requiring a documented method and
@@ -517,18 +516,20 @@ no construction point is moved.
 The waistline construction stored by the current native engine is a straight
 segment from the centre-waist point to the actual side-waist point. The
 function `waistlineYAt(x)` interpolates linearly between those same endpoints;
-it is not a separate curved waist seam. Each waist-dart leg is placed
-0.2 cm above that line in the vertical coordinate.
+it is not a separate curved waist seam. The native engine previously placed
+each dart leg 0.2 cm above this line in the vertical coordinate. That offset
+had no verified method-based justification and meant the dart legs were not
+actually attached to their declared construction line.
 
-The attachment diagnostic, however, reports the shortest **perpendicular**
-distance to the line segment. On a sloped waistline this distance is generally
-less than the 0.2 cm vertical offset (the two quantities coincide only for a
-horizontal line). The earlier 0–0.3 cm test range is therefore a broad
-regression guard, not a sewing tolerance or a method-derived allowance.
+The native engine now places both dart-leg endpoints directly on the
+referenced waistline (`waistlineYAt(x)` with no vertical offset). The
+diagnostic therefore reports zero distance for both legs in all three native
+models. A regression test checks this exact attachment for front and back
+pieces in `w_blouse`, `w_shirt`, and `w_tunic`. The separate synthetic
+metric test retains a non-zero offset fixture to verify that the diagnostic
+can still measure a genuine distance.
 
-A native-model regression test now runs the diagnostic for both bodice pieces
-in `w_blouse`, `w_shirt`, and `w_tunic`, verifies that each attachment
-reference resolves, and checks that the measured perpendicular offsets are
-finite positive values below the 0.2 cm vertical construction offset. This
-test is structural/numeric only; it does not approve the dart for folding,
-seam truing, cutting, or fitting.
+This correction establishes geometric attachment to the current straight
+construction line only. It does not establish that the line is the final
+sewing seam, define a fold direction, implement a folded transform, or true
+the adjoining seam. It is not approval for cutting or fitting.
