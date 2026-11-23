@@ -221,7 +221,17 @@ class PatternDraftingEngineTest {
         val firstSide = first.internalLines.single { it.id == "front-side-length-11" }.points
         val firstWaist = first.internalLines.single { it.id == "front-waistline" }.points
 
-        assertEquals(firstWaist.last(), firstStrap.last())
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_BUST_ARC) + 0.635,
+            firstStrap.last().x, 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_STRAP) + 0.3175,
+            firstStrap.first().distanceTo(firstStrap.last()), 0.0001
+        )
+        val frontWaistY = firstWaist.first().y
+        assertTrue(firstStrap.last().y in
+            (frontWaistY - BodiceFrontStrapLandmark.E_LINE_HEIGHT_CM)..frontWaistY)
         assertEquals(
             values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) + 0.635,
             firstSide.last().x, 0.0001
@@ -239,7 +249,9 @@ class PatternDraftingEngineTest {
             .pieces.single { it.id == "front" }
         val longerWaist = longerFront.internalLines.single { it.id == "front-waistline" }.points
         val longerSide = longerFront.internalLines.single { it.id == "front-side-length-11" }.points
+        val longerStrapGuide = longerFront.internalLines.single { it.id == "front-strap-8" }.points
         assertTrue(longerWaist.last().y > firstWaist.last().y)
+        assertTrue(longerStrapGuide.last().y > firstStrap.last().y)
         assertEquals(
             values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
             longerSide.first().distanceTo(longerSide.last()), 0.0001
