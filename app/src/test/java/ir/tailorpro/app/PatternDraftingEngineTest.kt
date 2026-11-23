@@ -219,8 +219,12 @@ class PatternDraftingEngineTest {
             .segments.single() as PatternSegment.Line
         assertEquals(values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
             frontSideEdge.start.distanceTo(frontSideEdge.end), 0.0001)
+        assertEquals(frontSideGuide.first(), frontSideEdge.start)
+        assertEquals(frontSideGuide.last(), frontSideEdge.end)
         assertEquals(values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
             backSideEdge.start.distanceTo(backSideEdge.end), 0.0001)
+        assertEquals(backSideGuide.first(), backSideEdge.start)
+        assertEquals(backSideGuide.last(), backSideEdge.end)
 
         val frontWaist = front.internalLines.single { it.id == "front-waistline" }.points
         val backWaist = back.internalLines.single { it.id == "back-waistline" }.points
