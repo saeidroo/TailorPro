@@ -108,29 +108,35 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
-    fun multiEdgeSleeveCapJoinChecksExplicitEaseAgainstCombinedArmholePath() {
-        val body = rectanglePiece("body", 100.0, 60.0)
+    fun sleeveCapJoinChecksExplicitEaseAgainstFrontAndBackArmholes() {
+        val front = rectanglePiece("front", 50.0, 60.0)
+        val back = rectanglePiece("back", 50.0, 60.0)
         val sleeve = rectanglePiece("sleeve", 102.0, 60.0)
         val document = TailorPatternDocument(
             id = "sleeve-join",
             garmentId = "test",
             designVersion = "1",
             revision = 1,
-            pieces = listOf(body, sleeve),
+            pieces = listOf(front, back, sleeve),
             seamJoins = listOf(
                 PatternSeamJoin(
                     id = "sleeve-cap-to-armhole",
-                    firstPath = PatternSeamPath("body", listOf("e1", "e2")),
-                    secondPath = PatternSeamPath("sleeve", listOf("e1")),
+                    firstPath = PatternSeamPath(listOf(
+                        PatternSeamEdgeRef("front", "e1"),
+                        PatternSeamEdgeRef("back", "e1")
+                    )),
+                    secondPath = PatternSeamPath(listOf(
+                        PatternSeamEdgeRef("sleeve", "e1")
+                    )),
                     expectedEaseCm = 2.0
                 )
             )
         )
         val check = PatternGeometryMetrics.checkSeamJoins(document).single()
-        assertEquals(160.0, check.firstPathLengthCm, 0.001)
+        assertEquals(100.0, check.firstPathLengthCm, 0.001)
         assertEquals(102.0, check.secondPathLengthCm, 0.001)
-        assertEquals(-58.0, check.actualEaseCm, 0.001)
-        assertFalse(check.withinTolerance)
+        assertEquals(2.0, check.actualEaseCm, 0.001)
+        assertTrue(check.withinTolerance)
     }
 
     @Test
