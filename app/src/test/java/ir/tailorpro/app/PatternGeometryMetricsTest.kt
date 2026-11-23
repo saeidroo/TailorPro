@@ -125,6 +125,60 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun pointToPolylineDistanceUsesClosestPointOnEverySegment() {
+        val line = PatternInternalLine(
+            id = "angled",
+            points = listOf(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(10.0, 0.0),
+                PatternPointCm(10.0, 10.0)
+            )
+        )
+
+        assertEquals(3.0, PatternGeometryMetrics.pointToPolylineDistanceCm(
+            PatternPointCm(5.0, 3.0), line
+        ), 1e-9)
+        assertEquals(2.0, PatternGeometryMetrics.pointToPolylineDistanceCm(
+            PatternPointCm(12.0, 8.0), line
+        ), 1e-9)
+        assertEquals(5.0, PatternGeometryMetrics.pointToPolylineDistanceCm(
+            PatternPointCm(-3.0, 4.0), line
+        ), 1e-9)
+    }
+
+    @Test
+    fun pointToPolylineDistanceHandlesZeroLengthSegments() {
+        val line = PatternInternalLine(
+            id = "repeated",
+            points = listOf(
+                PatternPointCm(2.0, 2.0),
+                PatternPointCm(2.0, 2.0),
+                PatternPointCm(8.0, 2.0)
+            )
+        )
+
+        assertEquals(3.0, PatternGeometryMetrics.pointToPolylineDistanceCm(
+            PatternPointCm(5.0, 5.0), line
+        ), 1e-9)
+    }
+
+    @Test
+    fun pointToPolylineDistanceRejectsNonFiniteGeometry() {
+        val line = PatternInternalLine(
+            id = "invalid",
+            points = listOf(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(Double.POSITIVE_INFINITY, 1.0)
+            )
+        )
+        val error = runCatching {
+            PatternGeometryMetrics.pointToPolylineDistanceCm(PatternPointCm(0.0, 0.0), line)
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+    }
+
+    @Test
     fun dartAttachmentDiagnosticReportsTheCurrentTwoMillimetreOffset() {
         val waistline = PatternInternalLine(
             id = "front-waistline",
