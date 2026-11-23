@@ -35,6 +35,7 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.HIP to 98.0,
         GarmentMeasurementKey.WAIST_TO_HIP to 18.0,
         GarmentMeasurementKey.NECK to 36.0,
+        GarmentMeasurementKey.BACK_NECK_WIDTH to 8.255,
         GarmentMeasurementKey.FRONT_ACROSS_SHOULDER to 21.5,
         GarmentMeasurementKey.BACK_ACROSS_SHOULDER to 22.0,
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE to 44.5,
@@ -61,6 +62,41 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.WRIST to 17.0,
         GarmentMeasurementKey.DRESS_LENGTH to 65.0
     )
+
+    @Test
+    fun nativeBackNeckUsesItsOwnMeasuredWidthInsteadOfDividingNeckCircumference() {
+        val values = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.NECK] = 54.0
+            this[GarmentMeasurementKey.BACK_NECK_WIDTH] = 7.0
+        }
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val neckEdge = document.pieces.single { it.id == "back" }
+            .edges.single { it.id == "back-neck" }
+        assertEquals(
+            7.0 + BodiceShoulderLandmarks.BACK_NECK_ALLOWANCE_CM,
+            neckEdge.segments.last().end.x,
+            0.0001
+        )
+    }
+
+    @Test
+    fun nativeBackNeckMeasurementIsRequiredAndValidated() {
+        val missing = blouseMeasurements().toMutableMap().apply {
+            remove(GarmentMeasurementKey.BACK_NECK_WIDTH)
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", missing)
+        }.isFailure)
+
+        listOf(2.0, 16.0, Double.NaN).forEach { invalidWidth ->
+            val values = blouseMeasurements().toMutableMap().apply {
+                this[GarmentMeasurementKey.BACK_NECK_WIDTH] = invalidWidth
+            }
+            assertTrue(runCatching {
+                PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            }.isFailure)
+        }
+    }
 
     @Test
     fun nativeBodiceDraftRejectsMissingFrontLengthInsteadOfInferringFromBack() {
