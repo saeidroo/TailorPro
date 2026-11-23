@@ -18,6 +18,8 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.SHOULDER_LENGTH to 14.5,
         GarmentMeasurementKey.FRONT_BUST_ARC to 25.4,
         GarmentMeasurementKey.BACK_ARC to 21.9075,
+        GarmentMeasurementKey.FRONT_BUST_DEPTH to 24.0,
+        GarmentMeasurementKey.FRONT_BUST_SPAN to 9.5,
         GarmentMeasurementKey.FRONT_CROSS to 32.0,
         GarmentMeasurementKey.BACK_CROSS to 36.0,
         GarmentMeasurementKey.BACK_BODICE_LENGTH to 42.5,
@@ -68,6 +70,46 @@ class PatternDraftingEngineTest {
                 PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
             }.isFailure)
         }
+    }
+
+
+    @Test
+    fun sourceBustDepthAndHalfSpanLocateFrontBustPointAndDartApex() {
+        val values = blouseMeasurements()
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val front = document.pieces.single { it.id == "front" }
+        val depthGuide = front.internalLines.single { it.id == "front-bust-depth-9" }.points
+        val spanGuide = front.internalLines.single { it.id == "front-bust-span-10" }.points
+        val bustPoint = spanGuide.last()
+        val dartApex = front.darts.single().apex
+
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_DEPTH),
+            depthGuide.first().distanceTo(depthGuide.last()), 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 0.635,
+            spanGuide.first().distanceTo(spanGuide.last()), 0.0001)
+        assertEquals(0.0, spanGuide.first().x, 0.0001)
+        assertEquals(spanGuide.last().y, depthGuide.last().y, 0.0001)
+        assertEquals(bustPoint.x, dartApex.x, 0.0001)
+        assertEquals(1.5875, dartApex.y - bustPoint.y, 0.0001)
+    }
+
+    @Test
+    fun nativeDraftRejectsMissingOrImpossibleBustDepthAndSpan() {
+        listOf(
+            GarmentMeasurementKey.FRONT_BUST_DEPTH,
+            GarmentMeasurementKey.FRONT_BUST_SPAN
+        ).forEach { key ->
+            val values = blouseMeasurements().toMutableMap().apply { remove(key) }
+            assertTrue("$key باید الزامی باشد", runCatching {
+                PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            }.isFailure)
+        }
+        val tooDeep = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BUST_DEPTH] = 45.0
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", tooDeep)
+        }.isFailure)
     }
 
     @Test
