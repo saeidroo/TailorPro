@@ -4,28 +4,28 @@ import kotlin.math.abs
 
 /**
  * Deterministic geometry measurements for TailorPro Pattern IR.
- * Returned lengths are millimetres and areas are square millimetres.
+ * Returned lengths are centimetres and areas are square centimetres.
  */
 object PatternGeometryMetrics {
-    data class BoundsMm(
+    data class BoundsCm(
         val minX: Double,
         val minY: Double,
         val maxX: Double,
         val maxY: Double
     ) {
-        val widthMm: Double get() = maxX - minX
-        val heightMm: Double get() = maxY - minY
+        val widthCm: Double get() = maxX - minX
+        val heightCm: Double get() = maxY - minY
     }
 
     data class SeamLengthCheck(
         val seamPairId: String,
-        val firstLengthMm: Double,
-        val secondLengthMm: Double,
-        val differenceMm: Double,
+        val firstLengthCm: Double,
+        val secondLengthCm: Double,
+        val differenceCm: Double,
         val withinTolerance: Boolean
     )
 
-    fun edgeLengthMm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
+    fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         return edge.segments.sumOf { segment ->
             when (segment) {
@@ -38,14 +38,14 @@ object PatternGeometryMetrics {
         }
     }
 
-    fun piecePerimeterMm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): Double =
-        piece.edges.sumOf { edgeLengthMm(it, curveSteps) }
+    fun piecePerimeterCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): Double =
+        piece.edges.sumOf { edgeLengthCm(it, curveSteps) }
 
     /**
      * Signed shoelace area of the closed boundary. Positive means counter-clockwise
      * in the ordinary Cartesian coordinate system. Curves are sampled deterministically.
      */
-    fun pieceSignedAreaMm2(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
+    fun pieceSignedAreaCm2(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         val boundary = piece.edges.flatMap { edge ->
             edge.segments.flatMap { segment ->
@@ -63,7 +63,7 @@ object PatternGeometryMetrics {
         } / 2.0
     }
 
-    fun pieceBoundsMm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsMm? {
+    fun pieceBoundsCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsCm? {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         val points = piece.edges.flatMap { edge ->
             edge.segments.flatMap { segment ->
@@ -74,7 +74,7 @@ object PatternGeometryMetrics {
             }
         }.filter { it.isFinite() }
         if (points.isEmpty()) return null
-        return BoundsMm(
+        return BoundsCm(
             minX = points.minOf { it.x },
             minY = points.minOf { it.y },
             maxX = points.maxOf { it.x },
@@ -88,11 +88,11 @@ object PatternGeometryMetrics {
      */
     fun checkPairedSeamLengths(
         document: TailorPatternDocument,
-        toleranceMm: Double = DEFAULT_SEAM_LENGTH_TOLERANCE_MM,
+        toleranceCm: Double = DEFAULT_SEAM_LENGTH_TOLERANCE_CM,
         curveSteps: Int = DEFAULT_CURVE_STEPS
     ): List<SeamLengthCheck> {
-        require(toleranceMm.isFinite() && toleranceMm >= 0.0) {
-            "toleranceMm must be finite and non-negative"
+        require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
+            "toleranceCm must be finite and non-negative"
         }
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
 
@@ -102,20 +102,20 @@ object PatternGeometryMetrics {
                 ?.edges?.firstOrNull { it.id == pair.firstEdgeId } ?: return@mapNotNull null
             val second = pieces[pair.secondPieceId]
                 ?.edges?.firstOrNull { it.id == pair.secondEdgeId } ?: return@mapNotNull null
-            val firstLength = edgeLengthMm(first, curveSteps)
-            val secondLength = edgeLengthMm(second, curveSteps)
+            val firstLength = edgeLengthCm(first, curveSteps)
+            val secondLength = edgeLengthCm(second, curveSteps)
             val difference = abs(firstLength - secondLength)
             SeamLengthCheck(
                 seamPairId = pair.id,
-                firstLengthMm = firstLength,
-                secondLengthMm = secondLength,
-                differenceMm = difference,
-                withinTolerance = difference <= toleranceMm
+                firstLengthCm = firstLength,
+                secondLengthCm = secondLength,
+                differenceCm = difference,
+                withinTolerance = difference <= toleranceCm
             )
         }
     }
 
-    private fun flatten(curve: PatternSegment.CubicBezier, steps: Int): List<PatternPointMm> =
+    private fun flatten(curve: PatternSegment.CubicBezier, steps: Int): List<PatternPointCm> =
         (0..steps).map { step ->
             val t = step.toDouble() / steps
             val u = 1.0 - t
@@ -123,12 +123,12 @@ object PatternGeometryMetrics {
             val b = 3.0 * u * u * t
             val c = 3.0 * u * t * t
             val d = t * t * t
-            PatternPointMm(
+            PatternPointCm(
                 x = a * curve.start.x + b * curve.control1.x + c * curve.control2.x + d * curve.end.x,
                 y = a * curve.start.y + b * curve.control1.y + c * curve.control2.y + d * curve.end.y
             )
         }
 
     const val DEFAULT_CURVE_STEPS = 64
-    const val DEFAULT_SEAM_LENGTH_TOLERANCE_MM = 3.0
+    const val DEFAULT_SEAM_LENGTH_TOLERANCE_CM = 3.0
 }
