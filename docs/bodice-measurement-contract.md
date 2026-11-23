@@ -356,23 +356,28 @@ measurement keys. The following constraints are confirmed in the current code:
   `MeasurementValueKind.BODY`; new true body measurements must preserve that
   classification if they are intended to become reusable customer history.
 
-### Safe consequence
+### Safe consequence and current implementation
 
-Do not add the Chapter 2/3 measurement keys to the enum in isolation. The next
-implementation must decide how source-specific drafting measurements are
-presented in the general customer notebook, then update the catalog definitions,
-the three model requirements, the adapter, engine consumption, JSON round-trip
-tests, and old-record/missing-value tests together. In particular, never treat
-a value as implemented merely because it appears in the form or survives JSON
-serialization. A drafting input is complete only when its measured landmark
-feeds the corresponding named construction point/constraint in the engine.
+The source-specific #7/#12/#13/#14 measurements have now been added together
+across the enum, Persian measurement definitions, the three native model
+profiles, adapter validation, engine geometry, JSON-backed customer records,
+and regression tests. The general customer notebook displays BODY fields from
+the shared entry catalog; the model-specific pattern screen displays only the
+selected garment's required fields. This behavior is intentional for now and
+must remain explicit when further source-specific fields are introduced.
 
-The current native adapter still requires the earlier prototype inputs
-(`BUST`, `WAIST`, `HIP`, `SHOULDER`, `FRONT_CROSS`, `BACK_CROSS`,
-front/back bodice lengths, waist-to-hip depth, sleeve length, upper arm and
-wrist). Those requirements are prototype dependencies, not a source-complete
-Armstrong measurement set. Keep this distinction visible until the source-based
-engine replaces them.
+The current native adapter requires BUST, WAIST, HIP, NECK, front/back Across
+Shoulder (#14), front/back Shoulder Slope (#7), Shoulder Length (#13), front
+and back cross widths, front/back Center Length (#5), front/back Full Length
+(#6), waist-to-hip depth, sleeve length, upper arm and wrist. The legacy
+full-span SHOULDER key remains readable but is no longer required by the three
+native blocks. DRESS_LENGTH is supplied separately as a garment dimension.
+
+Never treat a value as implemented merely because it appears in the form or
+survives JSON serialization. A drafting input is complete only when its
+measured landmark feeds the corresponding named construction point/constraint
+in the engine. The remaining missing source measurements are tracked in the
+safe implementation order below.
 
 
 ## Geometry status — measured A–B / B–D landmarks are connected
