@@ -183,7 +183,7 @@ and unit test now state this limitation. Do not rename or reinterpret existing
 customer values; add separate keys only with an end-to-end storage/UI migration.
 ## Chapter 3 drafting traceability — front and back bodice
 
-Source checked against the accessible Chapter 3 text, printed pp. 40–43, figures 1–10. This is a dependency audit, not a claim that the current engine implements the book. Source allowances are inch-based; any future port must convert constants explicitly (1 inch = 2.54 cm).
+Source checked against the accessible Chapter 3 text: front bodice draft, printed pp. 46–47 (figures 1–5), and back bodice draft, printed pp. 48–49 (figures 6–10). The corresponding form-measurement chart is on printed pp. 73–74. This is a dependency audit, not a claim that the current engine implements the book. Source allowances are inch-based; any future port must convert constants explicitly (1 inch = 2.54 cm).
 
 ### Front bodice sequence (printed pp. 40–41)
 
