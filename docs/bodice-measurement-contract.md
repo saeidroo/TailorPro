@@ -232,13 +232,13 @@ Source checked against the accessible Chapter 3 text, printed pp. 40–43, figur
 
 ### Consequences for the current engine
 
-The current implementation uses quarter-circumference values for bust, waist and hip; a shared shoulder half-span; fixed shoulder drop; estimated armhole depth; formula-derived dart intake; and one generic dart per bodice. Armstrong's Chapter 3 instead constructs front and back from independent arcs, separate shoulder/slope/length landmarks, front bust-point geometry, different waist/dart operations, and distinct armhole guide points.
+The current implementation uses quarter-circumference values for bust, waist and hip; a shared shoulder half-span; fixed shoulder drop; estimated armhole depth; formula-derived dart intake; and one generic dart per bodice. Armstrong's Chapter 3 instead constructs front and back from independent arcs, separate front/back across-shoulder and slope landmarks, one shoulder-length input, front bust-point geometry, different waist/dart operations, and distinct armhole guide points.
 
 Accordingly, quarterBust, shoulderHalf, armholeDepth, shoulderDrop, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. Changing their constants cannot make the draft Armstrong-compliant.
 
 ### Safe implementation order
 
-1. Define distinct Persian-described keys for full length; front/back across shoulder, shoulder slope and shoulder length; front bust arc; back arc; bust depth and span; front/back dart placement; front/back waist arc; side length; and back neck.
+1. Define distinct Persian-described keys for full length; front/back across shoulder and shoulder slope; shoulder length; front bust arc; back arc; bust depth and span; front/back dart placement; front/back waist arc; side length; and back neck.
 2. Verify endpoints, tape path, posture and repeatability against the source figures before exposing each key in the customer form.
 3. Wire each approved key through garment requirements, UI, JSON persistence, legacy handling, adapter, engine and tests as one compatibility-reviewed change.
 4. Implement numbered source construction as explicit named points and constraints; do not retain heuristic coordinates as silent fallbacks.
