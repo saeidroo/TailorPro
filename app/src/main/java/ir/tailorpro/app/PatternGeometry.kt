@@ -83,8 +83,10 @@ data class PatternSeamPair(
     val secondEdgeId: String
 )
 
-/** A seam path may consist of multiple consecutive edges, e.g. front + back armholes. */
-data class PatternSeamPath(val pieceId: String, val edgeIds: List<String>)
+data class PatternSeamEdgeRef(val pieceId: String, val edgeId: String)
+
+/** A seam path may span multiple pieces, e.g. front + back armholes. */
+data class PatternSeamPath(val edges: List<PatternSeamEdgeRef>)
 
 /** Compares two joined seam paths while preserving intentional ease as explicit design data. */
 data class PatternSeamJoin(
@@ -218,8 +220,9 @@ data class TailorPatternDocument(
                 add("آزادی درز ${join.id} باید عددی و نامنفی باشد.")
             }
             listOf(join.firstPath, join.secondPath).forEach { path ->
-                if (path.edgeIds.isEmpty() || path.edgeIds.distinct().size != path.edgeIds.size ||
-                    path.edgeIds.any { it !in edgeIdsByPiece[path.pieceId].orEmpty() }) {
+                if (path.edges.isEmpty() ||
+                    path.edges.map { it.pieceId to it.edgeId }.distinct().size != path.edges.size ||
+                    path.edges.any { it.edgeId !in edgeIdsByPiece[it.pieceId].orEmpty() }) {
                     add("مسیر اتصال ${join.id} به قطعه یا لبه ناموجود اشاره می‌کند.")
                 }
             }
