@@ -147,6 +147,18 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun pointToPolylineDistanceAvoidsSquaringLargeFiniteSegments() {
+        val line = PatternInternalLine(
+            id = "large-but-finite",
+            points = listOf(PatternPointCm(0.0, 0.0), PatternPointCm(1e200, 0.0))
+        )
+
+        assertEquals(3.0, PatternGeometryMetrics.pointToPolylineDistanceCm(
+            PatternPointCm(5e199, 3.0), line
+        ), 1e-9)
+    }
+
+    @Test
     fun pointToPolylineDistanceHandlesZeroLengthSegments() {
         val line = PatternInternalLine(
             id = "repeated",
