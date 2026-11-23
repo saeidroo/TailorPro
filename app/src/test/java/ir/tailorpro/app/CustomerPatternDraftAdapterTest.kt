@@ -40,6 +40,12 @@ class CustomerPatternDraftAdapterTest {
                 .any { it.key == GarmentMeasurementKey.WAIST_TO_HIP })
             assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.FRONT_CROSS))
             assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.BACK_CROSS))
+            assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.FRONT_BUST_ARC))
+            assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.BACK_ARC))
+            assertTrue(MeasurementCatalog.fieldsFor(garment)
+                .any { it.key == GarmentMeasurementKey.FRONT_BUST_ARC })
+            assertTrue(MeasurementCatalog.fieldsFor(garment)
+                .any { it.key == GarmentMeasurementKey.BACK_ARC })
         }
         assertTrue(MeasurementCatalog.entryFields
             .any { it.key == GarmentMeasurementKey.WAIST_TO_HIP })
@@ -66,6 +72,8 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
             GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
             GarmentMeasurementKey.SHOULDER_LENGTH,
+            GarmentMeasurementKey.FRONT_BUST_ARC,
+            GarmentMeasurementKey.BACK_ARC,
             GarmentMeasurementKey.FRONT_CROSS,
             GarmentMeasurementKey.BACK_CROSS,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
