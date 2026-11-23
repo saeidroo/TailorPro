@@ -205,6 +205,31 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun frontFigureFourConstructionMeasuresPQAndKRFromSourceSequenceForAllModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val values = blouseMeasurements()
+            val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                .pieces.single { it.id == "front" }
+            val pointF = front.internalLines.single { it.id == "front-dart-point-f" }.points.last()
+            val pointK = front.internalLines.single { it.id == "front-dart-point-k" }.points.last()
+            val pointQ = front.internalLines.single { it.id == "front-dart-point-q" }.points.last()
+            val pointR = front.internalLines.single { it.id == "front-dart-point-r" }.points.last()
+            val waistline = front.internalLines.single { it.id == "front-waistline" }.points
+            val pointB = waistline.first()
+            val pointP = waistline.last()
+            val expectedPq = values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) +
+                0.635 - pointB.distanceTo(pointF)
+
+            assertEquals(expectedPq, pointP.distanceTo(pointQ), 0.0001)
+            assertEquals(pointK.distanceTo(pointF), pointK.distanceTo(pointR), 0.0001)
+            // Q باید روی مسیر P–F قرار داشته باشد؛ این کنترل، طول را به جای مختصات حدسی می‌سنجد.
+            val pf = pointP.distanceTo(pointF)
+            assertTrue(pointP.distanceTo(pointQ) < pf)
+            assertTrue(pointK.distanceTo(pointQ) > 0.0)
+        }
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrImpossibleBustDepthAndSpan() {
         listOf(
             GarmentMeasurementKey.FRONT_BUST_DEPTH,
