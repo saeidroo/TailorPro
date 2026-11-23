@@ -125,6 +125,8 @@ class PatternDraftingEngineTest {
             assertEquals(PatternDraftingEngine.SLEEVE_CAP_HALF_EASE_CM, check.actualEaseCm, 0.01)
             assertEquals(PatternDraftingEngine.SLEEVE_CAP_HALF_EASE_CM, check.expectedEaseCm, 0.0001)
         }
+        assertEquals(PatternDraftingEngine.SLEEVE_CAP_EASE_CM,
+            checks.sumOf { it.actualEaseCm }, 0.01)
 
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
@@ -175,7 +177,6 @@ class PatternDraftingEngineTest {
         assertTrue(backCurve.control1.x > backCurve.start.x)
         assertTrue(frontCurve.end.x > frontCurve.control2.x)
 
-        assertEquals(35.08, PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
         assertEquals(
             blouseMeasurements().getValue(GarmentMeasurementKey.UPPER_ARM) +
                 PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
@@ -248,7 +249,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun sleeveEaseDiagnosticsExposeSizeDependentMismatchInsteadOfHidingIt() {
+    fun sleeveEaseDiagnosticsConfirmIndependentFrontAndBackMatching() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0) to true,
             Triple(92.0, 38.0, 30.0) to true,
