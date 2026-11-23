@@ -101,6 +101,21 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun generalNeckCircumferenceIsOptionalForNativeBackNeckDrafting() {
+        val values = blouseMeasurements().toMutableMap().apply {
+            remove(GarmentMeasurementKey.NECK)
+        }
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val neckEdge = document.pieces.single { it.id == "back" }
+            .edges.single { it.id == "back-neck" }
+        assertEquals(
+            8.255 + BodiceShoulderLandmarks.BACK_NECK_ALLOWANCE_CM,
+            neckEdge.segments.last().end.x,
+            0.0001
+        )
+    }
+
+    @Test
     fun nativeBackNeckMeasurementIsRequiredAndValidated() {
         val missing = blouseMeasurements().toMutableMap().apply {
             remove(GarmentMeasurementKey.BACK_NECK_WIDTH)
@@ -145,7 +160,6 @@ class PatternDraftingEngineTest {
     @Test
     fun nativeBodiceDraftRejectsEachMissingSourceShoulderMeasurement() {
         listOf(
-            GarmentMeasurementKey.NECK,
             GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
             GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
             GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
@@ -554,7 +568,7 @@ class PatternDraftingEngineTest {
             values.getValue(GarmentMeasurementKey.BACK_ACROSS_SHOULDER),
             values.getValue(GarmentMeasurementKey.BACK_SHOULDER_SLOPE),
             values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH),
-            values.getValue(GarmentMeasurementKey.NECK) / 5.0
+            values.getValue(GarmentMeasurementKey.BACK_NECK_WIDTH)
         )
 
         assertEquals(
@@ -588,7 +602,7 @@ class PatternDraftingEngineTest {
             0.0001
         )
         assertEquals(
-            values.getValue(GarmentMeasurementKey.NECK) / 5.0 + 0.3175,
+            values.getValue(GarmentMeasurementKey.BACK_NECK_WIDTH) + 0.3175,
             back.neckPoint.x, 0.0001
         )
     }
