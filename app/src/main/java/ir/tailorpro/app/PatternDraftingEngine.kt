@@ -50,7 +50,8 @@ object PatternDraftingEngine {
         // Armstrong Chapter 3 uses A–B = Full Length (#6), then B–D = Center
         // Length (#5). D is the center-front/back neckline endpoint; B is the waist.
         // The front A–B includes 1/8 inch, while the back A–B does not.
-        // Other neckline, shoulder, armscye and waist shaping remain heuristic.
+        // Shoulder endpoints are constructed separately below; curve shaping,
+        // armscye, waist shaping and darts remain preliminary heuristics.
         val backCenterLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
         val frontCenterLength = value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
         val backFullLength = value(GarmentMeasurementKey.BACK_FULL_LENGTH)
