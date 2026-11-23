@@ -589,9 +589,16 @@ A second check against Chapter 3, "Drafting the Basic Pattern Set", Figures 4,
   operation.
 - Back Figures 7–8 define the waist arc plus a 1 1/2-inch dart intake and
   1/4-inch ease, place the dart from the measured dart-placement point, and
-  locate its apex from the side-length construction. The current engine's
-  back apex expression remains a heuristic and does not implement the full
-  I–K–L–O construction sequence.
+  locate its apex from the side-length construction. At the time this audit
+  paragraph was first written, the back apex was still a fixed-depth
+  heuristic. Later corrections replaced that expression: the current engine
+  retains the measured I–K intake as a separate guide, places L at its
+  midpoint, and places O vertically above L by the constructed M–N side
+  length (#11) minus 1 inch. The B–J–M waistline and 1/8-inch extensions past
+  I/K are also represented explicitly. Tests assert these geometric
+  relationships for all three native garment IDs. This is a source-derived
+  coordinate construction, but not a claim that the entire back block,
+  shoulder dart, folded seam, or toile fit has been completed.
 - Back Figure 9 also describes a separate shoulder dart. Its point/leg
   geometry remains unresolved in the project audit; it must not be inferred
   from the waist-dart model or fabricated from unclear figure coordinates.
