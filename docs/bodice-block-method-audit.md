@@ -463,3 +463,31 @@ Persian error text so it remains consistent with the project-language rule.
 This is a diagnostic foundation only. PatternDart still has no attachment
 reference or fold convention, and no folded geometry or seam-truing operation
 has been implemented. Do not use these metrics as a cutting approval gate.
+
+
+## Follow-up geometry contract — explicit waist-dart attachment references
+
+`PatternDart` now has an optional `attachmentLineId`. The optional default
+preserves source compatibility for existing constructors and allows legacy
+pattern documents without this metadata to remain valid. When the reference is
+present, document validation requires it to resolve to an internal construction
+line on the same piece. It does not require the dart legs to lie on the cut
+perimeter.
+
+The native front and back waist darts now reference their matching
+`<piece-id>-waistline` construction lines. A diagnostic reports whether the
+reference resolves and the shortest distance from each dart leg endpoint to
+the referenced polyline. It intentionally reports distances rather than
+applying an unverified pass/fail tolerance or moving the geometry.
+
+The current engine places both waist-dart endpoints 0.2 cm above the computed
+waistline (`waistlineYAt(x) - 0.2`). This offset was preserved rather than
+silently removed. The new diagnostic and native-engine regression test expose
+that gap (within the current test bound of 0–0.3 cm) so its purpose can be
+reviewed against the chosen drafting method before any correction. This is not
+yet proof that the legs are correctly attached for sewing.
+
+No fold direction, folded transform, seam walking, or truing behavior has been
+added. These remain separate decisions requiring a documented method and
+physical verification. Older documents with no attachment reference remain
+valid; new native waist darts carry the reference explicitly.
