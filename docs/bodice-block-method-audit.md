@@ -460,9 +460,11 @@ Regression tests cover unequal raw leg lengths, non-finite coordinates, and
 overflowing measurements. The test assertion for the non-finite case uses the
 Persian error text so it remains consistent with the project-language rule.
 
-This is a diagnostic foundation only. PatternDart still has no attachment
-reference or fold convention, and no folded geometry or seam-truing operation
-has been implemented. Do not use these metrics as a cutting approval gate.
+This was the initial diagnostic-only state before the explicit attachment
+reference was added in the follow-up section below. The current PatternDart
+model has an optional attachment reference, but still has no fold convention;
+no folded geometry or seam-truing operation has been implemented. Do not use
+these metrics as a cutting approval gate.
 
 
 ## Follow-up geometry contract — explicit waist-dart attachment references
@@ -500,3 +502,12 @@ This avoids silently measuring against the first of multiple same-named lines.
 The legacy JSON importer still creates darts without attachment metadata, which
 remains valid under the optional-reference compatibility rule; this audit does
 not claim that imported legacy darts have been semantically attached.
+
+
+## Follow-up diagnostic verification — polyline projection
+
+The point-to-polyline diagnostic is covered for an interior perpendicular
+projection, a projection onto a later segment, a point beyond the first
+segment endpoint, repeated/zero-length segments, and non-finite input geometry.
+It remains a measurement-only helper: no tolerance threshold is imposed and
+no construction point is moved.
