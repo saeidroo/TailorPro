@@ -49,7 +49,7 @@ class NativePatternPreviewActivity : ComponentActivity() {
             setPadding(12, 12, 12, 12)
         }
         root.addView(TextView(this).apply {
-            text = "$title\nپیش‌نویس آزمایشی — واحد تمام مختصات سانتی‌متر"
+            text = "$title\nپیش‌نویس آزمایشی — واحد سانتی‌متر\nخطوط فعلی مرز دوخت‌اند؛ زاپاس به‌صورت کانتور برش رسم نشده و این خروجی آماده برش نیست."
             textSize = 16f
             setPadding(8, 8, 8, 12)
         })
