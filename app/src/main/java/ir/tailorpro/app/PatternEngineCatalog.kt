@@ -84,14 +84,24 @@ object PatternEngineCatalog {
             id == "t_jafi" || text.contains("شلوار")
         val isOnePiece = id.contains("dress") || id.contains("sundress") ||
             id.contains("jumpsuit") || id.contains("playsuit") || id.contains("romper") ||
-            id.contains("bodysuit") || text.contains("پیراهن") || text.contains("لباس") ||
-            text.contains("سارافون") || text.contains("سرهمی")
+            id.contains("bodysuit") || id.contains("sleepwear") ||
+            text.contains("پیراهن") || text.contains("سارافون") || text.contains("سرهمی") ||
+            text.contains("اورال") || text.contains("جامپسوت")
         val isOuterwear = id.contains("manteau") || id.contains("abaya") ||
             id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
             id.contains("poncho") || text.contains("مانتو") || text.contains("پالتو") ||
             text.contains("کت") || text.contains("بارانی")
         val has = garment.measurementKeys
         val profile = when {
+            // کت، مانتو و پالتو باید پیش از لباس یک‌تکه تشخیص داده شوند؛
+            // عنوان زیرگروه «لباس بیرونی» نباید آن‌ها را به پیراهن تبدیل کند.
+            isOuterwear -> PatternEngineProfile(
+                when (group) {
+                    GarmentGroup.MENS -> "کت مردانه (یقهٔ برگردان)"
+                    GarmentGroup.KIDS -> "مانتو دخترانه"
+                    else -> "مانتو ساده (بدون یقه)"
+                }, tailoredTop
+            )
             isSkirt -> PatternEngineProfile(
                 if (id.contains("circle") || id.contains("godet")) "دامن کلوش (کامل)" else "دامن راسته",
                 waistHipLength
@@ -108,13 +118,6 @@ object PatternEngineCatalog {
                     GarmentGroup.KIDS -> "پیراهن دخترانه"
                     else -> "پیراهن بلند"
                 }, dress
-            )
-            isOuterwear -> PatternEngineProfile(
-                when (group) {
-                    GarmentGroup.MENS -> "کت مردانه (یقهٔ برگردان)"
-                    GarmentGroup.KIDS -> "مانتو دخترانه"
-                    else -> "مانتو ساده (بدون یقه)"
-                }, tailoredTop
             )
             group == GarmentGroup.MENS -> PatternEngineProfile("پیراهن مردانه", tailoredTop)
             group == GarmentGroup.KIDS -> PatternEngineProfile("بلوز دخترانه", tailoredTop)
