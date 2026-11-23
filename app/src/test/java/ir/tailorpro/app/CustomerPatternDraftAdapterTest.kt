@@ -84,6 +84,7 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.FRONT_CROSS,
             GarmentMeasurementKey.BACK_CROSS,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
+            GarmentMeasurementKey.BACK_NECK_WIDTH,
             GarmentMeasurementKey.FRONT_BODICE_LENGTH,
             GarmentMeasurementKey.BACK_FULL_LENGTH,
             GarmentMeasurementKey.FRONT_FULL_LENGTH,
