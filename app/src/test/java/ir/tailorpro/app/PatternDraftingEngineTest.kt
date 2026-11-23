@@ -177,10 +177,9 @@ class PatternDraftingEngineTest {
 
         assertEquals(35.08, PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
         assertEquals(
-            PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
-            sleeve.edges.single { it.id == "sleeve-hem" }.segments.single()
-                .let { (it as PatternSegment.Line).start.x - (it.end.x) } * 0.0 +
+            blouseMeasurements().getValue(GarmentMeasurementKey.UPPER_ARM) +
                 PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
+            PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm,
             0.0001
         )
     }
