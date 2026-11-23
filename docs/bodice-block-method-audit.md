@@ -565,7 +565,8 @@ The native `PatternDart` model now records three explicit, backward-compatible
 properties: `foldDirection`, `excessSide`, and `foldMethod`. The three
 native models set them to centerline, back side of pattern, and cup-and-trace.
 Legacy dart instances retain `UNSPECIFIED` defaults. Tests cover the metadata
-for all three native models and preserve the legacy default.
+for all three native models and verify that the existing JSON importer keeps
+legacy darts unspecified rather than inventing fold instructions.
 
 ### What is still not implemented
 
