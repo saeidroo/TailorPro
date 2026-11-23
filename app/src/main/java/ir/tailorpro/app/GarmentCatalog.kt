@@ -189,11 +189,12 @@ object GarmentCatalog {
     // WAIST_TO_HIP is intentionally limited to the three models with native drafting support.
     private val nativeBlouseMeasurements = (womensShirtMeasurements -
         setOf(
-            // The native draft constructs the shoulder and neck points from the
-            // source-specific measurements below; the old full-span shoulder and
-            // measured armhole circumference are not interchangeable inputs.
+            // Native drafting uses source-specific shoulder and Back Neck (#12)
+            // widths; the legacy full-span shoulder, general neck circumference,
+            // and measured armhole circumference are not drafting prerequisites.
             GarmentMeasurementKey.ARMHOLE,
-            GarmentMeasurementKey.SHOULDER
+            GarmentMeasurementKey.SHOULDER,
+            GarmentMeasurementKey.NECK
         )) + setOf(
         GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
         GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
