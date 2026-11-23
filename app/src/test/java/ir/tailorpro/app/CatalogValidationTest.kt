@@ -48,6 +48,8 @@ class CatalogValidationTest {
         assertTrue(back.contains("مرکز گردن پشت"))
         assertTrue(back.contains("مرکز خط کمر پشت"))
         assertTrue(back.contains("Full length شماره ۶ نیست"))
+        assertEquals("طول مرکزی جلو (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).key.label)
+        assertEquals("طول مرکزی پشت (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).key.label)
     }
 
     @Test
