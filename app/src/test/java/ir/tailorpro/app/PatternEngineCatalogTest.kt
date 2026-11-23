@@ -57,6 +57,27 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun womenAndInfantBodysuitsMapBodiceAndCrotchMeasurements() {
+        val cases = mapOf(
+            "w_bodysuit" to "بادی زنانه",
+            "k_bodysuit" to "بادی نوزاد"
+        )
+        cases.forEach { (id, engineModel) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals(engineModel, profile.engineModel)
+            assertTrue(profile.requiredMeasurementKeys.containsAll(setOf(
+                GarmentMeasurementKey.BUST,
+                GarmentMeasurementKey.BACK_BODICE_LENGTH,
+                GarmentMeasurementKey.CROTCH_DEPTH
+            )))
+            val values = profile.requiredMeasurementKeys.associateWith { 70.0 }
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+            assertTrue(mapped.keys.containsAll(setOf("bust", "back", "rise")))
+        }
+    }
+
+    @Test
     fun upperBodyProfileMapsHipRequiredByTheJavascriptTopBlock() {
         val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
         val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
