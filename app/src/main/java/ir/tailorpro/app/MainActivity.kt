@@ -686,7 +686,7 @@ private fun FabricCalculatorPage(
                                     context.startActivity(
                                         TailorProPatternActivity.intent(
                                             context = context,
-                                            customerId = selectedCustomer.id,
+                                            customerId = requireNotNull(selectedCustomer).id,
                                             garmentId = selectedGarment.id,
                                             garmentCategory = categoryKey,
                                             garmentName = selectedGarment.name,
