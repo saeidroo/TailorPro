@@ -188,8 +188,8 @@ object PatternDraftingEngine {
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
             val shoulderTip = shoulderLandmarks.shoulderTip
-            // نقطه زیر بغل جلو از بند جلو (#8) به‌علاوه ۷/۸ اینچ آزادی ساخته می‌شود.
-            // راستای فعلی حلقه آستین هنوز راهنمای اولیه است؛ طول اندازه‌گیری‌شده حفظ می‌شود.
+            // نقطه I در اتصال گردن و سرشانه است؛ I–J برابر بند جلو (#8) + ۷/۸ اینچ است.
+            // راستای حلقه تا نقطه زیر بغل هنوز تقریبی است؛ طول اندازه‌گیری‌شده حفظ می‌شود.
             val provisionalUnderarm = PatternPointCm(upperWidthCm, armholeDepth)
             val underarm = if (front) {
                 val strapOrigin = shoulderLandmarks.neckPoint
