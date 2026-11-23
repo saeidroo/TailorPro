@@ -52,7 +52,7 @@ class PatternEngineJsonAdapterTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonFiniteCoordinates() {
-        PatternEngineJsonAdapter.import(source.replace("[10,20]", "[\"NaN\",20]"), "draft", "garment")
+        PatternEngineJsonAdapter.fromJson(source.replace("[10,20]", "[\"NaN\",20]"), "draft", "garment")
     }
 
     @Test
