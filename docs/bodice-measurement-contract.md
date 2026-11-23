@@ -4,6 +4,18 @@ Date: 2026-11-23
 Scope: `w_blouse`, `w_shirt`, `w_tunic` only.
 Units: centimetres.
 
+## Full Length (#6) and Center Length (#5) are separate inputs
+
+The native preliminary blocks collect four independent measurements:
+- front Center Length (#5)
+- back Center Length (#5)
+- front Full Length (#6)
+- back Full Length (#6)
+
+The existing `FRONT_BODICE_LENGTH` and `BACK_BODICE_LENGTH` keys remain the #5 fields, preserving their saved JSON identities. The new `FRONT_FULL_LENGTH` and `BACK_FULL_LENGTH` keys are stored independently; the generic measurement JSON format persists them without adding SQLite columns. The legacy shared `NECK_TO_WAIST` value is not substituted for either #6 value.
+
+In the current prototype only the separate #6 values feed the vertical waist reference. #5 remains required and stored as a separate body measurement, but its precise role in a source-complete geometric construction has not yet been implemented. The draft engine remains preliminary and must not be treated as cutting-ready.
+
 ## Acceptance status
 
 This document defines the measurement inputs needed before replacing the current
