@@ -1,6 +1,7 @@
 package ir.tailorpro.app
 
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /**
  * TailorPro-owned pattern intermediate representation.
