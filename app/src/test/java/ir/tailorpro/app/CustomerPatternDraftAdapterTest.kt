@@ -246,4 +246,19 @@ class CustomerPatternDraftAdapterTest {
     fun adapterRejectsModelsWithoutAnImplementedNativeBlock() {
         CustomerPatternDraftAdapter.draft("m_shirt_formal", savedMeasurement(), garmentLengthCm = 65.0)
     }
+
+    @Test
+    fun legacyBustMeasurementsAreNotMislabelledAsArmstrongBustDepthOrSpan() {
+        val spacing = MeasurementCatalog.fields.single {
+            it.key == GarmentMeasurementKey.BUST_POINT_DISTANCE
+        }.instruction
+        val height = MeasurementCatalog.fields.single {
+            it.key == GarmentMeasurementKey.BUST_HEIGHT
+        }.instruction
+
+        assertTrue(spacing.contains("فاصله کامل"))
+        assertTrue(spacing.contains("نیم‌فاصله سینه (#10)"))
+        assertTrue(height.contains("عمق سینه (#9)"))
+        assertTrue(height.contains("نوک سرشانه تا نوک سینه"))
+    }
 }
