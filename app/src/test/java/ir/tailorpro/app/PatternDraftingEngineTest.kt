@@ -206,6 +206,8 @@ class PatternDraftingEngineTest {
             assertEquals(0.0, spanGuide.first().x, 0.0001)
             assertEquals(bustSpanPointM.y, bustPointH.y, 0.0001)
             assertEquals(bustPointH.x, dartApex.x, 0.0001)
+            // این جهت فقط رفتار موقت موتور را ثبت می‌کند و تأیید منبع نیست.
+            assertEquals(bustPointH.y + 1.5875, dartApex.y, 0.0001)
             assertEquals(1.5875, bustPointH.distanceTo(dartApex), 0.0001)
             assertTrue(kotlin.math.abs(bustSpanPointM.x - bustPointH.x) > 0.1)
         }
