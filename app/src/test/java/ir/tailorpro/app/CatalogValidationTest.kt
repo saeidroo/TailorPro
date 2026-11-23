@@ -120,12 +120,14 @@ class CatalogValidationTest {
             neck = "",
             dressLength = "",
             notes = "",
-            measurementValuesJson = "{}"
+            measurementValuesJson = """{"FRONT_FULL_LENGTH":41.5,"BACK_FULL_LENGTH":39.5}"""
         )
 
         assertEquals(92.5, measurement.detailedValues()[GarmentMeasurementKey.BUST]!!, 0.0001)
         assertEquals(74.0, measurement.detailedValues()[GarmentMeasurementKey.WAIST]!!, 0.0001)
         assertEquals(101.0, measurement.detailedValues()[GarmentMeasurementKey.HIP]!!, 0.0001)
+        assertEquals(41.5, measurement.detailedValues()[GarmentMeasurementKey.FRONT_FULL_LENGTH]!!, 0.0001)
+        assertEquals(39.5, measurement.detailedValues()[GarmentMeasurementKey.BACK_FULL_LENGTH]!!, 0.0001)
     }
 
     @Test
