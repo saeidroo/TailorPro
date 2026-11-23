@@ -452,6 +452,35 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun sourceCenterlineLandmarksMatchArmstrongSizeTenMeasurementChart() {
+        // Armstrong, 5th ed., Chapter 2 standard chart, size 10:
+        // front #5 = 14 5/8 in, front #6 = 17 5/8 in;
+        // back #5 = 16 3/4 in, back #6 = 17 1/2 in.
+        val inch = 2.54
+        val front = BodiceCenterlineLandmarks.front(
+            fullLengthCm = 17.625 * inch,
+            centerLengthCm = 14.625 * inch
+        )
+        assertEquals(17.625 * inch + 0.3175,
+            front.pointA.distanceTo(front.pointB), 0.0001)
+        assertEquals(14.625 * inch,
+            front.pointB.distanceTo(front.pointD), 0.0001)
+        assertEquals(10.16,
+            front.pointD.distanceTo(front.squareOutEnd), 0.0001)
+
+        val back = BodiceCenterlineLandmarks.back(
+            fullLengthCm = 17.5 * inch,
+            centerLengthCm = 16.75 * inch
+        )
+        assertEquals(17.5 * inch,
+            back.pointA.distanceTo(back.pointB), 0.0001)
+        assertEquals(16.75 * inch,
+            back.pointB.distanceTo(back.pointD), 0.0001)
+        assertEquals(10.16,
+            back.pointD.distanceTo(back.squareOutEnd), 0.0001)
+    }
+
+    @Test
     fun sourceCenterlineLandmarksRejectCenterLengthThatCannotLocatePointDOnAB() {
         assertTrue(runCatching {
             BodiceCenterlineLandmarks.front(fullLengthCm = 30.0, centerLengthCm = 31.0)
