@@ -59,7 +59,7 @@ object CustomerPatternDraftAdapter {
                     GarmentMeasurementKey.BACK_WAIST_ARC -> value !in 10.0..35.0
                     GarmentMeasurementKey.FRONT_DART_PLACEMENT,
                     GarmentMeasurementKey.BACK_DART_PLACEMENT -> value !in 5.0..25.0
-                    GarmentMeasurementKey.FRONT_STRAP -> value !in 15.0..40.0
+                    GarmentMeasurementKey.FRONT_STRAP -> value !in 25.0..55.0
                     GarmentMeasurementKey.SIDE_LENGTH -> value !in 10.0..35.0
                     else -> value !in 1.0..500.0
                 }
