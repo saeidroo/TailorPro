@@ -46,6 +46,32 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun upperBodyProfileMapsHipRequiredByTheJavascriptTopBlock() {
+        val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
+        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.HIP))
+
+        val values = profile.requiredMeasurementKeys.associateWith { key ->
+            if (key == GarmentMeasurementKey.HIP) 96.0 else 60.0
+        }
+        val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+        assertEquals(96.0, mapped["hip"])
+    }
+
+    @Test
+    fun onePieceProfileMapsHipRequiredByTheJavascriptDressBlock() {
+        val garment = requireNotNull(GarmentCatalog.findById("w_dress_long"))
+        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.HIP))
+
+        val values = profile.requiredMeasurementKeys.associateWith { key ->
+            if (key == GarmentMeasurementKey.HIP) 102.0 else 70.0
+        }
+        val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+        assertEquals(102.0, mapped["hip"])
+    }
+
+    @Test
     fun everyWearableCatalogGarmentResolvesToAPatternProfile() {
         val unsupported = GarmentCatalog.garments
             .filter { PatternEngineCatalog.profileFor(it) == null }
