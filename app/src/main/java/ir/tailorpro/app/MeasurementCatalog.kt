@@ -76,6 +76,20 @@ object MeasurementCatalog {
                 .thenBy { fields.indexOf(it) }
         )
 
+    /**
+     * Existing customer values are prefilled for drafting, but only explicitly edited
+     * body measurements belong in a newly timestamped measurement-history record.
+     * Garment dimensions and untouched historical values must never be re-stamped.
+     */
+    fun bodyValuesChangedForSave(
+        editedKeys: Set<GarmentMeasurementKey>,
+        values: Map<GarmentMeasurementKey, Double>
+    ): Map<GarmentMeasurementKey, Double> = values.filter { (key, value) ->
+        key in editedKeys &&
+            definition(key).kind == MeasurementValueKind.BODY &&
+            value.isFinite() && value > 0.0 && value <= 500.0
+    }
+
     fun validate(garment: GarmentDefinition, values: Map<GarmentMeasurementKey, Double>): List<String> =
         garment.measurementKeys.mapNotNull { key ->
             val value = values[key]
