@@ -191,6 +191,51 @@ object PatternGeometryMetrics {
             }
         }
 
+    /** فاصله کوتاه‌ترین نقطه تا خط چندپاره؛ واحد سانتی‌متر. */
+    fun pointToPolylineDistanceCm(point: PatternPointCm, line: PatternInternalLine): Double {
+        require(point.isFinite() && line.points.size >= 2 && line.points.all { it.isFinite() }) {
+            "نقطه یا خط سازنده برای سنجش فاصله معتبر نیست."
+        }
+        return line.points.zipWithNext().minOf { (start, end) ->
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val lengthSquared = dx * dx + dy * dy
+            require(lengthSquared.isFinite()) { "طول خط سازنده خارج از محدوده محاسبات عددی است." }
+            if (lengthSquared == 0.0) {
+                point.distanceTo(start)
+            } else {
+                val projection = (((point.x - start.x) * dx + (point.y - start.y) * dy) /
+                    lengthSquared).coerceIn(0.0, 1.0)
+                point.distanceTo(PatternPointCm(start.x + projection * dx, start.y + projection * dy))
+            }
+        }.also { require(it.isFinite()) { "فاصله تا خط سازنده خارج از محدوده محاسبات عددی است." } }
+    }
+
+    data class DartAttachmentCheck(
+        val pieceId: String,
+        val dartId: String,
+        val attachmentLineId: String?,
+        val lineFound: Boolean,
+        val legStartDistanceCm: Double?,
+        val legEndDistanceCm: Double?
+    )
+
+    /** بررسی مرجع خط اتصال و فاصله دو پایه؛ بدون تحمیل تلرانس یا تغییر هندسه. */
+    fun dartAttachmentChecks(document: TailorPatternDocument): List<DartAttachmentCheck> =
+        document.pieces.flatMap { piece ->
+            piece.darts.map { dart ->
+                val line = dart.attachmentLineId?.let { id -> piece.internalLines.firstOrNull { it.id == id } }
+                DartAttachmentCheck(
+                    pieceId = piece.id,
+                    dartId = dart.id,
+                    attachmentLineId = dart.attachmentLineId,
+                    lineFound = line != null,
+                    legStartDistanceCm = line?.let { pointToPolylineDistanceCm(dart.legStart, it) },
+                    legEndDistanceCm = line?.let { pointToPolylineDistanceCm(dart.legEnd, it) }
+                )
+            }
+        }
+
     /**
      * Reports paired seam-length differences. It does not silently alter geometry:
      * intentional ease must be reviewed and encoded by the design author.
