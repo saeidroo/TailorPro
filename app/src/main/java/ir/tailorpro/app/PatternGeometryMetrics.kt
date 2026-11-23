@@ -35,18 +35,8 @@ object PatternGeometryMetrics {
         val withinTolerance: Boolean
     )
 
-    fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
-        require(curveSteps >= 2) { "curveSteps must be at least 2" }
-        return edge.segments.sumOf { segment ->
-            when (segment) {
-                is PatternSegment.Line -> segment.start.distanceTo(segment.end)
-                is PatternSegment.CubicBezier -> {
-                    val points = flatten(segment, curveSteps)
-                    points.zipWithNext().sumOf { (a, b) -> a.distanceTo(b) }
-                }
-            }
-        }
-    }
+    fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double =
+        PatternCurveSampler.sampleAtOffset(edge, 0.0, curveSteps).totalLengthCm
 
     fun piecePerimeterCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): Double =
         piece.edges.sumOf { edgeLengthCm(it, curveSteps) }
