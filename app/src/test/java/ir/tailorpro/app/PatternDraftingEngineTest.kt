@@ -179,7 +179,7 @@ class PatternDraftingEngineTest {
 
 
     @Test
-    fun sourceBustDepthAndHalfSpanLocateFrontBustPointAndDartApex() {
+    fun frontDartApexKeepsUnverifiedVerticalDirectionExplicitlyProvisional() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val values = blouseMeasurements()
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -214,6 +214,7 @@ class PatternDraftingEngineTest {
             val pointK = front.internalLines.single { it.id == "front-dart-point-k" }.points.last()
             val pointQ = front.internalLines.single { it.id == "front-dart-point-q" }.points.last()
             val pointR = front.internalLines.single { it.id == "front-dart-point-r" }.points.last()
+            val actualDart = front.darts.single()
             val waistline = front.internalLines.single { it.id == "front-waistline" }.points
             val pointB = waistline.first()
             val pointP = waistline.last()
@@ -222,6 +223,9 @@ class PatternDraftingEngineTest {
 
             assertEquals(expectedPq, pointP.distanceTo(pointQ), 0.0001)
             assertEquals(pointK.distanceTo(pointF), pointK.distanceTo(pointR), 0.0001)
+            // این راهنماها هنوز ساق‌های پنس نهایی نیستند؛ از ادغام ناخواسته جلوگیری کن.
+            assertTrue(actualDart.legStart.distanceTo(pointF) > 0.1)
+            assertTrue(actualDart.legEnd.distanceTo(pointR) > 0.1)
             // Q روی پاره‌خط P–F و R روی امتداد K–Q قرار می‌گیرد.
             val pf = pointP.distanceTo(pointF)
             val kq = pointK.distanceTo(pointQ)
