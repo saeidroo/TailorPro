@@ -9,7 +9,7 @@ class CustomerPatternDraftAdapterTest {
         "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"NECK":36.0,
         "FRONT_ACROSS_SHOULDER":21.5,"BACK_ACROSS_SHOULDER":22.0,
         "FRONT_SHOULDER_SLOPE":44.5,"BACK_SHOULDER_SLOPE":44.5,"SHOULDER_LENGTH":14.5,
-        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,
+        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,"FRONT_BUST_DEPTH":24.0,"FRONT_BUST_SPAN":9.5,
         "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "FRONT_FULL_LENGTH":46.0,"BACK_FULL_LENGTH":44.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
@@ -74,6 +74,8 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.SHOULDER_LENGTH,
             GarmentMeasurementKey.FRONT_BUST_ARC,
             GarmentMeasurementKey.BACK_ARC,
+            GarmentMeasurementKey.FRONT_BUST_DEPTH,
+            GarmentMeasurementKey.FRONT_BUST_SPAN,
             GarmentMeasurementKey.FRONT_CROSS,
             GarmentMeasurementKey.BACK_CROSS,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
@@ -160,6 +162,21 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.BACK_ARC))
         values[GarmentMeasurementKey.BACK_ARC] = 21.9
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
+    }
+
+
+    @Test
+    fun adapterRequiresAndValidatesIndependentBustDepthAndHalfSpan() {
+        val values = savedMeasurement().detailedValues().toMutableMap()
+        values.remove(GarmentMeasurementKey.FRONT_BUST_DEPTH)
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_BUST_DEPTH))
+        values[GarmentMeasurementKey.FRONT_BUST_DEPTH] = 24.0
+        values[GarmentMeasurementKey.FRONT_BUST_SPAN] = 4.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_BUST_SPAN))
+        values[GarmentMeasurementKey.FRONT_BUST_SPAN] = 9.5
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
     }
 
