@@ -635,7 +635,7 @@ class PatternDraftingEngineTest {
             values.getValue(GarmentMeasurementKey.BACK_ACROSS_SHOULDER),
             values.getValue(GarmentMeasurementKey.BACK_SHOULDER_SLOPE),
             values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH),
-            values.getValue(GarmentMeasurementKey.NECK) / 5.0
+            values.getValue(GarmentMeasurementKey.BACK_NECK_WIDTH)
         )
 
         assertEquals(expectedFront.neckPoint, frontShoulder.start)
