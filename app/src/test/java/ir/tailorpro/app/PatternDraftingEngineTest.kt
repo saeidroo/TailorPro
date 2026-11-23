@@ -9,6 +9,7 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.BUST to 92.0,
         GarmentMeasurementKey.WAIST to 74.0,
         GarmentMeasurementKey.HIP to 98.0,
+        GarmentMeasurementKey.WAIST_TO_HIP to 18.0,
         GarmentMeasurementKey.SHOULDER to 38.0,
         GarmentMeasurementKey.BACK_BODICE_LENGTH to 40.0,
         GarmentMeasurementKey.FRONT_BODICE_LENGTH to 42.0,
@@ -41,6 +42,12 @@ class PatternDraftingEngineTest {
         val expectedQuarterWaist = (values.getValue(GarmentMeasurementKey.WAIST) + 6.0) / 4.0
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
         document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+            assertTrue(piece.internalLines.any { it.id == "${piece.id}-waistline" })
+            assertTrue(piece.internalLines.any { it.id == "${piece.id}-hipline" })
+            val hipSide = (piece.edges.single { it.id.endsWith("side-waist-to-hip") }
+                .segments.single() as PatternSegment.Line).end
+            val expectedHipY = (if (piece.id == "front") 42.0 else 40.0) + 18.0
+            assertEquals(expectedHipY, hipSide.y, 0.0001)
             val waistSide = (piece.edges.first { it.id.endsWith("side-upper") }
                 .segments.single() as PatternSegment.Line).end
             val dart = piece.darts.single()
