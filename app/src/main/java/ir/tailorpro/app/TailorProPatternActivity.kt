@@ -53,6 +53,16 @@ class TailorProPatternActivity : ComponentActivity() {
                 runOnUiThread { Toast.makeText(this@TailorProPatternActivity, error.message ?: "ذخیره پیش‌نویس ناموفق بود.", Toast.LENGTH_LONG).show() }
             }.getOrDefault("")
         }
+        @JavascriptInterface fun updatePatternDraft(id: String, sourceJson: String): String {
+            return runCatching {
+                require(id.isNotBlank() && id == savedDraftId) { "پیش‌نویس فعال پیدا نشد." }
+                patternDatabase.updatePatternDraft(id, sourceJson).toString()
+            }.onSuccess {
+                runOnUiThread { Toast.makeText(this@TailorProPatternActivity, "نسخه جدید پیش‌نویس ذخیره شد.", Toast.LENGTH_SHORT).show() }
+            }.onFailure { error ->
+                runOnUiThread { Toast.makeText(this@TailorProPatternActivity, error.message ?: "به‌روزرسانی پیش‌نویس ناموفق بود.", Toast.LENGTH_LONG).show() }
+            }.getOrDefault("")
+        }
         @JavascriptInterface fun finalizePatternDraft(id: String): String {
             return runCatching {
                 require(id.isNotBlank() && id == savedDraftId) { "ابتدا همین نسخه را ذخیره کنید." }
