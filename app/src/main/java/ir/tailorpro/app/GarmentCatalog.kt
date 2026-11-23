@@ -27,6 +27,8 @@ enum class GarmentMeasurementKey(val label: String) {
     NECK("دور گردن"),
     FRONT_BODICE_LENGTH("طول مرکزی جلو (#5)"),
     BACK_BODICE_LENGTH("طول مرکزی پشت (#5)"),
+    FRONT_FULL_LENGTH("قد کامل جلو (#6)"),
+    BACK_FULL_LENGTH("قد کامل پشت (#6)"),
     BUST_POINT_DISTANCE("فاصله سینه"),
     BUST_HEIGHT("بلندی سینه"),
     FRONT_CROSS_BACK("کارور جلو و پشت"),
@@ -174,7 +176,9 @@ object GarmentCatalog {
         // The engine drafts its own preliminary armscye geometry; a measured armhole
         // circumference is not consumed and must not be presented as a required input.
         // The engine also requires the customer's front length; it never infers it.
-        GarmentMeasurementKey.FRONT_BODICE_LENGTH
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+        GarmentMeasurementKey.FRONT_FULL_LENGTH,
+        GarmentMeasurementKey.BACK_FULL_LENGTH
     )
     /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
     private val mensTshirtMeasurements = (upperBodyMeasurements - GarmentMeasurementKey.WRIST) + setOf(
