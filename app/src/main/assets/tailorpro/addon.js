@@ -10,16 +10,7 @@
     fields(); render(); say('پریست ' + p.dataset.s + ' اعمال شد');
   }, true);
 
-  /* ── ۲) API برای برنامهٔ میزبان (Kotlin → evaluateJavascript) ── */
-  window.tpSetModel = k => {
-    const i = typeof k === 'number' ? k : MODELS.findIndex(x => x.name === k || x.name.indexOf(k) >= 0);
-    if (i < 0) return false; cur = i; pick(); return true;
-  };
-  window.tpSetMeasurements = o => {
-    Object.keys(o || {}).forEach(k => { if (k in M && isFinite(+o[k])) M[k] = +o[k]; });
-    fields(); render();
-  };
-  window.tpListModels = () => JSON.stringify(MODELS.map((x, i) => ({ i, cat: x.cat, name: x.name, fields: x.f })));
+  /* API میزبان در index.html تعریف شده؛ این افزونه نباید آن را بازنویسی کند. */
 
   /* ── ۳) قطعات جدید ── */
   const hood = m => {
