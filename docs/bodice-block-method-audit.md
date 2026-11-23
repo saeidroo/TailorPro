@@ -242,3 +242,29 @@ The catalog integrity test now covers all three native upper-body models
 (`w_blouse`, `w_shirt`, `w_tunic`) rather than checking only the blouse.
 This remains a structural test: it does not validate the geometry or source
 fidelity of any dart.
+
+
+## Follow-up audit — back neck (#12) must be measured independently
+
+A further comparison of the Chapter 2 measurement contract with the active
+native engine found that the back shoulder helper expects a distinct Back Neck
+(#12) width, but the engine supplied `NECK / 5` from the full neck
+circumference. The reference measurement is a one-sided distance from the
+center-back neck line to the shoulder-neck point; a circumference fraction is
+not the same landmark measurement and can shift the entire back neckline and
+shoulder construction.
+
+The measurement contract now includes `BACK_NECK_WIDTH`, explicitly
+instructs the user to measure the one-sided back-neck width, and keeps general
+neck circumference as a separate measurement. The native garment catalog and
+draft adapter require the new key. The engine now passes this direct value to
+`BodiceShoulderLandmarks.back` and validates it within 4–15 cm.
+
+A regression test changes neck circumference while holding back-neck width
+constant and checks that the drafted back-neck endpoint follows the measured
+width plus the method's 1/8-inch construction allowance. Missing and
+out-of-range values are also rejected.
+
+This change fixes the input mismatch only. It does not complete the back
+shoulder dart, back armhole, or full Armstrong back draft; those remain
+preliminary pending full-source figure verification and toile fitting.
