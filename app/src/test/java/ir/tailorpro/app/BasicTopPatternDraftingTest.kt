@@ -8,6 +8,7 @@ class BasicTopPatternDraftingTest {
     private val measurements = BasicTopDraftMeasurementsCm(
         bust = 92.0,
         waist = 74.0,
+        hip = 98.0,
         shoulder = 38.0,
         backLength = 40.0,
         garmentLength = 66.0,
@@ -48,7 +49,7 @@ class BasicTopPatternDraftingTest {
     @Test
     fun draftRetainsSeamAllowanceAndGrainlines() {
         val document = BasicTopPatternDrafting.draft("w_tunic", measurements, seamAllowanceCm = 1.2)
-        assertTrue(document.pieces.all { it.edges.single().seamAllowanceCm == 1.2 })
+        assertTrue(document.pieces.flatMap { it.edges }.all { it.seamAllowanceCm == 1.2 })
         assertTrue(document.pieces.all { it.grainline != null })
         assertTrue(document.pieces.first().label.cutOnFold)
         assertEquals(2, document.pieces.last().label.cutQuantity)
@@ -79,8 +80,9 @@ class BasicTopPatternDraftingTest {
         val document = BasicTopPatternDrafting.draft("w_blouse", measurements)
         val expectedWaistWidth = (measurements.waist + measurements.ease) / 4.0
         document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
-            val sideSeam = piece.edges.single().segments[3] as PatternSegment.Line
-            assertEquals(expectedWaistWidth, sideSeam.end.x, 0.0001)
+            val sideSeam = piece.edges.first { it.id.endsWith("side-upper") }.segments.single() as PatternSegment.Line
+            val dart = piece.darts.single()
+            assertEquals(expectedWaistWidth, sideSeam.end.x - (dart.legEnd.x - dart.legStart.x), 0.0001)
             assertEquals(1, piece.darts.size)
             val dart = piece.darts.single()
             assertTrue(dart.apex.y < dart.legStart.y)
