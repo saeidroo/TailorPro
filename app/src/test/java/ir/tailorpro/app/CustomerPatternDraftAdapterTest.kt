@@ -74,6 +74,8 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST_TO_HIP))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_CROSS))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_CROSS))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_FULL_LENGTH))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_FULL_LENGTH))
         assertTrue(!missing.contains(GarmentMeasurementKey.BUST))
     }
 
