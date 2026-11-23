@@ -41,6 +41,7 @@ object PatternDraftingEngine {
             "Waist-to-hip depth must be measured within the supported 5–35 cm range"
         }
         val neckCircumference = value(GarmentMeasurementKey.NECK)
+        val backNeckWidth = value(GarmentMeasurementKey.BACK_NECK_WIDTH)
         val frontAcrossShoulder = value(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER)
         val backAcrossShoulder = value(GarmentMeasurementKey.BACK_ACROSS_SHOULDER)
         val frontShoulderSlope = value(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE)
@@ -76,6 +77,9 @@ object PatternDraftingEngine {
         require(hip >= waist * 0.85) { "Hip measurement is inconsistent with waist" }
         require(neckCircumference in 25.0..60.0) {
             "Upper neck circumference must be within 25–60 cm"
+        }
+        require(backNeckWidth in 4.0..15.0) {
+            "عرض گردن پشت (#12) باید بین ۴ تا ۱۵ سانتی‌متر باشد."
         }
         require(frontAcrossShoulder in 15.0..35.0 && backAcrossShoulder in 15.0..35.0) {
             "Front and back across-shoulder measurements must be within 15–35 cm"
@@ -152,7 +156,6 @@ object PatternDraftingEngine {
 
         // Source-derived shoulder and neckline landmarks. #12 is the upper-neck
         // circumference divided by five; the old full-span SHOULDER key is not reused.
-        val backNeckWidth = neckCircumference / 5.0
         val frontShoulder = BodiceShoulderLandmarks.front(
             frontLandmarks, frontAcrossShoulder, frontShoulderSlope, shoulderLength
         )
