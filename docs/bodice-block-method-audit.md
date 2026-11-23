@@ -238,15 +238,18 @@ The current engine still drafts only the back waist dart. Its BACK_DART_PLACEMEN
 input is the waist-dart placement (#20), not a shoulder-dart coordinate. The
 field label and instruction correctly limit it to that role.
 
-**No shoulder-dart geometry has been added yet.** The text extraction confirms
-the dimensions and landmark sequence, but the available publisher preview
-omits the relevant Chapter 3 pages (44–50), and the accessible text copy does
-not expose Figure 9 clearly enough to disambiguate the side of P for each mark
-and the precise equal-leg construction. Those details affect the shoulder
-seam after the dart is closed. The next implementation step must verify the
-actual Figure 9 geometry and then test the folded/closed shoulder seam against
-the front shoulder before adding a new PatternDart. No extra measurement
-field should be invented.
+**No shoulder-dart geometry has been added yet.** The reproduced Figure 9
+scan is useful for identifying the construction points, but its low resolution
+does not support a reliable coordinate-level reconstruction. The text says
+that P is halfway along F–H, Q is marked 3 inches toward O, and R is marked
+1/4 inch from P; it then describes a leg from Q extending 1/8 inch past R and
+connecting to F, followed by a second leg whose length equals Q–R and which
+connects to H after a 1/4-inch mark from P. The text/scan combination still
+leaves the exact direction and placement of the auxiliary marks ambiguous
+when translated into the current local coordinate frame. Implementing a dart
+from guessed coordinates could distort the shoulder seam. No extra customer
+measurement field should be invented; first obtain a legible Figure 9 and
+validate the folded-dart seam geometry against the front shoulder.
 
 The catalog integrity test now covers all three native upper-body models
 (`w_blouse`, `w_shirt`, `w_tunic`) rather than checking only the blouse.
@@ -339,14 +342,13 @@ key remains specifically the back waist-dart location (#20). The shoulder dart
 should be a second, separately identified PatternDart generated from the
 Figure 9 construction, not a reinterpretation of that key.
 
-The Pearson preview omits the relevant pages, but a secondary educational
-transcription now exposes both the Figure 9 instructions and a scan of the
-Figure 9 construction diagram. The diagram confirms the shoulder dart's
-position relative to F, H, P, Q, R, and the waist-dart apex O. The text specifies
-the 1/8-inch extension on the F-side leg and the opposing 1/4-inch mark; the
-other leg is set to the Q–R length and connected to H. This is sufficient to
-specify the construction algorithm, subject to validating the geometric
-interpretation against a full-resolution source figure and a folded-paper test.
+The secondary reproduction provides a low-resolution scan and a
+transcription of Figure 9. It establishes the named points and nominal
+distances, but does not provide enough legible geometric detail to settle the
+direction of each auxiliary mark in a software coordinate system. Accordingly,
+the previous wording that this was already sufficient to specify the complete
+construction algorithm is withdrawn. A high-resolution figure and a physical
+fold/truing check are still required before implementing the second dart.
 The pattern remains preliminary and requires a sewn toile fit.
 
 
@@ -356,3 +358,23 @@ Figure 9 verification references (secondary reproductions; not publisher-hosted)
 
 The publisher's official book listing confirms Chapter 3 is "Drafting the Basic
 Pattern Set": https://www.pearson.com/en-us/pearsonplus/p/9780137549436
+
+
+## Follow-up engineering decision — do not infer shoulder-dart coordinates
+
+The Chapter 3 text and available secondary scan agree that the back shoulder
+dart is part of the basic draft and is derived from construction landmarks,
+not a new body measurement. They do not yet support a deterministic digital
+construction with verified shoulder-seam truing. In particular, the prose
+describes marks relative to P, Q, and R while the low-resolution scan does not
+make every auxiliary direction unambiguous. A coordinate formula written
+without resolving that ambiguity would be an undocumented project heuristic,
+not a faithful Armstrong implementation.
+
+Therefore this iteration deliberately makes no Kotlin geometry change. The
+existing engine continues to omit the back shoulder dart and must remain
+labelled preliminary / not approved for cutting. Next evidence required:
+legible Figure 9, a point-by-point coordinate trace in the engine's frame,
+closed-dart shoulder seam length compared with the front shoulder, and a
+folded-paper or toile verification. Do not add a separate customer measurement
+for the shoulder dart unless the selected method explicitly requires one.
