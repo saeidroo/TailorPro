@@ -37,8 +37,9 @@ data class BasicTopDraftMeasurementsCm(
             hip !in 50.0..220.0 || ease !in 0.0..40.0) {
             add("یک یا چند اندازه خارج از محدوده قابل پشتیبانی این بلوک است.")
         }
-        if (garmentLength <= backLength + 2.0) {
-            add("قد لباس باید از طول بالاتنه پشت بیشتر باشد.")
+        if (waistToHip != null && waistToHip.isFinite() &&
+            garmentLength <= backLength + waistToHip) {
+            add("قد لباس باید از خط باسنِ اندازه‌گیری‌شده پایین‌تر باشد.")
         }
         if (hip < waist * 0.85) add("اندازه باسن نسبت به کمر ناسازگار است.")
         if (wrist > upperArm) add("دور مچ نباید از دور بازو بزرگ‌تر باشد.")
