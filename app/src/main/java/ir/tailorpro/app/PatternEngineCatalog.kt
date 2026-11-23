@@ -29,6 +29,7 @@ object PatternEngineCatalog {
     private val tailoredTop = map(
         "bust" to GarmentMeasurementKey.BUST,
         "waist" to GarmentMeasurementKey.WAIST,
+        "hip" to GarmentMeasurementKey.HIP,
         "shoulder" to GarmentMeasurementKey.SHOULDER,
         "back" to GarmentMeasurementKey.BACK_BODICE_LENGTH,
         "sleeve" to GarmentMeasurementKey.SLEEVE_LENGTH,
