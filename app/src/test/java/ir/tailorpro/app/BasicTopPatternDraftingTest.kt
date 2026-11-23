@@ -81,10 +81,9 @@ class BasicTopPatternDraftingTest {
         val expectedWaistWidth = (measurements.waist + measurements.ease) / 4.0
         document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
             val sideSeam = piece.edges.first { it.id.endsWith("side-upper") }.segments.single() as PatternSegment.Line
-            val dart = piece.darts.single()
-            assertEquals(expectedWaistWidth, sideSeam.end.x - (dart.legEnd.x - dart.legStart.x), 0.0001)
             assertEquals(1, piece.darts.size)
             val dart = piece.darts.single()
+            assertEquals(expectedWaistWidth, sideSeam.end.x - (dart.legEnd.x - dart.legStart.x), 0.0001)
             assertTrue(dart.apex.y < dart.legStart.y)
             assertTrue(dart.apex.x > 0.0)
             assertTrue(dart.legStart.x < dart.apex.x)
