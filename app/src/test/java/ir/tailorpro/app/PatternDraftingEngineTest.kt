@@ -252,6 +252,37 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun nativeShoulderInputsAffectOnlyTheirMatchingBodiceAndIgnoreLegacySpan() {
+        val baseline = blouseMeasurements()
+        fun shoulderEdge(values: Map<GarmentMeasurementKey, Double>, pieceId: String): PatternSegment.Line =
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+                .pieces.single { it.id == pieceId }
+                .edges.single { it.id == "$pieceId-shoulder" }
+                .segments.single() as PatternSegment.Line
+
+        val baseFront = shoulderEdge(baseline, "front")
+        val baseBack = shoulderEdge(baseline, "back")
+
+        val changedLegacy = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.SHOULDER] = 55.0
+        }
+        assertEquals(baseFront, shoulderEdge(changedLegacy, "front"))
+        assertEquals(baseBack, shoulderEdge(changedLegacy, "back"))
+
+        val changedFrontAcross = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_ACROSS_SHOULDER] = 22.5
+        }
+        assertTrue(baseFront != shoulderEdge(changedFrontAcross, "front"))
+        assertEquals(baseBack, shoulderEdge(changedFrontAcross, "back"))
+
+        val changedBackSlope = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.BACK_SHOULDER_SLOPE] = 45.0
+        }
+        assertEquals(baseFront, shoulderEdge(changedBackSlope, "front"))
+        assertTrue(baseBack != shoulderEdge(changedBackSlope, "back"))
+    }
+
+    @Test
     fun sourceShoulderLandmarksRejectImpossibleShoulderGeometry() {
         val values = blouseMeasurements()
         val center = BodiceCenterlineLandmarks.front(
