@@ -157,13 +157,41 @@ object PatternDraftingEngine {
             )
         }
 
-        // A one-piece sleeve pattern spans the full upper-arm circumference plus ease.
-        // The previous half-width draft produced a cap far too short to meet both armholes.
-        val sleeveWidth = upperArm + 4.0
+        // Armstrong's basic mounted sleeve: the biceps pattern is about 2 in wider
+        // than the arm circumference. The cap is walked against front/back armscyes
+        // independently, with 1.75 cm ease allocated to each half (3.5 cm total).
+        val frontBody = bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true)
+        val backBody = bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false)
+        val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
+            frontBody.edges.single { it.id == "front-armhole" }
+        )
+        val backArmholeLength = PatternGeometryMetrics.edgeLengthCm(
+            backBody.edges.single { it.id == "back-armhole" }
+        )
+        val sleeveWidth = upperArm + SLEEVE_BICEP_EASE_CM
         val sleeveTopLeft = PatternPointCm(0.0, armholeDepth * 0.35)
         val sleeveTopRight = PatternPointCm(sleeveWidth, armholeDepth * 0.35)
-        val sleeveCapHeight = max(7.0, min(12.0, armholeDepth * 0.375))
         val sleeveCrown = PatternPointCm(sleeveWidth / 2.0, 0.0)
+        val frontCapCurve = fitSleeveCapHalf(
+            start = sleeveTopLeft,
+            crown = sleeveCrown,
+            widthCm = sleeveWidth,
+            targetLengthCm = frontArmholeLength + SLEEVE_CAP_HALF_EASE_CM,
+            frontHalf = true
+        )
+        val backCapCurve = fitSleeveCapHalf(
+            start = sleeveTopRight,
+            crown = sleeveCrown,
+            widthCm = sleeveWidth,
+            targetLengthCm = backArmholeLength + SLEEVE_CAP_HALF_EASE_CM,
+            frontHalf = false
+        )
+        val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
+            PatternEdge("front-cap-fit", listOf(frontCapCurve))
+        )
+        val backCapLength = PatternGeometryMetrics.edgeLengthCm(
+            PatternEdge("back-cap-fit", listOf(backCapCurve))
+        )
         val sleeveHemWidth = wrist + 3.0
         val sleeveHemLeft = PatternPointCm((sleeveWidth - sleeveHemWidth) / 2.0, sleeveLength)
         val sleeveHemRight = PatternPointCm((sleeveWidth + sleeveHemWidth) / 2.0, sleeveLength)
@@ -174,14 +202,8 @@ object PatternDraftingEngine {
             id = "sleeve",
             title = "آستین پایه",
             edges = listOf(
-                PatternEdge("sleeve-cap", listOf(
-                    PatternSegment.CubicBezier(sleeveTopLeft,
-                        PatternPointCm(0.0, sleeveCapHeight * 0.45),
-                        PatternPointCm(sleeveWidth * 0.2, 0.0), sleeveCrown),
-                    PatternSegment.CubicBezier(sleeveCrown,
-                        PatternPointCm(sleeveWidth * 0.8, 0.0),
-                        PatternPointCm(sleeveWidth, sleeveCapHeight * 0.45), sleeveTopRight)
-                ), seamAllowanceCm),
+                PatternEdge("sleeve-cap-front", listOf(frontCapCurve), seamAllowanceCm),
+                PatternEdge("sleeve-cap-back", listOf(backCapCurve), seamAllowanceCm),
                 PatternEdge("sleeve-right", listOf(PatternSegment.Line(sleeveTopRight, sleeveHemRight)), seamAllowanceCm),
                 PatternEdge("sleeve-hem", listOf(PatternSegment.Line(sleeveHemRight, sleeveHemLeft)), seamAllowanceCm),
                 PatternEdge("sleeve-left", listOf(PatternSegment.Line(sleeveHemLeft, sleeveTopLeft)), seamAllowanceCm)
@@ -191,11 +213,7 @@ object PatternDraftingEngine {
             label = PatternLabel("آستین پایه", cutQuantity = 2)
         )
 
-        val rawPieces = listOf(
-            bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true),
-            bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false),
-            sleeve
-        )
+        val rawPieces = listOf(frontBody, backBody, sleeve)
         // Match notches are positioned from measured edge lengths, not guessed coordinates.
         val piecesWithNotches = rawPieces.map { piece ->
             when (piece.id) {
@@ -213,22 +231,15 @@ object PatternDraftingEngine {
                     ))
                 }
                 "sleeve" -> {
-                    val edge = piece.edges.first { it.id == "sleeve-cap" }
-                    require(edge.segments.size == 2) {
-                        "Sleeve cap must contain distinct front and back curves"
-                    }
-                    val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
-                        edge.copy(segments = listOf(edge.segments.first()))
-                    )
-                    val backCapLength = PatternGeometryMetrics.edgeLengthCm(
-                        edge.copy(segments = listOf(edge.segments.last()))
-                    )
+                    val frontEdge = piece.edges.first { it.id == "sleeve-cap-front" }
+                    val backEdge = piece.edges.first { it.id == "sleeve-cap-back" }
+                    val frontLength = PatternGeometryMetrics.edgeLengthCm(frontEdge)
+                    val backLength = PatternGeometryMetrics.edgeLengthCm(backEdge)
                     piece.copy(notches = listOf(
-                        PatternNotch("sleeve-cap-front-match", edge.id, frontCapLength * 0.5),
-                        PatternNotch("sleeve-cap-back-double-1", edge.id,
-                            frontCapLength + backCapLength / 3.0),
-                        PatternNotch("sleeve-cap-back-double-2", edge.id,
-                            frontCapLength + backCapLength * 2.0 / 3.0)
+                        PatternNotch("sleeve-cap-front-match", frontEdge.id, frontLength * 0.5),
+                        PatternNotch("sleeve-cap-center", frontEdge.id, frontLength),
+                        PatternNotch("sleeve-cap-back-double-1", backEdge.id, backLength / 3.0),
+                        PatternNotch("sleeve-cap-back-double-2", backEdge.id, backLength * 2.0 / 3.0)
                     ))
                 }
                 else -> piece
@@ -242,15 +253,16 @@ object PatternDraftingEngine {
             pieces = piecesWithNotches,
             seamJoins = listOf(
                 PatternSeamJoin(
-                    id = "sleeve-cap-to-front-back-armhole",
-                    firstPath = PatternSeamPath(listOf(
-                        PatternSeamEdgeRef("front", "front-armhole"),
-                        PatternSeamEdgeRef("back", "back-armhole")
-                    )),
-                    secondPath = PatternSeamPath(listOf(
-                        PatternSeamEdgeRef("sleeve", "sleeve-cap")
-                    )),
-                    expectedEaseCm = SLEEVE_CAP_EASE_CM
+                    id = "front-sleeve-cap-to-armhole",
+                    firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "front-armhole"))),
+                    secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", "sleeve-cap-front"))),
+                    expectedEaseCm = SLEEVE_CAP_HALF_EASE_CM
+                ),
+                PatternSeamJoin(
+                    id = "back-sleeve-cap-to-armhole",
+                    firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("back", "back-armhole"))),
+                    secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", "sleeve-cap-back"))),
+                    expectedEaseCm = SLEEVE_CAP_HALF_EASE_CM
                 )
             )
         )
@@ -259,5 +271,59 @@ object PatternDraftingEngine {
         return document
     }
 
-    const val SLEEVE_CAP_EASE_CM = 1.5
+    /**
+     * Fits one cubic half-cap to its own armscye length using the Armstrong
+     * sleeve-walking convention. The bounded handle search changes curvature,
+     * not the measured armhole or biceps width; impossible targets are rejected.
+     */
+    private fun fitSleeveCapHalf(
+        start: PatternPointCm,
+        crown: PatternPointCm,
+        widthCm: Double,
+        targetLengthCm: Double,
+        frontHalf: Boolean
+    ): PatternSegment.CubicBezier {
+        val end = crown
+        fun curve(handleFraction: Double): PatternSegment.CubicBezier =
+            if (frontHalf) {
+                PatternSegment.CubicBezier(
+                    start = start,
+                    control1 = PatternPointCm(start.x, start.y * 0.45),
+                    control2 = PatternPointCm(widthCm * handleFraction, crown.y),
+                    end = end
+                )
+            } else {
+                PatternSegment.CubicBezier(
+                    start = end,
+                    control1 = PatternPointCm(widthCm * (1.0 - handleFraction), crown.y),
+                    control2 = PatternPointCm(start.x, start.y * 0.45),
+                    end = start
+                )
+            }
+
+        fun length(handleFraction: Double): Double =
+            PatternGeometryMetrics.edgeLengthCm(
+                PatternEdge("sleeve-cap-fit", listOf(curve(handleFraction)))
+            )
+
+        var low = MIN_SLEEVE_CAP_HANDLE_FRACTION
+        var high = MAX_SLEEVE_CAP_HANDLE_FRACTION
+        val longest = length(low)
+        val shortest = length(high)
+        require(targetLengthCm.isFinite() && targetLengthCm in shortest..longest) {
+            "Armhole length cannot be matched by the supported sleeve-cap curve family"
+        }
+        repeat(SLEEVE_CAP_SOLVER_ITERATIONS) {
+            val middle = (low + high) / 2.0
+            if (length(middle) > targetLengthCm) low = middle else high = middle
+        }
+        return curve((low + high) / 2.0)
+    }
+
+    const val SLEEVE_CAP_EASE_CM = 3.5
+    const val SLEEVE_CAP_HALF_EASE_CM = SLEEVE_CAP_EASE_CM / 2.0
+    const val SLEEVE_BICEP_EASE_CM = 5.08
+    private const val MIN_SLEEVE_CAP_HANDLE_FRACTION = -0.5
+    private const val MAX_SLEEVE_CAP_HANDLE_FRACTION = 0.2
+    private const val SLEEVE_CAP_SOLVER_ITERATIONS = 48
 }
