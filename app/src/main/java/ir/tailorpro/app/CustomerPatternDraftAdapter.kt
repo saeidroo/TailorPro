@@ -15,6 +15,8 @@ object CustomerPatternDraftAdapter {
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
         GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
         GarmentMeasurementKey.SHOULDER_LENGTH,
+        GarmentMeasurementKey.FRONT_BUST_ARC,
+        GarmentMeasurementKey.BACK_ARC,
         GarmentMeasurementKey.FRONT_CROSS,
         GarmentMeasurementKey.BACK_CROSS,
         GarmentMeasurementKey.BACK_BODICE_LENGTH,
@@ -41,6 +43,8 @@ object CustomerPatternDraftAdapter {
                     GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
                     GarmentMeasurementKey.BACK_SHOULDER_SLOPE -> value !in 30.0..55.0
                     GarmentMeasurementKey.SHOULDER_LENGTH -> value !in 7.0..20.0
+                    GarmentMeasurementKey.FRONT_BUST_ARC,
+                    GarmentMeasurementKey.BACK_ARC -> value !in 15.0..40.0
                     else -> value !in 1.0..500.0
                 }
         }.sortedBy { it.ordinal }
