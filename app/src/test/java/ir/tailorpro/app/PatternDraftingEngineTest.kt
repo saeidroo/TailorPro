@@ -34,6 +34,19 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun nativeBodiceDraftRejectsMissingFullLengthSixInputs() {
+        listOf(
+            GarmentMeasurementKey.FRONT_FULL_LENGTH,
+            GarmentMeasurementKey.BACK_FULL_LENGTH
+        ).forEach { key ->
+            val values = blouseMeasurements().toMutableMap().apply { remove(key) }
+            assertTrue("$key must be required by the native engine", runCatching {
+                PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            }.isFailure)
+        }
+    }
+
+    @Test
     fun firstCatalogBlouseModelsProduceValidatedCentimetrePatternBlocks() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
