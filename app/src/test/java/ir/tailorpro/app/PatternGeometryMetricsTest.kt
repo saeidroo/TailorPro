@@ -125,6 +125,68 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun dartAttachmentDiagnosticReportsTheCurrentTwoMillimetreOffset() {
+        val waistline = PatternInternalLine(
+            id = "front-waistline",
+            points = listOf(PatternPointCm(0.0, 10.0), PatternPointCm(20.0, 10.0))
+        )
+        val piece = rectanglePiece("front", 30.0, 40.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "front-waist-dart",
+                    apex = PatternPointCm(8.0, 5.0),
+                    legStart = PatternPointCm(4.0, 9.8),
+                    legEnd = PatternPointCm(8.0, 9.8),
+                    attachmentLineId = waistline.id
+                )
+            ),
+            internalLines = listOf(waistline)
+        )
+        val document = TailorPatternDocument(
+            id = "dart-attachment",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+
+        assertTrue(document.validate().isEmpty())
+        val check = PatternGeometryMetrics.dartAttachmentChecks(document).single()
+        assertTrue(check.lineFound)
+        assertEquals(waistline.id, check.attachmentLineId)
+        assertEquals(0.2, check.legStartDistanceCm!!, 1e-9)
+        assertEquals(0.2, check.legEndDistanceCm!!, 1e-9)
+    }
+
+    @Test
+    fun dartAttachmentRejectsMissingConstructionLineReference() {
+        val piece = rectanglePiece("front", 30.0, 40.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "orphan-dart",
+                    apex = PatternPointCm(8.0, 5.0),
+                    legStart = PatternPointCm(4.0, 10.0),
+                    legEnd = PatternPointCm(8.0, 10.0),
+                    attachmentLineId = "missing-waistline"
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "orphan-dart",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+
+        assertTrue(document.validate().any { it.contains("خط اتصال پنس") })
+        val check = PatternGeometryMetrics.dartAttachmentChecks(document).single()
+        assertFalse(check.lineFound)
+        assertEquals(null, check.legStartDistanceCm)
+        assertEquals(null, check.legEndDistanceCm)
+    }
+
+    @Test
     fun rectanglePerimeterIsCalculatedInCentimetres() {
         assertEquals(320.0, PatternGeometryMetrics.piecePerimeterCm(rectanglePiece("a", 100.0, 60.0)), 0.001)
     }
