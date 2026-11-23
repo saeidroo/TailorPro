@@ -6,7 +6,7 @@ import org.junit.Test
 
 class CustomerPatternDraftAdapterTest {
     private fun savedMeasurement(valuesJson: String = """{
-        "BUST":92.0,"WAIST":74.0,"HIP":98.0,"SHOULDER":38.0,
+        "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"SHOULDER":38.0,
         "BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
     }""") = TailorMeasurement(
@@ -45,6 +45,7 @@ class CustomerPatternDraftAdapterTest {
         )
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
+        assertTrue(missing.contains(GarmentMeasurementKey.WAIST_TO_HIP))
         assertTrue(!missing.contains(GarmentMeasurementKey.BUST))
     }
 
@@ -64,6 +65,8 @@ class CustomerPatternDraftAdapterTest {
         assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.WAIST_TO_HIP))
     }
 
     @Test
