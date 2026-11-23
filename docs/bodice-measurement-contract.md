@@ -267,7 +267,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | A–B vertical framework | Full length (6) + 1/8 in | BodiceCenterlineLandmarks.front() creates A–B and B is the waist reference | Centerline framework integrated; other front geometry remains heuristic |
 | A–C shoulder framework | Across shoulder (14) − 1/8 in; square 3 in | FRONT_ACROSS_SHOULDER; BodiceShoulderLandmarks.front() | Integrated; measured front guide C is used |
 | B–D center line | Center-front length (5); square 4 in | FRONT_BODICE_LENGTH locates D; D is the provisional neckline and center-edge endpoint | D endpoint integrated; 4-inch square-out remains a construction reference only |
-| B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | BUST/4 + ease/4 | Not equivalent; front bust arc missing |
+| B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | FRONT_BUST_ARC + 0.635 cm | Arc width integrated into front upper side endpoint; 11-inch guide height and complete side/armscye shaping remain provisional |
 | B–G shoulder slope | Shoulder slope (7) + 1/8 in, touching C line | FRONT_SHOULDER_SLOPE; measured intersection G | Integrated; source length and 3-inch guide validated |
 | G–H bust level | Bust depth (9) | No direct coordinate; armhole depth estimated from bust circumference | Missing; bust depth must be independent |
 | G–I shoulder/neck endpoint | Shoulder length (13) | SHOULDER_LENGTH; measured I endpoint | Integrated; G–I equals #13 |
@@ -289,7 +289,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | A–B vertical framework | Full length (6) | BodiceCenterlineLandmarks.back() creates A–B and B is the waist reference | Centerline framework integrated; other back geometry remains heuristic |
 | A–C shoulder framework | Across shoulder (14); square 3 in | BACK_ACROSS_SHOULDER; measured guide C | Integrated; back value is independent from front |
 | B–D center line | Center-back length (5); square 4 in | BACK_BODICE_LENGTH locates D; D is the provisional neckline and center-edge endpoint | D endpoint integrated; 4-inch square-out remains a construction reference only |
-| B–E back width | Back arc (18) + 3/4 in | BUST/4 + ease/4 | Not equivalent; back arc missing |
+| B–E back width | Back arc (18) + 3/4 in | BACK_ARC + 1.905 cm | Arc width integrated into back upper side endpoint; square-up and complete side/armscye shaping remain provisional |
 | A–F back neck | Back neck (12) + 1/8 in | NECK circumference / 5, plus 1/8 in | Integrated; derived Back Neck #12 locates F |
 | B–G shoulder slope | Shoulder slope (7) + 1/8 in | BACK_SHOULDER_SLOPE; measured intersection G | Integrated; source length and 3-inch guide validated |
 | F–H shoulder length | Shoulder length (13) + 1/2 in; line passes through G | SHOULDER_LENGTH; measured H endpoint along F–G | Integrated; F–H equals #13 + 1/2 in |
@@ -313,14 +313,14 @@ The Chapter 2 measurement chart lists shoulder length (#13) as one measurement, 
 
 ### Consequences for the current engine
 
-The current implementation uses quarter-circumference values for bust, waist and hip; estimated armhole depth; formula-derived dart intake; and one generic dart per bodice. The measured front/back shoulder landmarks are now source-driven, but Armstrong's Chapter 3 also requires independent bust/back arcs, front bust-point geometry, different waist/dart operations, and distinct armhole guide points.
+The current implementation now uses independent front Bust Arc (#17) and Back Arc (#18) values plus their source allowances to set the front/back upper side endpoint widths. The vertical armhole depth, across-chest/back guide placement, front bust-point geometry, waist/dart operations, and armscye curves remain heuristic or incomplete.
 
-Accordingly, quarterBust, armholeDepth, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. The previous shoulderHalf and fixed shoulderDrop approximations have been replaced by measured shoulder landmarks. Changing the remaining heuristic constants cannot make the draft Armstrong-compliant.
+Accordingly, armholeDepth, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. The upper side widths are now arc-driven, but the source's 11-inch square-up guide is not yet a fully constructed point. The previous shoulderHalf and fixed shoulderDrop approximations have been replaced by measured shoulder landmarks. Changing the remaining heuristic constants cannot make the draft Armstrong-compliant.
 
 ### Safe implementation order
 
-1. Add and trace the remaining front bust arc, back arc, bust depth/span, front/back dart placement, front/back waist arc, and side-length measurements.
-2. Implement source-derived bust/back arcs and their guide points before replacing the armhole curve.
+1. Add and trace Bust Depth (#9), Bust Span (#10), Across Chest (#15), Across Back (#16), front/back Dart Placement (#20), front/back Waist Arc (#19), and Side Length (#11).
+2. Implement the measured bust point and source chest/back construction guides before replacing the armhole curve.
 3. Implement independent front/back waist arcs and dart placement/intake, including the back shoulder dart.
 4. Reconstruct the armscyes from the source guide points; only then walk the sleeve cap against each matching armscye and validate notches/ease.
 5. Add explicit right/left shoulder asymmetry capture and fitting correction rather than silently mirroring the current front/back values.
@@ -358,18 +358,19 @@ measurement keys. The following constraints are confirmed in the current code:
 
 ### Safe consequence and current implementation
 
-The source-specific #7/#12/#13/#14 measurements have now been added together
-across the enum, Persian measurement definitions, the three native model
-profiles, adapter validation, engine geometry, JSON-backed customer records,
-and regression tests. The general customer notebook displays BODY fields from
+The source-specific #7/#12/#13/#14 and #17/#18 measurements have now been
+added together across the enum, Persian measurement definitions, the three
+native model profiles, adapter validation, engine geometry, JSON-backed
+customer records, and regression tests. The general customer notebook displays BODY fields from
 the shared entry catalog; the model-specific pattern screen displays only the
 selected garment's required fields. This behavior is intentional for now and
 must remain explicit when further source-specific fields are introduced.
 
 The current native adapter requires BUST, WAIST, HIP, NECK, front/back Across
 Shoulder (#14), front/back Shoulder Slope (#7), Shoulder Length (#13), front
-and back cross widths, front/back Center Length (#5), front/back Full Length
-(#6), waist-to-hip depth, sleeve length, upper arm and wrist. The legacy
+Bust Arc (#17), Back Arc (#18), front and back cross widths, front/back Center
+Length (#5), front/back Full Length (#6), waist-to-hip depth, sleeve length,
+upper arm and wrist. The legacy
 full-span SHOULDER key remains readable but is no longer required by the three
 native blocks. DRESS_LENGTH is supplied separately as a garment dimension.
 
