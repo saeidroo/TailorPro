@@ -7,7 +7,7 @@ import org.junit.Test
 class CustomerPatternDraftAdapterTest {
     private fun savedMeasurement(valuesJson: String = """{
         "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"SHOULDER":38.0,
-        "BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
+        "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
     }""") = TailorMeasurement(
         id = 1L,
@@ -34,6 +34,8 @@ class CustomerPatternDraftAdapterTest {
             assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.WAIST_TO_HIP))
             assertTrue(MeasurementCatalog.fieldsFor(garment)
                 .any { it.key == GarmentMeasurementKey.WAIST_TO_HIP })
+            assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.FRONT_CROSS))
+            assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.BACK_CROSS))
         }
         assertTrue(MeasurementCatalog.entryFields
             .any { it.key == GarmentMeasurementKey.WAIST_TO_HIP })
@@ -68,6 +70,8 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST_TO_HIP))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_CROSS))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_CROSS))
         assertTrue(!missing.contains(GarmentMeasurementKey.BUST))
     }
 
@@ -100,6 +104,10 @@ class CustomerPatternDraftAdapterTest {
             .contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.WAIST_TO_HIP))
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_CROSS))
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.BACK_CROSS))
     }
 
     @Test
