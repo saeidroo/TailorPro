@@ -286,3 +286,27 @@ fraction in the back-neck construction.
 
 The general neck circumference remains separately validated in the current
 engine for now; this change does not remove or remap that field.
+
+
+## Follow-up correction — general neck circumference is not a drafting prerequisite
+
+A deeper consistency review found that the engine still read and range-validated
+the general `NECK` circumference even though the back neckline and shoulder
+geometry now use the independent one-sided `BACK_NECK_WIDTH` (#12). The
+adapter also still marked general neck circumference as mandatory. This
+created a redundant required input with no geometric role in the native block.
+
+The general neck circumference is now optional for the three native upper-body
+drafts. It remains available in the customer measurement record when useful,
+but the engine and adapter no longer require it or use it to position the back
+neck. Back Neck (#12) remains required and range-validated independently.
+
+The source-landmark tests were also updated: their direct helper calls and
+expected endpoint now use `BACK_NECK_WIDTH`, not the obsolete `NECK / 5`
+formula. A regression test verifies that a native blouse can be drafted with
+Back Neck (#12) present and general neck circumference absent.
+
+The measurement-entry page is catalog-driven and displays all non-legacy
+body fields; persisted detailed measurements are keyed by enum name in JSON,
+so the new field remains compatible with existing saved records. This was
+verified by source inspection, not by an executed Android database test.
