@@ -381,4 +381,13 @@ not a data migration. The engine now uses the tested A–B/B–D landmarks: #6 l
 (and includes the front-only 1/8-inch allowance), while #5 locates point D and
 therefore the center-front/back neckline endpoint. The remaining shoulder,
 neckline-start, armhole, dart and waist shaping are still heuristic.
-\n\n## Existing NECK_TO_WAIST key is not an automatic #6 substitute\n\nThe legacy `NECK_TO_WAIST` field is a single generic side-neck-to-natural-waist\nmeasurement. The Armstrong drafting framework distinguishes front and back\nFull Length (#6) inputs. Do not alias this one-value legacy key to either side,\nand do not copy it into both sides. Its visible label and instruction now make\nthat limitation explicit. A future migration may reuse stored values only after\nits original tape landmarks and measurement provenance are confirmed.\n
+
+
+## Existing NECK_TO_WAIST key is not an automatic #6 substitute
+
+The legacy `NECK_TO_WAIST` field is a single generic side-neck-to-natural-waist
+measurement. The Armstrong drafting framework distinguishes front and back
+Full Length (#6) inputs. Do not alias this one-value legacy key to either side,
+and do not copy it into both sides. Its visible label and instruction now make
+that limitation explicit. A future migration may reuse stored values only after
+its original tape landmarks and measurement provenance are confirmed.
