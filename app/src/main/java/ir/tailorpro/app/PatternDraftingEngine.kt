@@ -47,9 +47,15 @@ object PatternDraftingEngine {
         // source-equivalent: the front tape path passes over the bust and is a contour
         // length. Keep this block explicitly preliminary until separate #6 vertical
         // framework inputs and source-traced geometry are implemented.
-        val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
-        // Never infer a customer's front center length from the back center length.
-        val frontLength = value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
+        // Center Length (#5) remains a separately collected body measurement.
+        // It is a contour measure and must not be used as a vertical waist coordinate.
+        value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
+        value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
+        // Full Length (#6) is collected independently for each body side and is used
+        // only as the prototype vertical waist reference. Other drafting geometry
+        // remains heuristic and is not an Armstrong-complete construction.
+        val backFullLength = value(GarmentMeasurementKey.BACK_FULL_LENGTH)
+        val frontFullLength = value(GarmentMeasurementKey.FRONT_FULL_LENGTH)
         val sleeveLength = value(GarmentMeasurementKey.SLEEVE_LENGTH)
         val upperArm = value(GarmentMeasurementKey.UPPER_ARM)
         val wrist = value(GarmentMeasurementKey.WRIST)
@@ -63,7 +69,7 @@ object PatternDraftingEngine {
             backCross / 2.0 < bust / 4.0 + bustEaseCm / 4.0) {
             "Front and back cross widths must be narrower than the drafted quarter-bust width"
         }
-        require(frontLength + waistToHip < garmentLength && backLength + waistToHip < garmentLength) {
+        require(frontFullLength + waistToHip < garmentLength && backFullLength + waistToHip < garmentLength) {
             "Garment length must extend below the measured hip line"
         }
         require(sleeveLength > 10.0 && upperArm > wrist * 0.75) { "Sleeve measurements are inconsistent" }
@@ -172,8 +178,8 @@ object PatternDraftingEngine {
         // cap half against its matching bodice armscye and balancing the actual ease.
         // This solver instead imposes equal 1.75 cm targets on two heuristic bodice
         // curves. That is a project experiment, not Armstrong-equivalent construction.
-        val frontBody = bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true)
-        val backBody = bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false)
+        val frontBody = bodyPiece("front", "بالاتنه جلو", frontFullLength, frontWaistX, true)
+        val backBody = bodyPiece("back", "بالاتنه پشت", backFullLength, backWaistX, false)
         val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
             frontBody.edges.single { it.id == "front-armhole" }
         )
