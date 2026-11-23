@@ -49,12 +49,13 @@ shape bounds, return a diagnostic instead of stretching the cap without limit.
 
 ## Ease policy
 
-The adopted Armstrong basic-sleeve target is 3.5 cm total cap ease (1.75 cm
-front and 1.75 cm back). Each half is checked against its own armscye and its
-own target; the two values are never combined to conceal a mismatch. The
-nominal 3.5 cm is within the source's 1.25–1.5 in total range. It remains a
-baseline for the fitted woven basic sleeve, not a universal value for knits,
-shirts with lowered armholes, oversized blocks, or style sleeves.
+The source's cap-ease guidance is a total amount followed by physical walking
+and balancing of the front/back correspondence marks. It does not prescribe a
+universal fixed 50/50 numerical split before walking. The current implementation
+still uses 3.5 cm total as a project experiment and imposes 1.75 cm on each half.
+That equal split is NOT an Armstrong rule and is not validated for all sizes,
+fabrics, or blocks. Replace it only after the cap is walked against a corrected
+bodice and the measured ease distribution is reviewed.
 
 ## Solver and acceptance sequence
 
@@ -155,9 +156,8 @@ The implementation currently borrows selected measurable checks from the book; i
 - Measure the front and back bodice armscyes as separate curved paths.
 - Walk each sleeve-cap half against its corresponding armscye; never use a
   combined length that can hide a short front with an overlong back.
-- Use 1.25–1.5 in total cap ease for the basic sleeve. The selected nominal
-  value is 1.38 in (3.5 cm), split evenly at 1.75 cm per side so both joins
-  have an explicit and independently testable target.
+- Use the source's total cap-ease guidance only as a fitting starting point.
+  Do not assume an equal numerical split between front and back before walking.
 - Keep the one-notch front / two-notch back convention and add a center cap
   notch at the crown.
 - Use approximately 2 in (5.08 cm) total biceps ease over the measured arm
@@ -166,7 +166,7 @@ The implementation currently borrows selected measurable checks from the book; i
   lengths interact; the digital construction therefore fits each half against
   its own measured arc and rejects targets outside its bounded curve family.
 
-The current solver fixes the sleeve cap rise indirectly at 35% of a heuristic bodice armhole-depth value, then changes cubic control handles to hit two independently prescribed targets (each armhole length + 1.75 cm). This is a numerical curve-length fit, not the book's illustrated paper-sleeve walking and adjustment sequence. In particular, the equal 1.75 cm front/back allocation is a project assumption; the source describes walking the cap, marking front/back correspondence, then centering a notch to equalize the actual ease. It does not establish that every size/body should receive exactly 1.75 cm on each half. The current code therefore cannot claim source-equivalent ease distribution or validated sleeve balance.
+The current solver fixes sleeve-cap endpoints using the heuristic bodice armhole-depth value, then changes cubic control handles to hit two independently prescribed targets (each armhole length + 1.75 cm). This is a numerical curve-length fit, not the book's illustrated paper-sleeve walking and adjustment sequence. In particular, the equal 1.75 cm front/back allocation is a project assumption; the source describes walking the cap, marking front/back correspondence, then centering a notch to equalize the actual ease. It does not establish that every size/body should receive exactly 1.75 cm on each half. The current code therefore cannot claim source-equivalent ease distribution or validated sleeve balance.
 
 This is a digital adaptation of Armstrong's walking-and-fitting method, not a
 claim that a mathematical length match replaces a sewn test. The three blocks
