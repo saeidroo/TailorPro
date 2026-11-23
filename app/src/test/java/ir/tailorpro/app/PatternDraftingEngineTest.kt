@@ -15,6 +15,8 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.BACK_CROSS to 36.0,
         GarmentMeasurementKey.BACK_BODICE_LENGTH to 40.0,
         GarmentMeasurementKey.FRONT_BODICE_LENGTH to 42.0,
+        GarmentMeasurementKey.FRONT_FULL_LENGTH to 40.0,
+        GarmentMeasurementKey.BACK_FULL_LENGTH to 38.0,
         GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
         GarmentMeasurementKey.UPPER_ARM to 30.0,
         GarmentMeasurementKey.WRIST to 17.0,
@@ -48,6 +50,34 @@ class PatternDraftingEngineTest {
     }
 
 
+
+    @Test
+    fun fullLengthSixControlsWaistVerticalWhileCenterLengthFiveRemainsIndependent() {
+        val baseline = blouseMeasurements()
+        val baselineDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", baseline)
+        val baselineFrontHipY = (baselineDocument.pieces.single { it.id == "front" }
+            .edges.single { it.id == "front-side-waist-to-hip" }
+            .segments.single() as PatternSegment.Line).end.y
+
+        val changedCenterLengths = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BODICE_LENGTH] = 47.0
+            this[GarmentMeasurementKey.BACK_BODICE_LENGTH] = 45.0
+        }
+        val centerLengthDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedCenterLengths)
+        val centerLengthFrontHipY = (centerLengthDocument.pieces.single { it.id == "front" }
+            .edges.single { it.id == "front-side-waist-to-hip" }
+            .segments.single() as PatternSegment.Line).end.y
+        assertEquals(baselineFrontHipY, centerLengthFrontHipY, 0.0001)
+
+        val changedFullLength = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_FULL_LENGTH] = 43.0
+        }
+        val fullLengthDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedFullLength)
+        val fullLengthFrontHipY = (fullLengthDocument.pieces.single { it.id == "front" }
+            .edges.single { it.id == "front-side-waist-to-hip" }
+            .segments.single() as PatternSegment.Line).end.y
+        assertEquals(baselineFrontHipY + 3.0, fullLengthFrontHipY, 0.0001)
+    }
 
     @Test
     fun frontAndBackArmholesUseTheirOwnMeasuredCrossWidths() {
@@ -115,7 +145,7 @@ class PatternDraftingEngineTest {
             assertTrue(piece.internalLines.any { it.id == "${piece.id}-hipline" })
             val hipSide = (piece.edges.single { it.id.endsWith("side-waist-to-hip") }
                 .segments.single() as PatternSegment.Line).end
-            val expectedHipY = (if (piece.id == "front") 42.0 else 40.0) + 18.0
+            val expectedHipY = (if (piece.id == "front") 40.0 else 38.0) + 18.0
             assertEquals(expectedHipY, hipSide.y, 0.0001)
             val waistSide = (piece.edges.first { it.id.endsWith("side-upper") }
                 .segments.single() as PatternSegment.Line).end
