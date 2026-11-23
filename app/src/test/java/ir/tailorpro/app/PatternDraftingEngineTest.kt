@@ -959,6 +959,32 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun frontBustSpanDoesNotStandInForAcrossChestArmscyeLandmark() {
+        val values = blouseMeasurements()
+        val changedBustSpan = values.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BUST_SPAN] =
+                values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 2.0
+        }
+
+        fun frontArmholeControls(measurements: Map<GarmentMeasurementKey, Double>) =
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", measurements)
+                .pieces.single { it.id == "front" }
+                .edges.single { it.id == "front-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+
+        val original = frontArmholeControls(values)
+        val changed = frontArmholeControls(changedBustSpan)
+
+        // In the source draft, #10 locates K; M is located from L using #15.
+        // Until the complete L/M construction is implemented, #10 must not
+        // masquerade as the across-chest control used to shape the armscye.
+        assertEquals(original.control1.x, changed.control1.x, 0.0001)
+        assertEquals(original.control2.x, changed.control2.x, 0.0001)
+        assertEquals(original.control1.y, changed.control1.y, 0.0001)
+        assertEquals(original.control2.y, changed.control2.y, 0.0001)
+    }
+
+    @Test
     fun nativeArmholeDraftRejectsAcrossBodyGuideWiderThanItsCorrespondingBustArc() {
         val invalid = blouseMeasurements().toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_CROSS] = 60.0
