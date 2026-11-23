@@ -55,8 +55,8 @@ object PatternEngineCatalog {
         "m_baggy" to PatternEngineProfile("شلوار بگی (گشاد)", trouser),
         "m_shorts" to PatternEngineProfile("شلوارک (شورت)", trouser),
         "m_chino" to PatternEngineProfile("شلوار ساده (پارچه‌ای)", trouser),
-        "w_jumpsuit" to PatternEngineProfile("سرهمی زنانه", tailoredTop + trouser),
-        "w_playsuit" to PatternEngineProfile("اورال شورت زنانه", tailoredTop + trouser),
+        "w_jumpsuit" to PatternEngineProfile("سرهمی زنانه", jumpsuitBodice + trouser),
+        "w_playsuit" to PatternEngineProfile("اورال شورت زنانه", jumpsuitBodice + trouser),
         "m_shirt_formal" to PatternEngineProfile("پیراهن مردانه", tailoredTop),
         "m_shirt_casual" to PatternEngineProfile("پیراهن مردانه", tailoredTop),
         "m_shirt_short" to PatternEngineProfile("پیراهن آستین‌کوتاه مردانه", tailoredTop),
@@ -90,6 +90,8 @@ object PatternEngineCatalog {
     private val onePieceLength = map(
         "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
     )
+
+    private val jumpsuitBodice = tailoredTop - "len"
 
     private val sleevelessTop = tailoredTop - setOf("sleeve", "arm", "wrist")
 
