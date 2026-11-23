@@ -81,6 +81,28 @@ object PatternEngineCatalog {
         "m_shirt_short" to PatternEngineProfile("پیراهن آستین‌کوتاه مردانه", tailoredTop),
         "k_boy_shirt" to PatternEngineProfile("پیراهن پسرانه", tailoredTop),
         "t_traditional_shirt" to PatternEngineProfile("پیراهن سنتی", tailoredTop),
+        "t_kurdi_men" to PatternEngineProfile("لباس کردی مردانه", tailoredTop + trouser),
+        "t_kurdi_women" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "t_kurdi_gown" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "t_faghiane" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "t_azari" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "t_qashqai" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "t_baluchi" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "t_local_dress" to PatternEngineProfile("لباس محلی زنانه (تقریبی)", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
         "k_trousers" to PatternEngineProfile("شلوار بچگانه", trouser),
         "k_pants_baby" to PatternEngineProfile("شلوار نوزادی", trouser),
         "k_skirt" to PatternEngineProfile("دامن دخترانه", waistHipLength),
