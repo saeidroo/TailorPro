@@ -105,6 +105,9 @@ object PatternDraftingEngine {
         // Chapter 3 B–E widths are separate measured arcs plus source allowances.
         val frontBustWidth = frontBustArc + 0.635 // #17 + 1/4 inch
         val backBustWidth = backArc + 1.905 // #18 + 3/4 inch
+        require(frontBustSpan + 0.635 < frontBustWidth) {
+            "نقطه سینه بر پایه نیم‌فاصله (#10) باید داخل عرض قوس سینه جلو (#17) قرار بگیرد."
+        }
         val quarterWaist = waist / 4.0 + bustEaseCm / 4.0
         val quarterHip = hip / 4.0 + bustEaseCm / 4.0
         require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
