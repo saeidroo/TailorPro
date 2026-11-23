@@ -3,6 +3,8 @@ package ir.tailorpro.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.hypot
 
 class PatternDraftingEngineTest {
     @Test
@@ -447,12 +449,17 @@ class PatternDraftingEngineTest {
                     ?: error("ابتدای پنس باید فاصله قابل محاسبه داشته باشد.")
                 val endDistance = check.legEndDistanceCm
                     ?: error("انتهای پنس باید فاصله قابل محاسبه داشته باشد.")
+                val waistline = document.pieces.single { it.id == check.pieceId }
+                    .internalLines.single { it.id == "${check.pieceId}-waistline" }.points
+                val dx = waistline.last().x - waistline.first().x
+                val dy = waistline.last().y - waistline.first().y
                 // پایه‌ها ۰٫۲ سانتی‌متر در راستای عمودی جابه‌جا شده‌اند؛
-                // فاصله عمود بر خط مورب کمر لزوماً دقیقاً ۰٫۲ سانتی‌متر نیست.
-                assertTrue("$garmentId/${check.pieceId} start offset must be positive and below 0.2 cm",
-                    startDistance > 0.0 && startDistance < 0.2)
-                assertTrue("$garmentId/${check.pieceId} end offset must be positive and below 0.2 cm",
-                    endDistance > 0.0 && endDistance < 0.2)
+                // فاصله عمود بر خط مورب برابر مؤلفه عمود همین جابه‌جایی است.
+                val expectedPerpendicularOffset = 0.2 * abs(dx) / hypot(dx, dy)
+                assertTrue("$garmentId/${check.pieceId} expected offset must be positive",
+                    expectedPerpendicularOffset > 0.0)
+                assertEquals(expectedPerpendicularOffset, startDistance, 0.000001)
+                assertEquals(expectedPerpendicularOffset, endDistance, 0.000001)
             }
         }
     }
