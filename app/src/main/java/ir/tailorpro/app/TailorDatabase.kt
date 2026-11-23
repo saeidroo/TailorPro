@@ -196,7 +196,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             require(version in 1..DATABASE_VERSION) {
                 "نسخه دیتابیس قبلی پشتیبانی نمی‌شود؛ فایل اصلی حفظ شده است."
             }
-            val sourceCounts = listOf("customers", "measurements", "orders", "payments", "expenses")
+            val sourceCounts = listOf("customers", "measurements", "orders", "payments", "expenses", "pattern_documents")
                 .mapNotNull { table ->
                     val exists = db.rawQuery(
                         "SELECT 1 FROM legacy.sqlite_master WHERE type = 'table' AND name = ?",
@@ -243,7 +243,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             val escapedPath = legacyFile.absolutePath.replace("'", "''")
             db.execSQL("ATTACH DATABASE '$escapedPath' AS legacy KEY ''")
             try {
-                listOf("customers", "measurements", "orders", "payments", "expenses")
+                listOf("customers", "measurements", "orders", "payments", "expenses", "pattern_documents")
                     .forEach { table ->
                         val exists = db.rawQuery(
                             "SELECT 1 FROM legacy.sqlite_master WHERE type = 'table' AND name = ?",
