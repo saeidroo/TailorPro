@@ -231,7 +231,12 @@ class CatalogValidationTest {
                 val garment = requireNotNull(GarmentCatalog.findById(id))
                 assertTrue(GarmentMeasurementKey.NECK in garment.measurementKeys)
                 assertTrue(GarmentMeasurementKey.WRIST in garment.measurementKeys)
-                assertTrue(GarmentMeasurementKey.ARMHOLE in garment.measurementKeys)
+                if (id in setOf("w_blouse", "w_shirt", "w_tunic")) {
+                    assertFalse(GarmentMeasurementKey.ARMHOLE in garment.measurementKeys)
+                    assertTrue(GarmentMeasurementKey.FRONT_BODICE_LENGTH in garment.measurementKeys)
+                } else {
+                    assertTrue(GarmentMeasurementKey.ARMHOLE in garment.measurementKeys)
+                }
                 assertFalse(GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
                 assertFalse(GarmentMeasurementKey.BUST_HEIGHT in garment.measurementKeys)
             }
