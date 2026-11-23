@@ -52,6 +52,7 @@ enum class GarmentMeasurementKey(val label: String) {
     DRESS_LENGTH("قد لباس"),
     TRAIN_LENGTH("قد دنباله"),
     HEAD_CIRCUMFERENCE("دور سر"),
+    PALM_CIRCUMFERENCE("دور کف دست"),
     CHILD_HEIGHT("قد کودک")
 }
 
