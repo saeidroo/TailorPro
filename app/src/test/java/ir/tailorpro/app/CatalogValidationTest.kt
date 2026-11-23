@@ -53,6 +53,14 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun genericNeckToWaistIsNotClaimedAsArmstrongFullLengthPair() {
+        val field = MeasurementCatalog.definition(GarmentMeasurementKey.NECK_TO_WAIST)
+        assertTrue(field.instruction.contains("یک مقدار مشترک است"))
+        assertTrue(field.instruction.contains("جایگزین Full Length (#6) مستقل جلو و پشت"))
+        assertEquals("قد کنار گردن تا کمر (عمومی)", field.key.label)
+    }
+
+    @Test
     fun shoulderSpanIsNotPresentedAsArmstrongFrontAndBackAcrossShoulder() {
         val instruction = MeasurementCatalog.definition(GarmentMeasurementKey.SHOULDER).instruction
         assertTrue(instruction.contains("عرض کامل دو سرشانه"))
