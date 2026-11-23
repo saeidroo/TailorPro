@@ -168,10 +168,12 @@ object GarmentCatalog {
     )
     /** Only native blouse blocks currently require the measured waist-to-hip depth. */
     // WAIST_TO_HIP is intentionally limited to the three models with native drafting support.
-    private val nativeBlouseMeasurements = womensShirtMeasurements + setOf(
+    private val nativeBlouseMeasurements = (womensShirtMeasurements -
+        GarmentMeasurementKey.ARMHOLE) + setOf(
         GarmentMeasurementKey.WAIST_TO_HIP,
-        // The engine must use the customer's recorded front length, never synthesize it
-        // from the back length. This is still a preliminary input pending landmark audit.
+        // The engine drafts its own preliminary armscye geometry; a measured armhole
+        // circumference is not consumed and must not be presented as a required input.
+        // The engine also requires the customer's front length; it never infers it.
         GarmentMeasurementKey.FRONT_BODICE_LENGTH
     )
     /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
