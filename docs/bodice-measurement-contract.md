@@ -129,12 +129,16 @@ source explicitly prescribes that operation.
 ## Native input/catalog alignment checkpoint
 
 The native `w_blouse`, `w_shirt`, and `w_tunic` catalog profiles no longer
-require `ARMHOLE` circumference. The current native draft engine constructs
-its own preliminary armscye curve and does not consume that circumference, so
-requesting it in the customer form implied a dependency that did not exist.
-Other garment profiles retain their existing `ARMHOLE` requirement. This
-change does not validate the generated armscye geometry or replace a source-
-defined armscye depth/curve construction method.
+require `ARMHOLE` circumference or the legacy full-span `SHOULDER` value.
+They require front/back Across Shoulder (#14), front/back Shoulder Slope (#7),
+shared Shoulder Length (#13), and upper-neck circumference. The engine derives
+Back Neck (#12) as upper-neck circumference divided by five. Other garment
+profiles retain their existing `ARMHOLE` and `SHOULDER` requirements.
+
+The native engine now connects these measurements to the front/back outer-neck
+and shoulder-seam endpoints. The armhole itself remains a preliminary heuristic;
+this change does not validate its curve or replace a source-defined armscye
+depth/curve construction method.
 
 ## Current implementation checkpoint
 
@@ -149,13 +153,42 @@ This does not certify the existing front-length tape path. Its exact landmarks
 still require source-figure review and a repeatable measuring protocol. The
 change only prevents the engine from silently inventing a value.
 
+## Shoulder landmark integration — 2026-11-23
+
+The native models now use five appended, JSON-persisted keys:
+`FRONT_ACROSS_SHOULDER`, `BACK_ACROSS_SHOULDER`,
+`FRONT_SHOULDER_SLOPE`, `BACK_SHOULDER_SLOPE`, and `SHOULDER_LENGTH`.
+The existing `NECK` value remains an upper-neck circumference; Back Neck (#12)
+is derived as circumference / 5 and is not stored under a misleading new key.
+The legacy `SHOULDER` full-span value remains intact for historical records
+and unrelated garment profiles, but is no longer required by the three native
+blocks.
+
+Source construction connected in the engine:
+- Front A–C uses front Across Shoulder (#14) less 1/8 inch.
+- Back A–C uses back Across Shoulder (#14) without that deduction.
+- Both B–G slope constructions use the corresponding Shoulder Slope (#7)
+  plus 1/8 inch and intersect the 3-inch vertical guide from C.
+- Front G–I uses Shoulder Length (#13).
+- Back A–F uses derived Back Neck (#12) plus 1/8 inch; F–H uses Shoulder
+  Length (#13) plus 1/2 inch and is constructed through G.
+
+The helper rejects measurements that cannot satisfy these geometric
+relationships. Tests check the measured segment lengths, separate front/back
+inputs, engine edge endpoints, missing inputs, and impossible geometry.
+Right/left shoulder asymmetry is still not represented by the current single
+front/back slope values; it requires a later explicit per-side model and fitting
+workflow.
+
 ## Current conclusion
 
-The existing measurement catalog is not sufficient for a demonstrated
-Armstrong Chapter 3 front/back draft. Do not rename current fields or add
-guessed formulas. First verify the full source figures and define the exact
-landmark protocol; then add distinct keys and wire them through persistence
-and the model-specific form.
+The measured centerline and shoulder construction landmarks are now connected
+to the native front/back outline. The complete bodice is still not an
+Armstrong-complete block: bust/back arcs, chest/back construction guides,
+waist arcs/dart placement, side length, full neckline shaping, and armscye
+geometry remain to be source-traced and fitted. Do not approve these blocks
+for cutting until unit tests, Android CI, 1:1 print verification, and toile/
+fitting review pass.
 
 
 ## Chapter 2 landmark verification — measurement semantics
