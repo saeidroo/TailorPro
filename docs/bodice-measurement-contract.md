@@ -185,7 +185,7 @@ customer values; add separate keys only with an end-to-end storage/UI migration.
 
 Source checked against the accessible Chapter 3 text: front bodice draft, printed pp. 46–47 (figures 1–5), and back bodice draft, printed pp. 48–49 (figures 6–10). The corresponding form-measurement chart is on printed pp. 73–74. This is a dependency audit, not a claim that the current engine implements the book. Source allowances are inch-based; any future port must convert constants explicitly (1 inch = 2.54 cm).
 
-### Front bodice sequence (printed pp. 40–41)
+### Front bodice sequence (printed pp. 46–47)
 
 | Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
 | --- | --- | --- | --- |
@@ -207,7 +207,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | Armhole | Curve rule touches G, M, and square line | Cubic curve controls from shoulder tip, cross half-width and estimated depth | Not source-traceable; source guide points absent |
 | Neckline | Curve I to D, inside angle by 1/8 in | Fixed neck width/depth clamps | Heuristic; source shoulder and center-neck points absent |
 
-### Back bodice sequence (printed pp. 42–43)
+### Back bodice sequence (printed pp. 48–49)
 
 | Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
 | --- | --- | --- | --- |
@@ -245,4 +245,4 @@ Accordingly, quarterBust, shoulderHalf, armholeDepth, shoulderDrop, dartIntake, 
 5. Reconstruct the sleeve only after source-based front and back armscyes exist; then walk the sleeve cap against each matching armscye and validate notches/ease.
 6. Keep all three blocks preliminary and NOT APPROVED FOR CUTTING until automated tests, a functioning Android CI build, 1:1 print checks, and toile/fitting review are completed.
 
-Source: Helen Joseph-Armstrong, Patternmaking for Fashion Design, 5th ed., Chapter 3, Front Bodice Draft and Back Bodice Draft, printed pp. 40–43. Accessible text preview: https://dokumen.pub/patternmaking-for-fashion-design-with-dvd-5nbsped-0135018765-9780135018767.html
+Source: Helen Joseph-Armstrong, Patternmaking for Fashion Design, 5th ed., Chapter 3, Front Bodice Draft (printed pp. 46–47) and Back Bodice Draft (printed pp. 48–49). Accessible Pearson page-place preview: https://api.pageplace.de/preview/DT0400.9781292037486_A24622054/preview-9781292037486_A24622054.pdf
