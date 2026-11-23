@@ -123,3 +123,21 @@ validated against one flattening resolution and rendered against another.
 The default cubic sampling resolution is 256 steps for both. Empty and fully
 degenerate edges retain a zero-length metric for compatibility; a point/tangent
 sample still correctly rejects an edge with no measurable direction.
+
+## Curve-shape diagnostics before solving the sleeve triangle (2026-11-23)
+
+The geometry metrics now expose per-edge sampled bounds and a
+`CurveGeometryCheck` containing arc length, endpoint chord length, horizontal
+span, vertical span, and arc-to-chord excess. These are diagnostic descriptors
+of the existing drafted edge, not additional customer measurements.
+
+This supports the research sequence: inspect the actual front and back
+armscye geometry (including its vertical extent) before choosing cap-rise and
+bicep constraints. The vertical span must not be mislabeled as a body
+measurement or assumed to equal a patternmaking definition of armscye depth;
+the construction method must define which landmarks constitute that depth.
+
+The new tests cover cubic bounds, empty edges, and all five existing size
+fixtures across all three native blocks. They verify finite positive curve
+descriptors without asserting that the current block is correctly fitted.
+No sleeve-cap formula, bicep width, cap rise, or ease allocation was changed.
