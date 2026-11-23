@@ -60,6 +60,7 @@ object PatternEngineCatalog {
         "m_chino" to PatternEngineProfile("شلوار ساده (پارچه‌ای)", trouser),
         "m_suit" to PatternEngineProfile("کت‌وشلوار مردانه", tailoredTop + trouser),
         "m_three_piece" to PatternEngineProfile("کت‌وشلوار سه‌تکه", tailoredTop + trouser),
+        "m_work_uniform" to PatternEngineProfile("لباس کار", tailoredTop + trouser),
         "k_boy_suit" to PatternEngineProfile("کت‌وشلوار پسرانه", tailoredTop + trouser),
         "k_school_uniform" to PatternEngineProfile("لباس فرم مدرسه", tailoredTop + trouser),
         "k_pajamas" to PatternEngineProfile("لباس خواب کودک", tailoredTop + trouser),

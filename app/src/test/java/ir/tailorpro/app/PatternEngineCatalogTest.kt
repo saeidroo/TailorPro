@@ -403,6 +403,22 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun mensWorkUniformUsesTheCombinedWorkwearGenerator() {
+        val garment = requireNotNull(GarmentCatalog.findById("m_work_uniform"))
+        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+        assertEquals("لباس کار", profile.engineModel)
+        assertTrue(profile.requiredMeasurementKeys.containsAll(setOf(
+            GarmentMeasurementKey.SLEEVE_LENGTH,
+            GarmentMeasurementKey.TROUSER_INSEAM,
+            GarmentMeasurementKey.CROTCH_DEPTH
+        )))
+        val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+            garment, profile.requiredMeasurementKeys.associateWith { 100.0 }
+        ))
+        assertTrue(mapped.keys.containsAll(setOf("sleeve", "rise", "inseam", "hem")))
+    }
+
+    @Test
     fun everyCatalogGarmentHasAUsablePatternProfileAndCompleteMeasurementMapping() {
         GarmentCatalog.garments.forEach { garment ->
             val profile = requireNotNull(PatternEngineCatalog.profileFor(garment)) {
