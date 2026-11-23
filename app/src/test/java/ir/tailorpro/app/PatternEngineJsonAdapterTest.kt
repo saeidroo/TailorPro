@@ -45,6 +45,16 @@ class PatternEngineJsonAdapterTest {
         assertEquals(2, imported.warnings.size)
     }
 
+    @Test
+    fun importedLegacyDartsKeepUnspecifiedFoldSemantics() {
+        val imported = PatternEngineJsonAdapter.fromJson(source, "draft", "garment")
+        val dart = imported.document.pieces.single().darts.single()
+
+        assertEquals(PatternDartFoldDirection.UNSPECIFIED, dart.foldDirection)
+        assertEquals(PatternDartExcessSide.UNSPECIFIED, dart.excessSide)
+        assertEquals(PatternDartFoldMethod.UNSPECIFIED, dart.foldMethod)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnknownExportVersion() {
         PatternEngineJsonAdapter.fromJson(source.replace("tailorpro/1", "unknown/9"), "draft", "garment")
