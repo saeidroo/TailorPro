@@ -1,0 +1,115 @@
+# Armstrong Chapter 2–3 traceability study
+
+Research date: 2026-11-23. Reference: Helen Joseph-Armstrong, Patternmaking for Fashion Design, 5th edition, Pearson, Chapters 2–3.
+
+## Source verification and limitations
+
+Pearson confirms Chapter 2, Form Measurements and Figure Analysis; Chapter 3, Drafting the Basic Pattern Set; Chapter 14, Sleeves. The publisher describes revised drafting procedures for front/back bodice and sleeve and fitting corrections:
+- https://www.pearson.com/en-us/pearsonplus/p/9780137549436
+- https://www.pearson.com/en-us/subject-catalog/p/Armstrong-Patternmaking-for-Fashion-Design-with-DVD-5th-Edition/P200000001316?view=educator
+
+Detailed Chapter 2–3 instructions reviewed here came from searchable third-party hosted copies, not a licensed Pearson eText. Original diagrams and full surrounding text must be checked against a legitimate complete copy before production implementation. This note paraphrases the method and does not reproduce diagrams or extended text.
+
+Accessible locations:
+- Chapter 2 measurement definitions, printed pp. 36–39: https://studylib.net/doc/28335900/patternmaking-for-fashion-design---pdfdrive--
+- Chapter 3 front/back drafts, printed pp. 45–49: https://studylib.net/doc/28335900/patternmaking-for-fashion-design---pdfdrive--
+
+## Chapter 2 measurement protocol
+
+The source defines horizontal arcs from center lines to the side seam and specifies measuring the same half of the front and back. These are not generic full circumferences divided by four.
+
+### Front horizontal measures
+- Across shoulder: shoulder tip to center-front neck.
+- Across chest: center front to 1 inch above the mid-armhole pinhead.
+- Bust arc: center front, over bust point, ending 2 inches below armplate at side seam.
+- Bust span: across bust points, divided in half.
+- Waist arc: center-front waist to side-waist seam.
+- Dart placement: center-front waist to side-front/princess landmark.
+
+### Back horizontal measures
+- Back neck: center-back neck to shoulder at neck.
+- Across shoulder: shoulder tip to center-back neck.
+- Across back: center back to 1 inch above mid-armhole pinhead.
+- Back arc: center back to bottom of armplate.
+- Waist arc: center-back waist to side-waist seam.
+- Dart placement: center-back waist to side-back/princess landmark.
+
+### Vertical measures
+- Center length front/back: neck to waist (front path passes over bridge).
+- Full length front/back: waist to shoulder at neck, parallel to center line.
+- Shoulder slope front/back: center line at waist to shoulder tip.
+- Bust depth: shoulder tip to bust point.
+- Shoulder length: shoulder tip to neck.
+- Side length: mark below armplate at side seam to side waist.
+- New strap: shoulder/neck corner to bottom of waist band at side seam.
+
+The source also describes preparing the model and marking center lines, neckline, mid-armhole and armhole-depth landmarks. The UI must define these landmarks and measuring directions, not just display a label.
+
+## Chapter 3 front bodice construction trace
+
+Paraphrased sequence from the accessible text, pp. 45–47:
+1. Establish full length and front across-shoulder construction lines.
+2. Set center-front length and bust-arc width with the source's stated ease.
+3. Locate shoulder slope, bust depth and shoulder length.
+4. Locate bust point from bust span.
+5. Establish chest guideline and front dart placement.
+6. Locate strap/side region and side length.
+7. Complete waist from the front waist arc, with separate ease and dart take-up.
+8. Construct and true the waist dart relative to bust point.
+9. Shape armhole through the named shoulder/chest guide landmarks and draw neckline from shoulder/center-front framework.
+
+Source-specific values visible in the instructions include full length + 1/8 inch; front across shoulder less 1/8 inch; bust arc + 1/4 inch; shoulder slope + 1/8 inch; across chest + 1/4 inch; bust span + 1/4 inch; waist arc + 1/4 inch ease; and standard front dart point offset 5/8 inch from bust point. These belong to this standard draft and its stated form/cup assumptions; do not blindly apply them to all figures.
+
+The source describes its standard draft as based on a missy dress form with about a 10-inch bust-to-waist difference and a B cup. It directs personal-fit adjustment when the figure differs. This is not a universal formula.
+
+## Chapter 3 back bodice construction trace
+
+Paraphrased sequence from the accessible text, pp. 48–49:
+1. Establish full length, back across shoulder, center-back length and back-arc width.
+2. Locate back neck, shoulder slope and shoulder length.
+3. Set back dart placement and calculate the back waist arc with its own dart intake and waist ease.
+4. Locate side waist from measured side length.
+5. Construct shoulder dart from measured shoulder geometry.
+6. Establish across-back width and use its construction line to shape back armhole.
+7. Draw neckline and armhole through the specified construction landmarks.
+
+Source-specific values visible include back arc + 3/4 inch; back neck + 1/8 inch; shoulder slope + 1/8 inch; shoulder length + 1/2 inch; back waist arc + 1 1/2 inches standard dart intake + 1/4 inch ease (the source notes a different intake for junior/petite); and across back + 1/4 inch. The back is not a mirrored front: it has its own arc, neck, across-back, waist arc, dart placement and shoulder-dart geometry.
+
+## Fitting is part of the method
+
+Chapter 3 has separate bodice, neckline and armhole fitting sections. The maker sews a test fabric, places it on the form/model, measures corrected areas and revises the paper pattern. It discusses bust looseness/tightness, shoulder/armhole gaps, stress folds and alignment.
+
+A closed vector boundary is not proof of fit. A passing curve-length equation is not proof of armhole placement. A sleeve-to-armscye length match cannot repair a wrongly drafted bodice. Fit corrections must be controlled revisions, not silent changes to body measurements.
+
+## Current TailorPro discrepancy
+
+PatternDraftingEngine.bodyPiece currently:
+- derives quarter bust, waist and hip from circumference/4;
+- adds one shared bust-ease value to all three levels;
+- uses fixed shoulder drop;
+- derives armhole depth from bust circumference;
+- uses front/back cross widths as cubic armhole control-point inputs;
+- positions waist dart using a fixed proportion;
+- derives dart intake from a clamped bust-minus-waist heuristic;
+- defaults missing front length to back length + 2 cm;
+- uses one generic body-piece construction function for front and back.
+
+These are prototype heuristics, not demonstrated Armstrong Chapter 3 construction.
+
+## Measurement contract required before geometry rewrite
+
+Add explicit, separate front/back fields for center length, full length, across shoulder, shoulder slope, waist arc, dart placement and side length. Also add front bust arc, bust depth, bust span, across chest and new strap; back arc, back neck and across back; and explicit shoulder length.
+
+Do not silently map:
+- FRONT_CROSS / BACK_CROSS to across chest / back arc;
+- SHOULDER to front/back across shoulder or shoulder length;
+- NECK circumference to back-neck width;
+- BUST_HEIGHT to shoulder-tip-to-bust-point;
+- WAIST circumference to either waist arc;
+- ARMHOLE circumference to armhole depth.
+
+All app values remain centimetres. Convert any source inches using 1 inch = 2.54 cm with an explicit rounding policy.
+
+## Implementation decision
+
+Do not patch current Bezier control points to imitate the chapter. Obtain and inspect the complete legitimate chapter and figures, define Persian landmark instructions, then add versioned front/back measurement fields and implement separate front/back construction functions with point-by-point traceability. Only after the bodice blocks are verified should sleeve geometry be rebuilt against the corrected armscyes. Keep all current blocks preliminary until toile fitting passes.
