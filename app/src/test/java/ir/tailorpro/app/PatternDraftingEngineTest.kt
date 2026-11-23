@@ -20,6 +20,10 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.BACK_ARC to 21.9075,
         GarmentMeasurementKey.FRONT_BUST_DEPTH to 24.0,
         GarmentMeasurementKey.FRONT_BUST_SPAN to 9.5,
+        GarmentMeasurementKey.FRONT_WAIST_ARC to 17.78,
+        GarmentMeasurementKey.BACK_WAIST_ARC to 16.8275,
+        GarmentMeasurementKey.FRONT_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.BACK_DART_PLACEMENT to 8.255,
         GarmentMeasurementKey.FRONT_CROSS to 32.0,
         GarmentMeasurementKey.BACK_CROSS to 36.0,
         GarmentMeasurementKey.BACK_BODICE_LENGTH to 42.5,
@@ -92,8 +96,9 @@ class PatternDraftingEngineTest {
         assertEquals(bustPoint.x, dartApex.x, 0.0001)
         assertEquals(1.5875, dartApex.y - bustPoint.y, 0.0001)
         val dart = front.darts.single()
-        assertEquals(bustPoint.x,
-            (dart.legStart.x + dart.legEnd.x) / 2.0, 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
+            dart.legStart.x, 0.0001)
+        assertEquals(1.5, dart.legEnd.x - dart.legStart.x, 0.0001)
     }
 
     @Test
@@ -118,6 +123,56 @@ class PatternDraftingEngineTest {
         }
         assertTrue(runCatching {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", spanOutsideFrontArc)
+        }.isFailure)
+    }
+
+
+    @Test
+    fun waistArcsAndDartPlacementsSetIndependentFrontAndBackWaistGeometry() {
+        val values = blouseMeasurements()
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val front = document.pieces.single { it.id == "front" }
+        val back = document.pieces.single { it.id == "back" }
+        val frontArc = front.internalLines.single { it.id == "front-waist-arc-19" }.points
+        val backArc = back.internalLines.single { it.id == "back-waist-arc-19" }.points
+        val frontPlacement = front.internalLines.single { it.id == "front-dart-placement-20" }.points
+        val backPlacement = back.internalLines.single { it.id == "back-dart-placement-20" }.points
+        val frontDart = front.darts.single()
+        val backDart = back.darts.single()
+
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) + 0.635,
+            frontArc.last().x, 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.BACK_WAIST_ARC) + 0.635,
+            backArc.last().x, 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
+            frontPlacement.last().x, 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT),
+            backPlacement.last().x, 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
+            frontDart.legStart.x, 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT),
+            backDart.legStart.x, 0.0001)
+        assertEquals(3.81, backDart.legEnd.x - backDart.legStart.x, 0.0001)
+    }
+
+    @Test
+    fun nativeDraftRejectsMissingOrInvalidWaistArcAndDartPlacementInputs() {
+        listOf(
+            GarmentMeasurementKey.FRONT_WAIST_ARC,
+            GarmentMeasurementKey.BACK_WAIST_ARC,
+            GarmentMeasurementKey.FRONT_DART_PLACEMENT,
+            GarmentMeasurementKey.BACK_DART_PLACEMENT
+        ).forEach { key ->
+            val values = blouseMeasurements().toMutableMap().apply { remove(key) }
+            assertTrue("$key باید الزامی باشد", runCatching {
+                PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            }.isFailure)
+        }
+        val misplaced = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_DART_PLACEMENT] = 30.0
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", misplaced)
         }.isFailure)
     }
 
