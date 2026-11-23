@@ -300,6 +300,21 @@
       ...trs(m, { id: 'baby-sleep-pants', n: 'شلوار لباس خواب نوزاد', hm: 12 })],
     { ...KID, len: 42, rise: 16, inseam: 28, hem: 12, ease: 8 }, 1);
 
+  /* کت‌وشلوار مردانه: کت و شلوار مستقل؛ سه‌تکه یک جلیقهٔ جدا نیز دارد. */
+  add(MD_, 'کت‌وشلوار مردانه', [...TF, ...FT],
+    m => [
+      ...top(m, { L: Lc(m), fl: 3, open: 3, id: 'mens-suit-jacket', n: 'کت کت‌وشلوار' }, { k: 'long' }, 'lapel'),
+      ...trs(m, { id: 'mens-suit-trousers', n: 'شلوار کت‌وشلوار', ee: 4, hm: 22 })
+    ],
+    { ...MAN, len: 78, ease: 14 }, 0);
+  add(MD_, 'کت‌وشلوار سه‌تکه', [...TF, ...FT],
+    m => [
+      ...top(m, { L: Lc(m), fl: 3, open: 3, id: 'mens-three-piece-jacket', n: 'کت سه‌تکه' }, { k: 'long' }, 'lapel'),
+      ...trs(m, { id: 'mens-three-piece-trousers', n: 'شلوار سه‌تکه', ee: 4, hm: 22 }),
+      ...top(m, { L: Lc(m) * .72, sl: 1, nk: 'v', open: 2, id: 'mens-three-piece-vest', n: 'جلیقه سه‌تکه' }, null)
+    ],
+    { ...MAN, len: 78, ease: 14 }, 0);
+
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
   tabs();
