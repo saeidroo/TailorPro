@@ -72,6 +72,32 @@ class PatternSvgRendererTest {
     }
 
     @Test
+    fun labelsUseLocalCoordinatesAfterPieceTranslation() {
+        val source = sampleDocument()
+        val shifted = source.copy(pieces = source.pieces.map { piece ->
+            piece.copy(edges = piece.edges.map { edge ->
+                edge.copy(segments = edge.segments.map { segment ->
+                    when (segment) {
+                        is PatternSegment.Line -> PatternSegment.Line(
+                            PatternPointCm(segment.start.x + 20.0, segment.start.y + 15.0),
+                            PatternPointCm(segment.end.x + 20.0, segment.end.y + 15.0)
+                        )
+                        is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                            PatternPointCm(segment.start.x + 20.0, segment.start.y + 15.0),
+                            PatternPointCm(segment.control1.x + 20.0, segment.control1.y + 15.0),
+                            PatternPointCm(segment.control2.x + 20.0, segment.control2.y + 15.0),
+                            PatternPointCm(segment.end.x + 20.0, segment.end.y + 15.0)
+                        )
+                    }
+                })
+            })
+        })
+        val svg = PatternSvgRenderer.render(shifted)
+        assertTrue(svg.contains("<text x=" + "\"" + "0.200" + "\"" + " y=" + "\"" + "0.500" + "\""))
+        assertTrue(svg.contains("translate(-19.000 -14.000)"))
+    }
+
+    @Test
     fun multiplePiecesAreSeparatedHorizontallyInsteadOfOverlapping() {
         val single = sampleDocument()
         val secondPiece = single.pieces.single().copy(
