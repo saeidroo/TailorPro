@@ -8,6 +8,7 @@ class CustomerPatternDraftAdapterTest {
     private fun savedMeasurement(valuesJson: String = """{
         "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"SHOULDER":38.0,
         "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
+        "FRONT_FULL_LENGTH":46.0,"BACK_FULL_LENGTH":44.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
     }""") = TailorMeasurement(
         id = 1L,
