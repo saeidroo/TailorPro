@@ -686,8 +686,8 @@ The Figure 8 instruction says to draw the dart legs from O 1/8 inch past I
 and K. The back dart legs now extend 0.3175 cm beyond the measured I and K
 marks on the horizontal B–J waistline. The original I–K intake remains 3.81 cm;
 the finished construction legs span 4.445 cm because each leg continues
-1/8 inch beyond its corresponding mark. The front dart is not changed because
-its separate Figure 4 construction defines different leg geometry.
+1/8 inch beyond its corresponding mark. The front dart remains provisional; its Figure 4 construction has not
+been established.
 
 A guard now ensures both extended back legs remain on the actual horizontal
 waistline segment. Regression assertions verify the exact extension and
@@ -715,10 +715,8 @@ measured endpoints independently of the extended legs.
 
 - چهار راهنمای موقت F/K/Q/R که بر اساس برداشت ناسازگار قبلی ساخته شده بودند، حذف شدند؛ تست‌های عددی وابسته به همان برداشت نیز حذف شدند.
 - راهنمای مستقل عمق سینه با انتهای H و راهنمای نیم‌فاصله سینه با انتهای M حفظ شدند و نام‌گذاری آن‌ها در تست اصلاح شد.
-- ساق‌های واقعی پنس جلو هنوز از بازشدگی تخمینی `min(3.0, max(1.5, (bust - waist) / 20.0)` و محل پنس #20 ساخته می‌شوند. رأس فعلی نیز ۵/۸ اینچ در راستای عمودی از H جابه‌جا می‌شود؛ جهت این جابه‌جایی هنوز با شکل خوانا تأیید نشده است.
+- ساق‌های واقعی پنس جلو هنوز از بازشدگی تخمینی `min(3.0, max(1.5, (bust - waist) / 20.0))` و محل پنس #20 ساخته می‌شوند. رأس فعلی نیز ۵/۸ اینچ در راستای عمودی از H جابه‌جا می‌شود؛ جهت این جابه‌جایی هنوز با شکل خوانا تأیید نشده است.
 
 بنابراین پنس جلوی فعلی صرفاً یک تقریب مقدماتی است و نباید «پنس آرمسترانگ تکمیل‌شده» یا آماده برش معرفی شود. گام بعدی، حل اختلاف نام نقاط و فاصله/جهت رأس با نسخه خوانای شکل چاپی است؛ تا آن زمان هیچ هندسه حدسی جدیدی به ساق‌های نهایی متصل نمی‌شود.
-
-بنابراین پنس جلوی فعلی صرفاً یک تقریب مقدماتی است و نباید «پنس آرمسترانگ تکمیل‌شده» یا آماده برش معرفی شود. گام بعدی هندسه، تعریف مجدد این landmarks نیست؛ آن‌ها به‌عنوان راهنمای سازنده ثبت شده‌اند. ابتدا باید جهت نقطه رأس با تصویر خوانای منبع تأیید شود. سپس می‌توان ساق‌های نهایی را با F و R مرتبط کرد و قوس‌های B–F و R–P را ساخت؛ هر تغییر باید با تست مستقل طول‌ها، اتصال خط کمر و بسته‌شدن پنس بررسی شود. تا زمان تأیید جهت رأس، هیچ مختصات حدسی به پنس نهایی منتقل نمی‌شود.
 
 منبع متنی مورد استفاده، بازنشر متن فصل ۳ است و نه تصویر باکیفیت ناشر؛ فهرست رسمی Pearson فقط عنوان فصل و ساختار کتاب را تأیید می‌کند. این ممیزی ادعای بررسی کامل نسخه چاپی یا تأیید پرو عملی ندارد.
