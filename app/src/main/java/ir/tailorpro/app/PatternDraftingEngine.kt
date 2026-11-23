@@ -9,6 +9,8 @@ import kotlin.math.min
  * not a production-approved pattern; fitting/ease conventions must be calibrated.
  */
 object PatternDraftingEngine {
+    val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
+
     fun draftBasicBlouse(
         garmentId: String,
         measurementsCm: Map<GarmentMeasurementKey, Double>,
@@ -16,7 +18,7 @@ object PatternDraftingEngine {
         bustEaseCm: Double = 6.0,
         seamAllowanceCm: Double = 1.0
     ): TailorPatternDocument {
-        require(garmentId in setOf("w_blouse", "w_shirt", "w_tunic")) {
+        require(garmentId in SUPPORTED_GARMENT_IDS) {
             "Basic blouse block is currently enabled only for the first women's upper-body models"
         }
         require(bustEaseCm.isFinite() && bustEaseCm in 0.0..20.0) { "Bust ease must be 0–20 cm" }
