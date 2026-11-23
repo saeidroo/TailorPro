@@ -45,6 +45,8 @@ object PatternDraftingEngine {
         val frontShoulderSlope = value(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE)
         val backShoulderSlope = value(GarmentMeasurementKey.BACK_SHOULDER_SLOPE)
         val shoulderLength = value(GarmentMeasurementKey.SHOULDER_LENGTH)
+        val frontBustArc = value(GarmentMeasurementKey.FRONT_BUST_ARC)
+        val backArc = value(GarmentMeasurementKey.BACK_ARC)
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
         // Armstrong Chapter 3 uses A–B = Full Length (#6), then B–D = Center
@@ -75,6 +77,9 @@ object PatternDraftingEngine {
         require(shoulderLength in 7.0..20.0) {
             "Shoulder length must be within 7–20 cm"
         }
+        require(frontBustArc in 15.0..40.0 && backArc in 15.0..40.0) {
+            "Front bust arc and back arc must each be within 15–40 cm"
+        }
         require(frontCross in 18.0..60.0 && backCross in 18.0..60.0) {
             "Front and back cross measurements must each be within 18–60 cm"
         }
@@ -89,6 +94,9 @@ object PatternDraftingEngine {
         require(sleeveLength > 10.0 && upperArm > wrist * 0.75) { "Sleeve measurements are inconsistent" }
 
         val quarterBust = bust / 4.0 + bustEaseCm / 4.0
+        // Chapter 3 B–E widths are separate measured arcs plus source allowances.
+        val frontBustWidth = frontBustArc + 0.635 // #17 + 1/4 inch
+        val backBustWidth = backArc + 1.905 // #18 + 3/4 inch
         val quarterWaist = waist / 4.0 + bustEaseCm / 4.0
         val quarterHip = hip / 4.0 + bustEaseCm / 4.0
         require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
@@ -114,6 +122,7 @@ object PatternDraftingEngine {
             centerNeckY: Double,
             waistX: Double,
             shoulderLandmarks: BodiceShoulderLandmarks,
+            upperWidthCm: Double,
             front: Boolean
         ): PatternPieceGeometry {
             // Dart placement remains heuristic; measured D and shoulder landmarks
@@ -122,7 +131,7 @@ object PatternDraftingEngine {
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
             val shoulderTip = shoulderLandmarks.shoulderTip
-            val underarm = PatternPointCm(quarterBust, armholeDepth)
+            val underarm = PatternPointCm(upperWidthCm, armholeDepth)
             val waistSide = PatternPointCm(waistX, waistY)
             val hipSide = PatternPointCm(quarterHip, waistY + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
@@ -138,7 +147,7 @@ object PatternDraftingEngine {
                 shoulderTip.y + armholeDepth * 0.25
             )
             val armControl2 = PatternPointCm(
-                measuredCrossHalf + (quarterBust - measuredCrossHalf) * 0.65,
+                measuredCrossHalf + (upperWidthCm - measuredCrossHalf) * 0.65,
                 armholeDepth - 2.0
             )
             val edges = listOf(
@@ -211,6 +220,7 @@ object PatternDraftingEngine {
             centerNeckY = frontLandmarks.pointD.y,
             waistX = frontWaistX,
             shoulderLandmarks = frontShoulder,
+            upperWidthCm = frontBustWidth,
             front = true
         )
         val backBody = bodyPiece(
@@ -219,6 +229,7 @@ object PatternDraftingEngine {
             centerNeckY = backLandmarks.pointD.y,
             waistX = backWaistX,
             shoulderLandmarks = backShoulder,
+            upperWidthCm = backBustWidth,
             front = false
         )
         val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
