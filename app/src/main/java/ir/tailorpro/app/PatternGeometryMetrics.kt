@@ -139,12 +139,12 @@ object PatternGeometryMetrics {
         }
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         val pieces = document.pieces.associateBy { it.id }
-        fun pathLength(path: PatternSeamPath): Double {
-            val piece = pieces[path.pieceId] ?: return 0.0
-            val edges = path.edgeIds.map { id -> piece.edges.firstOrNull { it.id == id } }
-            if (edges.any { it == null }) return 0.0
-            return edges.filterNotNull().sumOf { edgeLengthCm(it, curveSteps) }
-        }
+        fun pathLength(path: PatternSeamPath): Double =
+            path.edges.sumOf { ref ->
+                val edge = pieces[ref.pieceId]?.edges?.firstOrNull { it.id == ref.edgeId }
+                    ?: return@sumOf 0.0
+                edgeLengthCm(edge, curveSteps)
+            }
         return document.seamJoins.map { join ->
             val firstLength = pathLength(join.firstPath)
             val secondLength = pathLength(join.secondPath)
