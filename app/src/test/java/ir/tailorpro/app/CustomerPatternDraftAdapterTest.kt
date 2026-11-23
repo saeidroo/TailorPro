@@ -6,7 +6,9 @@ import org.junit.Test
 
 class CustomerPatternDraftAdapterTest {
     private fun savedMeasurement(valuesJson: String = """{
-        "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"SHOULDER":38.0,
+        "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"NECK":36.0,
+        "FRONT_ACROSS_SHOULDER":21.5,"BACK_ACROSS_SHOULDER":22.0,
+        "FRONT_SHOULDER_SLOPE":44.5,"BACK_SHOULDER_SLOPE":44.5,"SHOULDER_LENGTH":14.5,
         "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "FRONT_FULL_LENGTH":46.0,"BACK_FULL_LENGTH":44.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
@@ -57,7 +59,12 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.WAIST,
             GarmentMeasurementKey.HIP,
             GarmentMeasurementKey.WAIST_TO_HIP,
-            GarmentMeasurementKey.SHOULDER,
+            GarmentMeasurementKey.NECK,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
+            GarmentMeasurementKey.SHOULDER_LENGTH,
             GarmentMeasurementKey.FRONT_CROSS,
             GarmentMeasurementKey.BACK_CROSS,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
@@ -78,8 +85,10 @@ class CustomerPatternDraftAdapterTest {
                 engineInputs, MeasurementCatalog.fieldsFor(garment).map { it.key }.toSet())
             assertTrue("$garmentId must not request unused armhole circumference",
                 GarmentMeasurementKey.ARMHOLE !in garment.measurementKeys)
-            assertTrue("$garmentId must not request unused neck circumference",
-                GarmentMeasurementKey.NECK !in garment.measurementKeys)
+            assertTrue("$garmentId must require neck circumference for Back Neck (#12)",
+                GarmentMeasurementKey.NECK in garment.measurementKeys)
+            assertTrue("$garmentId must not request legacy full-span shoulder",
+                GarmentMeasurementKey.SHOULDER !in garment.measurementKeys)
         }
     }
 
@@ -107,6 +116,12 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(missing.contains(GarmentMeasurementKey.WAIST_TO_HIP))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_CROSS))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_CROSS))
+        assertTrue(missing.contains(GarmentMeasurementKey.NECK))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_ACROSS_SHOULDER))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_SHOULDER_SLOPE))
+        assertTrue(missing.contains(GarmentMeasurementKey.SHOULDER_LENGTH))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_FULL_LENGTH))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_FULL_LENGTH))
         assertTrue(!missing.contains(GarmentMeasurementKey.BUST))
