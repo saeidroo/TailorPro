@@ -2,6 +2,7 @@ package ir.tailorpro.app
 
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Legacy native drafting prototype for three women's upper-body models.
@@ -53,6 +54,8 @@ object PatternDraftingEngine {
         val backWaistArc = value(GarmentMeasurementKey.BACK_WAIST_ARC)
         val frontDartPlacement = value(GarmentMeasurementKey.FRONT_DART_PLACEMENT)
         val backDartPlacement = value(GarmentMeasurementKey.BACK_DART_PLACEMENT)
+        val frontStrap = value(GarmentMeasurementKey.FRONT_STRAP)
+        val sideLength = value(GarmentMeasurementKey.SIDE_LENGTH)
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
         // Armstrong Chapter 3 uses A–B = Full Length (#6), then B–D = Center
@@ -97,6 +100,12 @@ object PatternDraftingEngine {
         }
         require(frontDartPlacement in 5.0..25.0 && backDartPlacement in 5.0..25.0) {
             "محل پنس جلو و پشت (#20) باید هرکدام بین ۵ تا ۲۵ سانتی‌متر باشند."
+        }
+        require(frontStrap in 15.0..40.0) {
+            "بند جلو (#8) باید بین ۱۵ تا ۴۰ سانتی‌متر باشد."
+        }
+        require(sideLength in 10.0..35.0) {
+            "طول پهلو (#11) باید بین ۱۰ تا ۳۵ سانتی‌متر باشد."
         }
         require(frontCross in 18.0..60.0 && backCross in 18.0..60.0) {
             "Front and back cross measurements must each be within 18–60 cm"
@@ -179,9 +188,34 @@ object PatternDraftingEngine {
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
             val shoulderTip = shoulderLandmarks.shoulderTip
-            val underarm = PatternPointCm(upperWidthCm, armholeDepth)
-            val waistSide = PatternPointCm(waistX, waistY)
-            val hipSide = PatternPointCm(quarterHip, waistY + waistToHip)
+            // نقطه زیر بغل جلو از بند جلو (#8) به‌علاوه ۷/۸ اینچ آزادی ساخته می‌شود.
+            // راستای فعلی حلقه آستین هنوز راهنمای اولیه است؛ طول اندازه‌گیری‌شده حفظ می‌شود.
+            val provisionalUnderarm = PatternPointCm(upperWidthCm, armholeDepth)
+            val underarm = if (front) {
+                val strapOrigin = shoulderLandmarks.neckPoint
+                val dx = provisionalUnderarm.x - strapOrigin.x
+                val dy = provisionalUnderarm.y - strapOrigin.y
+                val provisionalLength = sqrt(dx * dx + dy * dy)
+                require(provisionalLength > 0.0) { "هندسه اولیه بند جلو معتبر نیست." }
+                val targetLength = frontStrap + 2.2225
+                PatternPointCm(
+                    strapOrigin.x + dx / provisionalLength * targetLength,
+                    strapOrigin.y + dy / provisionalLength * targetLength
+                )
+            } else {
+                provisionalUnderarm
+            }
+            // طول پهلو (#11) طول واقعی درز مستقیم از نقطه زیر بغل تا کمر پهلو را کنترل می‌کند.
+            val horizontalRun = waistX - underarm.x
+            require(sideLength > kotlin.math.abs(horizontalRun)) {
+                "طول پهلو (#11) باید از اختلاف افقی نقطه زیر بغل تا قوس کمر بیشتر باشد."
+            }
+            val verticalRun = sqrt(sideLength * sideLength - horizontalRun * horizontalRun)
+            val waistSide = PatternPointCm(waistX, underarm.y + verticalRun)
+            // خط کمر می‌تواند به‌علت تفاوت قد مرکزی و طول پهلو شیب داشته باشد.
+            fun waistlineYAt(x: Double): Double =
+                waistY + (waistSide.y - waistY) * (x / waistX)
+            val hipSide = PatternPointCm(quarterHip, waistSide.y + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
             // Project convention: FRONT_CROSS/BACK_CROSS store the full bilateral span.
@@ -229,8 +263,8 @@ object PatternDraftingEngine {
             val dart = PatternDart(
                 "$id-waist-dart",
                 dartApex,
-                PatternPointCm(dartCenter - dartHalf, waistY - 0.2),
-                PatternPointCm(dartCenter + dartHalf, waistY - 0.2)
+                PatternPointCm(dartCenter - dartHalf, waistlineYAt(dartCenter - dartHalf) - 0.2),
+                PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf) - 0.2)
             )
             return PatternPieceGeometry(
                 id = id,
@@ -250,18 +284,27 @@ object PatternDraftingEngine {
                     )))
                     add(PatternInternalLine("$id-waist-arc-19", listOf(
                         PatternPointCm(0.0, waistY),
-                        PatternPointCm(if (front) frontWaistArc else backWaistArc, waistY)
+                        PatternPointCm(
+                            if (front) frontWaistArc else backWaistArc,
+                            waistlineYAt(if (front) frontWaistArc else backWaistArc)
+                        )
                     )))
                     add(PatternInternalLine("$id-dart-placement-20", listOf(
                         PatternPointCm(0.0, waistY),
-                        PatternPointCm(dartPlacement, waistY)
+                        PatternPointCm(dartPlacement, waistlineYAt(dartPlacement))
                     )))
                     add(PatternInternalLine("$id-waistline", listOf(
-                        PatternPointCm(0.0, waistY), PatternPointCm(waistX, waistY)
+                        PatternPointCm(0.0, waistY), waistSide
                     )))
+                    add(PatternInternalLine("$id-side-length-11", listOf(underarm, waistSide)))
+                    if (front) {
+                        add(PatternInternalLine("front-strap-8", listOf(
+                            shoulderLandmarks.neckPoint, underarm
+                        )))
+                    }
                     add(PatternInternalLine("$id-hipline", listOf(
                         PatternPointCm(0.0, waistY + waistToHip),
-                        PatternPointCm(quarterHip, waistY + waistToHip)
+                        hipSide
                     )))
                     if (front) {
                         // خط G–H عمق سینه را روی خط شیب مشخص می‌کند؛ خط J–K
