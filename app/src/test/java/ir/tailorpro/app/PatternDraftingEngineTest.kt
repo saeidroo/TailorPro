@@ -261,6 +261,14 @@ class PatternDraftingEngineTest {
             backDart.legEnd.x, 0.0001
         )
         assertEquals(4.445, backDart.legEnd.x - backDart.legStart.x, 0.0001)
+        val measuredIntakeMarks = document.pieces.single { it.id == "back" }
+            .internalLines.single { it.id == "back-dart-intake-i-k" }.points
+        assertEquals(values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT),
+            measuredIntakeMarks.first().x, 0.0001)
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT) + 3.81,
+            measuredIntakeMarks.last().x, 0.0001
+        )
     }
 
     @Test
