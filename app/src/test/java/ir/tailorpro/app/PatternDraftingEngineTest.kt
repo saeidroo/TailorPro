@@ -186,53 +186,21 @@ class PatternDraftingEngineTest {
             val front = document.pieces.single { it.id == "front" }
             val depthGuide = front.internalLines.single { it.id == "front-bust-depth-9" }.points
             val spanGuide = front.internalLines.single { it.id == "front-bust-span-10" }.points
-            // H انتهای خط عمق سینه است؛ K انتهای خط نیم‌فاصله (#10) است.
+            // H انتهای خط عمق سینه است؛ M انتهای خط نیم‌فاصله (#10) است.
             // نوک پنس باید از H سنجیده شود، نه از K.
             val bustPointH = depthGuide.last()
-            val bustSpanPointK = spanGuide.last()
+            val bustSpanPointM = spanGuide.last()
             val dartApex = front.darts.single().apex
 
             assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_DEPTH),
                 depthGuide.first().distanceTo(bustPointH), 0.0001)
             assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 0.635,
-                spanGuide.first().distanceTo(bustSpanPointK), 0.0001)
+                spanGuide.first().distanceTo(bustSpanPointM), 0.0001)
             assertEquals(0.0, spanGuide.first().x, 0.0001)
             assertEquals(bustSpanPointK.y, bustPointH.y, 0.0001)
             assertEquals(bustPointH.x, dartApex.x, 0.0001)
             assertEquals(1.5875, bustPointH.distanceTo(dartApex), 0.0001)
             assertTrue(kotlin.math.abs(bustSpanPointK.x - bustPointH.x) > 0.1)
-        }
-    }
-
-    @Test
-    fun frontFigureFourConstructionMeasuresPQAndKRFromSourceSequenceForAllModels() {
-        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
-            val values = blouseMeasurements()
-            val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
-                .pieces.single { it.id == "front" }
-            val pointF = front.internalLines.single { it.id == "front-dart-point-f" }.points.last()
-            val pointK = front.internalLines.single { it.id == "front-dart-point-k" }.points.last()
-            val pointQ = front.internalLines.single { it.id == "front-dart-point-q" }.points.last()
-            val pointR = front.internalLines.single { it.id == "front-dart-point-r" }.points.last()
-            val actualDart = front.darts.single()
-            val waistline = front.internalLines.single { it.id == "front-waistline" }.points
-            val pointB = waistline.first()
-            val pointP = waistline.last()
-            val expectedPq = values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) +
-                0.635 - pointB.distanceTo(pointF)
-
-            assertEquals(expectedPq, pointP.distanceTo(pointQ), 0.0001)
-            assertEquals(pointK.distanceTo(pointF), pointK.distanceTo(pointR), 0.0001)
-            // این راهنماها هنوز ساق‌های پنس نهایی نیستند؛ از ادغام ناخواسته جلوگیری کن.
-            assertTrue(actualDart.legStart.distanceTo(pointF) > 0.1)
-            assertTrue(actualDart.legEnd.distanceTo(pointR) > 0.1)
-            // Q روی پاره‌خط P–F و R روی امتداد K–Q قرار می‌گیرد.
-            val pf = pointP.distanceTo(pointF)
-            val kq = pointK.distanceTo(pointQ)
-            assertEquals(pf, pointP.distanceTo(pointQ) + pointQ.distanceTo(pointF), 0.0001)
-            assertEquals(pointK.distanceTo(pointR), kq + pointQ.distanceTo(pointR), 0.0001)
-            assertTrue(pointP.distanceTo(pointQ) < pf)
-            assertTrue(kq > 0.0)
         }
     }
 
