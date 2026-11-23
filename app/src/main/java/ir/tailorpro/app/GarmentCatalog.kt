@@ -164,9 +164,11 @@ object GarmentCatalog {
     private val womensShirtMeasurements = upperBodyMeasurements + setOf(
         GarmentMeasurementKey.NECK,
         GarmentMeasurementKey.WRIST,
-        GarmentMeasurementKey.ARMHOLE,
-        GarmentMeasurementKey.WAIST_TO_HIP
+        GarmentMeasurementKey.ARMHOLE
     )
+    /** Only native blouse blocks currently require the measured waist-to-hip depth. */
+    private val nativeBlouseMeasurements = womensShirtMeasurements +
+        GarmentMeasurementKey.WAIST_TO_HIP
     /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
     private val mensTshirtMeasurements = (upperBodyMeasurements - GarmentMeasurementKey.WRIST) + setOf(
         GarmentMeasurementKey.NECK,
@@ -284,8 +286,9 @@ object GarmentCatalog {
                 mensTailoredUpperBodyMeasurements + trouserMeasurements
             id == "t_traditional_skirt" ->
                 skirtMeasurements
-            id == "w_blouse" || id == "w_shirt" || id == "w_tunic" ||
-                id == "w_crop_top" || id == "w_top" || id == "w_tshirt" ->
+            id == "w_blouse" || id == "w_shirt" || id == "w_tunic" ->
+                nativeBlouseMeasurements
+            id == "w_crop_top" || id == "w_top" || id == "w_tshirt" ->
                 womensShirtMeasurements
             id == "w_bodysuit" ->
                 womensShirtMeasurements + GarmentMeasurementKey.CROTCH_DEPTH
