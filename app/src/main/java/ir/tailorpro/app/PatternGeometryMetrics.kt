@@ -130,5 +130,5 @@ object PatternGeometryMetrics {
         }
 
     const val DEFAULT_CURVE_STEPS = 64
-    const val DEFAULT_SEAM_LENGTH_TOLERANCE_CM = 3.0
+    const val DEFAULT_SEAM_LENGTH_TOLERANCE_CM = 0.3
 }
