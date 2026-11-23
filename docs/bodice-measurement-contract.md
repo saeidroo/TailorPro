@@ -4,6 +4,12 @@ Date: 2026-11-23
 Scope: `w_blouse`, `w_shirt`, `w_tunic` only.
 Units: centimetres.
 
+## Source-traced role of Center Length (#5)
+
+Armstrong's measurement instructions define Center Length (#5) as neck-to-waist measured over the body's bridge/contour, while Full Length (#6) is waist-to-neck measured parallel to the center line. Both are recorded separately for front and back. In the front and back bodice drafting sequence, the straight baseline A–B uses Full Length (#6); the distance B–D uses Center Length (#5), after which the draft squares out 4 inches from D. Therefore #5 is not merely a historical or informational field: it locates the D construction point used later by the neckline and center-front/center-back geometry.
+
+The current engine has not yet implemented the A–B / B–D construction landmarks or traced the neckline endpoint to D. It still creates a heuristic neck edge and center edge. Do not claim that #5 has been fully integrated into geometry, and do not substitute a contour length directly as a vertical coordinate. Before changing the engine, its coordinate origin and neck-depth offset must be reconciled with the source's A–B baseline; the current prototype's neckDepth and waistY are not yet a source-equivalent coordinate frame.
+
 ## Full Length (#6) and Center Length (#5) are separate inputs
 
 The native preliminary blocks collect four independent measurements:
