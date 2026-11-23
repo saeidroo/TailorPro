@@ -726,12 +726,19 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun nativeArmholeDraftRejectsCrossWidthThatExceedsQuarterBust() {
+    fun nativeArmholeDraftRejectsAcrossBodyGuideWiderThanItsCorrespondingBustArc() {
         val invalid = blouseMeasurements().toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_CROSS] = 60.0
         }
         assertTrue(runCatching {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", invalid)
+        }.isFailure)
+
+        val invalidBack = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.BACK_CROSS] = 60.0
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", invalidBack)
         }.isFailure)
     }
 
