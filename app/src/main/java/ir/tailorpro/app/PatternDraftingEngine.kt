@@ -167,8 +167,10 @@ object PatternDraftingEngine {
             frontStrap,
             frontLandmarks.pointB.y
         )
-        // نقطه H روی خط G–B با عمق سینه (#9) تعیین می‌شود؛
-        // نیم‌فاصله (#10) از مرکز جلو تا نقطه M اندازه‌گیری می‌شود.
+        // H روی خط G–B با عمق سینه (#9) تعیین می‌شود.
+        // نقطه K از نیم‌فاصله سینه (#10) ساخته می‌شود؛ نقطه M حلقه،
+        // جداگانه از L و عرض سینه (#15) + ۱/۴ اینچ تعیین می‌شود.
+        // مختصات کامل L/M هنوز در موتور بازسازی نشده است؛ #10 را M فرض نکن.
         val frontBustDepthLineLength = frontShoulder.slopePoint.distanceTo(frontLandmarks.pointB)
         require(frontBustDepth < frontBustDepthLineLength) {
             "عمق سینه (#9) باید از طول خط شیب G تا خط کمر B کمتر باشد."
@@ -180,9 +182,6 @@ object PatternDraftingEngine {
             frontShoulder.slopePoint.y +
                 (frontLandmarks.pointB.y - frontShoulder.slopePoint.y) * bustDepthRatio
         )
-        // H نقطه حاصل از عمق سینه (#9) است؛ M انتهای نیم‌فاصله سینه (#10) است.
-        // این دو نقطه روی یک تراز قرار دارند، اما از نظر هندسی یکی نیستند.
-        val frontBustSpanPoint = PatternPointCm(frontBustSpan + 0.635, frontBustLevel.y)
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
         val frontWaistX = frontWaistWidth
         val backWaistX = backWaistWidth
