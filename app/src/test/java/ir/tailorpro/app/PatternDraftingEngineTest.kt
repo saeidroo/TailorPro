@@ -1073,10 +1073,20 @@ class PatternDraftingEngineTest {
         val ds = lines.getValue("back-center-quarter-d-b").points
         val st = lines.getValue("back-across-16-s-t").points
         val square = lines.getValue("back-across-square-guide").points
+        val centerline = BodiceCenterlineLandmarks.back(
+            values.getValue(GarmentMeasurementKey.BACK_FULL_LENGTH),
+            values.getValue(GarmentMeasurementKey.BACK_BODICE_LENGTH)
+        )
 
         assertEquals(2, ds.size)
         assertEquals(2, st.size)
-        assertEquals(ds[0].distanceTo(ds[1]) * 3.0, ds[1].distanceTo(st[0]) * 3.0, 0.0001)
+        assertEquals(
+            centerline.pointD.distanceTo(centerline.pointB) / 4.0,
+            ds[0].distanceTo(ds[1]),
+            0.0001
+        )
+        assertEquals(ds[1].x, st[0].x, 0.0001)
+        assertEquals(ds[1].y, st[0].y, 0.0001)
         assertEquals(
             values.getValue(GarmentMeasurementKey.BACK_CROSS) / 2.0 + 0.635,
             st[0].distanceTo(st[1]),
