@@ -24,7 +24,7 @@ class PatternDraftingEngineTest {
         GarmentMeasurementKey.BACK_WAIST_ARC to 16.8275,
         GarmentMeasurementKey.FRONT_DART_PLACEMENT to 8.255,
         GarmentMeasurementKey.BACK_DART_PLACEMENT to 8.255,
-        GarmentMeasurementKey.FRONT_STRAP to 24.0,
+        GarmentMeasurementKey.FRONT_STRAP to 38.0,
         GarmentMeasurementKey.SIDE_LENGTH to 20.0,
         GarmentMeasurementKey.FRONT_CROSS to 32.0,
         GarmentMeasurementKey.BACK_CROSS to 36.0,
