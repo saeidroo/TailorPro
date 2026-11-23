@@ -197,6 +197,6 @@ data class TailorPatternDocument(
     }
 
     companion object {
-        const val DEFAULT_GEOMETRY_TOLERANCE_CM = 0.1
+        const val DEFAULT_GEOMETRY_TOLERANCE_CM = 0.01
     }
 }
