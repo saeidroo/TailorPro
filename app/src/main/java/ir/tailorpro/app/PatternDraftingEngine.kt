@@ -271,6 +271,11 @@ object PatternDraftingEngine {
             }
             fun waistlineYAt(x: Double): Double =
                 waistY + (waistSide.y - waistY) * (x / waistSide.x)
+            val dartIntake = if (front) frontDartIntake else backDartIntake
+            val dartPlacement = if (front) frontDartPlacement else backDartPlacement
+            require(dartPlacement > 0.0 && dartPlacement + dartIntake < waistSide.x) {
+                "دهانه پنس باید به‌طور کامل روی خط کمر واقعی همین نیم‌الگو قرار بگیرد."
+            }
             val hipSide = PatternPointCm(quarterHip, waistSide.y + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
@@ -306,8 +311,6 @@ object PatternDraftingEngine {
             )
             // شماره ۲۰ محل پایه آغازین پنس را از خط مرکزی مشخص می‌کند.
             // پایه دوم به اندازه بازشدگی پنس از آن فاصله می‌گیرد.
-            val dartIntake = if (front) frontDartIntake else backDartIntake
-            val dartPlacement = if (front) frontDartPlacement else backDartPlacement
             val dartCenter = dartPlacement + dartIntake / 2.0
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
