@@ -36,6 +36,7 @@ class PatternSvgRendererTest {
                             PatternPointCm(55.0, 0.0)
                         )
                     ),
+                    notches = listOf(PatternNotch("shoulder-match", "edge-1", 25.0)),
                     grainline = PatternGrainline(
                         PatternPointCm(50.0, 10.0),
                         PatternPointCm(50.0, 50.0)
@@ -61,6 +62,13 @@ class PatternSvgRendererTest {
         assertTrue(svg.contains("data-dart=\"waist-dart\""))
         assertTrue(svg.contains("data-grainline=\"front\""))
         assertTrue(svg.contains("Front &amp; main"))
+    }
+
+    @Test
+    fun svgRendersMatchingNotchesAtTheirEdgeOffset() {
+        val svg = PatternSvgRenderer.render(sampleDocument())
+        assertTrue(svg.contains("data-notch=\\"shoulder-match\\" data-notch-edge=\\"edge-1\\""))
+        assertTrue(svg.contains("M 25.000 -0.300 L 25.000 0.300"))
     }
 
     @Test
