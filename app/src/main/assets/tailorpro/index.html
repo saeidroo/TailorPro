@@ -31,8 +31,8 @@ h2{font-size:.98rem;font-weight:700;margin-bottom:10px}
 .btn.g{background:transparent;color:var(--tx);border:1px solid var(--ln)}
 .paper{background:#fff;border-radius:10px;overflow:auto;border:1px solid var(--ln)}
 .paper svg{display:block;width:100%;height:auto;min-width:520px}
-.cut{fill:#eef0ff;stroke:#111;stroke-width:.7}.sew{fill:none;stroke:#555;stroke-width:.45;stroke-dasharray:3 2}.gr{stroke:#111;stroke-width:.5;fill:none}
-.lb{font-family:Vazirmatn,Tahoma,sans-serif;font-size:9px;fill:#111;text-anchor:middle}
+.cut{fill:#eef0ff;stroke:#111;stroke-width:.07}.sew{fill:none;stroke:#555;stroke-width:.045;stroke-dasharray:.3 .2}.gr{stroke:#111;stroke-width:.05;fill:none}
+.lb{font-family:Vazirmatn,Tahoma,sans-serif;font-size:.9px;fill:#111;text-anchor:middle}
 .qc{list-style:none;font-size:.85rem;line-height:2}
 .qc li::before{content:"●";margin-inline-end:8px}
 .qc .ok::before{color:var(--ok)}.qc .wn::before{color:var(--wn)}.qc .er::before{color:var(--er)}
@@ -43,8 +43,8 @@ h2{font-size:.98rem;font-weight:700;margin-bottom:10px}
 select{font:inherit;width:100%;margin-bottom:8px;padding:8px;color:var(--tx);background:var(--in);border:1px solid var(--ln);border-radius:8px}textarea{width:100%;height:120px;direction:ltr;font:11px monospace;background:var(--in);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;margin-top:8px}
 .toast{position:fixed;inset-inline:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:420px;margin-inline:auto;background:#1e293b;color:#f1f5f9;padding:12px 16px;border-radius:11px;font-size:.85rem;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
-.dm{stroke:#c0392b;stroke-width:.35;fill:none}.dt{font-family:Vazirmatn,Tahoma,sans-serif;font-size:6.2px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.5}.tb{width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:6px}.tb td{border-bottom:1px solid var(--ln);padding:4px}.tb td:last-child{text-align:end}
-@media print{@page{size:A4;margin:0}body{padding:0;background:#fff}#app,.toast{display:none}#print{display:block}.pg{width:210mm;height:297mm;page-break-after:always;overflow:hidden}.pg svg{display:block}}
+.dm{stroke:#c0392b;stroke-width:.035;fill:none}.dt{font-family:Vazirmatn,Tahoma,sans-serif;font-size:.62px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.05}.tb{width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:6px}.tb td{border-bottom:1px solid var(--ln);padding:4px}.tb td:last-child{text-align:end}
+@media print{@page{size:A4;margin:0}body{padding:0;background:#fff}#app,.toast{display:none}#print{display:block}.pg{width:21cm;height:29.7cm;page-break-after:always;overflow:hidden}.pg svg{display:block}}
 </style>
 </head>
 <body>
@@ -275,38 +275,38 @@ function fsToTP(part,id,name){
 }
 
 /* ================= 4) موتور چاپ و چیدمان ================= */
-function dimGeo(e){const dx=e.b[0]-e.a[0],dy=e.b[1]-e.a[1],l=Math.hypot(dx,dy)||1,nx=dy/l,ny=-dx/l,d=e.d*10,a=[e.a[0]*10,e.a[1]*10],b=[e.b[0]*10,e.b[1]*10];
+function dimGeo(e){const dx=e.b[0]-e.a[0],dy=e.b[1]-e.a[1],l=Math.hypot(dx,dy)||1,nx=dy/l,ny=-dx/l,d=e.d,a=[e.a[0],e.a[1]],b=[e.b[0],e.b[1]];
   return{e,a,b,A:[a[0]+nx*d,a[1]+ny*d],B:[b[0]+nx*d,b[1]+ny*d],v:e.v!=null?e.v:l}}
 function build(p,sa,hs){
-  const P=dedupe(p.pts.map(q=>[q[0]*10,q[1]*10])),n=P.length,my=Math.max(...P.map(q=>q[1]));
+  const P=dedupe(p.pts.map(q=>[q[0],q[1]])),n=P.length,my=Math.max(...P.map(q=>q[1]));
   const d=P.map((q,i)=>{const r=P[(i+1)%n];
-    if(p.cfx!=null&&q[0]<1e-6&&r[0]<1e-6)return p.cfx*10;
+    if(p.cfx!=null&&q[0]<1e-6&&r[0]<1e-6)return p.cfx;
     if(p.fold&&q[0]<1e-6&&r[0]<1e-6)return 0;
-    const he=p.hemR?Math.hypot(q[0],q[1])>p.hemR*10-.5&&Math.hypot(r[0],r[1])>p.hemR*10-.5:p.hem!==false&&q[1]>my-1e-6&&r[1]>my-1e-6;
-    return he?hs*10:sa*10});
-  const C=offs(P,d),xs=C.map(q=>q[0]),ys=C.map(q=>q[1]),cw=(Math.max(...xs)-Math.min(...xs))/10,ch=(Math.max(...ys)-Math.min(...ys))/10;
+    const he=p.hemR?Math.hypot(q[0],q[1])>p.hemR-.05&&Math.hypot(r[0],r[1])>p.hemR-.05:p.hem!==false&&q[1]>my-1e-6&&r[1]>my-1e-6;
+    return he?hs:sa});
+  const C=offs(P,d),xs=C.map(q=>q[0]),ys=C.map(q=>q[1]),cw=(Math.max(...xs)-Math.min(...xs)) ,ch=(Math.max(...ys)-Math.min(...ys));
   const DM=(p.dims||[]).map(dimGeo);
-  DM.forEach(g=>[g.A,g.B].forEach(q=>{xs.push(q[0]-18,q[0]+18);ys.push(q[1]-12,q[1]+12)}));
+  DM.forEach(g=>[g.A,g.B].forEach(q=>{xs.push(q[0]-1.8,q[0]+1.8);ys.push(q[1]-1.2,q[1]+1.2)}));
   const mx=Math.min(...xs),mn=Math.min(...ys),px=P.map(q=>q[0]),py=P.map(q=>q[1]);
   return{p,P,C,DM,cw,ch,mx,mn,w:Math.max(...xs)-mx,h:Math.max(...ys)-mn,px0:Math.min(...px),px1:Math.max(...px),py0:Math.min(...py),py1:Math.max(...py)};
 }
 const pts2s=(a,x,y)=>a.map(q=>(q[0]-x).toFixed(1)+','+(q[1]-y).toFixed(1)).join(' ');
 function pieceSvg(b,tx,ty){
-  const o=[tx-b.mx,ty-b.mn],T=a=>a.map(q=>[q[0]+o[0],q[1]+o[1]]),P=T(b.P),C=T(b.C),g=T(b.p.grain.map(q=>[q[0]*10,q[1]*10]));
+  const o=[tx-b.mx,ty-b.mn],T=a=>a.map(q=>[q[0]+o[0],q[1]+o[1]]),P=T(b.P),C=T(b.C),g=T(b.p.grain);
   const cx=o[0]+b.px0+(b.px1-b.px0)*.62,cy=o[1]+b.py0+(b.py1-b.py0)*.58;
   let s=`<polygon class="cut" points="${pts2s(C,0,0)}"/><polygon class="sew" points="${pts2s(P,0,0)}"/>`;
-  (b.p.inner||[]).forEach(pl=>s+=`<polyline class="dr" points="${pts2s(T(pl.map(q=>[q[0]*10,q[1]*10])),0,0)}"/>`);
+  (b.p.inner||[]).forEach(pl=>s+=`<polyline class="dr" points="${pts2s(T(pl),0,0)}"/>`);
   if(g.length){const[a,c]=g;s+=`<line class="gr" x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/><path class="gr" d="M${a[0]-3},${a[1]+7}L${a[0]},${a[1]}L${a[0]+3},${a[1]+7}M${c[0]-3},${c[1]-7}L${c[0]},${c[1]}L${c[0]+3},${c[1]-7}"/>`}
-  b.p.notches.forEach(q=>s+=`<circle cx="${q[0]*10+o[0]}" cy="${q[1]*10+o[1]}" r="1.6" fill="#111"/>`);
-  b.DM.forEach(m=>{const[a,bb,A,B]=T([m.a,m.b,m.A,m.B]),dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1,px=-dy/l*2.5,py=dx/l*2.5;
+  b.p.notches.forEach(q=>s+=`<circle cx="${q[0]+o[0]}" cy="${q[1]*10+o[1]}" r="1.6" fill="#111"/>`);
+  b.DM.forEach(m=>{const[a,bb,A,B]=T([m.a,m.b,m.A,m.B]),dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1,px=-dy/l*0.25,py=dx/l*0.25;
     let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>89)ang-=180;if(ang<-90)ang+=180;
     s+=`<path class="dm" d="${m.e.d?`M${a}L${A}M${bb}L${B}`:''}M${A}L${B}M${A[0]-px},${A[1]-py}L${A[0]+px},${A[1]+py}M${B[0]-px},${B[1]-py}L${B[0]+px},${B[1]+py}"/>`;
-    s+=`<text class="dt" transform="translate(${(A[0]+B[0])/2},${(A[1]+B[1])/2}) rotate(${ang.toFixed(1)})" dy="-1.8">${m.e.c} \u202A${m.v.toFixed(1)} cm\u202C</text>`});
-  s+=`<text class="lb" x="${cx}" y="${cy}">${b.p.name}</text><text class="lb" style="font-size:6.5px" x="${cx}" y="${cy+9}">${b.p.note}</text><text class="lb" style="font-size:6.5px" x="${cx}" y="${cy+17}">برش با زاپاس: \u202A${b.cw.toFixed(1)}×${b.ch.toFixed(1)} cm\u202C</text>`;
-  if(b.p.fold)s+=`<text class="lb" style="font-size:6.5px" transform="translate(${o[0]+4},${o[1]+b.py0+(b.py1-b.py0)*.85}) rotate(-90)">لبهٔ تا</text>`;
+    s+=`<text class="dt" transform="translate(${(A[0]+B[0])/2},${(A[1]+B[1])/2}) rotate(${ang.toFixed(1)})" dy="-0.18">${m.e.c} \u202A${m.v.toFixed(1)} cm\u202C</text>`});
+  s+=`<text class="lb" x="${cx}" y="${cy}">${b.p.name}</text><text class="lb" style="font-size:.65px" x="${cx}" y="${cy+9}">${b.p.note}</text><text class="lb" style="font-size:.65px" x="${cx}" y="${cy+17}">برش با زاپاس: \u202A${b.cw.toFixed(1)}×${b.ch.toFixed(1)} cm\u202C</text>`;
+  if(b.p.fold)s+=`<text class="lb" style="font-size:.65px" transform="translate(${o[0]+4},${o[1]+b.py0+(b.py1-b.py0)*.85}) rotate(-90)">لبهٔ تا</text>`;
   return s;
 }
-function pack(items,FW){const G=20;let x=G,y=G,rh=0;items.sort((a,b)=>b.h-a.h);
+function pack(items,FW){const G=2;let x=G,y=G,rh=0;items.sort((a,b)=>b.h-a.h);
   for(const it of items){if(x+it.w>FW-G&&x>G){x=G;y+=rh+G;rh=0}it.x=x;it.y=y;x+=it.w+G;rh=Math.max(rh,it.h)}
   return y+rh+G}
 
@@ -345,33 +345,33 @@ function engines(){$('#eng').innerHTML=[
 ].map(([c,a,b])=>`<li><span class="${c}">${c==='ok'?'فعال':'در انتظار'}</span><b>${a}</b> — ${b}</li>`).join('')}
 
 function render(){
-  const sa=+$('#sa').value||0,hs=+$('#hs').value||0,FW=(+$('#fw').value||150)*10;
+  const sa=+$('#sa').value||0,hs=+$('#hs').value||0,FW=(+$('#fw').value||150);
   const pcs=MD().fn(M),bs=pcs.map(p=>build(p,sa,hs));
   const items=bs.flatMap(b=>[b]).map(b=>({b,w:b.w,h:b.h}));
-  items.push({cal:1,w:100,h:100});
+  items.push({cal:1,w:10,h:10});
   const H=pack(items,FW);
-  let g='';items.forEach(it=>{if(it.cal)g+=`<rect x="${it.x}" y="${it.y}" width="100" height="100" fill="none" stroke="#111" stroke-width=".6"/><text class="lb" x="${it.x+50}" y="${it.y+48}">مربع تست</text><text class="lb" x="${it.x+50}" y="${it.y+60}">۱۰×۱۰ سانتی‌متر</text>`;else g+=pieceSvg(it.b,it.x,it.y)});
+  let g='';items.forEach(it=>{if(it.cal)g+=`<rect x="${it.x}" y="${it.y}" width="100" height="100" fill="none" stroke="#111" stroke-width=".6"/><text class="lb" x="${it.x+5}" y="${it.y+4.8}">مربع تست</text><text class="lb" x="${it.x+5}" y="${it.y+6}">۱۰×۱۰ سانتی‌متر</text>`;else g+=pieceSvg(it.b,it.x,it.y)});
   last={g,FW,H,pcs,m:{...M},sa,hs};
-  $('#paper').innerHTML=`<svg viewBox="0 0 ${FW} ${H}" width="${FW}mm" height="${H}mm" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
-  $('#stats').innerHTML=`قطعات: <b>${pcs.length}</b> · طول چیدمان روی پارچه ${FW/10} سانتی‌متری: <b>${(H/1000).toFixed(2)} متر</b> · صفحات A4 برای چاپ: <b>${pages().n}</b>`;
+  $('#paper').innerHTML=`<svg viewBox="0 0 ${FW} ${H}" width="${FW}cm" height="${H}cm" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+  $('#stats').innerHTML=`قطعات: <b>${pcs.length}</b> · طول چیدمان روی پارچه ${FW} سانتی‌متری: <b>${(H/100).toFixed(2)} متر</b> · صفحات A4 برای چاپ: <b>${pages().n}</b>`;
   $('#tbl').innerHTML=bs.map(b=>`<h3 style="font-size:.88rem;margin:6px 0 2px">${b.p.name}</h3><table class="tb">`+b.DM.map(g=>`<tr><td>${g.e.c}</td><td dir="ltr">${g.v.toFixed(1)} cm</td></tr>`).join('')+`<tr><td>ابعاد برش (با زاپاس)</td><td dir="ltr">${b.cw.toFixed(1)} × ${b.ch.toFixed(1)} cm</td></tr></table>`).join('')+'<p class="st">اندازه‌ها روی خط دوخت و بدون زاپاس‌اند.</p>';
   $('#qc').innerHTML=qc(M,pcs).map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
   $('#json').value=JSON.stringify({format:'tailorpro/1',units:'cm',measurements:M,garment:cur,seamAllowance:sa,hemAllowance:hs,pieces:pcs},null,1);
 }
-function pages(){const w=200,h=287,{FW,H}=last,cx=Math.ceil(FW/w),cy=Math.ceil(H/h);return{n:cx*cy,cx,cy,w,h}}
+function pages(){const w=20,h=28.7,{FW,H}=last,cx=Math.ceil(FW/w),cy=Math.ceil(H/h);return{n:cx*cy,cx,cy,w,h}}
 function printPdf(){
   const{cx,cy,w,h}=pages(),{g,FW,H}=last;let s=`<svg width="0" height="0" style="position:absolute"><defs><g id="lay">${g}</g></defs></svg>`;
   for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){
-    s+=`<div class="pg"><svg width="210mm" height="297mm" viewBox="${i*w-5} ${j*h-5} 210 297"><rect x="${i*w-5}" y="${j*h-5}" width="210" height="297" fill="#fff"/><use href="#lay"/>
+    s+=`<div class="pg"><svg width="21cm" height="29.7cm" viewBox="${i*w-.5} ${j*h-.5} 21 29.7"><rect x="${i*w-.5}" y="${j*h-.5}" width="21" height="29.7" fill="#fff"/><use href="#lay"/>
     <g stroke="#c00" stroke-width=".4"><path d="M${i*w} ${j*h+4}v-4h4M${i*w+200-4} ${j*h}h4v4M${i*w} ${j*h+283}v4h4M${i*w+200} ${j*h+283}v4h-4"/></g>
-    <text class="lb" x="${i*w+100}" y="${j*h+293}" style="font-size:4px">صفحه ${j*cx+i+1} — ردیف ${j+1}، ستون ${i+1}</text></svg></div>`}
+    <text class="lb" x="${i*w+10}" y="${j*h+29.3}" style="font-size:.4px">صفحه ${j*cx+i+1} — ردیف ${j+1}، ستون ${i+1}</text></svg></div>`}
   $('#print').innerHTML=s;
   try{(window.Android&&Android.printPage?Android.printPage():window.print())}catch(e){say('چاپ در این محیط در دسترس نیست')}
 }
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.tagName==='INPUT')M[k]=+e.target.value;if(e.target.closest('#app'))render()});
 function pick(){Object.assign(M,DEF,MD().p);$('#fw').value=MD().p.fw||150;tabs();fields();render()}
 $('#tabs').addEventListener('change',e=>{if(e.target.id==='cs'){cat=e.target.value;cur=MODELS.findIndex(x=>x.cat===cat)}else cur=+e.target.value;pick()});
-$('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.H}" width="${last.FW}mm" height="${last.H}mm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.7}.sew{fill:none;stroke:#555;stroke-width:.45;stroke-dasharray:3 2}.gr{stroke:#111;stroke-width:.5;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.35;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:6.2px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.5}</style>${last.g}</svg>`,'image/svg+xml');
+$('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.H}" width="${last.FW}mm" height="${last.H}mm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.07}.sew{fill:none;stroke:#555;stroke-width:.045;stroke-dasharray:.3 .2}.gr{stroke:#111;stroke-width:.05;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:.9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.035;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:.62px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.05}</style>${last.g}</svg>`,'image/svg+xml');
 $('#bPrint').onclick=printPdf;
 $('#bJson').onclick=()=>{const t=$('#json');t.hidden=!t.hidden;if(!t.hidden)t.select()};
 $('#bDraft').onclick=()=>{
