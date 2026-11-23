@@ -26,6 +26,20 @@ class CustomerPatternDraftAdapterTest {
     )
 
     @Test
+    fun waistToHipIsVisibleAsARequiredBodyMeasurementForNativeBlouseModels() {
+        val blouse = GarmentCatalog.garments.single { it.id == "w_blouse" }
+        val shirt = GarmentCatalog.garments.single { it.id == "w_shirt" }
+        val tunic = GarmentCatalog.garments.single { it.id == "w_tunic" }
+        listOf(blouse, shirt, tunic).forEach { garment ->
+            assertTrue(garment.measurementKeys.contains(GarmentMeasurementKey.WAIST_TO_HIP))
+            assertTrue(MeasurementCatalog.fieldsFor(garment)
+                .any { it.key == GarmentMeasurementKey.WAIST_TO_HIP })
+        }
+        assertTrue(MeasurementCatalog.entryFields
+            .any { it.key == GarmentMeasurementKey.WAIST_TO_HIP })
+    }
+
+    @Test
     fun savedCustomerMeasurementsGenerateNativePatternForSupportedModels() {
         CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
             val document = CustomerPatternDraftAdapter.draft(
