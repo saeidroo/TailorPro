@@ -17,8 +17,8 @@ const profileNames = [...new Set(profiles)];
 const modelNames = new Set(declaredModels);
 const missing = profileNames.filter(name => !modelNames.has(name));
 
-console.log(\`Kotlin engine profiles: \${profileNames.length}\`);
-console.log(\`JavaScript model declarations: \${modelNames.size}\`);
+console.log("Kotlin engine profiles: " + profileNames.length);
+console.log("JavaScript model declarations: " + modelNames.size);
 if (missing.length) {
   console.error("PATTERN_ENGINE_MODELS_MISSING=" + missing.join("|"));
   process.exitCode = 1;
