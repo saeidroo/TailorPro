@@ -85,7 +85,23 @@
   add(MN, 'مانتو جلو باز', TF, m => top(m, { L: Lc(m), fl: 5, open: 5, id: 'w-open-manto', n: 'مانتو جلو باز' }, { k: 'q3' }), { len: 96, ease: 14 });
   add(MN, 'مانتو کمربنددار', TF, m => [...top(m, { L: Lc(m), fl: 5, open: 2, id: 'w-belt-manto', n: 'مانتو کمربنددار' }, { k: 'long' }, 'band'), rc('w-manto-belt', 'کمربند مانتو', m.waist * 1.6, 10, '۱ عدد · کمربند پارچه‌ای')], { len: 100, ease: 12 });
   add(MN, 'بارانی زنانه', TF, m => [...top(m, { L: Lc(m), fl: 6, open: 3, id: 'w-trench', n: 'بارانی' }, { k: 'long' }, 'shirt'), rc('w-trench-belt', 'کمربند بارانی', m.waist * 1.8, 10, '۱ عدد')], { len: 108, ease: 20 });
-  add(MN, 'شنل زنانه', ['shoulder', 'back', 'len', 'bust'], m => [rc('w-cape-back', 'شنل پشت', m.shoulder * 1.8, m.len, '۱ عدد روی تا'), rc('w-cape-front', 'شنل جلو', m.shoulder * 1.8, m.len, '۲ عدد')], { len: 75, ease: 18 });
+  add(MN, 'شنل زنانه', ['shoulder', 'len'], m => {
+    // الگوی قطاع حلقوی: یک پنل پشت ۱۸۰ درجه و دو پنل جلو ۹۰ درجه؛ ابعاد بر حسب cm.
+    const ri = Math.max(5, m.shoulder * .22), ro = ri + m.len;
+    const sector = (id, name, start, end, steps) => {
+      const arc = (r, reverse) => Array.from({ length: steps + 1 }, (_, i) => {
+        const t = start + (end - start) * i / steps;
+        return [r * Math.cos(t), r * Math.sin(t)];
+      });
+      const outer = arc(ro, false), inner = arc(ri, true).reverse();
+      return { id, name, note: 'الگوی قطاع شنل · قبل از برش پرو شود', fold: false, hemR: ro,
+        pts: [...arc(ri, false), ...outer.reverse()], inner: [], grain: [[(ri + 5) * Math.cos((start + end) / 2), (ri + 5) * Math.sin((start + end) / 2)], [(ro - 5) * Math.cos((start + end) / 2), (ro - 5) * Math.sin((start + end) / 2)]],
+        notches: [], dims: [{ a: [ri * Math.cos(start), ri * Math.sin(start)], b: [ro * Math.cos(start), ro * Math.sin(start)], d: 3, c: 'قد شنل', v: m.len }] };
+    };
+    return [sector('w-cape-back', 'شنل پشت (نیم‌دایره)', -Math.PI / 2, Math.PI / 2, 32),
+      sector('w-cape-front-l', 'شنل جلو چپ', Math.PI / 2, Math.PI, 20),
+      sector('w-cape-front-r', 'شنل جلو راست', 0, Math.PI / 2, 20)];
+  }, { len: 75, ease: 18 });
   // دامن‌های زنانه
   add(SK, 'دامن فون', FS, m => skt(m, { t: 'aline', fl: 12, n: 'دامن فون' }), { skirtLen: 70 });
   add(SK, 'دامن ترک‌دار شش‌ترک', FS, m => skt(m, { t: 'aline', fl: 10, n: 'دامن شش‌ترک (پنل پایه)' }), { skirtLen: 75 });
