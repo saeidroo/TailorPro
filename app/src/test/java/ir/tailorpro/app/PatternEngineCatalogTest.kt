@@ -57,6 +57,32 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun mensSuitAndThreePieceMapJacketAndTrouserMeasurements() {
+        val cases = mapOf(
+            "m_suit" to "کت‌وشلوار مردانه",
+            "m_three_piece" to "کت‌وشلوار سه‌تکه"
+        )
+        cases.forEach { (id, expectedModel) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals(expectedModel, profile.engineModel)
+            assertTrue(profile.requiredMeasurementKeys.containsAll(setOf(
+                GarmentMeasurementKey.BUST,
+                GarmentMeasurementKey.SHOULDER,
+                GarmentMeasurementKey.SLEEVE_LENGTH,
+                GarmentMeasurementKey.TROUSER_INSEAM,
+                GarmentMeasurementKey.CROTCH_DEPTH,
+                GarmentMeasurementKey.HEM
+            )))
+            val values = profile.requiredMeasurementKeys.associateWith { 90.0 }
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+            assertTrue(mapped.keys.containsAll(setOf(
+                "bust", "shoulder", "sleeve", "len", "rise", "inseam", "hem"
+            )))
+        }
+    }
+
+    @Test
     fun infantRomperAndSleepwearUseDedicatedOnePieceEngineModels() {
         val cases = mapOf(
             "k_romper" to "سرهمی نوزاد",
