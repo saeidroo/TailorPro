@@ -66,6 +66,54 @@ data class BodiceCenterlineLandmarks(
 }
 
 /**
+ * Front strap construction point N from the Armstrong fifth-edition Figure 3.
+ *
+ * I–N is the measured new strap (#8) plus 1/8 inch and terminates on the
+ * vertical E construction line, which is squared 11 inches up from point E.
+ * Coordinates use the engine's centimetre frame (positive Y downward).
+ */
+data class BodiceFrontStrapLandmark(
+    val pointN: PatternPointCm,
+    val strapLengthWithEaseCm: Double
+) {
+    companion object {
+        const val STRAP_EASE_CM = 0.3175 // 1/8 inch
+        const val E_LINE_HEIGHT_CM = 27.94 // 11 inches
+
+        fun locateN(
+            pointI: PatternPointCm,
+            eLineX: Double,
+            newStrapCm: Double,
+            waistlineY: Double
+        ): BodiceFrontStrapLandmark {
+            require(pointI.isFinite()) { "Front shoulder point I must be finite" }
+            require(eLineX.isFinite() && eLineX > pointI.x) {
+                "Front E construction line must lie outward from point I"
+            }
+            require(newStrapCm.isFinite() && newStrapCm > 0.0) {
+                "New strap (#8) must be finite and positive"
+            }
+            require(waistlineY.isFinite() && waistlineY > pointI.y) {
+                "Front waistline must lie below point I"
+            }
+            val strapLength = newStrapCm + STRAP_EASE_CM
+            val horizontalRun = eLineX - pointI.x
+            require(strapLength > horizontalRun) {
+                "New strap (#8) is too short to reach the E construction line"
+            }
+            val verticalRun = kotlin.math.sqrt(
+                strapLength * strapLength - horizontalRun * horizontalRun
+            )
+            val pointN = PatternPointCm(eLineX, pointI.y + verticalRun)
+            require(pointN.y in (waistlineY - E_LINE_HEIGHT_CM)..waistlineY) {
+                "New strap (#8) intersects outside the 11-inch E construction line"
+            }
+            return BodiceFrontStrapLandmark(pointN, strapLength)
+        }
+    }
+}
+
+/**
  * Source-measured shoulder construction landmarks for the Armstrong basic bodice.
  *
  * Front: A-C is Across Shoulder (#14) less 1/8 in; B-G is Shoulder Slope (#7)
