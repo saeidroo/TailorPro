@@ -435,6 +435,29 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun nativeWaistDartAttachmentDiagnosticMeasuresTheSlopedConstructionLineForAllModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+            val checks = PatternGeometryMetrics.dartAttachmentChecks(document)
+
+            assertEquals("$"+"garmentId must expose one waist dart per bodice piece", 2, checks.size)
+            checks.forEach { check ->
+                assertTrue("$"+"garmentId/${check.pieceId} attachment line must resolve", check.lineFound)
+                val startDistance = check.legStartDistanceCm
+                    ?: error("ابتدای پنس باید فاصله قابل محاسبه داشته باشد.")
+                val endDistance = check.legEndDistanceCm
+                    ?: error("انتهای پنس باید فاصله قابل محاسبه داشته باشد.")
+                // پایه‌ها ۰٫۲ سانتی‌متر در راستای عمودی جابه‌جا شده‌اند؛
+                // فاصله عمود بر خط مورب کمر لزوماً دقیقاً ۰٫۲ سانتی‌متر نیست.
+                assertTrue("$"+"garmentId/${check.pieceId} start offset must be positive and below 0.2 cm",
+                    startDistance > 0.0 && startDistance < 0.2)
+                assertTrue("$"+"garmentId/${check.pieceId} end offset must be positive and below 0.2 cm",
+                    endDistance > 0.0 && endDistance < 0.2)
+            }
+        }
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrImpossibleStrapAndSideLength() {
         listOf(
             GarmentMeasurementKey.FRONT_STRAP,
