@@ -168,8 +168,12 @@ object GarmentCatalog {
     )
     /** Only native blouse blocks currently require the measured waist-to-hip depth. */
     // WAIST_TO_HIP is intentionally limited to the three models with native drafting support.
-    private val nativeBlouseMeasurements = womensShirtMeasurements +
-        GarmentMeasurementKey.WAIST_TO_HIP
+    private val nativeBlouseMeasurements = womensShirtMeasurements + setOf(
+        GarmentMeasurementKey.WAIST_TO_HIP,
+        // The engine must use the customer's recorded front length, never synthesize it
+        // from the back length. This is still a preliminary input pending landmark audit.
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH
+    )
     /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
     private val mensTshirtMeasurements = (upperBodyMeasurements - GarmentMeasurementKey.WRIST) + setOf(
         GarmentMeasurementKey.NECK,
