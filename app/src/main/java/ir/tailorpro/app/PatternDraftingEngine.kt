@@ -277,52 +277,100 @@ object PatternDraftingEngine {
         targetLengthCm: Double,
         frontHalf: Boolean
     ): PatternSegment.CubicBezier {
-        // Armstrong's walking method fixes the target arc length from the matching
-        // armscye; this bounded shape factor adjusts the cap curve without changing
-        // the measured biceps span or moving the crown tangent off horizontal.
-        fun curve(verticalShapeFactor: Double): PatternSegment.CubicBezier =
+        // Armstrong's walking method fixes the target arc from the matching
+        // armscye. First adjust the crown handle; only then adjust the underarm
+        // handle. This keeps the crown as the highest point of the cap.
+        fun curve(
+            verticalShapeFactor: Double,
+            crownHandleFraction: Double
+        ): PatternSegment.CubicBezier =
             if (frontHalf) {
                 PatternSegment.CubicBezier(
                     start = start,
                     control1 = PatternPointCm(start.x, start.y * verticalShapeFactor),
-                    control2 = PatternPointCm(widthCm * SLEEVE_CAP_CROWN_HANDLE_FRACTION, crown.y),
+                    control2 = PatternPointCm(widthCm * crownHandleFraction, crown.y),
                     end = crown
                 )
             } else {
                 PatternSegment.CubicBezier(
                     start = crown,
                     control1 = PatternPointCm(
-                        widthCm * (1.0 - SLEEVE_CAP_CROWN_HANDLE_FRACTION), crown.y
+                        widthCm * (1.0 - crownHandleFraction), crown.y
                     ),
                     control2 = PatternPointCm(start.x, start.y * verticalShapeFactor),
                     end = start
                 )
             }
 
-        fun length(verticalShapeFactor: Double): Double =
+        fun length(verticalShapeFactor: Double, crownHandleFraction: Double): Double =
             PatternGeometryMetrics.edgeLengthCm(
-                PatternEdge("sleeve-cap-fit", listOf(curve(verticalShapeFactor)))
+                PatternEdge(
+                    "sleeve-cap-fit",
+                    listOf(curve(verticalShapeFactor, crownHandleFraction))
+                )
             )
 
-        var low = MIN_SLEEVE_CAP_SHAPE_FACTOR
-        var high = MAX_SLEEVE_CAP_SHAPE_FACTOR
-        val longest = length(low)
-        val shortest = length(high)
-        require(targetLengthCm.isFinite() && targetLengthCm in shortest..longest) {
+        val shortestWithLevelUnderarm = length(
+            MAX_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
+            MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION
+        )
+        val shortestWithCrownLevel = length(
+            MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
+            MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION
+        )
+        val longestWithCrownLevel = length(
+            MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
+            MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION
+        )
+        require(targetLengthCm.isFinite() &&
+            targetLengthCm in shortestWithLevelUnderarm..longestWithCrownLevel) {
             "Armhole length cannot be matched by the supported sleeve-cap curve family"
         }
+
+        if (targetLengthCm >= shortestWithCrownLevel) {
+            var low = MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION
+            var high = MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION
+            repeat(SLEEVE_CAP_SOLVER_ITERATIONS) {
+                val middle = (low + high) / 2.0
+                if (length(MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR, middle) > targetLengthCm) {
+                    low = middle
+                } else {
+                    high = middle
+                }
+            }
+            return curve(
+                MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
+                (low + high) / 2.0
+            )
+        }
+
+        // For a shorter target, keep the crown handle at its bounded maximum
+        // and tune the underarm-side handle without moving the crown upward.
+        require(targetLengthCm <= shortestWithCrownLevel) {
+            "Armhole length exceeds the supported crown-handle range"
+        }
+        var low = MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR
+        var high = MAX_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR
         repeat(SLEEVE_CAP_SOLVER_ITERATIONS) {
             val middle = (low + high) / 2.0
-            if (length(middle) > targetLengthCm) low = middle else high = middle
+            if (length(middle, MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION) > targetLengthCm) {
+                low = middle
+            } else {
+                high = middle
+            }
         }
-        return curve((low + high) / 2.0)
+        return curve(
+            (low + high) / 2.0,
+            MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION
+        )
     }
 
     const val SLEEVE_CAP_EASE_CM = 3.5
     const val SLEEVE_CAP_HALF_EASE_CM = SLEEVE_CAP_EASE_CM / 2.0
     const val SLEEVE_BICEP_EASE_CM = 5.08
-    private const val SLEEVE_CAP_CROWN_HANDLE_FRACTION = 0.105
-    private const val MIN_SLEEVE_CAP_SHAPE_FACTOR = -0.75
-    private const val MAX_SLEEVE_CAP_SHAPE_FACTOR = 0.45
+    private const val MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION = -0.1
+    private const val MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION = 0.2
+    private const val MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR = 0.0
+    private const val MAX_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR = 0.45
     private const val SLEEVE_CAP_SOLVER_ITERATIONS = 48
 }
