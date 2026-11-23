@@ -35,6 +35,14 @@ object PatternGeometryMetrics {
         val withinTolerance: Boolean
     )
 
+    data class CurveGeometryCheck(
+        val arcLengthCm: Double,
+        val chordLengthCm: Double,
+        val horizontalSpanCm: Double,
+        val verticalSpanCm: Double,
+        val arcToChordExcessCm: Double
+    )
+
     fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         if (edge.segments.isEmpty()) return 0.0
@@ -100,6 +108,28 @@ object PatternGeometryMetrics {
     /** Vertical extent of a curve in centimetres; useful for sleeve-triangle diagnostics. */
     fun edgeVerticalSpanCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double? =
         edgeBoundsCm(edge, curveSteps)?.heightCm
+
+    /**
+     * Shape measurements for construction diagnostics. These values describe the drafted
+     * edge only; vertical span is not a substitute for a separately defined body measurement.
+     */
+    fun edgeGeometryCheck(
+        edge: PatternEdge,
+        curveSteps: Int = DEFAULT_CURVE_STEPS
+    ): CurveGeometryCheck? {
+        val first = edge.segments.firstOrNull()?.start ?: return null
+        val last = edge.segments.last().end
+        val bounds = edgeBoundsCm(edge, curveSteps) ?: return null
+        val arcLength = edgeLengthCm(edge, curveSteps)
+        val chordLength = first.distanceTo(last)
+        return CurveGeometryCheck(
+            arcLengthCm = arcLength,
+            chordLengthCm = chordLength,
+            horizontalSpanCm = bounds.widthCm,
+            verticalSpanCm = bounds.heightCm,
+            arcToChordExcessCm = arcLength - chordLength
+        )
+    }
 
     fun pieceBoundsCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsCm? {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
