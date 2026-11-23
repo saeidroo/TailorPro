@@ -195,9 +195,6 @@ object PatternDraftingEngine {
             upperWidthCm: Double,
             front: Boolean
         ): PatternPieceGeometry {
-            // محل پایه آغازین پنس از اندازه مستقل شماره ۲۰ می‌آید؛
-            // شکل رأس و بازشدگی پنس جلو هنوز نیازمند تکمیل و پرو است.
-            val dartReferenceDepth = if (front) max(7.0, bust / 12.0) else 2.5
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
             val shoulderTip = shoulderLandmarks.shoulderTip
@@ -314,10 +311,16 @@ object PatternDraftingEngine {
             val dartCenter = dartPlacement + dartIntake / 2.0
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
-                // نوک پنس جلو ۵/۸ اینچ پایین‌تر از نقطه سینه قرار می‌گیرد.
+                // Figure 4: نوک پنس جلو ۵/۸ اینچ پایین‌تر از نقطه سینه است.
                 PatternPointCm(frontBustPoint.x, frontBustPoint.y + 1.5875)
             } else {
-                PatternPointCm(dartCenter, max(dartReferenceDepth + 10.0, waistY - 11.0))
+                // Figure 8: از L روی خط کمر، به‌اندازه طول پهلو (#11)
+                // منهای ۱ اینچ، عمود به بالا تا نقطه O رسم می‌شود.
+                val verticalRise = sideLength - 2.54
+                require(verticalRise > 0.0) {
+                    "ارتفاع ساخت نقطه O پنس پشت باید مثبت باشد."
+                }
+                PatternPointCm(dartCenter, waistlineYAt(dartCenter) - verticalRise)
             }
             val dart = PatternDart(
                 "$id-waist-dart",
