@@ -553,7 +553,7 @@ fold/truing criterion, and these values must not be "fixed" by moving an apex
 or endpoint without a verified drafting procedure.
 
 A more fundamental representation gap also remains. In each current native
-piece, `$pieceId-waistline` is a `PatternInternalLine`; it is not a
+piece, the line named `<pieceId>-waistline` is a `PatternInternalLine`; it is not a
 `PatternEdge` in the cut boundary. `PatternDart` stores an apex, two leg
 points and an optional construction-line reference, but has no explicit
 fold direction, fold/hinge contract, folded transform, cut-edge opening,
