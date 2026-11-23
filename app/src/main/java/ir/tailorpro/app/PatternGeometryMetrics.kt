@@ -25,6 +25,16 @@ object PatternGeometryMetrics {
         val withinTolerance: Boolean
     )
 
+    data class SeamJoinCheck(
+        val seamJoinId: String,
+        val firstPathLengthCm: Double,
+        val secondPathLengthCm: Double,
+        val actualEaseCm: Double,
+        val expectedEaseCm: Double,
+        val easeDifferenceCm: Double,
+        val withinTolerance: Boolean
+    )
+
     fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         return edge.segments.sumOf { segment ->
@@ -111,6 +121,43 @@ object PatternGeometryMetrics {
                 secondLengthCm = secondLength,
                 differenceCm = difference,
                 withinTolerance = difference <= toleranceCm
+            )
+        }
+    }
+
+    /**
+     * Measures multi-edge joins, with secondPath expected to exceed firstPath
+     * by expectedEaseCm. This supports sleeve-cap versus combined front/back armhole.
+     */
+    fun checkSeamJoins(
+        document: TailorPatternDocument,
+        toleranceCm: Double = DEFAULT_SEAM_LENGTH_TOLERANCE_CM,
+        curveSteps: Int = DEFAULT_CURVE_STEPS
+    ): List<SeamJoinCheck> {
+        require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
+            "toleranceCm must be finite and non-negative"
+        }
+        require(curveSteps >= 2) { "curveSteps must be at least 2" }
+        val pieces = document.pieces.associateBy { it.id }
+        fun pathLength(path: PatternSeamPath): Double {
+            val piece = pieces[path.pieceId] ?: return 0.0
+            val edges = path.edgeIds.map { id -> piece.edges.firstOrNull { it.id == id } }
+            if (edges.any { it == null }) return 0.0
+            return edges.filterNotNull().sumOf { edgeLengthCm(it, curveSteps) }
+        }
+        return document.seamJoins.map { join ->
+            val firstLength = pathLength(join.firstPath)
+            val secondLength = pathLength(join.secondPath)
+            val actualEase = secondLength - firstLength
+            val easeDifference = abs(actualEase - join.expectedEaseCm)
+            SeamJoinCheck(
+                seamJoinId = join.id,
+                firstPathLengthCm = firstLength,
+                secondPathLengthCm = secondLength,
+                actualEaseCm = actualEase,
+                expectedEaseCm = join.expectedEaseCm,
+                easeDifferenceCm = easeDifference,
+                withinTolerance = easeDifference <= toleranceCm
             )
         }
     }
