@@ -73,4 +73,20 @@ class BasicTopPatternDraftingTest {
         assertTrue(measurements.copy(ease = 0.0).validate().isEmpty())
         assertTrue(measurements.copy(ease = -0.1).validate().isNotEmpty())
     }
+
+    @Test
+    fun bodiceUsesMeasuredWaistWidthAndContainsWaistDarts() {
+        val document = BasicTopPatternDrafting.draft("w_blouse", measurements)
+        val expectedWaistWidth = (measurements.waist + measurements.ease) / 4.0
+        document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+            val sideSeam = piece.edges.single().segments[3] as PatternSegment.Line
+            assertEquals(expectedWaistWidth, sideSeam.end.x, 0.0001)
+            assertEquals(1, piece.darts.size)
+            val dart = piece.darts.single()
+            assertTrue(dart.apex.y < dart.legStart.y)
+            assertTrue(dart.apex.x > 0.0)
+            assertTrue(dart.legStart.x < dart.apex.x)
+            assertTrue(dart.legEnd.x > dart.apex.x)
+        }
+    }
 }
