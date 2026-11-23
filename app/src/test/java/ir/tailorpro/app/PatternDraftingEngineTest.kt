@@ -72,15 +72,15 @@ class PatternDraftingEngineTest {
         val check = PatternGeometryMetrics.checkSeamJoins(document).single()
         assertTrue(check.firstPathLengthCm > 0.0)
         assertTrue(check.secondPathLengthCm > 0.0)
+        assertEquals(34.0, PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
         assertEquals(
             check.secondPathLengthCm - check.firstPathLengthCm,
             check.actualEaseCm,
             0.0001
         )
-        // Current draft dimensions are deliberately reported as a mismatch;
-        // this test prevents the preliminary block from being mistaken for a fitted sleeve.
-        assertTrue(!check.withinTolerance)
-        assertTrue(check.actualEaseCm < 0.0)
+        assertTrue(check.withinTolerance)
+        assertTrue(check.actualEaseCm > 0.0)
+        assertEquals(PatternDraftingEngine.SLEEVE_CAP_EASE_CM, check.actualEaseCm, 0.3)
     }
 
     @Test
