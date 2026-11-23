@@ -148,6 +148,22 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun legacyDartsWithoutAttachmentReferenceRemainValid() {
+        val piece = rectangleDocument().pieces.single().copy(
+            darts = listOf(
+                PatternDart(
+                    id = "legacy-dart",
+                    apex = PatternPointCm(5.0, 5.0),
+                    legStart = PatternPointCm(4.0, 0.0),
+                    legEnd = PatternPointCm(6.0, 0.0)
+                )
+            )
+        )
+        val document = rectangleDocument().copy(pieces = listOf(piece))
+        assertTrue(document.validate().isEmpty())
+    }
+
+    @Test
     fun geometryToleranceMustBeFiniteAndNonNegative() {
         val errors = rectangleDocument().validate(Double.NaN)
         assertEquals(1, errors.size)
