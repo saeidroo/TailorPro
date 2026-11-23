@@ -15,6 +15,10 @@ class PatternDraftingEngineTest {
                 ?: error("Native garment $garmentId must exist")
             assertTrue("$garmentId has an undefined measurement key",
                 garment.measurementKeys.all { it in definitions })
+            assertTrue("$garmentId must require its independent Back Neck (#12)",
+                GarmentMeasurementKey.BACK_NECK_WIDTH in garment.measurementKeys)
+            assertTrue("$garmentId must not require unused general neck circumference",
+                GarmentMeasurementKey.NECK !in garment.measurementKeys)
         }
         assertTrue(MeasurementCatalog.entryFields.none {
             it.kind == MeasurementValueKind.LEGACY
