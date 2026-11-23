@@ -617,3 +617,22 @@ make the three native models ready for cutting.
   https://www.pearson.com/en-us/pearsonplus/p/9780137549436
 - Textual preview of the fifth edition used to verify the cited instructions:
   https://dokumen.pub/patternmaking-for-fashion-design-with-dvd-5nbsped-0135018765-9780135018767.html
+
+
+## Follow-up source correction — back waist-dart apex (Chapter 3, Figure 8)
+
+The back waist-dart apex was previously placed by an unsupported expression
+based on a fixed depth heuristic. That did not follow the Figure 8 construction.
+The source places point O vertically above point L by the measured side length
+(M–N, #11) minus 1 inch. In the current half-pattern coordinate frame, y grows
+downward, so the implementation now places O at the waistline point above the
+dart midpoint by (#11 − 2.54 cm). The construction is derived independently
+for each of the three native garment IDs.
+
+A regression test checks the apex's horizontal alignment with the dart midpoint
+and the exact vertical rise from the interpolated waistline for all three
+models. This is a narrow correction to the back waist-dart apex only. It does
+not resolve the source's 1/8-inch extensions at I and K, implement dart folding
+or seam truing, or complete the back shoulder dart. The front waist-dart
+construction remains incomplete because the Figure 4 K–F/K–R point mapping
+has not yet been established against the engine's coordinate landmarks.
