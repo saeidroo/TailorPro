@@ -140,10 +140,19 @@ measurement paths:
   are distinct measurements, not one generic “shoulder” or “bodice length”.
 
 The book says arc measurements run from center lines to the side seam, and
-allows a full across-model measurement to be divided by two and recorded.
-TailorPro currently stores full across-chest/back spans for the native engine;
-the engine divides each by two to obtain the half-width used in its geometry.
-The form instructions now state the full-span landmarks and this conversion.
+specifically permits measurements to be taken across the model between the two
+landmarks and divided in half for recording, provided the front/back center lines
+are definitely centered. If those center lines are not centered, it instructs the
+measurer to measure from the center line to the corresponding side seam instead
+(Chapter 2, printed p. 38; preview pp. 37–38).
+
+TailorPro stores the bilateral full span in FRONT_CROSS/BACK_CROSS and the
+engine divides by two. This is a documented project storage convention supported
+by the book's conditional instruction, not permission to assume symmetry when
+the center lines are misplaced or the figure is asymmetric. The native engine
+still uses the resulting half-span only as an x-control input; it does not yet
+place a curve point at the source-defined across-chest/back landmark. The UI now
+states the centered-line condition, and a unit test locks that warning.
 
 The current FRONT_BODICE_LENGTH and BACK_BODICE_LENGTH instructions were
 corrected to identify front/back center length, rather than an ambiguous
