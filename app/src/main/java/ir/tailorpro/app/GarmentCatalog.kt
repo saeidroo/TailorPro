@@ -71,7 +71,8 @@ enum class GarmentMeasurementKey(val label: String) {
     FRONT_DART_PLACEMENT("محل پنس جلو (#20)"),
     BACK_DART_PLACEMENT("محل پنس پشت (#20)"),
     FRONT_STRAP("بند جلو (#8)"),
-    SIDE_LENGTH("طول پهلو (#11)")
+    SIDE_LENGTH("طول پهلو (#11)"),
+    BACK_NECK_WIDTH("عرض گردن پشت (#12)")
 }
 
 enum class GarmentFeature {
@@ -199,6 +200,7 @@ object GarmentCatalog {
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
         GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
         GarmentMeasurementKey.SHOULDER_LENGTH,
+        GarmentMeasurementKey.BACK_NECK_WIDTH,
         GarmentMeasurementKey.FRONT_BUST_ARC,
         GarmentMeasurementKey.BACK_ARC,
         GarmentMeasurementKey.FRONT_BUST_DEPTH,
