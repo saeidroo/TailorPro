@@ -51,7 +51,7 @@ class PatternEngineCatalogTest {
             .filter { PatternEngineCatalog.profileFor(it) == null }
             .map { "${it.id}: ${it.name}" }
         // Keep the exact unresolved catalog entries visible in GitHub Actions logs.
-        println("UNSUPPORTED_PATTERN_GARMENTS=${unsupported.joinToString("|")}")
+        System.err.println("UNSUPPORTED_PATTERN_GARMENTS=${unsupported.joinToString("|")}")
         assertTrue("Garments without a pattern profile: ${unsupported.joinToString()}", unsupported.isEmpty())
     }
 
