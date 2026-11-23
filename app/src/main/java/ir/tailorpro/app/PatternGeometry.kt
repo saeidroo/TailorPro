@@ -259,13 +259,38 @@ data class PatternEdge(
 
 data class PatternInternalLine(val id: String, val points: List<PatternPointCm>)
 
+/**
+ * جهت خواب اضافه پارچه در پنس؛ در الگوی نیمه‌بدن، مرکز جلو/پشت روی x=0 است.
+ */
+enum class PatternDartFoldDirection {
+    UNSPECIFIED,
+    TOWARD_CENTERLINE,
+    DOWNWARD
+}
+
+/** سمت قرارگیری اضافه پنس پس از تا شدن. */
+enum class PatternDartExcessSide {
+    UNSPECIFIED,
+    BACK_SIDE_OF_PATTERN
+}
+
+/** روش شکل‌دهی اضافه پنس در محل درز. */
+enum class PatternDartFoldMethod {
+    UNSPECIFIED,
+    CUP_PATTERN_AND_TRACE_SEAM
+}
+
 data class PatternDart(
     val id: String,
     val apex: PatternPointCm,
     val legStart: PatternPointCm,
     val legEnd: PatternPointCm,
     /** شناسه خط سازنده‌ای که دهانه پنس به آن متصل است؛ برای اسناد قدیمی اختیاری است. */
-    val attachmentLineId: String? = null
+    val attachmentLineId: String? = null,
+    /** جهت و روش تا شدن؛ مقدار پیش‌فرض برای سازگاری با الگوهای قدیمی نامشخص است. */
+    val foldDirection: PatternDartFoldDirection = PatternDartFoldDirection.UNSPECIFIED,
+    val excessSide: PatternDartExcessSide = PatternDartExcessSide.UNSPECIFIED,
+    val foldMethod: PatternDartFoldMethod = PatternDartFoldMethod.UNSPECIFIED
 )
 
 data class PatternNotch(
