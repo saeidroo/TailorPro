@@ -33,7 +33,7 @@ enum class GarmentMeasurementKey(val label: String) {
     FRONT_CROSS("کارور جلو"),
     BACK_CROSS("کارور پشت"),
     NECK_TO_WAIST("قد گردن تا کمر"),
-    WAIST_TO_HIP("قد کمر تا باسن"),
+    WAIST_TO_HIP("فاصله کمر تا باسن"),
     WAIST_TO_FLOOR("قد کمر تا زمین"),
     SEAT("دور نشیمنگاه"),
     ANKLE("دور مچ پا"),
