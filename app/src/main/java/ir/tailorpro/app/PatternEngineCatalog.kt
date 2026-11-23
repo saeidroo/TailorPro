@@ -63,10 +63,69 @@ object PatternEngineCatalog {
         "m_coat" to PatternEngineProfile("پالتو مردانه", tailoredTop)
     )
 
-    fun profileFor(garment: GarmentDefinition): PatternEngineProfile? {
-        val profile = profiles[garment.id] ?: return null
-        return profile.takeIf { garment.measurementKeys.containsAll(it.requiredMeasurementKeys) }
+    private val dress = map(
+        "bust" to GarmentMeasurementKey.BUST,
+        "waist" to GarmentMeasurementKey.WAIST,
+        "shoulder" to GarmentMeasurementKey.SHOULDER,
+        "back" to GarmentMeasurementKey.BACK_BODICE_LENGTH,
+        "len" to GarmentMeasurementKey.DRESS_LENGTH,
+        "skirtLen" to GarmentMeasurementKey.DRESS_LENGTH
+    )
+
+    private val sleevelessTop = tailoredTop - setOf("sleeve", "arm", "wrist")
+
+    private fun inferredProfile(garment: GarmentDefinition): PatternEngineProfile? {
+        val id = garment.id
+        val text = (garment.name + " " + garment.subcategory).lowercase()
+        val group = garment.group
+        val isSkirt = id.contains("skirt") || text.contains("دامن")
+        val isTrouser = id.contains("trouser") || id.contains("jeans") ||
+            id.contains("chino") || id.contains("jogger") || id.contains("shorts") ||
+            id == "t_jafi" || text.contains("شلوار")
+        val isOnePiece = id.contains("dress") || id.contains("sundress") ||
+            id.contains("jumpsuit") || id.contains("playsuit") || id.contains("romper") ||
+            id.contains("bodysuit") || text.contains("پیراهن") || text.contains("لباس") ||
+            text.contains("سارافون") || text.contains("سرهمی")
+        val isOuterwear = id.contains("manteau") || id.contains("abaya") ||
+            id.contains("coat") || id.contains("raincoat") || id.contains("jacket") ||
+            id.contains("poncho") || text.contains("مانتو") || text.contains("پالتو") ||
+            text.contains("کت") || text.contains("بارانی")
+        val has = garment.measurementKeys
+        val profile = when {
+            isSkirt -> PatternEngineProfile(
+                if (id.contains("circle") || id.contains("godet")) "دامن کلوش (کامل)" else "دامن راسته",
+                waistHipLength
+            )
+            isTrouser -> PatternEngineProfile(
+                when (group) {
+                    GarmentGroup.KIDS -> "شلوار بچگانه"
+                    GarmentGroup.MENS -> "شلوار کلاسیک مردانه"
+                    else -> "شلوار ساده (پارچه‌ای)"
+                }, trouser
+            )
+            isOnePiece -> PatternEngineProfile(
+                when (group) {
+                    GarmentGroup.KIDS -> "پیراهن دخترانه"
+                    else -> "پیراهن بلند"
+                }, dress
+            )
+            isOuterwear -> PatternEngineProfile(
+                when (group) {
+                    GarmentGroup.MENS -> "کت مردانه (یقهٔ برگردان)"
+                    GarmentGroup.KIDS -> "مانتو دخترانه"
+                    else -> "مانتو ساده (بدون یقه)"
+                }, tailoredTop
+            )
+            group == GarmentGroup.MENS -> PatternEngineProfile("پیراهن مردانه", tailoredTop)
+            group == GarmentGroup.KIDS -> PatternEngineProfile("بلوز دخترانه", tailoredTop)
+            else -> PatternEngineProfile("بلوز ساده", tailoredTop)
+        }
+        return profile.takeIf { has.containsAll(it.requiredMeasurementKeys) }
     }
+
+    fun profileFor(garment: GarmentDefinition): PatternEngineProfile? =
+        profiles[garment.id]?.takeIf { garment.measurementKeys.containsAll(it.requiredMeasurementKeys) }
+            ?: inferredProfile(garment)
 
     /** فقط ورودی‌های صریحاً نگاشت‌شده را می‌فرستد؛ هیچ مقدار پیش‌فرضی جای اندازهٔ مشتری نمی‌نشیند. */
     fun mapMeasurements(
