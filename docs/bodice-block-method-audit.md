@@ -62,30 +62,31 @@ Reference locations:
 | Side seam and waistline | Simple straight side segments and one shared waist level per piece | Does not reproduce the reference's side-length and waistline shaping sequence. |
 | Fit correction | No toile/fitting feedback is applied to the draft | Reference includes fit evaluation/corrections; implementation has no equivalent validation loop. |
 
-## Measurement-contract gaps
+## Measurement-contract gaps — historical baseline, then corrected
 
-The current measurement catalog does not expose several distinct inputs
-identified in the accessible reference excerpts:
+The list below records the gaps found in the initial audit. It is **not a
+description of the current measurement catalog**: subsequent commits added
+separate front/back Full Length (#6), Center Length (#5), Across Shoulder
+(#14), Shoulder Slope (#7), Shoulder Length (#13), Front Bust Arc (#17),
+Back Arc (#18), Front Bust Depth (#9), Front Bust Span (#10), Front/Back Waist
+Arc (#19), Front/Back Dart Placement (#20), Front Strap (#8), Side Length
+(#11), and independent Back Neck (#12). The native catalog requires these
+inputs for all three supported models. General neck circumference and legacy
+full shoulder/armhole measurements are not substitutes and are not required
+by this native draft.
 
-- full length (separate from garment length);
-- front and back bust/chest arcs;
-- back arc;
-- shoulder slope;
-- shoulder length;
-- side length;
-- bust depth and bust span;
-- front and back dart placement;
-- a clearly defined armhole-depth landmark measurement.
+The following distinctions remain important: `FRONT_CROSS` and
+`BACK_CROSS` are the across-chest (#15) and across-back (#16) guides, not
+bust arc/back arc. The legacy `SHOULDER` total is not equivalent to the
+separate shoulder slope and shoulder length. The legacy `ARMHOLE`
+circumference is not the armhole-depth construction. The catalog now keeps
+these inputs distinct; that fixes the input contract, not the geometry's
+source fidelity.
 
-Existing `FRONT_CROSS` and `BACK_CROSS` are not automatically equivalent to
-bust arc/back arc, and the current `SHOULDER` total is not equivalent to
-shoulder slope plus shoulder length. The current `ARMHOLE` circumference is
-not equivalent to armhole depth. Do not silently map these measurements to
-one another.
-
-Some of these inputs may be derivable from other measurements in a specific
-drafting system, but that derivation must be documented and verified before
-the app omits the direct measurement.
+Still unresolved in the current native engine are the source-specific
+G–M-square / H–T-square armscye construction, the full source-traced front
+and back curve/waist sequences, left/right asymmetry, and a measured/proven
+armhole-depth landmark. Do not infer these from similarly named legacy fields.
 
 ## Consequences for sleeve integration
 
@@ -194,18 +195,20 @@ The front and back do not share one common waist-dart intake formula. The
 standard method also distinguishes front waist shaping from back waist and
 shoulder shaping.
 
-### What the current code lacks
+### What remains incomplete in the current code
 
-The current implementation does not have enough independent input values to
-execute those sequences. It lacks separate full lengths, front/back across
-shoulder, front/back shoulder slope, shoulder length, front/back waist arcs,
-front/back dart placements, front bust arc, back arc, bust depth/span, across
-chest, across back, front strap and side lengths. It also has no explicit
-source-landmark contract for those measurements.
+The initial measurement-contract deficiency described in this section has
+since been partly corrected: the independent fields listed above now exist,
+have Persian measuring instructions, and are consumed by the native engine.
+That is an input-contract improvement, not proof that every source construction
+step has been translated correctly.
 
-Therefore no honest source-faithful point-by-point conversion can be done by
-renaming FRONT_CROSS or BACK_CROSS, or by reusing BUST/4 and WAIST/4. The
-measurement contract must be expanded before changing the native coordinates.
+The remaining geometry is still incomplete. In particular, the current engine
+uses provisional waist/dart shaping and cubic armhole controls rather than a
+fully traceable execution of all Figure 3 / Figure 8 construction marks. The
+back shoulder dart from Figure 9 is still absent. These are geometry and
+verification gaps, not missing customer measurements that should be guessed
+or replaced with legacy fields.
 
 ## Follow-up audit — measurement catalog syntax blocker
 
@@ -378,3 +381,36 @@ legible Figure 9, a point-by-point coordinate trace in the engine's frame,
 closed-dart shoulder seam length compared with the front shoulder, and a
 folded-paper or toile verification. Do not add a separate customer measurement
 for the shoulder dart unless the selected method explicitly requires one.
+
+
+## Follow-up geometry audit — darts are annotations, not folded seam geometry
+
+A code-level review of `PatternGeometry.kt` found that `PatternDart` stores
+only four points: `apex`, `legStart`, and `legEnd` (plus its identifier).
+The pattern boundary remains the original edge list. There is no dart-fold
+operation, no transformed/folded edge representation, and no seam-truing
+routine that compares the two dart legs after folding. `TailorPatternDocument
+.validate()` checks that dart points are finite and the identifier is present;
+it does not check that the legs meet the boundary, that the apex lies inside
+the piece, that the intake is valid, or that the folded seam lengths match.
+
+The current engine places the front and back waist darts in
+`PatternPieceGeometry.darts`, but that data alone does not alter the outline
+or establish the post-fold waist/shoulder seam. The back shoulder dart is not
+present at all. Consequently, the existing closed-boundary tests prove only
+that the **unfolded outline** is closed; they do not prove that a dart can be
+folded and sewn without changing the intended seam length.
+
+Required before treating dart geometry as production-ready:
+1. Define the dart convention explicitly (apex, two boundary legs, intake,
+   fold direction, and which leg is the stitching/fold reference).
+2. Implement a deterministic fold transform or equivalent seam-walking
+   calculation without mutating the original cutting geometry.
+3. Compare the two dart legs after folding and true the adjoining seam to the
+   selected method's construction rule.
+4. Validate dart endpoints against their owning boundary and reject degenerate,
+   inverted, or out-of-piece darts.
+5. Add tests for folded-leg equality, preserved seam length, and all three
+   native models; then verify with folded paper and a sewn toile.
+
+No speculative shoulder-dart points or formula were added in this audit.
