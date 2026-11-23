@@ -52,6 +52,23 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun nativeBodiceDraftRejectsEachMissingSourceShoulderMeasurement() {
+        listOf(
+            GarmentMeasurementKey.NECK,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
+            GarmentMeasurementKey.SHOULDER_LENGTH
+        ).forEach { key ->
+            val values = blouseMeasurements().toMutableMap().apply { remove(key) }
+            assertTrue("$key must be required by the native engine", runCatching {
+                PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            }.isFailure)
+        }
+    }
+
+    @Test
     fun firstCatalogBlouseModelsProduceValidatedCentimetrePatternBlocks() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
