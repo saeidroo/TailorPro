@@ -9,7 +9,7 @@ class CustomerPatternDraftAdapterTest {
         "BUST":92.0,"WAIST":74.0,"HIP":98.0,"WAIST_TO_HIP":18.0,"NECK":36.0,
         "FRONT_ACROSS_SHOULDER":21.5,"BACK_ACROSS_SHOULDER":22.0,
         "FRONT_SHOULDER_SLOPE":44.5,"BACK_SHOULDER_SLOPE":44.5,"SHOULDER_LENGTH":14.5,
-        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,"FRONT_BUST_DEPTH":24.0,"FRONT_BUST_SPAN":9.5,
+        "FRONT_BUST_ARC":25.4,"BACK_ARC":21.9075,"FRONT_BUST_DEPTH":24.0,"FRONT_BUST_SPAN":9.5,"FRONT_WAIST_ARC":17.78,"BACK_WAIST_ARC":16.8275,"FRONT_DART_PLACEMENT":8.255,"BACK_DART_PLACEMENT":8.255,
         "FRONT_CROSS":32.0,"BACK_CROSS":36.0,"BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
         "FRONT_FULL_LENGTH":46.0,"BACK_FULL_LENGTH":44.0,
         "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
@@ -76,6 +76,10 @@ class CustomerPatternDraftAdapterTest {
             GarmentMeasurementKey.BACK_ARC,
             GarmentMeasurementKey.FRONT_BUST_DEPTH,
             GarmentMeasurementKey.FRONT_BUST_SPAN,
+            GarmentMeasurementKey.FRONT_WAIST_ARC,
+            GarmentMeasurementKey.BACK_WAIST_ARC,
+            GarmentMeasurementKey.FRONT_DART_PLACEMENT,
+            GarmentMeasurementKey.BACK_DART_PLACEMENT,
             GarmentMeasurementKey.FRONT_CROSS,
             GarmentMeasurementKey.BACK_CROSS,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
@@ -144,13 +148,21 @@ class CustomerPatternDraftAdapterTest {
             it != GarmentMeasurementKey.FRONT_BUST_ARC &&
                 it != GarmentMeasurementKey.BACK_ARC &&
                 it != GarmentMeasurementKey.FRONT_BUST_DEPTH &&
-                it != GarmentMeasurementKey.FRONT_BUST_SPAN
+                it != GarmentMeasurementKey.FRONT_BUST_SPAN &&
+                it != GarmentMeasurementKey.FRONT_WAIST_ARC &&
+                it != GarmentMeasurementKey.BACK_WAIST_ARC &&
+                it != GarmentMeasurementKey.FRONT_DART_PLACEMENT &&
+                it != GarmentMeasurementKey.BACK_DART_PLACEMENT
         }
         val missing = CustomerPatternDraftAdapter.missingMeasurements(values)
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_BUST_ARC))
         assertTrue(missing.contains(GarmentMeasurementKey.BACK_ARC))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_BUST_DEPTH))
         assertTrue(missing.contains(GarmentMeasurementKey.FRONT_BUST_SPAN))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_WAIST_ARC))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_WAIST_ARC))
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_DART_PLACEMENT))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_DART_PLACEMENT))
         assertTrue(values.containsKey(GarmentMeasurementKey.BUST))
         assertTrue(values.containsKey(GarmentMeasurementKey.NECK))
     }
@@ -181,6 +193,28 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.FRONT_BUST_SPAN))
         values[GarmentMeasurementKey.FRONT_BUST_SPAN] = 9.5
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
+    }
+
+
+    @Test
+    fun adapterRequiresAndValidatesSeparateWaistArcsAndDartPlacements() {
+        val values = savedMeasurement().detailedValues().toMutableMap()
+        listOf(
+            GarmentMeasurementKey.FRONT_WAIST_ARC,
+            GarmentMeasurementKey.BACK_WAIST_ARC,
+            GarmentMeasurementKey.FRONT_DART_PLACEMENT,
+            GarmentMeasurementKey.BACK_DART_PLACEMENT
+        ).forEach { key ->
+            values.remove(key)
+            assertTrue("$key باید الزامی باشد",
+                CustomerPatternDraftAdapter.missingMeasurements(values).contains(key))
+            values[key] = when (key) {
+                GarmentMeasurementKey.FRONT_WAIST_ARC -> 17.78
+                GarmentMeasurementKey.BACK_WAIST_ARC -> 16.8275
+                else -> 8.255
+            }
+        }
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values).isEmpty())
     }
 
