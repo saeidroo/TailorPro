@@ -35,7 +35,7 @@ object PatternGeometryMetrics {
         val withinTolerance: Boolean
     )
 
-    /** Raw dart dimensions only; this does not simulate folding or seam truing. */
+    /** اندازه‌های خام پنس؛ این گزارش تاخوردن یا اصلاح خط دوخت را شبیه‌سازی نمی‌کند. */
     data class DartGeometryCheck(
         val pieceId: String,
         val dartId: String,
@@ -155,15 +155,15 @@ object PatternGeometryMetrics {
     }
 
     /**
-     * Measures the stored dart annotation without assuming that its legs should
-     * already be equal. A patternmaking method may require folding and truing;
-     * those operations are intentionally not inferred by this diagnostic.
+     * ابعاد ثبت‌شده پنس را بدون فرض برابر بودن اولیه دو لبه اندازه می‌گیرد.
+     * ممکن است روش الگوسازی به تاخوردن و اصلاح خط دوخت نیاز داشته باشد؛
+     * این عملیات عمداً در این گزارش حدس زده یا اجرا نمی‌شوند.
      */
     fun dartGeometryChecks(document: TailorPatternDocument): List<DartGeometryCheck> =
         document.pieces.flatMap { piece ->
             piece.darts.map { dart ->
                 require(dart.apex.isFinite() && dart.legStart.isFinite() && dart.legEnd.isFinite()) {
-                    "Dart points must be finite"
+                    "مختصات رأس و پایه‌های پنس باید عددی و محدود باشند."
                 }
                 val firstLeg = dart.apex.distanceTo(dart.legStart)
                 val secondLeg = dart.apex.distanceTo(dart.legEnd)
