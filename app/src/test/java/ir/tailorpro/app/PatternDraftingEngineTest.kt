@@ -264,14 +264,13 @@ class PatternDraftingEngineTest {
             val back = document.pieces.single { it.id == "back" }
             val dart = back.darts.single()
             val waistline = back.internalLines.single { it.id == "back-waistline" }.points
-            val waistSide = waistline.last()
+            val pointJ = waistline[1]
             val midpointX = (dart.legStart.x + dart.legEnd.x) / 2.0
-            val waistYAtMidpoint = waistline.first().y +
-                (waistSide.y - waistline.first().y) * (midpointX / waistSide.x)
             val expectedRise = values.getValue(GarmentMeasurementKey.SIDE_LENGTH) - 2.54
 
             assertEquals(midpointX, dart.apex.x, 0.0001)
-            assertEquals(expectedRise, waistYAtMidpoint - dart.apex.y, 0.0001)
+            assertEquals(pointJ.y, dart.legStart.y, 0.0001)
+            assertEquals(expectedRise, pointJ.y - dart.apex.y, 0.0001)
         }
     }
 
