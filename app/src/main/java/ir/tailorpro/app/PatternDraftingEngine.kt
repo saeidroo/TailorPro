@@ -47,6 +47,8 @@ object PatternDraftingEngine {
         val shoulderLength = value(GarmentMeasurementKey.SHOULDER_LENGTH)
         val frontBustArc = value(GarmentMeasurementKey.FRONT_BUST_ARC)
         val backArc = value(GarmentMeasurementKey.BACK_ARC)
+        val frontBustDepth = value(GarmentMeasurementKey.FRONT_BUST_DEPTH)
+        val frontBustSpan = value(GarmentMeasurementKey.FRONT_BUST_SPAN)
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
         // Armstrong Chapter 3 uses A–B = Full Length (#6), then B–D = Center
@@ -78,7 +80,13 @@ object PatternDraftingEngine {
             "Shoulder length must be within 7–20 cm"
         }
         require(frontBustArc in 15.0..40.0 && backArc in 15.0..40.0) {
-            "Front bust arc and back arc must each be within 15–40 cm"
+            "قوس سینه جلو و قوس پشت باید هرکدام بین ۱۵ تا ۴۰ سانتی‌متر باشند."
+        }
+        require(frontBustDepth in 15.0..40.0) {
+            "عمق سینه جلو (#9) باید بین ۱۵ تا ۴۰ سانتی‌متر باشد."
+        }
+        require(frontBustSpan in 5.0..20.0) {
+            "نیم‌فاصله سینه جلو (#10) باید بین ۵ تا ۲۰ سانتی‌متر باشد."
         }
         require(frontCross in 18.0..60.0 && backCross in 18.0..60.0) {
             "Front and back cross measurements must each be within 18–60 cm"
@@ -110,6 +118,20 @@ object PatternDraftingEngine {
         val backShoulder = BodiceShoulderLandmarks.back(
             backLandmarks, backAcrossShoulder, backShoulderSlope, shoulderLength, backNeckWidth
         )
+        // نقطه H روی خط G–B با عمق سینه (#9) تعیین می‌شود؛ سپس نیم‌فاصله (#10)
+        // از مرکز جلو، خط افقی J–K را می‌سازد و K محل نقطه سینه است.
+        val frontBustDepthLineLength = frontShoulder.slopePoint.distanceTo(frontLandmarks.pointB)
+        require(frontBustDepth < frontBustDepthLineLength) {
+            "عمق سینه (#9) باید از طول خط شیب G تا خط کمر B کمتر باشد."
+        }
+        val bustDepthRatio = frontBustDepth / frontBustDepthLineLength
+        val frontBustLevel = PatternPointCm(
+            frontShoulder.slopePoint.x +
+                (frontLandmarks.pointB.x - frontShoulder.slopePoint.x) * bustDepthRatio,
+            frontShoulder.slopePoint.y +
+                (frontLandmarks.pointB.y - frontShoulder.slopePoint.y) * bustDepthRatio
+        )
+        val frontBustPoint = PatternPointCm(frontBustSpan + 0.635, frontBustLevel.y)
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
         val dartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
         val frontWaistX = max(quarterWaist + dartIntake, 9.0)
@@ -168,9 +190,15 @@ object PatternDraftingEngine {
             )
             val dartCenter = waistX * 0.55
             val dartHalf = dartIntake / 2.0
+            val dartApex = if (front) {
+                // نوک پنس جلو ۵/۸ اینچ پایین‌تر از نقطه سینه قرار می‌گیرد.
+                PatternPointCm(frontBustPoint.x, frontBustPoint.y + 1.5875)
+            } else {
+                PatternPointCm(dartCenter, max(dartReferenceDepth + 10.0, waistY - 11.0))
+            }
             val dart = PatternDart(
                 "$id-waist-dart",
-                PatternPointCm(dartCenter, max(dartReferenceDepth + 10.0, waistY - 11.0)),
+                dartApex,
                 PatternPointCm(dartCenter - dartHalf, waistY - 0.2),
                 PatternPointCm(dartCenter + dartHalf, waistY - 0.2)
             )
@@ -197,6 +225,16 @@ object PatternDraftingEngine {
                         PatternPointCm(0.0, waistY + waistToHip),
                         PatternPointCm(quarterHip, waistY + waistToHip)
                     )))
+                    if (front) {
+                        // خط G–H عمق سینه را روی خط شیب مشخص می‌کند؛ خط J–K
+                        // از مرکز جلو عبور می‌کند و انتهای آن، نقطه سینه K است.
+                        add(PatternInternalLine("front-bust-depth-9", listOf(
+                            frontShoulder.slopePoint, frontBustLevel
+                        )))
+                        add(PatternInternalLine("front-bust-span-10", listOf(
+                            PatternPointCm(0.0, frontBustLevel.y), frontBustPoint
+                        )))
+                    }
                     if (front && garmentId == "w_shirt") {
                         add(PatternInternalLine("button-placket-fold", listOf(
                             PatternPointCm(3.0, 0.0), PatternPointCm(3.0, garmentLength)
