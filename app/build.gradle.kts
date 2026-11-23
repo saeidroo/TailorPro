@@ -29,6 +29,14 @@ android {
     }
 }
 
+
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed", "standardOut", "standardError")
+        showStandardStreams = true
+    }
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.08.00"))
     implementation("androidx.activity:activity-compose:1.10.1")
