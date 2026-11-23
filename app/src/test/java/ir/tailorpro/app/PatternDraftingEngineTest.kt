@@ -251,9 +251,16 @@ class PatternDraftingEngineTest {
             backPlacement.last().x, 0.0001)
         assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
             frontDart.legStart.x, 0.0001)
-        assertEquals(values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT),
-            backDart.legStart.x, 0.0001)
-        assertEquals(3.81, backDart.legEnd.x - backDart.legStart.x, 0.0001)
+        // Figure 8: هر ساق پشت از I یا K به‌اندازه ۱/۸ اینچ عبور می‌کند.
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT) - 0.3175,
+            backDart.legStart.x, 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT) + 3.81 + 0.3175,
+            backDart.legEnd.x, 0.0001
+        )
+        assertEquals(4.445, backDart.legEnd.x - backDart.legStart.x, 0.0001)
     }
 
     @Test
