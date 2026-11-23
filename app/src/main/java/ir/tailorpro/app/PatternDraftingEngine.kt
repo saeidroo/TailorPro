@@ -418,13 +418,11 @@ object PatternDraftingEngine {
                         hipSide
                     )))
                     if (front) {
-                        // خط G–H عمق سینه را روی خط شیب مشخص می‌کند؛
-                        // خط L–M نیم‌فاصله سینه (#10) را ثبت می‌کند و انتهای آن M است.
+                        // H از عمق سینه (#9) روی خط شیب ساخته می‌شود.
+                        // #10 باید K را از J بسازد؛ چون J هنوز بازسازی نشده،
+                        // خط ساختگیِ #10/M رسم نمی‌کنیم.
                         add(PatternInternalLine("front-bust-depth-9", listOf(
                             frontShoulder.slopePoint, frontBustLevel
-                        )))
-                        add(PatternInternalLine("front-bust-span-10", listOf(
-                            PatternPointCm(0.0, frontBustLevel.y), frontBustSpanPoint
                         )))
                     }
                     if (front && garmentId == "w_shirt") {
