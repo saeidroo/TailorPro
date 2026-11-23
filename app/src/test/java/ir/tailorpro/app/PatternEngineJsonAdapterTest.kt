@@ -57,7 +57,7 @@ class PatternEngineJsonAdapterTest {
 
     @Test
     fun doesNotPretendSeamAllowanceWasNormalized() {
-        val imported = PatternEngineJsonAdapter.import(source, "draft", "garment")
+        val imported = PatternEngineJsonAdapter.fromJson(source, "draft", "garment")
         assertTrue(imported.document.pieces.single().edges.all { it.seamAllowanceCm == 0.0 })
         assertFalse(imported.warnings.none { it.contains("زاپاس") })
     }
