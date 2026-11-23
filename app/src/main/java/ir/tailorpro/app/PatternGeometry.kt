@@ -37,6 +37,8 @@ data class PatternEdge(
     val seamAllowanceMm: Double = 0.0
 )
 
+data class PatternInternalLine(val id: String, val points: List<PatternPointMm>)
+
 data class PatternDart(
     val id: String,
     val apex: PatternPointMm,
@@ -67,6 +69,7 @@ data class PatternPieceGeometry(
     val title: String,
     val edges: List<PatternEdge>,
     val darts: List<PatternDart> = emptyList(),
+    val internalLines: List<PatternInternalLine> = emptyList(),
     val notches: List<PatternNotch> = emptyList(),
     val grainline: PatternGrainline? = null,
     val label: PatternLabel
@@ -151,6 +154,11 @@ data class TailorPatternDocument(
                 }
             }
 
+            piece.internalLines.forEach { line ->
+                if (line.id.isBlank() || line.points.size < 2 || line.points.any { !it.isFinite() }) {
+                    add("خط داخلی قطعه ${piece.id} معتبر نیست.")
+                }
+            }
             piece.darts.forEach { dart ->
                 if (dart.id.isBlank() || !dart.apex.isFinite() ||
                     !dart.legStart.isFinite() || !dart.legEnd.isFinite()) {
