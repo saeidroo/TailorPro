@@ -257,6 +257,25 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun backWaistDartApexUsesArmstrongFigureEightSideLengthConstructionForAllModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val values = blouseMeasurements()
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+            val back = document.pieces.single { it.id == "back" }
+            val dart = back.darts.single()
+            val waistline = back.internalLines.single { it.id == "back-waistline" }.points
+            val waistSide = waistline.last()
+            val midpointX = (dart.legStart.x + dart.legEnd.x) / 2.0
+            val waistYAtMidpoint = waistline.first().y +
+                (waistSide.y - waistline.first().y) * (midpointX / waistSide.x)
+            val expectedRise = values.getValue(GarmentMeasurementKey.SIDE_LENGTH) - 2.54
+
+            assertEquals(midpointX, dart.apex.x, 0.0001)
+            assertEquals(expectedRise, waistYAtMidpoint - dart.apex.y, 0.0001)
+        }
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrInvalidWaistArcAndDartPlacementInputs() {
         listOf(
             GarmentMeasurementKey.FRONT_WAIST_ARC,
