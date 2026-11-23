@@ -320,7 +320,8 @@ object PatternDraftingEngine {
                 "$id-waist-dart",
                 dartApex,
                 PatternPointCm(dartCenter - dartHalf, waistlineYAt(dartCenter - dartHalf) - 0.2),
-                PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf) - 0.2)
+                PatternPointCm(dartCenter + dartHalf, waistlineYAt(dartCenter + dartHalf) - 0.2),
+                attachmentLineId = "$id-waistline"
             )
             return PatternPieceGeometry(
                 id = id,
