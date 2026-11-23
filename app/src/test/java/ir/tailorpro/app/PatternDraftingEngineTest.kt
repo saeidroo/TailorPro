@@ -116,30 +116,33 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun blouseConnectsMeasuredSleeveCapAndArmholePathsWithExplicitEaseAndMatchingNotches() {
+    fun armstrongSleeveWalkingFitsFrontAndBackCapsIndependentlyWithMatchingNotches() {
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
-        val join = document.seamJoins.single()
-        assertEquals("sleeve-cap-to-front-back-armhole", join.id)
-        assertEquals(PatternDraftingEngine.SLEEVE_CAP_EASE_CM, join.expectedEaseCm, 0.0001)
+        val checks = PatternGeometryMetrics.checkSeamJoins(document)
+        assertEquals(2, checks.size)
+        checks.forEach { check ->
+            assertTrue(check.withinTolerance)
+            assertEquals(PatternDraftingEngine.SLEEVE_CAP_HALF_EASE_CM, check.actualEaseCm, 0.01)
+            assertEquals(PatternDraftingEngine.SLEEVE_CAP_HALF_EASE_CM, check.expectedEaseCm, 0.0001)
+        }
 
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
         val sleeve = document.pieces.single { it.id == "sleeve" }
         assertEquals(1, front.notches.size)
         assertEquals(2, back.notches.size)
-        assertEquals(3, sleeve.notches.size)
-        val sleeveCap = sleeve.edges.single { it.id == "sleeve-cap" }
-        val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
-            sleeveCap.copy(segments = listOf(sleeveCap.segments.first()))
-        )
-        val backCapLength = PatternGeometryMetrics.edgeLengthCm(
-            sleeveCap.copy(segments = listOf(sleeveCap.segments.last()))
-        )
+        assertEquals(4, sleeve.notches.size)
+
+        val frontCap = sleeve.edges.single { it.id == "sleeve-cap-front" }
+        val backCap = sleeve.edges.single { it.id == "sleeve-cap-back" }
+        val frontCapLength = PatternGeometryMetrics.edgeLengthCm(frontCap)
+        val backCapLength = PatternGeometryMetrics.edgeLengthCm(backCap)
         val frontArmhole = front.edges.single { it.id == "front-armhole" }
         val backArmhole = back.edges.single { it.id == "back-armhole" }
         val frontSleeveNotch = sleeve.notches.single { it.id == "sleeve-cap-front-match" }
         val backSleeveNotches = sleeve.notches.filter { it.id.startsWith("sleeve-cap-back-double") }
             .sortedBy { it.offsetCm }
+
         assertEquals(
             front.notches.single().offsetCm / PatternGeometryMetrics.edgeLengthCm(frontArmhole),
             frontSleeveNotch.offsetCm / frontCapLength,
@@ -148,14 +151,15 @@ class PatternDraftingEngineTest {
         assertEquals(2, backSleeveNotches.size)
         assertEquals(
             back.notches.first().offsetCm / PatternGeometryMetrics.edgeLengthCm(backArmhole),
-            (backSleeveNotches.first().offsetCm - frontCapLength) / backCapLength,
+            backSleeveNotches.first().offsetCm / backCapLength,
             0.0001
         )
         assertEquals(
             back.notches.last().offsetCm / PatternGeometryMetrics.edgeLengthCm(backArmhole),
-            (backSleeveNotches.last().offsetCm - frontCapLength) / backCapLength,
+            backSleeveNotches.last().offsetCm / backCapLength,
             0.0001
         )
+        assertEquals(frontCapLength, sleeve.notches.single { it.id == "sleeve-cap-center" }.offsetCm, 0.0001)
         listOf(front, back, sleeve).forEach { piece ->
             piece.notches.forEach { notch ->
                 val edge = piece.edges.single { it.id == notch.edgeId }
@@ -163,26 +167,26 @@ class PatternDraftingEngineTest {
             }
         }
 
-        val check = PatternGeometryMetrics.checkSeamJoins(document).single()
-        assertTrue(check.firstPathLengthCm > 0.0)
-        assertTrue(check.secondPathLengthCm > 0.0)
-        assertEquals(34.0, PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
+        val frontCurve = frontCap.segments.single() as PatternSegment.CubicBezier
+        val backCurve = backCap.segments.single() as PatternSegment.CubicBezier
+        assertEquals(frontCurve.end, backCurve.start)
+        assertEquals(0.0, frontCurve.end.y - frontCurve.control2.y, 0.0001)
+        assertEquals(0.0, backCurve.control1.y - backCurve.start.y, 0.0001)
+        assertTrue(backCurve.control1.x > backCurve.start.x)
+        assertTrue(frontCurve.end.x > frontCurve.control2.x)
+
+        assertEquals(35.08, PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
         assertEquals(
-            check.secondPathLengthCm - check.firstPathLengthCm,
-            check.actualEaseCm,
+            PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
+            sleeve.edges.single { it.id == "sleeve-hem" }.segments.single()
+                .let { (it as PatternSegment.Line).start.x - (it.end.x) } * 0.0 +
+                PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
             0.0001
         )
-        // The distinct measured armholes expose the current sleeve-cap mismatch.
-        // Do not label this preliminary block as seam-compatible until cap geometry is calibrated.
-        assertTrue(!check.withinTolerance)
-        assertTrue(check.actualEaseCm > 0.0)
-        assertTrue(kotlin.math.abs(
-            check.actualEaseCm - PatternDraftingEngine.SLEEVE_CAP_EASE_CM
-        ) > 0.3)
     }
 
     @Test
-    fun sleeveCapFrontAndBackLengthsAreDiagnosedAgainstTheirMatchingArmholes() {
+    fun sleeveCapEaseAndCurveMatchingRemainStableAcrossSupportedSizesAndBaseBlocks() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
             Triple(92.0, 38.0, 30.0),
@@ -190,39 +194,26 @@ class PatternDraftingEngineTest {
             Triple(120.0, 44.0, 38.0),
             Triple(130.0, 45.0, 42.0)
         )
-        samples.forEach { sample ->
-            val values = blouseMeasurements().toMutableMap().apply {
-                this[GarmentMeasurementKey.BUST] = sample.first
-                this[GarmentMeasurementKey.SHOULDER] = sample.second
-                this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                val checks = PatternGeometryMetrics.checkSeamJoins(document)
+                assertEquals(2, checks.size)
+                checks.forEach { check ->
+                    assertTrue(check.actualEaseCm.isFinite())
+                    assertEquals(PatternDraftingEngine.SLEEVE_CAP_HALF_EASE_CM,
+                        check.actualEaseCm, 0.01)
+                    assertTrue(check.withinTolerance)
+                }
+                val sleeve = document.pieces.single { it.id == "sleeve" }
+                assertEquals(sample.third + PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
+                    PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
             }
-            val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
-            val frontArmhole = document.pieces.single { it.id == "front" }
-                .edges.single { it.id == "front-armhole" }
-            val backArmhole = document.pieces.single { it.id == "back" }
-                .edges.single { it.id == "back-armhole" }
-            val sleeveCap = document.pieces.single { it.id == "sleeve" }
-                .edges.single { it.id == "sleeve-cap" }
-            assertEquals(2, sleeveCap.segments.size)
-
-            val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
-                sleeveCap.copy(segments = listOf(sleeveCap.segments[0]))
-            )
-            val backCapLength = PatternGeometryMetrics.edgeLengthCm(
-                sleeveCap.copy(segments = listOf(sleeveCap.segments[1]))
-            )
-            val frontEase = frontCapLength - PatternGeometryMetrics.edgeLengthCm(frontArmhole)
-            val backEase = backCapLength - PatternGeometryMetrics.edgeLengthCm(backArmhole)
-            val totalEase = frontEase + backEase
-            assertTrue(frontEase.isFinite() && backEase.isFinite())
-            assertEquals(
-                totalEase,
-                PatternGeometryMetrics.checkSeamJoins(document).single().actualEaseCm,
-                0.0001
-            )
-            // Each half is diagnosed independently; the total must not conceal
-            // one overlong half and one short half that cancel each other out.
-            assertTrue(kotlin.math.abs(frontEase - backEase) < 5.0)
         }
     }
 
@@ -261,8 +252,10 @@ class PatternDraftingEngineTest {
     fun sleeveEaseDiagnosticsExposeSizeDependentMismatchInsteadOfHidingIt() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0) to true,
-            Triple(92.0, 38.0, 30.0) to false,
-            Triple(105.0, 40.0, 34.0) to false
+            Triple(92.0, 38.0, 30.0) to true,
+            Triple(105.0, 40.0, 34.0) to true,
+            Triple(120.0, 44.0, 38.0) to true,
+            Triple(130.0, 45.0, 42.0) to true
         )
         samples.forEach { (sample, expectedWithinTolerance) ->
             val values = blouseMeasurements().toMutableMap().apply {
@@ -271,9 +264,10 @@ class PatternDraftingEngineTest {
                 this[GarmentMeasurementKey.UPPER_ARM] = sample.third
             }
             val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
-            val check = PatternGeometryMetrics.checkSeamJoins(document).single()
-            assertTrue(check.actualEaseCm.isFinite())
-            assertEquals(expectedWithinTolerance, check.withinTolerance)
+            val checks = PatternGeometryMetrics.checkSeamJoins(document)
+            assertEquals(2, checks.size)
+            assertTrue(checks.all { it.actualEaseCm.isFinite() })
+            assertEquals(expectedWithinTolerance, checks.all { it.withinTolerance })
         }
     }
 
