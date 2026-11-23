@@ -13,7 +13,7 @@ data class PatternEngineImport(
 )
 
 object PatternEngineJsonAdapter {
-    fun import(sourceJson: String, documentId: String, garmentId: String, revision: Int = 1): PatternEngineImport {
+    fun fromJson(sourceJson: String, documentId: String, garmentId: String, revision: Int = 1): PatternEngineImport {
         val root = JSONObject(sourceJson)
         require(root.optString("format") == "tailorpro/1") { "Unsupported pattern engine format" }
         require(root.optString("units") == "cm") { "Pattern engine units must be cm" }
