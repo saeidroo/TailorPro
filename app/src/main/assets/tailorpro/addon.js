@@ -289,6 +289,17 @@
     m => [...top(m,{L:Lc(m),fl:1,sl:1,nk:'round',id:'k-bodysuit',n:'بادی نوزاد'},{k:'short'}), ...bodysuitGusset(m,'k-bodysuit-gusset','فاق بادی نوزاد')],
     {...KID,len:38,ease:8},1);
 
+  /* سرهمی و لباس خواب نوزاد: مسیر مستقل بالاتنه + پایین‌تنه، همه اندازه‌ها cm. */
+  add(KD, 'سرهمی نوزاد', [...TF, 'rise', 'skirtLen'],
+    m => [...top(m, { L: Lc(m), fl: 1, id: 'baby-romper-top', n: 'بالاتنه سرهمی نوزاد' }, { k: 'short' }),
+      rc('baby-romper-short', 'پایین‌تنه کوتاه سرهمی نوزاد', Math.max(12, m.hip * .52), m.skirtLen, '۲ عدد'),
+      ...bodysuitGusset(m, 'baby-romper-gusset', 'فاق سرهمی نوزاد')],
+    { ...KID, len: 38, rise: 16, skirtLen: 18, ease: 8 }, 1);
+  add(KD, 'لباس خواب نوزاد', [...TF, ...FT],
+    m => [...top(m, { L: Lc(m), fl: 1, id: 'baby-sleep-top', n: 'بالاتنه لباس خواب نوزاد' }, { k: 'long' }),
+      ...trs(m, { id: 'baby-sleep-pants', n: 'شلوار لباس خواب نوزاد', hm: 12 })],
+    { ...KID, len: 42, rise: 16, inseam: 28, hem: 12, ease: 8 }, 1);
+
   /* رفرش رابط پس از افزودن مدل‌ها؛ نام توابع با هستهٔ index.html یکسان است. */
   engines();
   tabs();
