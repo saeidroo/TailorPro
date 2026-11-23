@@ -37,12 +37,24 @@ class PatternEngineCatalogTest {
     }
 
     @Test
-    fun jumpsuitReceivesARealOnePieceEngineProfile() {
-        val garment = requireNotNull(GarmentCatalog.findById("w_jumpsuit"))
-        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
-        assertEquals("پیراهن بلند", profile.engineModel)
-        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.SKIRT_LENGTH))
-        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.DRESS_LENGTH))
+    fun jumpsuitAndPlaysuitUseCombinedBodiceAndTrouserEngineInputs() {
+        val cases = mapOf(
+            "w_jumpsuit" to "سرهمی زنانه",
+            "w_playsuit" to "اورال شورت زنانه"
+        )
+        cases.forEach { (id, engineModel) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals(engineModel, profile.engineModel)
+            assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.DRESS_LENGTH))
+            assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.CROTCH_DEPTH))
+            assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.TROUSER_INSEAM))
+            val values = profile.requiredMeasurementKeys.associateWith { 80.0 }
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
+            assertTrue(mapped.keys.containsAll(setOf("bust", "len", "rise", "inseam", "hem")))
+            assertTrue("A trouser one-piece must not be routed through skirt length",
+                "skirtLen" !in mapped)
+        }
     }
 
     @Test
@@ -121,7 +133,7 @@ class PatternEngineCatalogTest {
 
     @Test
     fun onePieceGarmentsMustKeepSeparateBodiceAndSkirtLengths() {
-        listOf("w_dress_long", "w_jumpsuit", "k_girl_dress").forEach { id ->
+        listOf("w_dress_long", "k_girl_dress").forEach { id ->
             val garment = requireNotNull(GarmentCatalog.findById(id))
             val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
             assertTrue("$id needs dress length",
