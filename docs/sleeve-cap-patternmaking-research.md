@@ -178,3 +178,37 @@ The implementation uses separate front/back cap edges and separate seam
 checks. It is a computational adaptation of Armstrong's walk-and-fit method,
 not a literal reproduction of the book's paper drafting diagrams. A sewn
 toile/fitting review remains necessary before production approval.
+
+
+## Source-accuracy correction — 2026-11-23
+
+A closer re-check of the accessible Pearson preview changes the interpretation
+of the earlier implementation decision. The source states a *total* basic
+sleeve cap-ease range (approximately 1 1/4–1 1/2 in for size 10 and above;
+approximately 1 1/8–1 1/4 in below size 10). It then describes walking the
+front and back sleeve-cap portions separately against their matching bodice
+armscyes, marking the correspondence, and, if the total ease is correct,
+placing the center notch between the marks to equalize the ease. The source
+does not instruct the patternmaker to prescribe a fixed 50/50 numeric ease
+split before walking.
+
+Accordingly, the previous statement that the book supports a fixed
+1.75 cm front + 1.75 cm back allocation is withdrawn. 3.5 cm may be used only
+as a provisional total-ease experiment for an applicable size/fabric/block;
+the split must be derived from the walking marks and adjusted through fitting.
+The current implementation's equal per-half target is therefore a project
+constraint, not a source-verified Armstrong rule.
+
+The preview also makes clear that biceps width, cap height, and front/back
+armhole circumference jointly affect fit; it recommends evaluating sleeve
+hang and alignment after setting the sleeve. A digital curve-length equality
+test cannot replace those steps.
+
+The Pearson catalogue confirms the fifth edition's Chapter 3 is
+"Drafting the Basic Pattern Set" and Chapter 14 is "Sleeves":
+https://www.pearson.com/en-us/pearsonplus/p/9780137549436
+Accessible excerpt used for this correction:
+https://api.pageplace.de/preview/DT0400.9781292037486_A24622054/preview-9781292037486_A24622054.pdf
+
+This correction supersedes the earlier "Final source decision" wording above
+where it states or implies that 1.75 cm per half is prescribed by Armstrong.
