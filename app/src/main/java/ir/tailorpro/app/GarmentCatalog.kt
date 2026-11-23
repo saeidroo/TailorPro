@@ -219,7 +219,8 @@ object GarmentCatalog {
             GarmentMeasurementKey.WAIST,
             GarmentMeasurementKey.HIP,
             GarmentMeasurementKey.CROTCH_DEPTH,
-            GarmentMeasurementKey.DRESS_LENGTH
+            GarmentMeasurementKey.DRESS_LENGTH,
+            GarmentMeasurementKey.SKIRT_LENGTH
         )
         val childDress = childUpper + setOf(
             GarmentMeasurementKey.WAIST,
@@ -247,7 +248,9 @@ object GarmentCatalog {
                     childUpper + setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.CROTCH_DEPTH)
                 id == "k_romper" || id == "k_sleepwear_baby" -> childOnePiece
                 id == "k_boy_suit" || id == "k_school_uniform" || id == "k_pajamas" ->
-                    childUpper + childLower + GarmentMeasurementKey.DRESS_LENGTH
+                    childUpper + childLower + setOf(
+                        GarmentMeasurementKey.DRESS_LENGTH, GarmentMeasurementKey.SKIRT_LENGTH
+                    )
                 id.contains("dress") || id.contains("sundress") || id.contains("manteau") ||
                     id == "k_coat" -> childDress
                 id.contains("shirt") || id.contains("top") ->
