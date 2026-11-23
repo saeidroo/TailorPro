@@ -103,7 +103,10 @@ object GarmentCatalog {
         GarmentMeasurementKey.FRONT_CROSS,
         GarmentMeasurementKey.BACK_CROSS,
         GarmentMeasurementKey.SLEEVE_LENGTH,
-        GarmentMeasurementKey.UPPER_ARM
+        GarmentMeasurementKey.UPPER_ARM,
+        GarmentMeasurementKey.WRIST,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH,
+        GarmentMeasurementKey.DRESS_LENGTH
     )
     private val sleevelessVestMeasurements = setOf(
         GarmentMeasurementKey.BUST,
@@ -189,7 +192,11 @@ object GarmentCatalog {
             GarmentMeasurementKey.NECK,
             GarmentMeasurementKey.SLEEVE_LENGTH,
             GarmentMeasurementKey.BACK_BODICE_LENGTH,
-            GarmentMeasurementKey.ARMHOLE_DEPTH
+            GarmentMeasurementKey.ARMHOLE_DEPTH,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.UPPER_ARM,
+            GarmentMeasurementKey.WRIST,
+            GarmentMeasurementKey.DRESS_LENGTH
         )
         val childLower = setOf(
             GarmentMeasurementKey.CHILD_HEIGHT,
