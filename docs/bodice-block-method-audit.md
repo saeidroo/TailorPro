@@ -640,9 +640,14 @@ A regression test checks the apex's horizontal alignment with the dart midpoint
 and the exact vertical rise from the interpolated waistline for all three
 models. This is a narrow correction to the back waist-dart apex only. It does
 not resolve the source's 1/8-inch extensions at I and K, implement dart folding
-or seam truing, or complete the back shoulder dart. The front waist-dart
-construction remains incomplete because the Figure 4 K–F/K–R point mapping
-has not yet been established against the engine's coordinate landmarks.
+or seam truing, or complete the back shoulder dart. The front waist-dart construction remains incomplete. The engine now records
+Figure 4 construction guides F, K, Q and R and tests the source-derived P–Q
+and K–R distances for all three native models. These guides are not yet used
+to define the actual waist-dart legs or the curved waistline seam. The apex
+still uses a provisional vertical 5/8-inch offset from H; the source's exact
+direction has not been verified against a legible Figure 4. Therefore the
+current geometry is a measured construction trace, not a completed
+source-faithful front waist dart.
 
 
 ## Follow-up source correction — segmented back waistline (Chapter 3, Figure 8)
