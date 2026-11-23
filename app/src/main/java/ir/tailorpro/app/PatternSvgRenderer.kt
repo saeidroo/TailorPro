@@ -86,5 +86,5 @@ object PatternSvgRenderer {
         .replace("\"", "&quot;")
         .replace("'", "&apos;")
 
-    const val DEFAULT_MARGIN_MM = 10.0
+    const val DEFAULT_MARGIN_CM = 10.0
 }
