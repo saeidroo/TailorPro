@@ -110,6 +110,12 @@ class PatternDraftingEngineTest {
         assertTrue(runCatching {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", tooDeep)
         }.isFailure)
+        val spanOutsideFrontArc = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BUST_SPAN] = 30.0
+        }
+        assertTrue(runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", spanOutsideFrontArc)
+        }.isFailure)
     }
 
     @Test
