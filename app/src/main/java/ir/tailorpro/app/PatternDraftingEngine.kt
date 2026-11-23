@@ -259,9 +259,14 @@ object PatternDraftingEngine {
             require(waistSide.y + waistToHip < garmentLength) {
                 "طول پهلو و فاصله کمر تا باسن باید نقطه پهلو را بالاتر از انتهای الگو نگه دارند."
             }
-            // خط کمر می‌تواند به‌علت تفاوت قد مرکزی و طول پهلو شیب داشته باشد.
+            // خط کمر از مرکز B تا نقطه واقعی پهلوی همین نیم‌الگو امتداد دارد.
+            // در جلو، P با ساخت #8/#11 تعیین می‌شود و الزاماً x برابر عرض قوس کمر نیست؛
+            // بنابراین نسبت باید بر مختصات واقعی waistSide تقسیم شود، نه waistX ورودی.
+            require(waistSide.x.isFinite() && waistSide.x > 0.0) {
+                "نقطه پهلوی کمر باید در سمت مثبت و با مختصات معتبر قرار بگیرد."
+            }
             fun waistlineYAt(x: Double): Double =
-                waistY + (waistSide.y - waistY) * (x / waistX)
+                waistY + (waistSide.y - waistY) * (x / waistSide.x)
             val hipSide = PatternPointCm(quarterHip, waistSide.y + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
