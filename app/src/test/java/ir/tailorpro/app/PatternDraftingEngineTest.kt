@@ -1,0 +1,49 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternDraftingEngineTest {
+    private fun blouseMeasurements() = mapOf(
+        GarmentMeasurementKey.BUST to 92.0,
+        GarmentMeasurementKey.WAIST to 74.0,
+        GarmentMeasurementKey.HIP to 98.0,
+        GarmentMeasurementKey.SHOULDER to 38.0,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH to 40.0,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH to 42.0,
+        GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
+        GarmentMeasurementKey.UPPER_ARM to 30.0,
+        GarmentMeasurementKey.WRIST to 17.0,
+        GarmentMeasurementKey.DRESS_LENGTH to 65.0
+    )
+
+    @Test
+    fun firstCatalogBlouseModelsProduceValidatedCentimetrePatternBlocks() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+            assertTrue(document.validate().isEmpty())
+            assertEquals(3, document.pieces.size)
+            assertEquals(setOf("front", "back", "sleeve"), document.pieces.map { it.id }.toSet())
+            assertEquals(2, document.pieces.first { it.id == "front" }.darts.size +
+                document.pieces.first { it.id == "back" }.darts.size)
+            assertEquals(2, document.pieces.first { it.id == "sleeve" }.label.cutQuantity)
+            assertTrue(document.pieces.flatMap { it.edges }.flatMap { it.segments }
+                .flatMap { segment -> listOf(segment.start, segment.end) }
+                .all { it.isFinite() && it.x in -0.01..100.0 && it.y in -0.01..100.0 })
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun blouseDraftRejectsMissingMeasurementsInsteadOfInventingThem() {
+        PatternDraftingEngine.draftBasicBlouse("w_blouse", mapOf(
+            GarmentMeasurementKey.BUST to 92.0,
+            GarmentMeasurementKey.WAIST to 74.0
+        ))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun blouseDraftRejectsUnsupportedGarmentId() {
+        PatternDraftingEngine.draftBasicBlouse("w_trousers_straight", blouseMeasurements())
+    }
+}

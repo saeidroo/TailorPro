@@ -1,0 +1,158 @@
+package ir.tailorpro.app
+
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * First native drafting module: a preliminary basic blouse block.
+ * All coordinates and measurements are centimetres. This is a construction block,
+ * not a production-approved pattern; fitting/ease conventions must be calibrated.
+ */
+object PatternDraftingEngine {
+    fun draftBasicBlouse(
+        garmentId: String,
+        measurementsCm: Map<GarmentMeasurementKey, Double>,
+        revision: Int = 1,
+        bustEaseCm: Double = 6.0
+    ): TailorPatternDocument {
+        require(garmentId in setOf("w_blouse", "w_shirt", "w_tunic")) {
+            "Basic blouse block is currently enabled only for the first women's upper-body models"
+        }
+        require(bustEaseCm.isFinite() && bustEaseCm in 0.0..20.0) { "Bust ease must be 0–20 cm" }
+
+        fun value(key: GarmentMeasurementKey): Double {
+            val result = measurementsCm[key]
+                ?: throw IllegalArgumentException("Missing measurement: ${key.label}")
+            require(result.isFinite() && result in 1.0..500.0) { "Invalid measurement: ${key.label}" }
+            return result
+        }
+
+        val bust = value(GarmentMeasurementKey.BUST)
+        val waist = value(GarmentMeasurementKey.WAIST)
+        val hip = value(GarmentMeasurementKey.HIP)
+        val shoulder = value(GarmentMeasurementKey.SHOULDER)
+        val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
+        val frontLength = measurementsCm[GarmentMeasurementKey.FRONT_BODICE_LENGTH]
+            ?.also { require(it.isFinite() && it in 1.0..500.0) }
+            ?: backLength + 2.0
+        val sleeveLength = value(GarmentMeasurementKey.SLEEVE_LENGTH)
+        val upperArm = value(GarmentMeasurementKey.UPPER_ARM)
+        val wrist = value(GarmentMeasurementKey.WRIST)
+        val garmentLength = value(GarmentMeasurementKey.DRESS_LENGTH)
+        require(hip >= waist * 0.85) { "Hip measurement is inconsistent with waist" }
+        require(shoulder < bust && shoulder > 15.0) { "Shoulder measurement is outside the supported block range" }
+        require(frontLength < garmentLength && backLength < garmentLength) {
+            "Garment length must extend below the bodice waistline"
+        }
+        require(sleeveLength > 10.0 && upperArm > wrist * 0.75) { "Sleeve measurements are inconsistent" }
+
+        val quarterBust = bust / 4.0 + bustEaseCm / 4.0
+        val quarterWaist = waist / 4.0 + bustEaseCm / 4.0
+        val quarterHip = hip / 4.0 + bustEaseCm / 4.0
+        require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
+
+        val shoulderHalf = shoulder / 2.0
+        val neckWidth = min(9.0, max(6.0, bust / 12.0))
+        val armholeDepth = max(18.0, bust / 6.0 + 6.0)
+        val shoulderDrop = 3.0
+        val dartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
+        val frontWaistX = max(quarterWaist + dartIntake, 9.0)
+        val backWaistX = max(quarterWaist + dartIntake, 9.0)
+
+        fun bodyPiece(id: String, title: String, waistY: Double, waistX: Double, front: Boolean): PatternPieceGeometry {
+            val neckDepth = if (front) max(7.0, bust / 12.0) else 2.5
+            val centerNeck = PatternPointCm(0.0, neckDepth)
+            val neckOuter = PatternPointCm(neckWidth, 0.0)
+            val shoulderTip = PatternPointCm(shoulderHalf, shoulderDrop)
+            val underarm = PatternPointCm(quarterBust, armholeDepth)
+            val waistSide = PatternPointCm(waistX, waistY)
+            val hemSide = PatternPointCm(quarterHip, garmentLength)
+            val hemCenter = PatternPointCm(0.0, garmentLength)
+            val armControl1 = PatternPointCm(shoulderTip.x + 1.0, shoulderTip.y + armholeDepth * 0.25)
+            val armControl2 = PatternPointCm(quarterBust - 1.5, armholeDepth - 2.0)
+            val edges = listOf(
+                PatternEdge("$id-neck", listOf(PatternSegment.CubicBezier(
+                    centerNeck, PatternPointCm(0.0, 0.0),
+                    PatternPointCm(neckWidth * 0.55, 0.0), neckOuter
+                )), 1.0),
+                PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), 1.0),
+                PatternEdge("$id-armhole", listOf(PatternSegment.CubicBezier(
+                    shoulderTip, armControl1, armControl2, underarm
+                )), 1.0),
+                PatternEdge("$id-side-upper", listOf(PatternSegment.Line(underarm, waistSide)), 1.0),
+                PatternEdge("$id-side-lower", listOf(PatternSegment.Line(waistSide, hemSide)), 1.0),
+                PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), 1.0),
+                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), 1.0)
+            )
+            val dartCenter = waistX * 0.55
+            val dartHalf = dartIntake / 2.0
+            val dart = PatternDart(
+                "$id-waist-dart",
+                PatternPointCm(dartCenter, max(neckDepth + 10.0, waistY - 11.0)),
+                PatternPointCm(dartCenter - dartHalf, waistY - 0.2),
+                PatternPointCm(dartCenter + dartHalf, waistY - 0.2)
+            )
+            return PatternPieceGeometry(
+                id = id,
+                title = title,
+                edges = edges,
+                darts = listOf(dart),
+                internalLines = listOf(
+                    PatternInternalLine("$id-hipline", listOf(
+                        PatternPointCm(0.0, armholeDepth), PatternPointCm(quarterHip, armholeDepth)
+                    ))
+                ),
+                grainline = PatternGrainline(PatternPointCm(quarterHip * 0.45, waistY + 2.0),
+                    PatternPointCm(quarterHip * 0.45, garmentLength - 2.0)),
+                label = PatternLabel(title + " — نیم‌الگوی " + if (front) "جلو" else "پشت",
+                    cutQuantity = if (front) 1 else 2, cutOnFold = front)
+            )
+        }
+
+        val sleeveTopLeft = PatternPointCm(0.0, armholeDepth * 0.35)
+        val sleeveTopRight = PatternPointCm(upperArm / 2.0 + 2.0, armholeDepth * 0.35)
+        val sleeveWidth = sleeveTopRight.x
+        val sleeveCapHeight = max(10.0, min(17.0, armholeDepth * 0.55))
+        val sleeveCrown = PatternPointCm(sleeveWidth / 2.0, 0.0)
+        val sleeveHemRight = PatternPointCm(wrist / 2.0 + 1.5, sleeveLength)
+        val sleeveHemLeft = PatternPointCm(sleeveWidth - sleeveHemRight.x, sleeveLength)
+        require(sleeveHemLeft.x >= 0.0 && sleeveHemRight.x < sleeveWidth) {
+            "Wrist width is too large for the upper-arm measurement"
+        }
+        val sleeve = PatternPieceGeometry(
+            id = "sleeve",
+            title = "آستین پایه",
+            edges = listOf(
+                PatternEdge("sleeve-cap", listOf(
+                    PatternSegment.CubicBezier(sleeveTopLeft,
+                        PatternPointCm(0.0, sleeveCapHeight * 0.45),
+                        PatternPointCm(sleeveWidth * 0.2, 0.0), sleeveCrown),
+                    PatternSegment.CubicBezier(sleeveCrown,
+                        PatternPointCm(sleeveWidth * 0.8, 0.0),
+                        PatternPointCm(sleeveWidth, sleeveCapHeight * 0.45), sleeveTopRight)
+                ), 1.0),
+                PatternEdge("sleeve-right", listOf(PatternSegment.Line(sleeveTopRight, sleeveHemRight)), 1.0),
+                PatternEdge("sleeve-hem", listOf(PatternSegment.Line(sleeveHemRight, sleeveHemLeft)), 1.0),
+                PatternEdge("sleeve-left", listOf(PatternSegment.Line(sleeveHemLeft, sleeveTopLeft)), 1.0)
+            ),
+            grainline = PatternGrainline(PatternPointCm(sleeveWidth / 2.0, 3.0),
+                PatternPointCm(sleeveWidth / 2.0, sleeveLength - 3.0)),
+            label = PatternLabel("آستین پایه", cutQuantity = 2)
+        )
+
+        val document = TailorPatternDocument(
+            id = "$garmentId-basic-block-r$revision",
+            garmentId = garmentId,
+            designVersion = "tailorpro-basic-blouse-block/0.1",
+            revision = revision,
+            pieces = listOf(
+                bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true),
+                bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false),
+                sleeve
+            )
+        )
+        val errors = document.validate()
+        require(errors.isEmpty()) { "Generated blouse block is invalid: ${errors.joinToString("؛ ")}" }
+        return document
+    }
+}
