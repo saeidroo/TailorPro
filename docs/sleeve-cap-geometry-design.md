@@ -116,3 +116,10 @@ This is a measurement/interpolation foundation only. It does not solve the
 sleeve-cap triangle, select cap height, allocate ease, or prove a fit. The
 current sleeve-cap construction remains preliminary until the constrained
 front/back curve investigation and fitting checks are complete.
+
+The geometry metrics now delegate edge-length measurement to the same arc-length
+sampler used by notch rendering. This prevents a notch offset from being
+validated against one flattening resolution and rendered against another.
+The default cubic sampling resolution is 256 steps for both. Empty and fully
+degenerate edges retain a zero-length metric for compatibility; a point/tangent
+sample still correctly rejects an edge with no measurable direction.
