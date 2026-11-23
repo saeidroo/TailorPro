@@ -1001,11 +1001,15 @@ class PatternDraftingEngineTest {
         val lines = front.internalLines.associateBy { it.id }
 
         val jk = lines.getValue("front-bust-span-10-j-k").points
+        val gh = lines.getValue("front-bust-depth-9").points
         val dl = lines.getValue("front-center-half-d-j").points
         val lm = lines.getValue("front-across-chest-15-l-m").points
         val square = lines.getValue("front-across-chest-square-guide").points
 
         assertEquals(2, jk.size)
+        assertEquals(2, gh.size)
+        assertEquals(jk[0].y, gh[1].y, 0.0001)
+        assertTrue(jk[1].x > jk[0].x)
         assertEquals(2, dl.size)
         assertEquals(2, lm.size)
         assertEquals(
