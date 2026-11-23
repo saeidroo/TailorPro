@@ -41,9 +41,11 @@ class CatalogValidationTest {
         val back = MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).instruction
         assertTrue(front.contains("مرکز گردن جلو"))
         assertTrue(front.contains("برجستگی سینه"))
+        assertTrue(front.contains("Full length شماره ۶ نیست"))
         assertFalse(front.contains("کنار گردن"))
         assertTrue(back.contains("مرکز گردن پشت"))
         assertTrue(back.contains("مرکز خط کمر پشت"))
+        assertTrue(back.contains("Full length شماره ۶ نیست"))
     }
 
     @Test
