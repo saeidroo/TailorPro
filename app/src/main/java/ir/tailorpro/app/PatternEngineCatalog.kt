@@ -71,7 +71,7 @@ object PatternEngineCatalog {
         )),
         "k_sleepwear_baby" to PatternEngineProfile("لباس خواب نوزاد", tailoredTop + map(
             "rise" to GarmentMeasurementKey.CROTCH_DEPTH,
-            "inseam" to GarmentMeasurementKey.TROUSER_INSEAM,
+            "inseam" to GarmentMeasurementKey.SKIRT_LENGTH,
             "hem" to GarmentMeasurementKey.HEM
         )),
         "w_jumpsuit" to PatternEngineProfile("سرهمی زنانه", jumpsuitBodice + trouser),
