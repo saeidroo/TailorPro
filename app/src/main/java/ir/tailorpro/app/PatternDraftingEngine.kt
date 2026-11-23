@@ -42,19 +42,16 @@ object PatternDraftingEngine {
         val shoulder = value(GarmentMeasurementKey.SHOULDER)
         val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
         val backCross = value(GarmentMeasurementKey.BACK_CROSS)
-        // Center Length (#5) is stored independently from Full Length (#6).
-        // Only the separate #6 values below feed the prototype waistY coordinates.
-        // The remaining bodice construction is still heuristic, not a complete
-        // source-traced Armstrong draft.
-        // Center Length (#5) remains a separately collected body measurement.
-        // It is a contour measure and must not be used as a vertical waist coordinate.
-        value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
-        value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
-        // Full Length (#6) is collected independently for each body side and is used
-        // only as the prototype vertical waist reference. Other drafting geometry
-        // remains heuristic and is not an Armstrong-complete construction.
+        // Armstrong Chapter 3 uses A–B = Full Length (#6), then B–D = Center
+        // Length (#5). D is the center-front/back neckline endpoint; B is the waist.
+        // The front A–B includes 1/8 inch, while the back A–B does not.
+        // Other neckline, shoulder, armscye and waist shaping remain heuristic.
+        val backCenterLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
+        val frontCenterLength = value(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
         val backFullLength = value(GarmentMeasurementKey.BACK_FULL_LENGTH)
         val frontFullLength = value(GarmentMeasurementKey.FRONT_FULL_LENGTH)
+        val frontLandmarks = BodiceCenterlineLandmarks.front(frontFullLength, frontCenterLength)
+        val backLandmarks = BodiceCenterlineLandmarks.back(backFullLength, backCenterLength)
         val sleeveLength = value(GarmentMeasurementKey.SLEEVE_LENGTH)
         val upperArm = value(GarmentMeasurementKey.UPPER_ARM)
         val wrist = value(GarmentMeasurementKey.WRIST)
@@ -90,9 +87,16 @@ object PatternDraftingEngine {
         val frontWaistX = max(quarterWaist + dartIntake, 9.0)
         val backWaistX = max(quarterWaist + dartIntake, 9.0)
 
-        fun bodyPiece(id: String, title: String, waistY: Double, waistX: Double, front: Boolean): PatternPieceGeometry {
+        fun bodyPiece(
+            id: String,
+            title: String,
+            waistY: Double,
+            centerNeckY: Double,
+            waistX: Double,
+            front: Boolean
+        ): PatternPieceGeometry {
             val neckDepth = if (front) max(7.0, bust / 12.0) else 2.5
-            val centerNeck = PatternPointCm(0.0, neckDepth)
+            val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = PatternPointCm(neckWidth, 0.0)
             val shoulderTip = PatternPointCm(shoulderHalf, shoulderDrop)
             val underarm = PatternPointCm(quarterBust, armholeDepth)
@@ -177,8 +181,20 @@ object PatternDraftingEngine {
         // cap half against its matching bodice armscye and balancing the actual ease.
         // This solver instead imposes equal 1.75 cm targets on two heuristic bodice
         // curves. That is a project experiment, not Armstrong-equivalent construction.
-        val frontBody = bodyPiece("front", "بالاتنه جلو", frontFullLength, frontWaistX, true)
-        val backBody = bodyPiece("back", "بالاتنه پشت", backFullLength, backWaistX, false)
+        val frontBody = bodyPiece(
+            "front", "بالاتنه جلو",
+            waistY = frontLandmarks.pointB.y,
+            centerNeckY = frontLandmarks.pointD.y,
+            waistX = frontWaistX,
+            front = true
+        )
+        val backBody = bodyPiece(
+            "back", "بالاتنه پشت",
+            waistY = backLandmarks.pointB.y,
+            centerNeckY = backLandmarks.pointD.y,
+            waistX = backWaistX,
+            front = false
+        )
         val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
             frontBody.edges.single { it.id == "front-armhole" }
         )
