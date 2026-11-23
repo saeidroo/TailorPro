@@ -4,9 +4,10 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * First native drafting module: a preliminary basic blouse block.
- * All coordinates and measurements are centimetres. This is a construction block,
- * not a production-approved pattern; fitting/ease conventions must be calibrated.
+ * Legacy native drafting prototype for three women's upper-body models.
+ * Its bodice geometry is heuristic and is NOT an implementation of the Armstrong
+ * Chapter 3 front/back drafting sequence. All coordinates and measurements are
+ * centimetres. Do not treat this prototype as a production-approved pattern.
  */
 object PatternDraftingEngine {
     val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
@@ -157,10 +158,10 @@ object PatternDraftingEngine {
             )
         }
 
-        // Preliminary basic-sleeve prototype. The biceps increment and total cap-ease
-        // baseline are informed by the cited Armstrong range; the cap geometry and
-        // equal front/back ease allocation below are project heuristics, not a
-        // source-verified reproduction of the book's paper drafting procedure.
+        // Preliminary sleeve prototype. The selected source describes walking each
+        // cap half against its matching bodice armscye and balancing the actual ease.
+        // This solver instead imposes equal 1.75 cm targets on two heuristic bodice
+        // curves. That is a project experiment, not Armstrong-equivalent construction.
         val frontBody = bodyPiece("front", "بالاتنه جلو", frontLength, frontWaistX, true)
         val backBody = bodyPiece("back", "بالاتنه پشت", backLength, backWaistX, false)
         val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
@@ -243,7 +244,7 @@ object PatternDraftingEngine {
         val document = TailorPatternDocument(
             id = "$garmentId-basic-block-r$revision",
             garmentId = garmentId,
-            designVersion = "tailorpro-basic-blouse-block/0.2-armstrong-sleeve",
+            designVersion = "tailorpro-preliminary-heuristic-bodice/0.3",
             revision = revision,
             pieces = piecesWithNotches,
             seamJoins = listOf(
