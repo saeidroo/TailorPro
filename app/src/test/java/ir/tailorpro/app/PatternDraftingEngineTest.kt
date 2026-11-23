@@ -3,8 +3,6 @@ package ir.tailorpro.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.hypot
 
 class PatternDraftingEngineTest {
     @Test
@@ -426,10 +424,10 @@ class PatternDraftingEngineTest {
             val dart = piece.darts.single()
             val startExpectedY = waistline.first().y +
                 (waistline.last().y - waistline.first().y) *
-                (dart.legStart.x / waistline.last().x) - 0.2
+                (dart.legStart.x / waistline.last().x)
             val endExpectedY = waistline.first().y +
                 (waistline.last().y - waistline.first().y) *
-                (dart.legEnd.x / waistline.last().x) - 0.2
+                (dart.legEnd.x / waistline.last().x)
 
             assertEquals(startExpectedY, dart.legStart.y, 0.0001)
             assertEquals(endExpectedY, dart.legEnd.y, 0.0001)
@@ -453,13 +451,11 @@ class PatternDraftingEngineTest {
                     .internalLines.single { it.id == "${check.pieceId}-waistline" }.points
                 val dx = waistline.last().x - waistline.first().x
                 val dy = waistline.last().y - waistline.first().y
-                // پایه‌ها ۰٫۲ سانتی‌متر در راستای عمودی جابه‌جا شده‌اند؛
-                // فاصله عمود بر خط مورب برابر مؤلفه عمود همین جابه‌جایی است.
-                val expectedPerpendicularOffset = 0.2 * abs(dx) / hypot(dx, dy)
-                assertTrue("$garmentId/${check.pieceId} expected offset must be positive",
-                    expectedPerpendicularOffset > 0.0)
-                assertEquals(expectedPerpendicularOffset, startDistance, 0.000001)
-                assertEquals(expectedPerpendicularOffset, endDistance, 0.000001)
+                // پایه‌های پنس باید دقیقاً روی خط سازنده کمر قرار بگیرند.
+                assertTrue("$garmentId/${check.pieceId} waistline must be non-degenerate",
+                    dx != 0.0 || dy != 0.0)
+                assertEquals(0.0, startDistance, 0.000001)
+                assertEquals(0.0, endDistance, 0.000001)
             }
         }
     }
