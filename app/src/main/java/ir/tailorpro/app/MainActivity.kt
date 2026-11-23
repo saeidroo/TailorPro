@@ -671,30 +671,57 @@ private fun FabricCalculatorPage(
                     if (patternProfile != null) {
                         Button(
                             onClick = {
-                                val engineValues = PatternEngineCatalog.mapMeasurements(selectedGarment, parsedMeasurementValues)
-                                if (engineValues == null) {
-                                    patternMessage = "اندازه‌های لازم برای این الگو کامل نیستند؛ الگو ساخته نشد."
-                                } else {
-                                    val json = JSONObject().apply {
-                                        engineValues.forEach { (key, value) -> put(key, value) }
-                                    }.toString()
-                                    val categoryKey = when (selectedGroup) {
-                                        GarmentGroup.WOMENS -> "WOMEN"
-                                        GarmentGroup.MENS -> "MEN"
-                                        GarmentGroup.KIDS -> "CHILDREN"
+                                if (selectedGarment.id in CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS) {
+                                    val garmentLength = parsedMeasurementValues[GarmentMeasurementKey.DRESS_LENGTH]
+                                    if (garmentLength == null) {
+                                        patternMessage = "قد نهایی لباس را جداگانه وارد کنید."
+                                    } else {
+                                        runCatching {
+                                            val document = CustomerPatternDraftAdapter.draft(
+                                                garmentId = selectedGarment.id,
+                                                measurementsCm = parsedMeasurementValues,
+                                                garmentLengthCm = garmentLength
+                                            )
+                                            PatternSvgRenderer.render(document)
+                                        }.onSuccess { svg ->
+                                            context.startActivity(
+                                                NativePatternPreviewActivity.intent(
+                                                    context = context,
+                                                    title = selectedGarment.name,
+                                                    svg = svg
+                                                )
+                                            )
+                                            patternMessage = "پیش‌نویس پایه ساخته شد؛ پیش از برش باید توسط خیاط بازبینی و پرو شود."
+                                        }.onFailure { error ->
+                                            patternMessage = error.message ?: "ساخت پیش‌نویس الگو ناموفق بود."
+                                        }
                                     }
-                                    context.startActivity(
-                                        TailorProPatternActivity.intent(
-                                            context = context,
-                                            customerId = requireNotNull(selectedCustomer).id,
-                                            garmentId = selectedGarment.id,
-                                            garmentCategory = categoryKey,
-                                            garmentName = selectedGarment.name,
-                                            measurementsJson = json,
-                                            model = patternProfile.engineModel
+                                } else {
+                                    val engineValues = PatternEngineCatalog.mapMeasurements(selectedGarment, parsedMeasurementValues)
+                                    if (engineValues == null) {
+                                        patternMessage = "اندازه‌های لازم برای این الگو کامل نیستند؛ الگو ساخته نشد."
+                                    } else {
+                                        val json = JSONObject().apply {
+                                            engineValues.forEach { (key, value) -> put(key, value) }
+                                        }.toString()
+                                        val categoryKey = when (selectedGroup) {
+                                            GarmentGroup.WOMENS -> "WOMEN"
+                                            GarmentGroup.MENS -> "MEN"
+                                            GarmentGroup.KIDS -> "CHILDREN"
+                                        }
+                                        context.startActivity(
+                                            TailorProPatternActivity.intent(
+                                                context = context,
+                                                customerId = requireNotNull(selectedCustomer).id,
+                                                garmentId = selectedGarment.id,
+                                                garmentCategory = categoryKey,
+                                                garmentName = selectedGarment.name,
+                                                measurementsJson = json,
+                                                model = patternProfile.engineModel
+                                            )
                                         )
-                                    )
-                                    patternMessage = ""
+                                        patternMessage = ""
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
