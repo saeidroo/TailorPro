@@ -1065,6 +1065,30 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun backBodiceDraftBuildsSourceStConstructionFromAcrossBackMeasurement() {
+        val values = blouseMeasurements()
+        val back = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            .pieces.single { it.id == "back" }
+        val lines = back.internalLines.associateBy { it.id }
+        val ds = lines.getValue("back-center-quarter-d-b").points
+        val st = lines.getValue("back-across-16-s-t").points
+        val square = lines.getValue("back-across-square-guide").points
+
+        assertEquals(2, ds.size)
+        assertEquals(2, st.size)
+        assertEquals(ds[0].distanceTo(ds[1]) * 3.0, ds[1].distanceTo(st[0]) * 3.0, 0.0001)
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_CROSS) / 2.0 + 0.635,
+            st[0].distanceTo(st[1]),
+            0.0001
+        )
+        assertEquals(2, square.size)
+        assertEquals(square[0].x, square[1].x, 0.0001)
+        assertTrue(square[0].y < st[1].y)
+        assertTrue(square[1].y > st[1].y)
+    }
+
+    @Test
     fun nativeArmholeDraftRejectsAcrossBodyGuideWiderThanItsCorrespondingBustArc() {
         val invalid = blouseMeasurements().toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_CROSS] = 60.0
