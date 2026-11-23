@@ -180,6 +180,16 @@ object PatternDraftingEngine {
                 edges = edges,
                 darts = listOf(dart),
                 internalLines = buildList {
+                    // Armstrong B–E: measured arc plus its front/back allowance.
+                    // Preserve the 11-inch square-up as a construction guide; the
+                    // armhole's vertical placement is still a separate heuristic.
+                    add(PatternInternalLine("$id-bust-arc-base", listOf(
+                        PatternPointCm(0.0, waistY), PatternPointCm(upperWidthCm, waistY)
+                    )))
+                    add(PatternInternalLine("$id-bust-arc-square-up", listOf(
+                        PatternPointCm(upperWidthCm, waistY),
+                        PatternPointCm(upperWidthCm, waistY - 27.94)
+                    )))
                     add(PatternInternalLine("$id-waistline", listOf(
                         PatternPointCm(0.0, waistY), PatternPointCm(waistX, waistY)
                     )))
