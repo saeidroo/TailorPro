@@ -161,23 +161,26 @@ Bodice” (pp. 60–69). Pearson's current catalogue continues to list this
 textbook and its dedicated sleeves chapter:
 https://www.pearson.com/en-us/subject-catalog/p/Armstrong-Patternmaking-for-Fashion-Design-5th-Edition/P200000001316/9780137549436
 
-The selected procedure is the book's sleeve-walking / flexible-rule check:
-record front and back armscye curves separately, walk each cap half against
-its matching bodice curve, and adjust the sleeve until the required ease is
-controlled. The source gives approximately 1 1/4–1 1/2 in total cap ease for
-the basic sleeve and approximately 2 in additional biceps width. The app uses
-3.5 cm total cap ease (1.75 cm per half) and 5.08 cm total biceps ease as the
-nominal metric conversion.
+The selected source procedure is to measure front and back armscyes
+separately, walk the corresponding sleeve-cap portions against them, mark the
+correspondence, and balance the actual ease before setting the center notch.
+The source's total ease guidance is not a fixed 50/50 front/back allocation.
+The accessible preview also discusses an approximately 2 in biceps increment;
+this numeric value is still a preliminary reference point, not proof of fit
+for every fabric or block.
 
-This decision supersedes the earlier provisional 1.5 cm cap-ease experiment
-and the open-ended comparison of multiple sleeve sources. Aldrich and the
-specialist web articles remain background research only; their construction
-rules and numeric values are not mixed into this sleeve block.
+The app currently uses 3.5 cm total cap ease and forces 1.75 cm on each half.
+This is an internal numerical experiment, not a faithful implementation of
+Armstrong's walking procedure. The engine's bodice armscyes are themselves
+heuristic, so even a successful seam-length check does not establish a
+correct sleeve-to-body fit. Aldrich and specialist web articles remain
+background research only; their construction rules and numeric values are not
+mixed into this sleeve block.
 
-The implementation uses separate front/back cap edges and separate seam
-checks. It is a computational adaptation of Armstrong's walk-and-fit method,
-not a literal reproduction of the book's paper drafting diagrams. A sewn
-toile/fitting review remains necessary before production approval.
+The implementation has separate front/back cap edges and separate seam
+checks, but that data structure must not be confused with source-equivalent
+patternmaking. A sewn toile/fitting review remains necessary before production
+approval.
 
 
 ## Source-accuracy correction — 2026-11-23
