@@ -56,7 +56,12 @@ enum class GarmentMeasurementKey(val label: String) {
     CHILD_HEIGHT("قد کودک"),
     // Appended to preserve existing enum ordinals and legacy ordering.
     FRONT_FULL_LENGTH("قد کامل جلو (#6)"),
-    BACK_FULL_LENGTH("قد کامل پشت (#6)")
+    BACK_FULL_LENGTH("قد کامل پشت (#6)"),
+    FRONT_ACROSS_SHOULDER("عرض سرشانه جلو (#14)"),
+    BACK_ACROSS_SHOULDER("عرض سرشانه پشت (#14)"),
+    FRONT_SHOULDER_SLOPE("شیب سرشانه جلو (#7)"),
+    BACK_SHOULDER_SLOPE("شیب سرشانه پشت (#7)"),
+    SHOULDER_LENGTH("طول سرشانه (#13)")
 }
 
 enum class GarmentFeature {
@@ -173,12 +178,17 @@ object GarmentCatalog {
     // WAIST_TO_HIP is intentionally limited to the three models with native drafting support.
     private val nativeBlouseMeasurements = (womensShirtMeasurements -
         setOf(
-            // The current native prototype derives a provisional neckline from bust;
-            // it does not consume measured neck circumference until a collar/neckline
-            // construction is implemented for these three models.
+            // The native draft constructs the shoulder and neck points from the
+            // source-specific measurements below; the old full-span shoulder and
+            // measured armhole circumference are not interchangeable inputs.
             GarmentMeasurementKey.ARMHOLE,
-            GarmentMeasurementKey.NECK
+            GarmentMeasurementKey.SHOULDER
         )) + setOf(
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
+        GarmentMeasurementKey.SHOULDER_LENGTH,
         GarmentMeasurementKey.WAIST_TO_HIP,
         // The engine drafts its own preliminary armscye geometry; a measured armhole
         // circumference is not consumed and must not be presented as a required input.
