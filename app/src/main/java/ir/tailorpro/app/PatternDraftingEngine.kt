@@ -154,8 +154,8 @@ object PatternDraftingEngine {
         }
         require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
 
-        // Source-derived shoulder and neckline landmarks. #12 is the upper-neck
-        // circumference divided by five; the old full-span SHOULDER key is not reused.
+        // Source-derived shoulder and neckline landmarks. Back Neck (#12) is
+        // supplied as its own one-sided measurement; it is not derived from NECK.
         val frontShoulder = BodiceShoulderLandmarks.front(
             frontLandmarks, frontAcrossShoulder, frontShoulderSlope, shoulderLength
         )
