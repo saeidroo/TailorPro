@@ -182,6 +182,32 @@ object PatternDraftingEngine {
             frontShoulder.slopePoint.y +
                 (frontLandmarks.pointB.y - frontShoulder.slopePoint.y) * bustDepthRatio
         )
+        // Figure 2: J is on the centre-front line level with H. K is measured
+        // from J along J-H by #10 + 1/4 inch. D-L is half D-J; L-M is
+        // #15 + 1/4 inch. M's vertical square guide is bounded by A and B.
+        val frontBustPointJ = PatternPointCm(0.0, frontBustLevel.y)
+        val frontJToH = frontBustLevel.distanceTo(frontBustPointJ)
+        require(frontJToH > 0.0) {
+            "خط J–H برای ساخت نقطه K باید طول مثبت داشته باشد."
+        }
+        val frontBustPointK = PatternPointCm(
+            frontBustPointJ.x +
+                (frontBustLevel.x - frontBustPointJ.x) / frontJToH * (frontBustSpan + 0.635),
+            frontBustPointJ.y +
+                (frontBustLevel.y - frontBustPointJ.y) / frontJToH * (frontBustSpan + 0.635)
+        )
+        val frontDToJMidpointL = PatternPointCm(
+            (frontLandmarks.pointD.x + frontBustPointJ.x) / 2.0,
+            (frontLandmarks.pointD.y + frontBustPointJ.y) / 2.0
+        )
+        val frontAcrossChestPointM = PatternPointCm(
+            frontDToJMidpointL.x + frontAcrossChestGuide,
+            frontDToJMidpointL.y
+        )
+        val frontAcrossChestSquareGuide = listOf(
+            PatternPointCm(frontAcrossChestPointM.x, frontLandmarks.pointA.y),
+            PatternPointCm(frontAcrossChestPointM.x, frontLandmarks.pointB.y)
+        )
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
         val frontWaistX = frontWaistWidth
         val backWaistX = backWaistWidth
@@ -418,12 +444,21 @@ object PatternDraftingEngine {
                         hipSide
                     )))
                     if (front) {
-                        // H از عمق سینه (#9) روی خط شیب ساخته می‌شود.
-                        // #10 باید K را از J بسازد؛ چون J هنوز بازسازی نشده،
-                        // خط ساختگیِ #10/M رسم نمی‌کنیم.
                         add(PatternInternalLine("front-bust-depth-9", listOf(
                             frontShoulder.slopePoint, frontBustLevel
                         )))
+                        add(PatternInternalLine("front-bust-span-10-j-k", listOf(
+                            frontBustPointJ, frontBustPointK
+                        )))
+                        add(PatternInternalLine("front-center-half-d-j", listOf(
+                            frontLandmarks.pointD, frontDToJMidpointL
+                        )))
+                        add(PatternInternalLine("front-across-chest-15-l-m", listOf(
+                            frontDToJMidpointL, frontAcrossChestPointM
+                        )))
+                        add(PatternInternalLine(
+                            "front-across-chest-square-guide", frontAcrossChestSquareGuide
+                        ))
                     }
                     if (front && garmentId == "w_shirt") {
                         add(PatternInternalLine("button-placket-fold", listOf(
