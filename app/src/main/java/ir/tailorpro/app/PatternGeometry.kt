@@ -14,6 +14,54 @@ data class PatternPointCm(val x: Double, val y: Double) {
     fun distanceTo(other: PatternPointCm): Double = hypot(x - other.x, y - other.y)
 }
 
+/**
+ * Source-measured centerline construction landmarks for the Armstrong basic bodice.
+ *
+ * Coordinates use a local drafting frame: A is the origin, positive Y runs from
+ * A toward B, and positive X is the square-out direction into the bodice piece.
+ * This is a construction reference only; it is not yet wired into the legacy
+ * heuristic piece outline.
+ */
+data class BodiceCenterlineLandmarks(
+    val pointA: PatternPointCm,
+    val pointB: PatternPointCm,
+    val pointD: PatternPointCm,
+    val squareOutEnd: PatternPointCm
+) {
+    companion object {
+        const val FRONT_FULL_LENGTH_ALLOWANCE_CM = 0.3175 // 1/8 inch
+        const val CENTERLINE_SQUARE_OUT_CM = 10.16 // 4 inches
+
+        fun front(fullLengthCm: Double, centerLengthCm: Double): BodiceCenterlineLandmarks =
+            create(fullLengthCm, centerLengthCm, FRONT_FULL_LENGTH_ALLOWANCE_CM)
+
+        fun back(fullLengthCm: Double, centerLengthCm: Double): BodiceCenterlineLandmarks =
+            create(fullLengthCm, centerLengthCm, 0.0)
+
+        private fun create(
+            fullLengthCm: Double,
+            centerLengthCm: Double,
+            fullLengthAllowanceCm: Double
+        ): BodiceCenterlineLandmarks {
+            require(fullLengthCm.isFinite() && fullLengthCm > 0.0) {
+                "Full Length (#6) must be finite and positive"
+            }
+            require(centerLengthCm.isFinite() && centerLengthCm > 0.0) {
+                "Center Length (#5) must be finite and positive"
+            }
+            val aToB = fullLengthCm + fullLengthAllowanceCm
+            require(centerLengthCm < aToB) {
+                "Center Length (#5) must place point D between A and B"
+            }
+            val a = PatternPointCm(0.0, 0.0)
+            val b = PatternPointCm(0.0, aToB)
+            val d = PatternPointCm(0.0, aToB - centerLengthCm)
+            val squareOut = PatternPointCm(CENTERLINE_SQUARE_OUT_CM, d.y)
+            return BodiceCenterlineLandmarks(a, b, d, squareOut)
+        }
+    }
+}
+
 sealed interface PatternSegment {
     val start: PatternPointCm
     val end: PatternPointCm
