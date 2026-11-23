@@ -28,7 +28,7 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.BUST, MeasurementSection.UPPER_BODY, "دور برجسته‌ترین قسمت سینه، متر افقی و بدون فشار."),
         MeasurementFieldDefinition(GarmentMeasurementKey.WAIST, MeasurementSection.GENERAL, "دور طبیعی کمر در باریک‌ترین قسمت."),
         MeasurementFieldDefinition(GarmentMeasurementKey.HIP, MeasurementSection.LOWER_BODY, "دور برجسته‌ترین قسمت باسن."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.SHOULDER, MeasurementSection.UPPER_BODY, "عرض کامل از نوک یک سرشانه تا نوک سرشانه دیگر از پشت؛ این اندازه عرض دوطرفه است، نه طول یک سرشانه."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SHOULDER, MeasurementSection.UPPER_BODY, "عرض کامل دو سرشانه از نوک تا نوک، از پشت. این فقط عرض دوطرفهٔ سرشانه در قرارداد فعلی برنامه است؛ با اندازه‌های مستقل Across Shoulder جلو و پشت آرمسترانگ (هرکدام از نوک سرشانه تا مرکز گردن همان سمت) یکی نیست."),
         MeasurementFieldDefinition(GarmentMeasurementKey.NECK, MeasurementSection.UPPER_BODY, "دور گردن در محل اتصال یقه."),
         MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "طول مرکزی جلو: از مرکز گردن جلو تا مرکز خط کمر جلو؛ متر از روی برجستگی سینه عبور می‌کند (Center length)."),
         MeasurementFieldDefinition(GarmentMeasurementKey.BACK_BODICE_LENGTH, MeasurementSection.UPPER_BODY, "طول مرکزی پشت: از مرکز گردن پشت تا مرکز خط کمر پشت در امتداد خط مرکزی بدن (Center length)."),
