@@ -61,7 +61,7 @@ object BasicTopPatternDrafting {
         val shoulderDrop = 3.0
 
         fun bodice(id: String, title: String, front: Boolean): PatternPieceGeometry {
-            val sideWaistX = max(quarterBust * 0.82, waistWidth)
+            val sideWaistX = waistWidth
             val p0 = PatternPointCm(0.0, 0.0)
             val p1 = PatternPointCm(neckWidth, 0.0)
             val p2 = PatternPointCm(shoulderHalf, shoulderDrop)
@@ -94,6 +94,23 @@ object BasicTopPatternDrafting {
                 id = id,
                 title = title,
                 edges = listOf(PatternEdge("outline", segments, seamAllowanceCm)),
+                darts = listOf(
+                    PatternDart(
+                        id = if (front) "front-waist-dart" else "back-waist-dart",
+                        apex = PatternPointCm(
+                            min(quarterBust * 0.42, waistWidth - 1.0),
+                            (m.backLength - if (front) 9.0 else 11.0).coerceAtLeast(1.0)
+                        ),
+                        legStart = PatternPointCm(
+                            min(quarterBust * 0.42, waistWidth - 1.0) - 0.75,
+                            m.backLength
+                        ),
+                        legEnd = PatternPointCm(
+                            min(quarterBust * 0.42, waistWidth - 1.0) + 0.75,
+                            m.backLength
+                        )
+                    )
+                ),
                 internalLines = buildList {
                     add(PatternInternalLine("center-line", listOf(p0, p6)))
                     add(PatternInternalLine("waist-line", listOf(PatternPointCm(0.0, m.backLength), p4)))
