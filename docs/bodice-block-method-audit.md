@@ -339,8 +339,20 @@ key remains specifically the back waist-dart location (#20). The shoulder dart
 should be a second, separately identified PatternDart generated from the
 Figure 9 construction, not a reinterpretation of that key.
 
-The exact Figure 9 diagram is still needed before coding its leg endpoints and
-seam truing. The publisher preview available for inspection omits the
-corresponding pages, and the text extraction alone does not safely resolve
-the endpoint orientation. No speculative shoulder-dart geometry has been
-committed. The pattern remains preliminary and requires a sewn toile fit.
+The Pearson preview omits the relevant pages, but a secondary educational
+transcription now exposes both the Figure 9 instructions and a scan of the
+Figure 9 construction diagram. The diagram confirms the shoulder dart's
+position relative to F, H, P, Q, R, and the waist-dart apex O. The text specifies
+the 1/8-inch extension on the F-side leg and the opposing 1/4-inch mark; the
+other leg is set to the Q–R length and connected to H. This is sufficient to
+specify the construction algorithm, subject to validating the geometric
+interpretation against a full-resolution source figure and a folded-paper test.
+The pattern remains preliminary and requires a sewn toile fit.
+
+
+Figure 9 verification references (secondary reproductions; not publisher-hosted):
+- https://magdalenaknezevic.wordpress.com/2017/07/20/drafting-the-basic-pattern-set/ (Figure 9 text and linked scan)
+- https://textilelearner.net/drafting-and-making-women-basic-bodice-block/ (transcribed back-bodice sequence)
+
+The publisher's official book listing confirms Chapter 3 is "Drafting the Basic
+Pattern Set": https://www.pearson.com/en-us/pearsonplus/p/9780137549436
