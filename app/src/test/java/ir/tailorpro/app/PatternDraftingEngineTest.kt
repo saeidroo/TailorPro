@@ -227,6 +227,37 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun nativeArmholeShapeDiagnosticsCoverAllThreeBaseBlocksAcrossSizes() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0),
+            Triple(92.0, 38.0, 30.0),
+            Triple(105.0, 40.0, 34.0),
+            Triple(120.0, 44.0, 38.0),
+            Triple(130.0, 45.0, 42.0)
+        )
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                listOf("front", "back").forEach { pieceId ->
+                    val edge = document.pieces.single { it.id == pieceId }
+                        .edges.single { it.id == "$pieceId-armhole" }
+                    val shape = PatternGeometryMetrics.edgeGeometryCheck(edge)!!
+                    assertTrue(shape.arcLengthCm > 0.0)
+                    assertTrue(shape.chordLengthCm > 0.0)
+                    assertTrue(shape.arcLengthCm >= shape.chordLengthCm)
+                    assertTrue(shape.verticalSpanCm.isFinite() && shape.verticalSpanCm > 0.0)
+                    assertTrue(shape.horizontalSpanCm.isFinite() && shape.horizontalSpanCm > 0.0)
+                }
+            }
+        }
+    }
+
+    @Test
     fun sleeveEaseDiagnosticsExposeSizeDependentMismatchInsteadOfHidingIt() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0) to true,
