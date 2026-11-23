@@ -188,30 +188,43 @@ object PatternDraftingEngine {
             val centerNeck = PatternPointCm(0.0, centerNeckY)
             val neckOuter = shoulderLandmarks.neckPoint
             val shoulderTip = shoulderLandmarks.shoulderTip
-            // نقطه I در اتصال گردن و سرشانه است؛ I–J برابر بند جلو (#8) + ۷/۸ اینچ است.
-            // راستای حلقه تا نقطه زیر بغل هنوز تقریبی است؛ طول اندازه‌گیری‌شده حفظ می‌شود.
+            // #8 در نسخه پنجم «بند جدید» از گوشه گردن/شانه تا پایین نوار کمر در درز پهلو است؛
+            // آزادی ساخت آن ۱/۸ اینچ است. نقطه کمر پهلو روی خط عمودی عرض الگو قرار می‌گیرد.
             val provisionalUnderarm = PatternPointCm(upperWidthCm, armholeDepth)
-            val underarm = if (front) {
+            val waistSide: PatternPointCm
+            val underarm: PatternPointCm
+            if (front) {
                 val strapOrigin = shoulderLandmarks.neckPoint
-                val dx = provisionalUnderarm.x - strapOrigin.x
-                val dy = provisionalUnderarm.y - strapOrigin.y
-                val provisionalLength = sqrt(dx * dx + dy * dy)
-                require(provisionalLength > 0.0) { "هندسه اولیه بند جلو معتبر نیست." }
-                val targetLength = frontStrap + 2.2225
-                PatternPointCm(
-                    strapOrigin.x + dx / provisionalLength * targetLength,
-                    strapOrigin.y + dy / provisionalLength * targetLength
+                val strapHorizontalRun = waistX - strapOrigin.x
+                val strapLength = frontStrap + 0.3175
+                require(strapLength > kotlin.math.abs(strapHorizontalRun)) {
+                    "بند جلو (#8) برای رسیدن به خط پهلوی کمر کافی نیست."
+                }
+                val strapVerticalRun = sqrt(
+                    strapLength * strapLength - strapHorizontalRun * strapHorizontalRun
+                )
+                waistSide = PatternPointCm(
+                    waistX, strapOrigin.y + strapVerticalRun
+                )
+                // #11 فاصله علامت زیر صفحه بازو تا کمر پهلو است؛ در این مدل
+                // راستای خط پهلو از نقطه موقت حلقه به سمت کمر پهلو امتداد می‌یابد.
+                val sideDx = provisionalUnderarm.x - waistSide.x
+                val sideDy = provisionalUnderarm.y - waistSide.y
+                val provisionalSideLength = sqrt(sideDx * sideDx + sideDy * sideDy)
+                require(provisionalSideLength > 0.0) { "هندسه اولیه طول پهلو معتبر نیست." }
+                underarm = PatternPointCm(
+                    waistSide.x + sideDx / provisionalSideLength * sideLength,
+                    waistSide.y + sideDy / provisionalSideLength * sideLength
                 )
             } else {
-                provisionalUnderarm
+                underarm = provisionalUnderarm
+                val horizontalRun = waistX - underarm.x
+                require(sideLength > kotlin.math.abs(horizontalRun)) {
+                    "طول پهلو (#11) باید از اختلاف افقی نقطه زیر بغل تا قوس کمر بیشتر باشد."
+                }
+                val verticalRun = sqrt(sideLength * sideLength - horizontalRun * horizontalRun)
+                waistSide = PatternPointCm(waistX, underarm.y + verticalRun)
             }
-            // طول پهلو (#11) طول واقعی درز مستقیم از نقطه زیر بغل تا کمر پهلو را کنترل می‌کند.
-            val horizontalRun = waistX - underarm.x
-            require(sideLength > kotlin.math.abs(horizontalRun)) {
-                "طول پهلو (#11) باید از اختلاف افقی نقطه زیر بغل تا قوس کمر بیشتر باشد."
-            }
-            val verticalRun = sqrt(sideLength * sideLength - horizontalRun * horizontalRun)
-            val waistSide = PatternPointCm(waistX, underarm.y + verticalRun)
             require(waistSide.y + waistToHip < garmentLength) {
                 "طول پهلو و فاصله کمر تا باسن باید نقطه پهلو را بالاتر از انتهای الگو نگه دارند."
             }
@@ -302,7 +315,7 @@ object PatternDraftingEngine {
                     add(PatternInternalLine("$id-side-length-11", listOf(underarm, waistSide)))
                     if (front) {
                         add(PatternInternalLine("front-strap-8", listOf(
-                            shoulderLandmarks.neckPoint, underarm
+                            shoulderLandmarks.neckPoint, waistSide
                         )))
                     }
                     add(PatternInternalLine("$id-hipline", listOf(
