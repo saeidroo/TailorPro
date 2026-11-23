@@ -337,6 +337,26 @@ before claiming source-equivalent construction. Preserve the #5 and #6 keys
 and existing customer values; do not alias or migrate one into the other.
 
 
+## Source centerline landmark helper — 2026-11-23
+
+A source-based construction helper now records the front and back centerline
+landmarks independently of the legacy heuristic outline:
+- A is the local origin and A–B uses Full Length (#6).
+- The front A–B includes the source 1/8-inch allowance; the back A–B does not.
+- B–D uses the corresponding Center Length (#5).
+- A 4-inch square-out reference is created from D.
+
+The helper validates that D lies between A and B. Unit tests cover front/back
+segment lengths, the front-only allowance, the 4-inch square-out, and invalid
+landmark combinations.
+
+Important boundary: this helper is currently a tested construction reference
+only. It is NOT yet connected to PatternDraftingEngine, the neckline, or the
+rendered pattern edges. The existing centerNeck, waist, armhole, and dart
+geometry therefore remain heuristic. Do not describe the pattern as source-based
+or approved for cutting until the helper is integrated into the actual point
+construction and all dependent geometry is revalidated.
+
 ## Customer-facing labels and storage compatibility
 
 The customer measurement form displays `GarmentMeasurementKey.label` directly.
