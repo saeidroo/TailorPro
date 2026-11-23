@@ -199,14 +199,30 @@ object PatternGeometryMetrics {
         return line.points.zipWithNext().minOf { (start, end) ->
             val dx = end.x - start.x
             val dy = end.y - start.y
-            val lengthSquared = dx * dx + dy * dy
-            require(lengthSquared.isFinite()) { "طول خط سازنده خارج از محدوده محاسبات عددی است." }
-            if (lengthSquared == 0.0) {
+            val length = hypot(dx, dy)
+            require(dx.isFinite() && dy.isFinite() && length.isFinite()) {
+                "طول خط سازنده خارج از محدوده محاسبات عددی است."
+            }
+            if (length == 0.0) {
                 point.distanceTo(start)
             } else {
-                val projection = (((point.x - start.x) * dx + (point.y - start.y) * dy) /
-                    lengthSquared).coerceIn(0.0, 1.0)
-                point.distanceTo(PatternPointCm(start.x + projection * dx, start.y + projection * dy))
+                val offsetX = point.x - start.x
+                val offsetY = point.y - start.y
+                require(offsetX.isFinite() && offsetY.isFinite()) {
+                    "مختصات نسبی نقطه خارج از محدوده محاسبات عددی است."
+                }
+                val along = offsetX * (dx / length) + offsetY * (dy / length)
+                require(!along.isNaN()) { "تصویر نقطه روی خط سازنده قابل محاسبه نیست." }
+                val projectionDistance = when {
+                    along <= 0.0 -> 0.0
+                    along >= length -> length
+                    else -> along
+                }
+                val projection = projectionDistance / length
+                point.distanceTo(PatternPointCm(
+                    start.x + projection * dx,
+                    start.y + projection * dy
+                ))
             }
         }.also { require(it.isFinite()) { "فاصله تا خط سازنده خارج از محدوده محاسبات عددی است." } }
     }
