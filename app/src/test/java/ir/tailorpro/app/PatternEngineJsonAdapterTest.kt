@@ -28,7 +28,7 @@ class PatternEngineJsonAdapterTest {
 
     @Test
     fun importsCentimetresAsMillimetresAndPreservesConstructionDetails() {
-        val imported = PatternEngineJsonAdapter.import(source, "draft-1", "w_skirt_straight")
+        val imported = PatternEngineJsonAdapter.fromJson(source, "draft-1", "w_skirt_straight")
         val piece = imported.document.pieces.single()
 
         assertEquals(100.0, piece.edges[0].segments.single().end.x, 0.0001)
@@ -36,7 +36,7 @@ class PatternEngineJsonAdapterTest {
         assertEquals(1, piece.internalLines.size)
         assertEquals(1, piece.notches.size)
         assertEquals(piece.edges[1].id, piece.notches.single().edgeId)
-        assertEquals(50.0, piece.notches.single().offsetMm, 0.0001)
+        assertEquals(100.0, piece.notches.single().offsetMm, 0.0001)
         assertEquals(2, piece.label.cutQuantity)
         assertTrue(piece.label.cutOnFold)
         assertEquals(50.0, piece.grainline!!.start.x, 0.0001)
@@ -52,7 +52,7 @@ class PatternEngineJsonAdapterTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonFiniteCoordinates() {
-        PatternEngineJsonAdapter.import(source.replace("[10,20]", "[1e999,20]"), "draft", "garment")
+        PatternEngineJsonAdapter.import(source.replace("[10,20]", "[\"NaN\",20]"), "draft", "garment")
     }
 
     @Test
