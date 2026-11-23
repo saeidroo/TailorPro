@@ -178,9 +178,11 @@ side-neck tape path. FRONT_CROSS and BACK_CROSS now identify the 1-inch
 (2.54 cm) above-mid-armhole landmarks. Unit tests lock these definitions.
 
 This review does NOT establish a complete Armstrong bodice implementation.
-The current engine still does not take the source-defined full-length, shoulder
-slope, bust depth, bust arc, back arc, waist arcs, dart placement, side length,
-or shoulder-length inputs as independent variables. Its armhole depth,
+The current engine now collects front and back Full Length (#6) as distinct
+inputs and uses them for its prototype waistY references. However, it does not
+yet model the source A–B construction line or its front 1/8-inch allowance.
+Shoulder slope, bust depth, bust arc, back arc, waist arcs, dart placement, side
+length, and shoulder-length inputs are still absent as independent variables. Its armhole depth,
 shoulder drop, dart intake, and waist shaping remain project heuristics. The
 three native profiles remain preliminary and not approved for cutting.
 
@@ -262,7 +264,7 @@ Accordingly, quarterBust, shoulderHalf, armholeDepth, shoulderDrop, dartIntake, 
 
 ### Safe implementation order
 
-1. Define distinct Persian-described keys for full length; front/back across shoulder and shoulder slope; shoulder length; front bust arc; back arc; bust depth and span; front/back dart placement; front/back waist arc; side length; and back neck.
+1. Define distinct Persian-described keys for front/back across shoulder and shoulder slope; shoulder length; front bust arc; back arc; bust depth and span; front/back dart placement; front/back waist arc; side length; and back neck. The separate front/back Full Length (#6) keys already exist.
 2. Verify endpoints, tape path, posture and repeatability against the source figures before exposing each key in the customer form.
 3. Wire each approved key through garment requirements, UI, JSON persistence, legacy handling, adapter, engine and tests as one compatibility-reviewed change.
 4. Implement numbered source construction as explicit named points and constraints; do not retain heuristic coordinates as silent fallbacks.
@@ -318,21 +320,21 @@ Armstrong measurement set. Keep this distinction visible until the source-based
 engine replaces them.
 
 
-## Geometry warning — center length is not the vertical framework
+## Geometry status — #5 remains separate from the #6 prototype reference
 
-The current native prototype reads `FRONT_BODICE_LENGTH` and
-`BACK_BODICE_LENGTH` as Center Length (#5). In the existing geometry builder,
-those values are passed directly as the `waistY` coordinate for the front and
-back pieces. That is not source-equivalent: the front #5 tape path passes over
-the bust bridge and is a contour measurement, whereas the drafting instructions
-also call for the distinct Full Length (#6) vertical framework measurements.
+The earlier prototype passed `FRONT_BODICE_LENGTH` and `BACK_BODICE_LENGTH`
+(Center Length #5) directly to `waistY`. That mismatch was corrected when
+`FRONT_FULL_LENGTH` and `BACK_FULL_LENGTH` were added as separate persisted
+keys. The current engine now reads #5 independently and passes #6 to its
+prototype `waistY` values.
 
-Consequently, the current geometry must not be interpreted as a faithful
-vertical placement derived from #5. The next engine revision must introduce
-separate front/back #6 inputs, retain #5 as its own measured quantity, and map
-each to the construction points specified by the source figures. Do not simply
-rename the existing fields or substitute #6 values into #5 storage; existing
-customer records and form semantics must remain intact during the transition.
+This is only an input-separation correction. The current `waistY` coordinate
+still does not prove that the source A–B line is represented correctly: the
+engine's `centerNeck` starts at a nonzero `neckDepth`, and there is no explicit
+A/B/D landmark model or source-defined neckline endpoint at D. The next engine
+revision must reconcile the coordinate origin and model A–B and B–D explicitly
+before claiming source-equivalent construction. Preserve the #5 and #6 keys
+and existing customer values; do not alias or migrate one into the other.
 
 
 ## Customer-facing labels and storage compatibility
@@ -341,8 +343,7 @@ The customer measurement form displays `GarmentMeasurementKey.label` directly.
 The existing persisted keys remain `FRONT_BODICE_LENGTH` and
 `BACK_BODICE_LENGTH` for compatibility, but their visible labels now say
 `طول مرکزی جلو (#5)` and `طول مرکزی پشت (#5)`. This is a terminology correction,
-not a data migration and not a claim that the current drafting engine consumes
-these measurements correctly. The engine's separate #5-to-`waistY` mismatch
-described above remains unresolved until the distinct Full Length (#6) inputs
-and source-traced construction are implemented.
+not a data migration. The engine reads these #5 values separately from the
+#6 waist reference, but they are not yet wired into explicit source A–B/B–D
+construction landmarks. The geometry limitation described above remains.
 \n\n## Existing NECK_TO_WAIST key is not an automatic #6 substitute\n\nThe legacy `NECK_TO_WAIST` field is a single generic side-neck-to-natural-waist\nmeasurement. The Armstrong drafting framework distinguishes front and back\nFull Length (#6) inputs. Do not alias this one-value legacy key to either side,\nand do not copy it into both sides. Its visible label and instruction now make\nthat limitation explicit. A future migration may reuse stored values only after\nits original tape landmarks and measurement provenance are confirmed.\n
