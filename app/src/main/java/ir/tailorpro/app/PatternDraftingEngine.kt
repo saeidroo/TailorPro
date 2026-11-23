@@ -212,6 +212,9 @@ object PatternDraftingEngine {
             }
             val verticalRun = sqrt(sideLength * sideLength - horizontalRun * horizontalRun)
             val waistSide = PatternPointCm(waistX, underarm.y + verticalRun)
+            require(waistSide.y + waistToHip < garmentLength) {
+                "طول پهلو و فاصله کمر تا باسن باید نقطه پهلو را بالاتر از انتهای الگو نگه دارند."
+            }
             // خط کمر می‌تواند به‌علت تفاوت قد مرکزی و طول پهلو شیب داشته باشد.
             fun waistlineYAt(x: Double): Double =
                 waistY + (waistSide.y - waistY) * (x / waistX)
