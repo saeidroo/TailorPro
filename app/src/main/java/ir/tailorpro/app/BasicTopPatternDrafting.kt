@@ -24,7 +24,9 @@ data class BasicTopDraftMeasurementsCm(
     fun validate(): List<String> = buildList {
         val values = listOf(bust, waist, shoulder, backLength, garmentLength,
             sleeveLength, upperArm, wrist, ease)
-        if (values.any { !it.isFinite() || it <= 0.0 }) add("همه اندازه‌ها باید عددی و بزرگ‌تر از صفر باشند.")
+        if (values.dropLast(1).any { !it.isFinite() || it <= 0.0 } || !ease.isFinite() || ease < 0.0) {
+            add("اندازه‌های بدن باید بزرگ‌تر از صفر و آزادی لباس می‌تواند صفر یا بیشتر باشد.")
+        }
         if (bust !in 50.0..200.0 || waist !in 40.0..200.0 ||
             shoulder !in 20.0..80.0 || backLength !in 20.0..80.0 ||
             garmentLength !in 25.0..160.0 || sleeveLength !in 5.0..100.0 ||
@@ -92,15 +94,40 @@ object BasicTopPatternDrafting {
                 id = id,
                 title = title,
                 edges = listOf(PatternEdge("outline", segments, seamAllowanceCm)),
-                internalLines = listOf(
-                    PatternInternalLine("center-line", listOf(p0, p6)),
-                    PatternInternalLine("waist-line", listOf(PatternPointCm(0.0, m.backLength), p4))
-                ),
+                internalLines = buildList {
+                    add(PatternInternalLine("center-line", listOf(p0, p6)))
+                    add(PatternInternalLine("waist-line", listOf(PatternPointCm(0.0, m.backLength), p4)))
+                    if (front && garmentId == "w_shirt") {
+                        // Two construction guides for a 3 cm turned button placket.
+                        add(PatternInternalLine(
+                            "button-placket-fold",
+                            listOf(PatternPointCm(3.0, 0.0), PatternPointCm(3.0, bodyLength))
+                        ))
+                        add(PatternInternalLine(
+                            "button-placket-edge",
+                            listOf(PatternPointCm(6.0, 0.0), PatternPointCm(6.0, bodyLength))
+                        ))
+                    }
+                    if (garmentId == "w_tunic") {
+                        val slitStart = (bodyLength - 18.0).coerceAtLeast(m.backLength)
+                        add(PatternInternalLine(
+                            if (front) "front-side-slit-guide" else "back-side-slit-guide",
+                            listOf(
+                                PatternPointCm(sideWaistX, slitStart),
+                                PatternPointCm(quarterBust, bodyLength)
+                            )
+                        ))
+                    }
+                },
                 grainline = PatternGrainline(
                     PatternPointCm(quarterBust * 0.55, 8.0),
                     PatternPointCm(quarterBust * 0.55, bodyLength - 8.0)
                 ),
-                label = PatternLabel(title, cutQuantity = 1, cutOnFold = true)
+                label = PatternLabel(
+                    title,
+                    cutQuantity = if (front && garmentId == "w_shirt") 2 else 1,
+                    cutOnFold = !front || garmentId != "w_shirt"
+                )
             )
         }
 
