@@ -69,6 +69,49 @@
   add(CP, 'کلاه هود', ['shoulder'], m => hood(m));
   add(CP, 'جیب کانگورویی', [], () => [kang(30, 18)]);
 
+  /* ── ۵) سری دوم مدل‌های زنانه؛ هر نام به تابع تولید قطعه مستقل متصل است ── */
+  const womanSkirt = (m, type, name, opts={}) => {
+    const pieces = skt(m, { t:type, n:name, ...opts });
+    return pieces;
+  };
+  const womanPants = (m, id, name, opts={}) => trs(m, { id, n:name, ...opts });
+  const womanTop = (m, id, name, opts={}, sleeve={k:'long'}, collar='shirt') =>
+    top(m, { L:Lc(m), id, n:name, fl:opts.fl??2, open:opts.open??1.5,
+      nk:opts.nk||'round', tk:opts.tk, sl:opts.sl }, sleeve, collar);
+
+  // مدل‌های تکمیلی بالاتنه و مانتو
+  add(WT, 'بلوز رگلان زنانه', TF, m => womanTop(m,'w-raglan','بلوز رگلان',{fl:1}, {k:'long'}, 'band'), {len:62,ease:8});
+  add(WT, 'بلوز یقه اسکی', TF, m => [...womanTop(m,'w-turtle','بلوز یقه اسکی',{fl:2,nk:'round'},{k:'long'},null),rc('w-turtle-neck','یقه اسکی',m.bust/5+8,9,'۱ عدد · دولا')], {len:62,ease:10});
+  add(WT, 'بلوز آف‌شولدر', TS, m => womanTop(m,'w-offshoulder','بلوز آف‌شولدر',{fl:2,nk:'boat',sl:1},null,null), {len:48,ease:8});
+  add(WT, 'بلوز wrap (لنگی)', TF, m => [...womanTop(m,'w-wrap','بلوز لنگی',{fl:3,open:8,nk:'v'},{k:'long'},null),rc('w-wrap-tie-a','بند جلو',m.waist*1.25,5,'۱ عدد'),rc('w-wrap-tie-b','بند داخل',m.waist,5,'۱ عدد')], {len:60,ease:8});
+  add(WT, 'بلوز یقه چین‌دار', TF, m => [...womanTop(m,'w-ruffle','بلوز یقه چین‌دار',{fl:2},{k:'long'},'band'),rc('w-ruffle-strip','نوار چین یقه',m.bust*.45,7,'۱ عدد · چین‌دار')], {len:60,ease:8});
+  add(MN, 'کت بلیزر زنانه', TF, m => womanTop(m,'w-blazer','کت بلیزر',{fl:3,open:3},{k:'long'},'lapel'), {len:68,ease:14});
+  add(MN, 'مانتو عبایی', TF, m => [...womanTop(m,'w-abaya','مانتو عبایی',{fl:18,open:2},{k:'q3'},'band'),rc('w-abaya-belt','بند مانتو عبایی',m.waist*1.6,6,'۱ عدد')], {len:118,ease:28});
+  add(MN, 'مانتو کلوش', TF, m => womanTop(m,'w-flare-manto','مانتو کلوش',{fl:20,open:2},{k:'long'},'shirt'), {len:105,ease:18});
+  add(MN, 'پالتو کمربنددار زنانه', TF, m => [...womanTop(m,'w-belt-coat','پالتو کمربنددار',{fl:8,open:3},{k:'long'},'shirt'),rc('w-coat-belt','کمربند پالتو',m.waist*1.8,9,'۱ عدد')], {len:110,ease:24});
+  // دامن‌های تکمیلی
+  add(SK, 'دامن ترک‌دار هشت‌ترک', FS, m => womanSkirt(m,'aline','دامن هشت‌ترک',{fl:14}), {skirtLen:78});
+  add(SK, 'دامن ترک‌دار دوازده‌ترک', FS, m => womanSkirt(m,'aline','دامن دوازده‌ترک',{fl:18}), {skirtLen:82});
+  add(SK, 'دامن کلوش دوطبقه', FS, m => [...womanSkirt(m,'circle','طبقه بالایی دامن کلوش'),rc('w-double-circle-tier','طبقه دوم کلوش',m.hip*2.1,m.skirtLen*.55,'۱ عدد · چین‌دار')], {skirtLen:72,fw:170});
+  add(SK, 'دامن فون با پیلی', FS, m => [...womanSkirt(m,'aline','دامن فون پیلی‌دار',{fl:10}),rc('w-pleat-facing','لایه پیلی',m.waist*.5,12,'۲ عدد')], {skirtLen:68});
+  add(SK, 'دامن لاله‌ای', FS, m => womanSkirt(m,'aline','دامن لاله‌ای',{fl:5}), {skirtLen:58});
+  add(SK, 'دامن ماهی دنباله‌دار', FS, m => womanSkirt(m,'mermaid','دامن ماهی دنباله‌دار',{fl:28}), {skirtLen:112});
+  add(SK, 'دامن شلواری زنانه', FT, m => womanPants(m,'w-culotte','دامن شلواری',{hm:58,kn:0,ee:12,rr:0}), {hem:58});
+  // شلوارهای تکمیلی
+  add(TR, 'شلوار پالازو زنانه', FT, m => womanPants(m,'w-palazzo','شلوار پالازو',{hm:62,kn:0,ee:10}), {hem:62});
+  add(TR, 'شلوار اسلش زنانه', FT, m => [...womanPants(m,'w-jogger','شلوار اسلش',{hm:28,kn:3,ee:8}),rc('w-jogger-cuff','مچ شلوار اسلش',m.hem+4,8,'۲ عدد')], {hem:28});
+  add(TR, 'شلوار دمپا بوت‌کات زنانه', FT, m => womanPants(m,'w-bootcut','شلوار بوت‌کات',{hm:42,kn:2,ee:2}), {hem:42});
+  add(TR, 'شلوار فاق‌بلند زنانه', FT, m => womanPants(m,'w-highrise','شلوار فاق‌بلند',{rr:4,hm:24,kn:2}), {rise:31});
+  add(TR, 'شلوارک برمودا زنانه', FT, m => womanPants(m,'w-bermuda','شلوارک برمودا',{is:32,hm:48,kn:0}), {inseam:32,hem:48});
+  // لباس‌های یک‌تکه و مجلسی
+  add(OP, 'پیراهن دکلته زنانه', [...TS,'skirtLen'], m => [...dress(m,{id:'w-bandeau',n:'بالاتنه دکلته',sl:1,nk:'scoop'},null,{t:'aline',fl:18,n:'دامن دکلته'}),rc('w-bandeau-facing','لایی و سجاف دکلته',m.bust*.65,7,'۲ عدد')], {len:40,skirtLen:105,ease:6});
+  add(OP, 'پیراهن عروس برش‌دار', [...TS,'skirtLen'], m => dress(m,{id:'w-bridal-seam',n:'بالاتنه عروس برش‌دار',sl:1,nk:'heart'},null,{t:'aline',fl:24,n:'دامن عروس'}), {len:42,skirtLen:138,ease:10});
+  add(OP, 'پیراهن یقه قایقی', [...TS,'skirtLen'], m => dress(m,{id:'w-boat-dress',n:'بالاتنه یقه قایقی',sl:1,nk:'boat'},null,{t:'aline',fl:10,n:'دامن پیراهن'}), {len:42,skirtLen:82,ease:8});
+  add(OP, 'پیراهن آستین‌دار کلوش', [...TF,'skirtLen'], m => dress(m,{id:'w-sleeve-flare',n:'بالاتنه پیراهن کلوش'}, {k:'q3'}, {t:'circle',n:'دامن کلوش'}), {len:42,skirtLen:82,ease:10,fw:170});
+  add(OP, 'پیراهن ساحلی زنانه', [...TS,'skirtLen'], m => dress(m,{id:'w-beach',n:'بالاتنه ساحلی',sl:1,nk:'scoop'},null,{t:'pleat',pl:2.4,n:'دامن چین‌دار ساحلی'}), {len:42,skirtLen:92,ease:18});
+  add(OP, 'پیراهن بارداری چین‌دار', [...TS,'skirtLen'], m => dress(m,{id:'w-maternity-gather','n':'بالاتنه بارداری',sl:1},{k:'short'},{t:'pleat',pl:2.2,n:'دامن چین‌دار'}), {len:48,skirtLen:90,ease:24});
+  add(OP, 'تونیک بلند زنانه', TF, m => womanTop(m,'w-long-tunic','تونیک بلند',{fl:8,tk:2},{k:'q3'},'band'), {len:104,ease:14});
+
   /* ── ۴) تکمیل کاتالوگ زنانه: مدل‌های مستقل با پارامترهای برش مشخص ── */
   // بالاتنه‌ها و بلوزهای زنانه
   add(WT, 'شومیز زنانه', TF, m => top(m, { L: Lc(m), fl: 2, open: 1.5, id: 'w-shomiz', n: 'شومیز' }, { k: 'long' }, 'shirt'), { len: 66, ease: 8 });
