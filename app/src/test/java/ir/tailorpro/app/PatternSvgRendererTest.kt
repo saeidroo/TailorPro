@@ -67,7 +67,7 @@ class PatternSvgRendererTest {
     @Test
     fun svgRendersMatchingNotchesAtTheirEdgeOffset() {
         val svg = PatternSvgRenderer.render(sampleDocument())
-        assertTrue(svg.contains("data-notch=\\"shoulder-match\\" data-notch-edge=\\"edge-1\\""))
+        assertTrue(svg.contains("data-notch=" + '"' + "shoulder-match" + '"' + " data-notch-edge=" + '"' + "edge-1" + '"' ))
         assertTrue(svg.contains("M 25.000 -0.300 L 25.000 0.300"))
     }
 
