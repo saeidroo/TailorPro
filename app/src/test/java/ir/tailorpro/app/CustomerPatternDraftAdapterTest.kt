@@ -337,4 +337,16 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(height.contains("عمق سینه (#9)"))
         assertTrue(height.contains("نوک سرشانه تا نوک سینه"))
     }
+
+    @Test
+    fun childArmholeDepthInstructionSeparatesUnderarmDepthFromNeckAndMidArmhole() {
+        val definition = MeasurementCatalog.definition(GarmentMeasurementKey.ARMHOLE_DEPTH)
+
+        assertEquals(MeasurementSection.CHILD, definition.section)
+        assertTrue(definition.instruction.contains("از کنار گردن اندازه نگیرید"))
+        assertTrue(definition.instruction.contains("صفحه حلقه"))
+        assertTrue(definition.instruction.contains("وسط حلقه"))
+        assertTrue(definition.instruction.contains("پرو شود"))
+    }
+
 }
