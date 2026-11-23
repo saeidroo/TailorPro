@@ -226,7 +226,6 @@ object GarmentCatalog {
             GarmentMeasurementKey.CROTCH_DEPTH,
             GarmentMeasurementKey.DRESS_LENGTH,
             GarmentMeasurementKey.SKIRT_LENGTH,
-            GarmentMeasurementKey.TROUSER_INSEAM,
             GarmentMeasurementKey.HEM
         )
         val childDress = childUpper + setOf(
