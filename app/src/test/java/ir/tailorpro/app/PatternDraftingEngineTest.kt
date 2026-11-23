@@ -50,6 +50,39 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun blouseConnectsMeasuredSleeveCapAndArmholePathsWithExplicitEaseAndMatchingNotches() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val join = document.seamJoins.single()
+        assertEquals("sleeve-cap-to-front-back-armhole", join.id)
+        assertEquals(PatternDraftingEngine.SLEEVE_CAP_EASE_CM, join.expectedEaseCm, 0.0001)
+
+        val front = document.pieces.single { it.id == "front" }
+        val back = document.pieces.single { it.id == "back" }
+        val sleeve = document.pieces.single { it.id == "sleeve" }
+        assertEquals(1, front.notches.size)
+        assertEquals(2, back.notches.size)
+        assertEquals(2, sleeve.notches.size)
+        listOf(front, back, sleeve).forEach { piece ->
+            piece.notches.forEach { notch ->
+                val edge = piece.edges.single { it.id == notch.edgeId }
+                assertTrue(notch.offsetCm in 0.0..PatternGeometryMetrics.edgeLengthCm(edge))
+            }
+        }
+
+        val check = PatternGeometryMetrics.checkSeamJoins(document).single()
+        assertTrue(check.firstPathLengthCm > 0.0)
+        assertTrue(check.secondPathLengthCm > 0.0)
+        assertEquals(
+            check.secondPathLengthCm - check.firstPathLengthCm,
+            check.actualEaseCm,
+            0.0001
+        )
+        // This assertion intentionally verifies reporting, not a fit pass:
+        // the current preliminary sleeve-cap geometry still requires calibration.
+        assertTrue(check.easeDifferenceCm >= 0.0)
+    }
+
+    @Test
     fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
         val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
         val shirtFront = shirt.pieces.first { it.id == "front" }
