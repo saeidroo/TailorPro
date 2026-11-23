@@ -57,6 +57,7 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.DRESS_LENGTH, MeasurementSection.GENERAL, "از نقطه شروع یقه تا قد نهایی لباس طبق مدل.", MeasurementValueKind.GARMENT),
         MeasurementFieldDefinition(GarmentMeasurementKey.TRAIN_LENGTH, MeasurementSection.SPECIAL, "طول دنباله از انتهای لباس تا نقطه نهایی روی زمین.", MeasurementValueKind.GARMENT),
         MeasurementFieldDefinition(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, MeasurementSection.CHILD, "دور سر از پیشانی و برجسته‌ترین قسمت پشت سر."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.PALM_CIRCUMFERENCE, MeasurementSection.CHILD, "دور پهن‌ترین قسمت کف دست، بدون انگشت شست؛ بر حسب سانتی‌متر."),
         MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش.")
     )
 
