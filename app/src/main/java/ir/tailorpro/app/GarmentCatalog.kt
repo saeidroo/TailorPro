@@ -241,7 +241,7 @@ object GarmentCatalog {
             id == "k_mittens" -> setOf(GarmentMeasurementKey.PALM_CIRCUMFERENCE, GarmentMeasurementKey.WRIST)
             id == "k_bib" -> setOf(GarmentMeasurementKey.NECK, GarmentMeasurementKey.DRESS_LENGTH)
             id == "b_cape" -> setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.DRESS_LENGTH)
-            id == "b_veil" -> setOf(GarmentMeasurementKey.DRESS_LENGTH)
+            id == "b_veil" -> setOf(GarmentMeasurementKey.HEIGHT, GarmentMeasurementKey.DRESS_LENGTH)
             id == "k_skirt" -> childSkirt
             id.startsWith("k_") -> when {
                 id.contains("pants") || id.contains("trousers") -> childLower
