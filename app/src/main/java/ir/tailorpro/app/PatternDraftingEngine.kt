@@ -87,9 +87,11 @@ object PatternDraftingEngine {
             val hipSide = PatternPointCm(quarterHip, waistY + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
-            // Cross widths are measured separately on the front and back. Their half-width
-            // locates the armhole transition between shoulder tip and underarm; this keeps
-            // the two curves distinct without inventing a generic front/back offset.
+            // Project convention: FRONT_CROSS/BACK_CROSS store the full bilateral span.
+            // Armstrong pp. 37–38 permits measuring across the model and halving it only
+            // when the center lines are accurately centered. The half-span is used here as
+            // a preliminary x-control input; it does not geometrically reproduce the source
+            // armscye landmark or compensate for left/right asymmetry.
             val measuredCrossHalf = (if (front) frontCross else backCross) / 2.0
             val armControl1 = PatternPointCm(
                 shoulderTip.x + (measuredCrossHalf - shoulderTip.x) * 0.65,
