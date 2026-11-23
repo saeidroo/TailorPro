@@ -315,6 +315,23 @@
     ],
     { ...MAN, len: 78, ease: 14 }, 0);
 
+
+  /* مدل‌های مجلسی و عروس: بالاتنه و دامن مستقل؛ آستر و دنباله قطعات جدا هستند. */
+  add(OP, 'لباس مجلسی ساده', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'evening-simple',skirt:'aline',flare:8,train:false}), {len:118,skirtLen:82,train:35,ease:12});
+  add(OP, 'لباس شب', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'evening-gown',skirt:'aline',flare:14,train:false}), {len:132,skirtLen:96,train:45,ease:14});
+  add(OP, 'لباس ماکسی', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'maxi-gown',skirt:'aline',flare:10,train:false}), {len:138,skirtLen:105,train:40,ease:10});
+  add(OP, 'لباس پرنسسی', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'princess-gown',skirt:'aline',flare:30,train:false}), {len:120,skirtLen:110,train:65,ease:12});
+  add(OP, 'لباس ماهی', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'mermaid-gown',skirt:'mermaid',flare:22,train:false}), {len:125,skirtLen:100,train:60,ease:12});
+  add(OP, 'لباس دنباله‌دار', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'train-gown',skirt:'aline',flare:16,train:true}), {len:120,skirtLen:95,train:90,ease:12});
+  add(OP, 'لباس دکلته', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'bandeau-gown',skirt:'aline',flare:18,train:false}), {len:112,skirtLen:92,train:40,ease:10});
+  add(OP, 'لباس مجلسی آستین‌دار', [...TF, 'skirtLen', 'train'], m => formalGown(m,{id:'sleeved-gown',sleeves:true,skirt:'aline',flare:14,train:false}), {len:118,skirtLen:90,train:35,ease:12});
+  add(OP, 'لباس نامزدی', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'engagement-gown',skirt:'aline',flare:20,train:false}), {len:115,skirtLen:88,train:45,ease:12});
+  add(OP, 'پیراهن مجلسی دخترانه', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'formal-girl',skirt:'aline',flare:12,train:false}), {len:82,skirtLen:58,train:20,ease:8}, 1);
+  add(OP, 'لباس عروس', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'wedding-gown',skirt:'aline',flare:30,train:true,lining:true}), {len:125,skirtLen:115,train:110,ease:14});
+  add(OP, 'لباس عروس ماهی', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'wedding-mermaid',skirt:'mermaid',flare:24,train:true,lining:true}), {len:128,skirtLen:105,train:100,ease:14});
+  add(OP, 'لباس عروس پرنسسی', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'wedding-princess',skirt:'aline',flare:34,train:true,lining:true}), {len:125,skirtLen:118,train:120,ease:14});
+  add(OP, 'لباس فرمالیته', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'civil-wedding',skirt:'aline',flare:18,train:false,lining:true}), {len:118,skirtLen:90,train:45,ease:12});
+
   /* پوشش‌های محلی: ست زنانهٔ بالاتنه و دامن، و ست مردانهٔ بالاتنه و شلوار. */
   add(WT, 'لباس محلی زنانه (تقریبی)', [...TF, 'skirtLen'],
     m => [

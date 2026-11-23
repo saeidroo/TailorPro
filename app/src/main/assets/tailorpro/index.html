@@ -169,14 +169,25 @@ const trs=(m,o={})=>{
   return[mk('back','پشت',m.hip/10,2),mk('front','جلو',m.hip/16,0)]};
 
 /* ================= بانک مدل‌ها ================= */
-const LBL={bust:'دور سینه',waist:'دور کمر',hip:'دور باسن',shoulder:'عرض شانه',back:'قد پشت',skirtLen:'قد دامن',rise:'فاق (عمق نشیمن)',inseam:'قد داخل پا',hem:'دور پاچه (هر پا)',ease:'گشادی (Ease)',sleeve:'طول آستین',arm:'دور بازو',wrist:'دور مچ',len:'قد کل لباس'};
-const M={bust:92,waist:74,hip:98,shoulder:38,back:40,skirtLen:60,rise:27,inseam:78,hem:20,ease:6,sleeve:58,arm:28,wrist:16,len:75},DEF={...M};
+const LBL={bust:'دور سینه',waist:'دور کمر',hip:'دور باسن',shoulder:'عرض شانه',back:'قد پشت',skirtLen:'قد دامن',rise:'فاق (عمق نشیمن)',inseam:'قد داخل پا',hem:'دور پاچه (هر پا)',ease:'گشادی (Ease)',sleeve:'طول آستین',arm:'دور بازو',wrist:'دور مچ',len:'قد کل لباس',train:'قد دنباله'};
+const M={bust:92,waist:74,hip:98,shoulder:38,back:40,skirtLen:60,rise:27,inseam:78,hem:20,ease:6,sleeve:58,arm:28,wrist:16,len:75,train:90},DEF={...M};
 const KID={bust:64,waist:57,hip:70,shoulder:30,back:31,skirtLen:40,rise:21,inseam:60,hem:17,ease:6,sleeve:46,arm:20,wrist:13,len:55},
   BOY={...KID,bust:66,waist:60,hip:68},BABY={bust:48,waist:47,hip:50,shoulder:22,back:20,skirtLen:25,rise:15,inseam:24,hem:12,ease:6,sleeve:28,arm:15,wrist:11,len:35},
   MAN={bust:100,waist:88,hip:102,shoulder:46,back:44,skirtLen:60,rise:28,inseam:80,hem:22,ease:6,sleeve:64,arm:32,wrist:18,len:72};
 const FB=['bust','waist','hip','shoulder','back','ease'],SL=['sleeve','arm','wrist'],FT=['waist','hip','rise','inseam','hem','ease'],FS=['waist','hip','skirtLen','ease'],TF=[...FB,'len',...SL],TS=[...FB,'len'];
 const Lc=m=>Math.max(m.len-m.back,6),top=(m,bo,so,co)=>{const B=bod(m,bo);return[...B,...(so?slv(m,B[0].arm+B[1].arm,so):[]),...(co?col(m,co,bo.nk):[]),...(bo.open?[rc((bo.id||'x')+'-facing','سجاف پیش‌سینه',8,m.back+(bo.L||0)-NK(m,bo.nk).nf+2,'۲ عدد · داخل لبهٔ جلو')]:[])]};
 const dress=(m,bo,so,sk)=>[...top(m,{L:0,...bo},so),...skt(m,sk)];
+const formalGown=(m,o={})=>{
+  const bodice={L:0,fl:o.fl??2,nk:o.nk||'v',id:o.id||'formal-bodice',n:o.bodice||'بالاتنه مجلسی'};
+  if(!o.sleeves) bodice.sl=1;
+  const base=dress(m,bodice,o.sleeves?{k:'long'}:null,{t:o.skirt||'aline',fl:o.flare||16,n:o.skirtName||'دامن مجلسی'});
+  if(o.lining){
+    const lining=base.map((piece,index)=>({...piece,id:'lining-'+piece.id,name:'آستر '+piece.name,note:(piece.note||'')+' · قطعهٔ آستر جداگانه، هم‌اندازهٔ رویه'}));
+    base.push(...lining);
+  }
+  if(o.train) base.push(...skt(m,{t:'aline',L:m.train,n:'دنبالهٔ جداگانه'}));
+  return base;
+};
 const MODELS=[],A=(cat,name,f,fn,p={},kid)=>MODELS.push({cat,name,f,fn,p,kid});
 const BL='بلوک‌های پایه',WT='بالاتنه زنانه',MN='مانتو و پالتو',SK='دامن',TR='شلوار',OP='لباس یک‌تکه',MD_='مردانه',KD='بچگانه',IR='ایرانی',CP='اجزا (آستین، یقه، جیب)';
 A(BL,'بلوک بالاتنه ✅',FB,m=>bod(m));A(BL,'بلوک دامن ✅',FS,m=>skt(m));A(BL,'بلوک شلوار ✅',FT,m=>trs(m));

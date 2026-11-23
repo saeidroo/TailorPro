@@ -338,6 +338,34 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun formalAndBridalGarmentsMapBodiceSkirtAndTrainMeasurements() {
+        val sleevelessIds = listOf(
+            "f_evening_simple", "f_evening_gown", "f_maxi", "f_princess",
+            "f_mermaid", "f_train", "f_bandeau", "f_engagement",
+            "f_formal_girl", "b_wedding", "b_mermaid", "b_princess", "b_civil"
+        )
+        sleevelessIds.forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertTrue("$id must map skirt length", GarmentMeasurementKey.SKIRT_LENGTH in profile.requiredMeasurementKeys)
+            assertTrue("$id must map train length", GarmentMeasurementKey.TRAIN_LENGTH in profile.requiredMeasurementKeys)
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+                garment, profile.requiredMeasurementKeys.associateWith { 95.0 }
+            ))
+            assertTrue("$id mapped bodice/skirt/train", mapped.keys.containsAll(
+                setOf("bust", "shoulder", "len", "skirtLen", "train")
+            ))
+        }
+        val sleeved = requireNotNull(GarmentCatalog.findById("f_sleeved"))
+        val sleevedProfile = requireNotNull(PatternEngineCatalog.profileFor(sleeved))
+        assertTrue(GarmentMeasurementKey.SLEEVE_LENGTH in sleevedProfile.requiredMeasurementKeys)
+        val sleevedMap = requireNotNull(PatternEngineCatalog.mapMeasurements(
+            sleeved, sleevedProfile.requiredMeasurementKeys.associateWith { 95.0 }
+        ))
+        assertTrue(setOf("sleeve", "arm", "wrist").all { it in sleevedMap })
+    }
+
+    @Test
     fun everyDeclaredProfileHasAllSourceMeasurementsInItsGarmentCatalog() {
         val ids = listOf(
             "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle", "w_skirt_pleated",

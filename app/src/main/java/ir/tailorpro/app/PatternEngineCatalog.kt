@@ -124,6 +124,63 @@ object PatternEngineCatalog {
             "shoulder" to GarmentMeasurementKey.SHOULDER,
             "len" to GarmentMeasurementKey.DRESS_LENGTH
         )),
+
+        "f_evening_simple" to PatternEngineProfile("لباس مجلسی ساده", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_evening_gown" to PatternEngineProfile("لباس شب", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_maxi" to PatternEngineProfile("لباس ماکسی", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_princess" to PatternEngineProfile("لباس پرنسسی", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_mermaid" to PatternEngineProfile("لباس ماهی", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_train" to PatternEngineProfile("لباس دنباله‌دار", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_bandeau" to PatternEngineProfile("لباس دکلته", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_sleeved" to PatternEngineProfile("لباس مجلسی آستین‌دار", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_engagement" to PatternEngineProfile("لباس نامزدی", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "f_formal_girl" to PatternEngineProfile("پیراهن مجلسی دخترانه", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "b_wedding" to PatternEngineProfile("لباس عروس", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "b_mermaid" to PatternEngineProfile("لباس عروس ماهی", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "b_princess" to PatternEngineProfile("لباس عروس پرنسسی", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
+        "b_civil" to PatternEngineProfile("لباس فرمالیته", sleevelessTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
+            "train" to GarmentMeasurementKey.TRAIN_LENGTH
+        )),
         "b_veil" to PatternEngineProfile("تور عروس", map("len" to GarmentMeasurementKey.DRESS_LENGTH))
     )
 
