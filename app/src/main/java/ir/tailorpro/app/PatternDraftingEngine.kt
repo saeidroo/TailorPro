@@ -123,10 +123,12 @@ object PatternDraftingEngine {
         // قوس کمر (#19) یک اندازه مستقل از خط مرکزی تا پهلو است؛
         // آزادی یک‌چهارم اینچ به هر نیم‌الگو افزوده می‌شود.
         val frontWaistWidth = frontWaistArc + 0.635
+        // مقدار پنس جلو در این نمونه اولیه هنوز برآوردی است؛ مقدار استاندارد شخصی‌سازی‌شده بعداً تکمیل می‌شود.
+        val frontDartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
         // در دستور پایه آرمسترانگ برای پشت، ۱٫۵ اینچ جای پنس نیز به عرض افزوده می‌شود.
         val backDartIntake = 3.81
         val backWaistWidth = backWaistArc + 0.635 + backDartIntake
-        require(frontDartPlacement + 0.75 < frontWaistWidth) {
+        require(frontDartPlacement + frontDartIntake < frontWaistWidth) {
             "محل پنس جلو (#20) باید پیش از انتهای قوس کمر جلو (#19) باشد."
         }
         require(backDartPlacement + backDartIntake < backWaistWidth) {
@@ -158,9 +160,6 @@ object PatternDraftingEngine {
         )
         val frontBustPoint = PatternPointCm(frontBustSpan + 0.635, frontBustLevel.y)
         val armholeDepth = max(18.0, bust / 6.0 + 6.0)
-        // مقدار پنس جلو هنوز با قاعده موقت اختلاف دور سینه و کمر تعیین می‌شود؛
-        // اندازه شماره ۲۰ فقط محل شروع پنس را مشخص می‌کند.
-        val frontDartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
         val frontWaistX = frontWaistWidth
         val backWaistX = backWaistWidth
 
