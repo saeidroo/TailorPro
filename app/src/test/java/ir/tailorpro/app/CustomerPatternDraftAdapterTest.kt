@@ -128,6 +128,26 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun adapterRejectsOutOfRangeShoulderAndNeckMeasurements() {
+        val values = savedMeasurement().detailedValues().toMutableMap()
+        values[GarmentMeasurementKey.NECK] = 10.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.NECK))
+        values[GarmentMeasurementKey.NECK] = 36.0
+        values[GarmentMeasurementKey.FRONT_ACROSS_SHOULDER] = 60.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER))
+        values[GarmentMeasurementKey.FRONT_ACROSS_SHOULDER] = 21.5
+        values[GarmentMeasurementKey.BACK_SHOULDER_SLOPE] = 12.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.BACK_SHOULDER_SLOPE))
+        values[GarmentMeasurementKey.BACK_SHOULDER_SLOPE] = 44.5
+        values[GarmentMeasurementKey.SHOULDER_LENGTH] = 40.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.SHOULDER_LENGTH))
+    }
+
+    @Test
     fun adapterRejectsImplausibleWaistToHipDepthInsteadOfPassingItToGeometry() {
         val values = savedMeasurement().detailedValues().toMutableMap()
         values[GarmentMeasurementKey.WAIST_TO_HIP] = 2.0
