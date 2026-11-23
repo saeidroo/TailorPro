@@ -70,6 +70,36 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun cubicEdgeBoundsAndShapeMetricsCaptureCapRiseAndCurvature() {
+        val edge = PatternEdge(
+            id = "sleeve-half",
+            segments = listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 12.0),
+                    PatternPointCm(1.0, 4.0),
+                    PatternPointCm(8.0, 0.0),
+                    PatternPointCm(10.0, 2.0)
+                )
+            )
+        )
+        val bounds = PatternGeometryMetrics.edgeBoundsCm(edge)!!
+        val shape = PatternGeometryMetrics.edgeGeometryCheck(edge)!!
+        assertEquals(10.0, bounds.widthCm, 1e-9)
+        assertTrue(bounds.heightCm > 10.0)
+        assertEquals(bounds.heightCm, shape.verticalSpanCm, 1e-9)
+        assertEquals(bounds.widthCm, shape.horizontalSpanCm, 1e-9)
+        assertTrue(shape.arcLengthCm > shape.chordLengthCm)
+        assertTrue(shape.arcToChordExcessCm > 0.0)
+    }
+
+    @Test
+    fun emptyEdgeHasNoShapeDiagnostic() {
+        assertEquals(null, PatternGeometryMetrics.edgeBoundsCm(PatternEdge("empty", emptyList())))
+        assertEquals(null, PatternGeometryMetrics.edgeGeometryCheck(PatternEdge("empty", emptyList())))
+        assertEquals(null, PatternGeometryMetrics.edgeVerticalSpanCm(PatternEdge("empty", emptyList())))
+    }
+
+    @Test
     fun rectangleAreaAndBoundsAreCalculated() {
         val piece = rectanglePiece("a", 100.0, 60.0)
         assertEquals(6000.0, PatternGeometryMetrics.pieceSignedAreaCm2(piece), 0.001)
