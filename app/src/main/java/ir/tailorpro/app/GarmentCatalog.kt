@@ -78,7 +78,7 @@ data class GarmentDefinition(
 
 object GarmentCatalog {
     private val upperBody = setOf(
-        GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST, GarmentMeasurementKey.HIP,
         GarmentMeasurementKey.SHOULDER, GarmentMeasurementKey.NECK,
         GarmentMeasurementKey.SLEEVE_LENGTH, GarmentMeasurementKey.UPPER_ARM,
         GarmentMeasurementKey.WRIST, GarmentMeasurementKey.ARMHOLE,
@@ -101,6 +101,7 @@ object GarmentCatalog {
     private val upperBodyMeasurements = setOf(
         GarmentMeasurementKey.BUST,
         GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.HIP,
         GarmentMeasurementKey.SHOULDER,
         GarmentMeasurementKey.FRONT_CROSS,
         GarmentMeasurementKey.BACK_CROSS,
@@ -113,6 +114,7 @@ object GarmentCatalog {
     private val sleevelessVestMeasurements = setOf(
         GarmentMeasurementKey.BUST,
         GarmentMeasurementKey.WAIST,
+        GarmentMeasurementKey.HIP,
         GarmentMeasurementKey.SHOULDER,
         GarmentMeasurementKey.NECK,
         GarmentMeasurementKey.FRONT_CROSS,
