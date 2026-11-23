@@ -191,7 +191,9 @@ object PatternDraftingEngine {
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
                 PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), seamAllowanceCm)
             )
-            val dartCenter = waistX * 0.55
+            // در پنس جلو، مرکز پایه‌ها زیر نقطه سینه قرار می‌گیرد؛ مقدار دقیق محل
+            // پنس شماره ۲۰ هنوز ورودی مستقل نشده و این جای‌گذاری موقت است.
+            val dartCenter = if (front) frontBustPoint.x else waistX * 0.55
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
                 // نوک پنس جلو ۵/۸ اینچ پایین‌تر از نقطه سینه قرار می‌گیرد.
