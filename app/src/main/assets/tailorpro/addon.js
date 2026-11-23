@@ -183,8 +183,8 @@
   add(OP, 'پیراهن عروسکی', [...TS, 'skirtLen'], m => dress(m, { id: 'w-babydoll', n: 'بالاتنه عروسکی', sl: 1, nk: 'round' }, null, { t: 'pleat', pl: 2.2, n: 'دامن چین‌دار عروسکی' }), { len: 42, skirtLen: 55, ease: 12 });
   add(OP, 'پیراهن ماکسی', [...TS, 'skirtLen'], m => dress(m, { id: 'w-maxi', n: 'بالاتنه ماکسی', sl: 1, nk: 'v' }, null, { t: 'aline', fl: 14, n: 'دامن ماکسی' }), { len: 42, skirtLen: 125, ease: 10 });
   add(OP, 'پیراهن یقه دلبری', [...TS, 'skirtLen'], m => dress(m, { id: 'w-sweetheart', n: 'بالاتنه یقه دلبری', sl: 1, nk: 'scoop' }, null, { t: 'aline', fl: 16, n: 'دامن' }), { len: 42, skirtLen: 95, ease: 8 });
-  add(OP, 'سرهمی زنانه', [...TF, ...FT], m => [...top(m, { L: 0, id: 'w-jumpsuit-top', n: 'بالاتنه سرهمی' }, { k: 'short' }), ...trs(m, { id: 'w-jumpsuit-pants', n: 'پایین‌تنه سرهمی', ee: 8, rr: 2 })], { len: 42, skirtLen: 78, ease: 14 });
-  add(OP, 'اورال شورت زنانه', [...TF, ...FT], m => [...top(m, { L: 0, id: 'w-romper-top', n: 'بالاتنه اورال' }, { k: 'short' }), ...trs(m, { id: 'w-romper-short', n: 'شورت اورال', is: 20, hm: 40, kn: 0 })], { len: 42, skirtLen: 24, ease: 12 });
+  add(OP, 'سرهمی زنانه', [...FB, ...SL, ...FT], m => [...top(m, { L: 0, id: 'w-jumpsuit-top', n: 'بالاتنه سرهمی' }, { k: 'short' }), ...trs(m, { id: 'w-jumpsuit-pants', n: 'پایین‌تنه سرهمی', ee: 8, rr: 2 })], { len: 42, skirtLen: 78, ease: 14 });
+  add(OP, 'اورال شورت زنانه', [...FB, ...SL, ...FT], m => [...top(m, { L: 0, id: 'w-romper-top', n: 'بالاتنه اورال' }, { k: 'short' }), ...trs(m, { id: 'w-romper-short', n: 'شورت اورال', is: 20, hm: 40, kn: 0 })], { len: 42, skirtLen: 24, ease: 12 });
 
   /* اکسسوری‌های اختصاصی؛ همه ابعاد بر حسب سانتی‌متر هستند. */
   Object.assign(M, {head:48, hand:14, neck:26});
