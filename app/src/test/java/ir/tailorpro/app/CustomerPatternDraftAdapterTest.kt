@@ -137,6 +137,19 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun legacyCustomerRecordsRemainReadableButCannotSilentlyDraftWithoutNewArcs() {
+        val values = savedMeasurement().detailedValues().filterKeys {
+            it != GarmentMeasurementKey.FRONT_BUST_ARC &&
+                it != GarmentMeasurementKey.BACK_ARC
+        }
+        val missing = CustomerPatternDraftAdapter.missingMeasurements(values)
+        assertTrue(missing.contains(GarmentMeasurementKey.FRONT_BUST_ARC))
+        assertTrue(missing.contains(GarmentMeasurementKey.BACK_ARC))
+        assertTrue(values.containsKey(GarmentMeasurementKey.BUST))
+        assertTrue(values.containsKey(GarmentMeasurementKey.NECK))
+    }
+
+    @Test
     fun adapterRequiresAndValidatesBothSourceArcMeasurements() {
         val values = savedMeasurement().detailedValues().toMutableMap()
         values.remove(GarmentMeasurementKey.FRONT_BUST_ARC)
