@@ -101,8 +101,8 @@ object PatternDraftingEngine {
         require(frontDartPlacement in 5.0..25.0 && backDartPlacement in 5.0..25.0) {
             "محل پنس جلو و پشت (#20) باید هرکدام بین ۵ تا ۲۵ سانتی‌متر باشند."
         }
-        require(frontStrap in 15.0..40.0) {
-            "بند جلو (#8) باید بین ۱۵ تا ۴۰ سانتی‌متر باشد."
+        require(frontStrap in 25.0..55.0) {
+            "بند جدید جلو (#8) باید بین ۲۵ تا ۵۵ سانتی‌متر باشد."
         }
         require(sideLength in 10.0..35.0) {
             "طول پهلو (#11) باید بین ۱۰ تا ۳۵ سانتی‌متر باشد."
