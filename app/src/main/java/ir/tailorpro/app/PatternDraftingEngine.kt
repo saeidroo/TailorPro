@@ -378,6 +378,14 @@ object PatternDraftingEngine {
                         PatternPointCm(0.0, waistY),
                         PatternPointCm(dartPlacement, waistlineYAt(dartPlacement))
                     )))
+                    if (!front) {
+                        // I–K عرض پنس اندازه‌گیری‌شده است؛ ساق‌های نهایی از آن
+                        // عبور می‌کنند، بنابراین خط مرجع I–K را جدا نگه می‌داریم.
+                        add(PatternInternalLine("$id-dart-intake-i-k", listOf(
+                            PatternPointCm(dartPlacement, waistY),
+                            PatternPointCm(dartPlacement + dartIntake, waistY)
+                        )))
+                    }
                     add(PatternInternalLine("$id-waistline", if (front) {
                         listOf(PatternPointCm(0.0, waistY), waistSide)
                     } else {
