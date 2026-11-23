@@ -10,8 +10,13 @@ const kotlin = readFileSync(kotlinPath, "utf8");
 const engine = enginePaths.map(path => readFileSync(path, "utf8")).join("\n");
 const profiles = [...kotlin.matchAll(/PatternEngineProfile\(\s*"([^"]+)"/g)]
   .map(match => match[1]);
-const declaredModels = [...engine.matchAll(/(?:^|\n)\s*(?:A|add)\([^,\n]*,\s*(['"])(.*?)\1/gm)]
-  .map(match => match[2]);
+const declaredModels = [
+  ...[...engine.matchAll(/(?:^|\n)\s*(?:A|add)\([^,\n]*,\s*(['"])(.*?)\1/gm)]
+    .map(match => match[2]),
+  // The men's model helper takes the model name as its first argument.
+  ...[...engine.matchAll(/(?:^|\n)\s*mn\(\s*(['"])(.*?)\1/gm)]
+    .map(match => match[2]),
+];
 
 const profileNames = [...new Set(profiles)];
 const modelNames = new Set(declaredModels);
