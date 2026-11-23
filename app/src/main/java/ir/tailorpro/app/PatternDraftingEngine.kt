@@ -39,6 +39,8 @@ object PatternDraftingEngine {
             "Waist-to-hip depth must be measured within the supported 5–35 cm range"
         }
         val shoulder = value(GarmentMeasurementKey.SHOULDER)
+        val frontCross = value(GarmentMeasurementKey.FRONT_CROSS)
+        val backCross = value(GarmentMeasurementKey.BACK_CROSS)
         val backLength = value(GarmentMeasurementKey.BACK_BODICE_LENGTH)
         val frontLength = measurementsCm[GarmentMeasurementKey.FRONT_BODICE_LENGTH]
             ?.also { require(it.isFinite() && it in 1.0..500.0) }
@@ -49,6 +51,13 @@ object PatternDraftingEngine {
         val garmentLength = value(GarmentMeasurementKey.DRESS_LENGTH)
         require(hip >= waist * 0.85) { "Hip measurement is inconsistent with waist" }
         require(shoulder < bust && shoulder > 15.0) { "Shoulder measurement is outside the supported block range" }
+        require(frontCross in 18.0..60.0 && backCross in 18.0..60.0) {
+            "Front and back cross measurements must each be within 18–60 cm"
+        }
+        require(frontCross / 2.0 < bust / 4.0 + bustEaseCm / 4.0 &&
+            backCross / 2.0 < bust / 4.0 + bustEaseCm / 4.0) {
+            "Front and back cross widths must be narrower than the drafted quarter-bust width"
+        }
         require(frontLength + waistToHip < garmentLength && backLength + waistToHip < garmentLength) {
             "Garment length must extend below the measured hip line"
         }
@@ -77,8 +86,18 @@ object PatternDraftingEngine {
             val hipSide = PatternPointCm(quarterHip, waistY + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
-            val armControl1 = PatternPointCm(shoulderTip.x + 1.0, shoulderTip.y + armholeDepth * 0.25)
-            val armControl2 = PatternPointCm(quarterBust - 1.5, armholeDepth - 2.0)
+            // Cross widths are measured separately on the front and back. Their half-width
+            // locates the armhole transition between shoulder tip and underarm; this keeps
+            // the two curves distinct without inventing a generic front/back offset.
+            val measuredCrossHalf = (if (front) frontCross else backCross) / 2.0
+            val armControl1 = PatternPointCm(
+                shoulderTip.x + (measuredCrossHalf - shoulderTip.x) * 0.65,
+                shoulderTip.y + armholeDepth * 0.25
+            )
+            val armControl2 = PatternPointCm(
+                measuredCrossHalf + (quarterBust - measuredCrossHalf) * 0.65,
+                armholeDepth - 2.0
+            )
             val edges = listOf(
                 PatternEdge("$id-neck", listOf(PatternSegment.CubicBezier(
                     centerNeck, PatternPointCm(0.0, 0.0),
