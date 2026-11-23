@@ -37,10 +37,22 @@ class PatternEngineCatalogTest {
     }
 
     @Test
-    fun unsupportedGarmentDoesNotReceiveAnApproximatePatternEngine() {
+    fun jumpsuitReceivesARealOnePieceEngineProfile() {
         val garment = requireNotNull(GarmentCatalog.findById("w_jumpsuit"))
-        assertNull(PatternEngineCatalog.profileFor(garment))
-        assertNull(PatternEngineCatalog.mapMeasurements(garment, emptyMap()))
+        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+        assertEquals("پیراهن بلند", profile.engineModel)
+        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.SKIRT_LENGTH))
+        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.DRESS_LENGTH))
+    }
+
+    @Test
+    fun everyWearableCatalogGarmentResolvesToAPatternProfile() {
+        val nonWearableAccessories = setOf("k_hat", "k_mittens", "k_bib", "b_cape", "b_veil")
+        val unsupported = GarmentCatalog.garments
+            .filterNot { it.id in nonWearableAccessories }
+            .filter { PatternEngineCatalog.profileFor(it) == null }
+            .map { "${it.id}: ${it.name}" }
+        assertTrue("Garments without a pattern profile: ${unsupported.joinToString()}", unsupported.isEmpty())
     }
 
     @Test
