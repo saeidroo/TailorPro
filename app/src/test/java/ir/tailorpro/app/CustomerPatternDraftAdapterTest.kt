@@ -1,0 +1,73 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CustomerPatternDraftAdapterTest {
+    private fun savedMeasurement(valuesJson: String = """{
+        "BUST":92.0,"WAIST":74.0,"HIP":98.0,"SHOULDER":38.0,
+        "BACK_BODICE_LENGTH":40.0,"FRONT_BODICE_LENGTH":42.0,
+        "SLEEVE_LENGTH":58.0,"UPPER_ARM":30.0,"WRIST":17.0,"DRESS_LENGTH":65.0
+    }""") = TailorMeasurement(
+        id = 1L,
+        customerId = 7L,
+        measuredAt = 1L,
+        bust = "",
+        waist = "",
+        hip = "",
+        shoulder = "",
+        sleeve = "",
+        arm = "",
+        neck = "",
+        dressLength = "",
+        notes = "",
+        measurementValuesJson = valuesJson
+    )
+
+    @Test
+    fun savedCustomerMeasurementsGenerateNativePatternForSupportedModels() {
+        CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
+            val document = CustomerPatternDraftAdapter.draft(
+                garmentId, savedMeasurement(), revision = 3
+            )
+            assertTrue(document.validate().isEmpty())
+            assertEquals(garmentId, document.garmentId)
+            assertEquals(3, document.revision)
+            assertEquals(3, document.pieces.size)
+        }
+    }
+
+    @Test
+    fun missingRequiredMeasurementsAreReportedWithoutInventingValues() {
+        val missing = CustomerPatternDraftAdapter.missingMeasurements(
+            mapOf(GarmentMeasurementKey.BUST to 92.0)
+        )
+        assertTrue(missing.contains(GarmentMeasurementKey.WAIST))
+        assertTrue(missing.contains(GarmentMeasurementKey.DRESS_LENGTH))
+        assertEquals(1, missing.count { it == GarmentMeasurementKey.BUST })
+    }
+
+    @Test
+    fun legacyCustomerMeasurementColumnsRemainUsable() {
+        val legacy = savedMeasurement("{}").copy(
+            bust = "۹۲",
+            waist = "۷۴",
+            hip = "۹۸",
+            shoulder = "۳۸",
+            sleeve = "۵۸",
+            arm = "۳۰",
+            dressLength = "۶۵"
+        )
+        val values = legacy.detailedValues()
+        assertEquals(92.0, values[GarmentMeasurementKey.BUST]!!, 0.001)
+        assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun adapterRejectsModelsWithoutAnImplementedNativeBlock() {
+        CustomerPatternDraftAdapter.draft("m_shirt_formal", savedMeasurement())
+    }
+}
