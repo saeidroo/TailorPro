@@ -324,8 +324,10 @@ object PatternDraftingEngine {
             val dartCenter = dartPlacement + dartIntake / 2.0
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
-                // Figure 4: نوک پنس ۵/۸ اینچ از نقطه سینه H فاصله دارد؛
-                // K فقط انتهای خط نیم‌فاصله است و محل نوک پنس نیست.
+                // Figure 4 فقط فاصله ۵/۸ اینچ از نقطه سینه H را مشخص می‌کند.
+                // جهت دقیق این جابه‌جایی در مختصات موتور هنوز از شکل خوانای منبع
+                // تأیید نشده است؛ امتداد عمودی فعلی صرفاً جای‌نگهدار مقدماتی است.
+                // K انتهای خط نیم‌فاصله است و محل نوک پنس نیست.
                 PatternPointCm(frontBustLevel.x, frontBustLevel.y + 1.5875)
             } else {
                 // Figure 8: از L روی خط کمر، به‌اندازه طول پهلو (#11)
