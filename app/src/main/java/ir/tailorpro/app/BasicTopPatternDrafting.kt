@@ -156,5 +156,5 @@ object BasicTopPatternDrafting {
         }
     }
 
-    val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shomiz", "w_tunic")
+    val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
 }
