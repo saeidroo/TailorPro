@@ -206,3 +206,12 @@ source-landmark contract for those measurements.
 Therefore no honest source-faithful point-by-point conversion can be done by
 renaming FRONT_CROSS or BACK_CROSS, or by reusing BUST/4 and WAIST/4. The
 measurement contract must be expanded before changing the native coordinates.
+
+## Follow-up audit — measurement catalog syntax blocker
+
+A source review of the active branch found a missing comma after the
+`SIDE_LENGTH` entry in `MeasurementCatalog.fields`. The following
+`BUST_POINT_DISTANCE` entry was therefore parsed as an invalid adjacent
+expression in the Kotlin list. This is a compile-time syntax defect, unrelated
+to the drafting geometry. The comma has been restored. A clean Android/Kotlin
+build still needs to confirm that no additional compilation errors remain.
