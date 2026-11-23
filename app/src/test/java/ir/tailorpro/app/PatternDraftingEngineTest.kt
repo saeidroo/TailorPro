@@ -203,6 +203,16 @@ class PatternDraftingEngineTest {
             frontSideGuide.first().distanceTo(frontSideGuide.last()), 0.0001)
         assertEquals(values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
             backSideGuide.first().distanceTo(backSideGuide.last()), 0.0001)
+        assertEquals(values.getValue(GarmentMeasurementKey.BACK_ARC) + 1.905,
+            backSideGuide.first().x, 0.0001)
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_WAIST_ARC) + 0.635 + 3.81,
+            backSideGuide.last().x, 0.0001
+        )
+        assertEquals(0.47625,
+            backSideGuide.last().y -
+                back.internalLines.single { it.id == "back-waistline" }.points.first().y,
+            0.0001)
         val frontSideEdge = front.edges.single { it.id == "front-side-upper" }
             .segments.single() as PatternSegment.Line
         val backSideEdge = back.edges.single { it.id == "back-side-upper" }
@@ -241,7 +251,7 @@ class PatternDraftingEngineTest {
         assertEquals(values.getValue(GarmentMeasurementKey.SIDE_LENGTH),
             oToP.first().distanceTo(oToP.last()), 0.0001)
         assertEquals(nToO.last(), oToP.first())
-        assertEquals(3.175, nToP.last().x - nToP.first().x, 0.0001)
+        assertEquals(3.175, nToP.first().distanceTo(nToP.last()), 0.0001)
         assertEquals(oToP.last(), waistline.last())
         assertEquals(oToP.last(), pToF.first())
         assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
