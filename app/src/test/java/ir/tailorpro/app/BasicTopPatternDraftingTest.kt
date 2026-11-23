@@ -33,6 +33,30 @@ class BasicTopPatternDraftingTest {
     }
 
     @Test
+    fun compatibilityFacadeProducesExactlyTheCanonicalEngineDocument() {
+        val facade = BasicTopPatternDrafting.draft("w_blouse", measurements, revision = 4, seamAllowanceCm = 1.3)
+        val native = PatternDraftingEngine.draftBasicBlouse(
+            garmentId = "w_blouse",
+            measurementsCm = mapOf(
+                GarmentMeasurementKey.BUST to measurements.bust,
+                GarmentMeasurementKey.WAIST to measurements.waist,
+                GarmentMeasurementKey.HIP to measurements.hip,
+                GarmentMeasurementKey.SHOULDER to measurements.shoulder,
+                GarmentMeasurementKey.BACK_BODICE_LENGTH to measurements.backLength,
+                GarmentMeasurementKey.FRONT_BODICE_LENGTH to measurements.backLength + 2.0,
+                GarmentMeasurementKey.SLEEVE_LENGTH to measurements.sleeveLength,
+                GarmentMeasurementKey.UPPER_ARM to measurements.upperArm,
+                GarmentMeasurementKey.WRIST to measurements.wrist,
+                GarmentMeasurementKey.DRESS_LENGTH to measurements.garmentLength
+            ),
+            revision = 4,
+            bustEaseCm = measurements.ease,
+            seamAllowanceCm = 1.3
+        )
+        assertEquals(native, facade)
+    }
+
+    @Test
     fun draftRejectsUnsupportedGarmentAndImplausibleMeasurements() {
         val unsupportedRejected = runCatching {
             BasicTopPatternDrafting.draft("m_suit", measurements)
