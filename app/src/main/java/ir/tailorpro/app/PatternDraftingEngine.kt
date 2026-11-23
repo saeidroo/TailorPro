@@ -186,12 +186,6 @@ object PatternDraftingEngine {
             targetLengthCm = backArmholeLength + SLEEVE_CAP_HALF_EASE_CM,
             frontHalf = false
         )
-        val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
-            PatternEdge("front-cap-fit", listOf(frontCapCurve))
-        )
-        val backCapLength = PatternGeometryMetrics.edgeLengthCm(
-            PatternEdge("back-cap-fit", listOf(backCapCurve))
-        )
         val sleeveHemWidth = wrist + 3.0
         val sleeveHemLeft = PatternPointCm((sleeveWidth - sleeveHemWidth) / 2.0, sleeveLength)
         val sleeveHemRight = PatternPointCm((sleeveWidth + sleeveHemWidth) / 2.0, sleeveLength)
@@ -283,31 +277,35 @@ object PatternDraftingEngine {
         targetLengthCm: Double,
         frontHalf: Boolean
     ): PatternSegment.CubicBezier {
-        val end = crown
-        fun curve(handleFraction: Double): PatternSegment.CubicBezier =
+        // Armstrong's walking method fixes the target arc length from the matching
+        // armscye; this bounded shape factor adjusts the cap curve without changing
+        // the measured biceps span or moving the crown tangent off horizontal.
+        fun curve(verticalShapeFactor: Double): PatternSegment.CubicBezier =
             if (frontHalf) {
                 PatternSegment.CubicBezier(
                     start = start,
-                    control1 = PatternPointCm(start.x, start.y * 0.45),
-                    control2 = PatternPointCm(widthCm * handleFraction, crown.y),
-                    end = end
+                    control1 = PatternPointCm(start.x, start.y * verticalShapeFactor),
+                    control2 = PatternPointCm(widthCm * SLEEVE_CAP_CROWN_HANDLE_FRACTION, crown.y),
+                    end = crown
                 )
             } else {
                 PatternSegment.CubicBezier(
-                    start = end,
-                    control1 = PatternPointCm(widthCm * (1.0 - handleFraction), crown.y),
-                    control2 = PatternPointCm(start.x, start.y * 0.45),
+                    start = crown,
+                    control1 = PatternPointCm(
+                        widthCm * (1.0 - SLEEVE_CAP_CROWN_HANDLE_FRACTION), crown.y
+                    ),
+                    control2 = PatternPointCm(start.x, start.y * verticalShapeFactor),
                     end = start
                 )
             }
 
-        fun length(handleFraction: Double): Double =
+        fun length(verticalShapeFactor: Double): Double =
             PatternGeometryMetrics.edgeLengthCm(
-                PatternEdge("sleeve-cap-fit", listOf(curve(handleFraction)))
+                PatternEdge("sleeve-cap-fit", listOf(curve(verticalShapeFactor)))
             )
 
-        var low = MIN_SLEEVE_CAP_HANDLE_FRACTION
-        var high = MAX_SLEEVE_CAP_HANDLE_FRACTION
+        var low = MIN_SLEEVE_CAP_SHAPE_FACTOR
+        var high = MAX_SLEEVE_CAP_SHAPE_FACTOR
         val longest = length(low)
         val shortest = length(high)
         require(targetLengthCm.isFinite() && targetLengthCm in shortest..longest) {
@@ -323,7 +321,8 @@ object PatternDraftingEngine {
     const val SLEEVE_CAP_EASE_CM = 3.5
     const val SLEEVE_CAP_HALF_EASE_CM = SLEEVE_CAP_EASE_CM / 2.0
     const val SLEEVE_BICEP_EASE_CM = 5.08
-    private const val MIN_SLEEVE_CAP_HANDLE_FRACTION = -0.5
-    private const val MAX_SLEEVE_CAP_HANDLE_FRACTION = 0.2
+    private const val SLEEVE_CAP_CROWN_HANDLE_FRACTION = 0.105
+    private const val MIN_SLEEVE_CAP_SHAPE_FACTOR = -0.75
+    private const val MAX_SLEEVE_CAP_SHAPE_FACTOR = 0.45
     private const val SLEEVE_CAP_SOLVER_ITERATIONS = 48
 }
