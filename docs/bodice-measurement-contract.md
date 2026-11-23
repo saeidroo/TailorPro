@@ -267,7 +267,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | A–B vertical framework | Full length (6) + 1/8 in | BodiceCenterlineLandmarks.front() creates A–B and B is the waist reference | Centerline framework integrated; other front geometry remains heuristic |
 | A–C shoulder framework | Across shoulder (14) − 1/8 in; square 3 in | FRONT_ACROSS_SHOULDER; BodiceShoulderLandmarks.front() | Integrated; measured front guide C is used |
 | B–D center line | Center-front length (5); square 4 in | FRONT_BODICE_LENGTH locates D; D is the provisional neckline and center-edge endpoint | D endpoint integrated; 4-inch square-out remains a construction reference only |
-| B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | FRONT_BUST_ARC + 0.635 cm | Arc width integrated into front upper side endpoint; 11-inch guide height and complete side/armscye shaping remain provisional |
+| B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | FRONT_BUST_ARC + 0.635 cm | Arc width and 11-inch vertical construction guide are stored; armhole vertical placement/curve remains provisional |
 | B–G shoulder slope | Shoulder slope (7) + 1/8 in, touching C line | FRONT_SHOULDER_SLOPE; measured intersection G | Integrated; source length and 3-inch guide validated |
 | G–H bust level | Bust depth (9) | No direct coordinate; armhole depth estimated from bust circumference | Missing; bust depth must be independent |
 | G–I shoulder/neck endpoint | Shoulder length (13) | SHOULDER_LENGTH; measured I endpoint | Integrated; G–I equals #13 |
@@ -289,7 +289,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | A–B vertical framework | Full length (6) | BodiceCenterlineLandmarks.back() creates A–B and B is the waist reference | Centerline framework integrated; other back geometry remains heuristic |
 | A–C shoulder framework | Across shoulder (14); square 3 in | BACK_ACROSS_SHOULDER; measured guide C | Integrated; back value is independent from front |
 | B–D center line | Center-back length (5); square 4 in | BACK_BODICE_LENGTH locates D; D is the provisional neckline and center-edge endpoint | D endpoint integrated; 4-inch square-out remains a construction reference only |
-| B–E back width | Back arc (18) + 3/4 in | BACK_ARC + 1.905 cm | Arc width integrated into back upper side endpoint; square-up and complete side/armscye shaping remain provisional |
+| B–E back width | Back arc (18) + 3/4 in; square up from E | BACK_ARC + 1.905 cm | Arc width and 11-inch vertical construction guide are stored; armhole vertical placement/curve remains provisional |
 | A–F back neck | Back neck (12) + 1/8 in | NECK circumference / 5, plus 1/8 in | Integrated; derived Back Neck #12 locates F |
 | B–G shoulder slope | Shoulder slope (7) + 1/8 in | BACK_SHOULDER_SLOPE; measured intersection G | Integrated; source length and 3-inch guide validated |
 | F–H shoulder length | Shoulder length (13) + 1/2 in; line passes through G | SHOULDER_LENGTH; measured H endpoint along F–G | Integrated; F–H equals #13 + 1/2 in |
@@ -313,9 +313,9 @@ The Chapter 2 measurement chart lists shoulder length (#13) as one measurement, 
 
 ### Consequences for the current engine
 
-The current implementation now uses independent front Bust Arc (#17) and Back Arc (#18) values plus their source allowances to set the front/back upper side endpoint widths. The vertical armhole depth, across-chest/back guide placement, front bust-point geometry, waist/dart operations, and armscye curves remain heuristic or incomplete.
+The current implementation now uses independent front Bust Arc (#17) and Back Arc (#18) values plus their source allowances to set the front/back upper side endpoint widths. It also stores B–E and the 11-inch square-up as construction guide lines. The vertical armhole depth/placement, across-chest/back guide placement, front bust-point geometry, waist/dart operations, and armscye curves remain heuristic or incomplete.
 
-Accordingly, armholeDepth, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. The upper side widths are now arc-driven, but the source's 11-inch square-up guide is not yet a fully constructed point. The previous shoulderHalf and fixed shoulderDrop approximations have been replaced by measured shoulder landmarks. Changing the remaining heuristic constants cannot make the draft Armstrong-compliant.
+Accordingly, armholeDepth, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. The 11-inch square-up is retained as a guide, but is not yet connected to a source-derived armscye/side-seam intersection. The previous shoulderHalf and fixed shoulderDrop approximations have been replaced by measured shoulder landmarks. Changing the remaining heuristic constants cannot make the draft Armstrong-compliant.
 
 ### Safe implementation order
 
@@ -380,6 +380,30 @@ measured landmark feeds the corresponding named construction point/constraint
 in the engine. The remaining missing source measurements are tracked in the
 safe implementation order below.
 
+
+## Bust and back arc integration — 2026-11-23
+
+The form now records #17 and #18 independently as half-body curved measurements
+from the center line to the side seam. #17 runs from center front over the bust
+point to 2 inches below the armplate at the side seam; #18 runs from center back
+to the bottom of the armplate. These are not full bust circumference and not
+Across Chest/Across Back (#15/#16).
+
+The native engine applies the Chapter 3 B–E formulas:
+- Front: `FRONT_BUST_ARC + 0.635 cm` (1/4 inch).
+- Back: `BACK_ARC + 1.905 cm` (3/4 inch).
+
+It stores each B–E baseline and the 11-inch square-up from E as construction
+guide lines, and the resulting front/back widths independently set the upper
+side endpoint x-coordinates. The armhole's vertical location and Bézier shape
+remain provisional; the 11-inch guide has not yet been used to solve the
+source armscye/side-seam intersection.
+
+Both keys are appended to the measurement enum to preserve old ordinals,
+classified as BODY values, exposed in the native garment forms, required by
+the adapter, range-validated, and covered by JSON/geometry regression tests.
+Old customer records remain readable; the new draft adapter correctly reports
+the new values missing until they are measured.
 
 ## Geometry status — measured A–B / B–D landmarks are connected
 
