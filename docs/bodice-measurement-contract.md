@@ -298,3 +298,20 @@ front/back bodice lengths, waist-to-hip depth, sleeve length, upper arm and
 wrist). Those requirements are prototype dependencies, not a source-complete
 Armstrong measurement set. Keep this distinction visible until the source-based
 engine replaces them.
+
+
+## Geometry warning — center length is not the vertical framework
+
+The current native prototype reads `FRONT_BODICE_LENGTH` and
+`BACK_BODICE_LENGTH` as Center Length (#5). In the existing geometry builder,
+those values are passed directly as the `waistY` coordinate for the front and
+back pieces. That is not source-equivalent: the front #5 tape path passes over
+the bust bridge and is a contour measurement, whereas the drafting instructions
+also call for the distinct Full Length (#6) vertical framework measurements.
+
+Consequently, the current geometry must not be interpreted as a faithful
+vertical placement derived from #5. The next engine revision must introduce
+separate front/back #6 inputs, retain #5 as its own measured quantity, and map
+each to the construction points specified by the source figures. Do not simply
+rename the existing fields or substitute #6 values into #5 storage; existing
+customer records and form semantics must remain intact during the transition.
