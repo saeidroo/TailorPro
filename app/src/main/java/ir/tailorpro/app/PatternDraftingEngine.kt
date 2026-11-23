@@ -266,8 +266,13 @@ object PatternDraftingEngine {
             require(waistSide.x.isFinite() && waistSide.x > 0.0) {
                 "نقطه پهلوی کمر باید در سمت مثبت و با مختصات معتبر قرار بگیرد."
             }
-            fun waistlineYAt(x: Double): Double =
+            fun waistlineYAt(x: Double): Double = if (front) {
                 waistY + (waistSide.y - waistY) * (x / waistSide.x)
+            } else {
+                // Figure 8: B–J خط افقی کمر است؛ J–M فقط ۳/۱۶ اینچ
+                // به پایین مربع می‌شود. محل پنس بین B و J قرار دارد.
+                if (x <= waistSide.x) waistY else waistSide.y
+            }
             val dartIntake = if (front) frontDartIntake else backDartIntake
             val dartPlacement = if (front) frontDartPlacement else backDartPlacement
             require(dartPlacement > 0.0 && dartPlacement + dartIntake < waistSide.x) {
@@ -361,9 +366,17 @@ object PatternDraftingEngine {
                         PatternPointCm(0.0, waistY),
                         PatternPointCm(dartPlacement, waistlineYAt(dartPlacement))
                     )))
-                    add(PatternInternalLine("$id-waistline", listOf(
-                        PatternPointCm(0.0, waistY), waistSide
-                    )))
+                    add(PatternInternalLine("$id-waistline", if (front) {
+                        listOf(PatternPointCm(0.0, waistY), waistSide)
+                    } else {
+                        // خط کمر پشت از B تا J افقی است و سپس J–M سه‌شانزدهم اینچ
+                        // به پایین می‌رود؛ آن را به‌صورت دو پاره مستقل نگه می‌داریم.
+                        listOf(
+                            PatternPointCm(0.0, waistY),
+                            PatternPointCm(waistX, waistY),
+                            waistSide
+                        )
+                    }))
                     add(PatternInternalLine("$id-side-length-11", listOf(underarm, waistSide)))
                     if (front) {
                         add(PatternInternalLine("front-strap-8", listOf(
