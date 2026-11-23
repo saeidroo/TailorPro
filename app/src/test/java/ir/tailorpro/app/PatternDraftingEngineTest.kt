@@ -994,6 +994,73 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun frontBodiceDraftBuildsSourceJkLmConstructionFromIndependentMeasurements() {
+        val values = blouseMeasurements()
+        val front = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+            .pieces.single { it.id == "front" }
+        val lines = front.internalLines.associateBy { it.id }
+
+        val jk = lines.getValue("front-bust-span-10-j-k").points
+        val dl = lines.getValue("front-center-half-d-j").points
+        val lm = lines.getValue("front-across-chest-15-l-m").points
+        val square = lines.getValue("front-across-chest-square-guide").points
+
+        assertEquals(2, jk.size)
+        assertEquals(2, dl.size)
+        assertEquals(2, lm.size)
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 0.635,
+            jk[0].distanceTo(jk[1]),
+            0.0001
+        )
+        assertEquals(dl[0].y + (jk[0].y - dl[0].y), dl[1].y, 0.0001)
+        assertEquals(dl[0].y, lm[0].y, 0.0001)
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_CROSS) / 2.0 + 0.635,
+            lm[0].distanceTo(lm[1]),
+            0.0001
+        )
+        assertEquals(2, square.size)
+        assertEquals(square[0].x, square[1].x, 0.0001)
+        assertTrue(square[0].y < lm[1].y)
+        assertTrue(square[1].y > lm[1].y)
+    }
+
+    @Test
+    fun frontBustSpanAndAcrossChestMoveOnlyTheirOwnConstructionLandmarks() {
+        val originalValues = blouseMeasurements()
+        val changedSpan = originalValues.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BUST_SPAN] =
+                originalValues.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 2.0
+        }
+        val changedCross = originalValues.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_CROSS] =
+                originalValues.getValue(GarmentMeasurementKey.FRONT_CROSS) + 2.0
+        }
+
+        fun points(values: Map<GarmentMeasurementKey, Double>, id: String) =
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+                .pieces.single { it.id == "front" }
+                .internalLines.single { it.id == id }.points
+
+        val baseJk = points(originalValues, "front-bust-span-10-j-k")
+        val spanJk = points(changedSpan, "front-bust-span-10-j-k")
+        val baseLm = points(originalValues, "front-across-chest-15-l-m")
+        val spanLm = points(changedSpan, "front-across-chest-15-l-m")
+        val crossJk = points(changedCross, "front-bust-span-10-j-k")
+        val crossLm = points(changedCross, "front-across-chest-15-l-m")
+
+        assertEquals(baseJk[0].x, spanJk[0].x, 0.0001)
+        assertEquals(baseJk[0].y, spanJk[0].y, 0.0001)
+        assertEquals(baseJk[1].x + 2.0, spanJk[1].x, 0.0001)
+        assertEquals(baseLm[1].x, spanLm[1].x, 0.0001)
+        assertEquals(baseLm[1].y, spanLm[1].y, 0.0001)
+        assertEquals(baseJk[1].x, crossJk[1].x, 0.0001)
+        assertEquals(baseJk[1].y, crossJk[1].y, 0.0001)
+        assertEquals(baseLm[1].x + 1.0, crossLm[1].x, 0.0001)
+    }
+
+    @Test
     fun nativeArmholeDraftRejectsAcrossBodyGuideWiderThanItsCorrespondingBustArc() {
         val invalid = blouseMeasurements().toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_CROSS] = 60.0
