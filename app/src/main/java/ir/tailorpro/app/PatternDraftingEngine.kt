@@ -128,13 +128,16 @@ object PatternDraftingEngine {
             )
         }
 
+        // A one-piece sleeve pattern spans the full upper-arm circumference plus ease.
+        // The previous half-width draft produced a cap far too short to meet both armholes.
+        val sleeveWidth = upperArm + 4.0
         val sleeveTopLeft = PatternPointCm(0.0, armholeDepth * 0.35)
-        val sleeveTopRight = PatternPointCm(upperArm / 2.0 + 2.0, armholeDepth * 0.35)
-        val sleeveWidth = sleeveTopRight.x
-        val sleeveCapHeight = max(10.0, min(17.0, armholeDepth * 0.55))
+        val sleeveTopRight = PatternPointCm(sleeveWidth, armholeDepth * 0.35)
+        val sleeveCapHeight = max(7.0, min(12.0, armholeDepth * 0.375))
         val sleeveCrown = PatternPointCm(sleeveWidth / 2.0, 0.0)
-        val sleeveHemRight = PatternPointCm(wrist / 2.0 + 1.5, sleeveLength)
-        val sleeveHemLeft = PatternPointCm(sleeveWidth - sleeveHemRight.x, sleeveLength)
+        val sleeveHemWidth = wrist + 3.0
+        val sleeveHemLeft = PatternPointCm((sleeveWidth - sleeveHemWidth) / 2.0, sleeveLength)
+        val sleeveHemRight = PatternPointCm((sleeveWidth + sleeveHemWidth) / 2.0, sleeveLength)
         require(sleeveHemLeft.x >= 0.0 && sleeveHemRight.x < sleeveWidth) {
             "Wrist width is too large for the upper-arm measurement"
         }
