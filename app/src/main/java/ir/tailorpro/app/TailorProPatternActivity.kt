@@ -19,6 +19,8 @@ class TailorProPatternActivity : ComponentActivity() {
     private var webView: WebView? = null
     private var pendingText: String? = null
     private var pageConfigured = false
+    @Volatile private var savedDraftId: String? = null
+    private val patternDatabase by lazy { TailorDatabase(this) }
     private val documentSaver = registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         val content = pendingText
         pendingText = null
@@ -35,6 +37,32 @@ class TailorProPatternActivity : ComponentActivity() {
                 pendingText = content
                 documentSaver.launch(name.substringAfterLast('/').ifBlank { "tailorpro-pattern.txt" })
             }
+        }
+        @JavascriptInterface fun savePatternDraft(sourceJson: String): String {
+            return runCatching {
+                val customerId = intent.getLongExtra(EXTRA_CUSTOMER_ID, -1L)
+                val garmentId = intent.getStringExtra(EXTRA_GARMENT_ID).orEmpty()
+                val category = intent.getStringExtra(EXTRA_GARMENT_CATEGORY).orEmpty()
+                val garmentName = intent.getStringExtra(EXTRA_GARMENT_NAME).orEmpty()
+                require(customerId > 0L) { "پرونده مشتری مشخص نیست." }
+                patternDatabase.savePatternDraft(customerId, garmentId, category, garmentName, sourceJson)
+            }.onSuccess { id ->
+                savedDraftId = id
+                runOnUiThread { Toast.makeText(this@TailorProPatternActivity, "پیش‌نویس الگو در پرونده مشتری ذخیره شد.", Toast.LENGTH_LONG).show() }
+            }.onFailure { error ->
+                runOnUiThread { Toast.makeText(this@TailorProPatternActivity, error.message ?: "ذخیره پیش‌نویس ناموفق بود.", Toast.LENGTH_LONG).show() }
+            }.getOrDefault("")
+        }
+        @JavascriptInterface fun finalizePatternDraft(id: String): String {
+            return runCatching {
+                require(id.isNotBlank() && id == savedDraftId) { "ابتدا همین نسخه را ذخیره کنید." }
+                patternDatabase.finalizePatternDraft(id).status.name
+            }.onSuccess {
+                savedDraftId = null
+                runOnUiThread { Toast.makeText(this@TailorProPatternActivity, "الگو به‌عنوان نسخه نهایی تأیید شد.", Toast.LENGTH_LONG).show() }
+            }.onFailure { error ->
+                runOnUiThread { Toast.makeText(this@TailorProPatternActivity, error.message ?: "تأیید نهایی انجام نشد.", Toast.LENGTH_LONG).show() }
+            }.getOrDefault("")
         }
         @JavascriptInterface fun printPage() {
             runOnUiThread {
@@ -107,8 +135,24 @@ class TailorProPatternActivity : ComponentActivity() {
         private const val ASSET_HOST = "appassets.androidplatform.net"
         private const val EXTRA_MODEL = "tailorpro.pattern.model"
         private const val EXTRA_MEASUREMENTS = "tailorpro.pattern.measurements"
-        fun intent(context: Context, measurementsJson: String, model: String? = null) =
-            android.content.Intent(context, TailorProPatternActivity::class.java)
-                .putExtra(EXTRA_MODEL, model).putExtra(EXTRA_MEASUREMENTS, measurementsJson)
+        private const val EXTRA_CUSTOMER_ID = "tailorpro.pattern.customer_id"
+        private const val EXTRA_GARMENT_ID = "tailorpro.pattern.garment_id"
+        private const val EXTRA_GARMENT_CATEGORY = "tailorpro.pattern.garment_category"
+        private const val EXTRA_GARMENT_NAME = "tailorpro.pattern.garment_name"
+        fun intent(
+            context: Context,
+            customerId: Long,
+            garmentId: String,
+            garmentCategory: String,
+            garmentName: String,
+            measurementsJson: String,
+            model: String? = null
+        ) = android.content.Intent(context, TailorProPatternActivity::class.java)
+            .putExtra(EXTRA_MODEL, model)
+            .putExtra(EXTRA_MEASUREMENTS, measurementsJson)
+            .putExtra(EXTRA_CUSTOMER_ID, customerId)
+            .putExtra(EXTRA_GARMENT_ID, garmentId)
+            .putExtra(EXTRA_GARMENT_CATEGORY, garmentCategory)
+            .putExtra(EXTRA_GARMENT_NAME, garmentName)
     }
 }
