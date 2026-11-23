@@ -185,10 +185,21 @@ object PatternDraftingEngine {
                 }
                 "sleeve" -> {
                     val edge = piece.edges.first { it.id == "sleeve-cap" }
-                    val length = PatternGeometryMetrics.edgeLengthCm(edge)
+                    require(edge.segments.size == 2) {
+                        "Sleeve cap must contain distinct front and back curves"
+                    }
+                    val frontCapLength = PatternGeometryMetrics.edgeLengthCm(
+                        edge.copy(segments = listOf(edge.segments.first()))
+                    )
+                    val backCapLength = PatternGeometryMetrics.edgeLengthCm(
+                        edge.copy(segments = listOf(edge.segments.last()))
+                    )
                     piece.copy(notches = listOf(
-                        PatternNotch("sleeve-cap-front-match", edge.id, length / 3.0),
-                        PatternNotch("sleeve-cap-back-match", edge.id, length * 2.0 / 3.0)
+                        PatternNotch("sleeve-cap-front-match", edge.id, frontCapLength * 0.5),
+                        PatternNotch("sleeve-cap-back-double-1", edge.id,
+                            frontCapLength + backCapLength / 3.0),
+                        PatternNotch("sleeve-cap-back-double-2", edge.id,
+                            frontCapLength + backCapLength * 2.0 / 3.0)
                     ))
                 }
                 else -> piece
