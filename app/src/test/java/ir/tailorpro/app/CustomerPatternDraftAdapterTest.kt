@@ -64,6 +64,17 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun adapterRejectsImplausibleWaistToHipDepthInsteadOfPassingItToGeometry() {
+        val values = savedMeasurement().detailedValues().toMutableMap()
+        values[GarmentMeasurementKey.WAIST_TO_HIP] = 2.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.WAIST_TO_HIP))
+        values[GarmentMeasurementKey.WAIST_TO_HIP] = 40.0
+        assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
+            .contains(GarmentMeasurementKey.WAIST_TO_HIP))
+    }
+
+    @Test
     fun legacyCustomerMeasurementColumnsRemainUsable() {
         val legacy = savedMeasurement("{}").copy(
             bust = "۹۲",
