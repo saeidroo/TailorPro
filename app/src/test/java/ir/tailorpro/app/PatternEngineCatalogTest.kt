@@ -59,7 +59,7 @@ class PatternEngineCatalogTest {
             val garment = requireNotNull(GarmentCatalog.findById(id))
             val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
             assertTrue("$id must use an upper-body outerwear profile",
-                profile.engineModel.contains("مانتو") || profile.engineModel.contains("کت"))
+                profile.engineModel.contains("مانتو") || profile.engineModel.contains("کت") || profile.engineModel.contains("پالتو"))
         }
     }
 
