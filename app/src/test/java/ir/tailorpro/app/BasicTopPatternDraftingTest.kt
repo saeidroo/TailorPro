@@ -53,4 +53,24 @@ class BasicTopPatternDraftingTest {
         assertTrue(document.pieces.first().label.cutOnFold)
         assertEquals(2, document.pieces.last().label.cutQuantity)
     }
+
+    @Test
+    fun shirtAndTunicHaveGarmentSpecificConstructionDetails() {
+        val shirt = BasicTopPatternDrafting.draft("w_shirt", measurements)
+        val shirtFront = shirt.pieces.first { it.id == "front" }
+        assertEquals(2, shirtFront.label.cutQuantity)
+        assertTrue(!shirtFront.label.cutOnFold)
+        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-fold" })
+        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-edge" })
+
+        val tunic = BasicTopPatternDrafting.draft("w_tunic", measurements)
+        assertTrue(tunic.pieces.first { it.id == "front" }
+            .internalLines.any { it.id == "front-side-slit-guide" })
+    }
+
+    @Test
+    fun zeroDesignEaseIsAllowedButNegativeEaseIsRejected() {
+        assertTrue(measurements.copy(ease = 0.0).validate().isEmpty())
+        assertTrue(measurements.copy(ease = -0.1).validate().isNotEmpty())
+    }
 }
