@@ -154,6 +154,15 @@ object PatternDraftingEngine {
         val backShoulder = BodiceShoulderLandmarks.back(
             backLandmarks, backAcrossShoulder, backShoulderSlope, shoulderLength, backNeckWidth
         )
+        // Source-based Figure 3 point N: #8 + 1/8 inch from I to the E line.
+        // The side-waist and N/O/P construction below is still a separate
+        // provisional approximation; do not use its coordinates as point N.
+        val frontStrapLandmark = BodiceFrontStrapLandmark.locateN(
+            frontShoulder.neckPoint,
+            frontBustWidth,
+            frontStrap,
+            frontLandmarks.pointB.y
+        )
         // نقطه H روی خط G–B با عمق سینه (#9) تعیین می‌شود؛ سپس نیم‌فاصله (#10)
         // از مرکز جلو، خط افقی J–K را می‌سازد و K محل نقطه سینه است.
         val frontBustDepthLineLength = frontShoulder.slopePoint.distanceTo(frontLandmarks.pointB)
@@ -321,7 +330,7 @@ object PatternDraftingEngine {
                     add(PatternInternalLine("$id-side-length-11", listOf(underarm, waistSide)))
                     if (front) {
                         add(PatternInternalLine("front-strap-8", listOf(
-                            shoulderLandmarks.neckPoint, waistSide
+                            shoulderLandmarks.neckPoint, frontStrapLandmark.pointN
                         )))
                     }
                     add(PatternInternalLine("$id-hipline", listOf(
