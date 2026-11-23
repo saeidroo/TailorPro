@@ -75,6 +75,22 @@ Paraphrased sequence from the accessible text, pp. 48–49:
 
 Source-specific values visible include back arc + 3/4 inch; back neck + 1/8 inch; shoulder slope + 1/8 inch; shoulder length + 1/2 inch; back waist arc + 1 1/2 inches standard dart intake + 1/4 inch ease (the source notes a different intake for junior/petite); and across back + 1/4 inch. The back is not a mirrored front: it has its own arc, neck, across-back, waist arc, dart placement and shoulder-dart geometry.
 
+## Implementation follow-up — across-chest and across-back ease
+
+The native prototype previously used one-half of the bilateral FRONT_CROSS and
+BACK_CROSS values directly as curve-control x inputs. Chapter 3 specifies
+across-chest (#15) and across-back (#16) construction widths with an additional
+1/4 inch (0.635 cm). The code now adds that allowance before using the values
+as preliminary curve-control inputs. It also no longer compares these widths
+against a generic quarter of the full bust circumference; the actual measured
+front and back arc widths are the relevant local bounds.
+
+This is a limited correction, not a complete armscye implementation. The
+current cubic curves still do not guarantee passage through the source's
+complete front G–M–square-line or back H–T–square-line landmarks. The fixed
+curve-control interpolation and bust-derived vertical depth remain
+unverified. The front and back dart shaping also remains preliminary.
+
 ## Fitting is part of the method
 
 Chapter 3 has separate bodice, neckline and armhole fitting sections. The maker sews a test fabric, places it on the form/model, measures corrected areas and revises the paper pattern. It discusses bust looseness/tightness, shoulder/armhole gaps, stress folds and alignment.
