@@ -139,8 +139,13 @@ class PatternEngineCatalogTest {
             requireNotNull(GarmentCatalog.findById("k_sleepwear_baby"))
         ))
         assertTrue(sleepwearProfile.requiredMeasurementKeys.containsAll(setOf(
-            GarmentMeasurementKey.TROUSER_INSEAM, GarmentMeasurementKey.HEM
+            GarmentMeasurementKey.SKIRT_LENGTH, GarmentMeasurementKey.HEM
         )))
+        val sleepwearMapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+            requireNotNull(GarmentCatalog.findById("k_sleepwear_baby")),
+            sleepwearProfile.requiredMeasurementKeys.associateWith { 45.0 }
+        ))
+        assertEquals(45.0, sleepwearMapped["inseam"])
     }
 
     @Test
