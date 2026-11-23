@@ -51,6 +51,37 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun nativeBlouseCatalogMatchesEveryEngineInputWithoutUnusedArmholeMeasurement() {
+        val engineInputs = setOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.HIP,
+            GarmentMeasurementKey.WAIST_TO_HIP,
+            GarmentMeasurementKey.SHOULDER,
+            GarmentMeasurementKey.FRONT_CROSS,
+            GarmentMeasurementKey.BACK_CROSS,
+            GarmentMeasurementKey.BACK_BODICE_LENGTH,
+            GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+            GarmentMeasurementKey.BACK_FULL_LENGTH,
+            GarmentMeasurementKey.FRONT_FULL_LENGTH,
+            GarmentMeasurementKey.SLEEVE_LENGTH,
+            GarmentMeasurementKey.UPPER_ARM,
+            GarmentMeasurementKey.WRIST,
+            GarmentMeasurementKey.DRESS_LENGTH
+        )
+
+        CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
+            val garment = requireNotNull(GarmentCatalog.findById(garmentId))
+            assertEquals("$garmentId catalog must match native engine inputs",
+                engineInputs, garment.measurementKeys)
+            assertEquals("$garmentId visible fields must match its catalog",
+                engineInputs, MeasurementCatalog.fieldsFor(garment).map { it.key }.toSet())
+            assertTrue("$garmentId must not request unused armhole circumference",
+                GarmentMeasurementKey.ARMHOLE !in garment.measurementKeys)
+        }
+    }
+
+    @Test
     fun savedCustomerMeasurementsGenerateNativePatternForSupportedModels() {
         CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
             val document = CustomerPatternDraftAdapter.draft(
