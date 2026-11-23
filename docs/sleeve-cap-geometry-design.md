@@ -1,6 +1,6 @@
 # Sleeve-cap geometry design — independent front/back matching
 
-Status: Armstrong-based sleeve-cap solver implemented; sewn fitting review pending.
+Status: preliminary computational prototype only; source-method equivalence is NOT established; toile/fitting review pending.
 
 ## Scope
 
@@ -150,8 +150,7 @@ Armhole of Bodice” (printed pages 60–69). This is the sole construction
 reference for the current basic mounted sleeve; Aldrich and other methods are
 not mixed into this block.
 
-The implementation follows the book's sleeve-walking and cap-ease control
-principles:
+The implementation currently borrows selected measurable checks from the book; it does NOT implement the complete Armstrong drafting-and-adjustment procedure:
 
 - Measure the front and back bodice armscyes as separate curved paths.
 - Walk each sleeve-cap half against its corresponding armscye; never use a
@@ -167,12 +166,7 @@ principles:
   lengths interact; the digital construction therefore fits each half against
   its own measured arc and rejects targets outside its bounded curve family.
 
-The solver keeps the underarm endpoints and center crown fixed, preserves
-vertical underarm tangents and a horizontal tangent through the crown, and
-solves a bounded cubic control-shape factor until each half reaches its own
-armscye length plus 1.75 cm. Front and back cap halves are separate edges and
-separate seam joins in the pattern document. The resulting checks must each
-pass the seam-length tolerance; aggregate ease alone is not accepted.
+The current solver fixes the sleeve cap rise indirectly at 35% of a heuristic bodice armhole-depth value, then changes cubic control handles to hit two independently prescribed targets (each armhole length + 1.75 cm). This is a numerical curve-length fit, not the book's illustrated paper-sleeve walking and adjustment sequence. In particular, the equal 1.75 cm front/back allocation is a project assumption; the source describes walking the cap, marking front/back correspondence, then centering a notch to equalize the actual ease. It does not establish that every size/body should receive exactly 1.75 cm on each half. The current code therefore cannot claim source-equivalent ease distribution or validated sleeve balance.
 
 This is a digital adaptation of Armstrong's walking-and-fitting method, not a
 claim that a mathematical length match replaces a sewn test. The three blocks
@@ -180,3 +174,42 @@ remain construction drafts until a toile/muslin is sewn and fit-reviewed on
 representative bodies, including arm mobility and sleeve hang. The selected
 method and ease constants are versioned in code and tested across the five
 existing size fixtures for all three base garment IDs.
+
+## Scientific implementation audit — 2026-11-23
+
+This audit distinguishes source-supported instructions from the current code. The Pearson catalogue confirms that the fifth edition contains Chapter 3, Drafting the Basic Pattern Set, and a separate Chapter 14, Sleeves. The accessible publisher preview/searchable excerpt for Chapter 3 confirms that the basic sleeve is checked by measuring the front and back armholes separately with a thin flexible rule and/or walking the sleeve cap around each matching armhole. The excerpt gives size-dependent cap-ease guidance (approximately 1 1/4–1 1/2 in for sizes 10 and above; approximately 1 1/8–1 1/4 in below size 10), and explains that biceps width, cap height, and front/back armhole lengths interact. When walking the cap, marks are transferred at the shoulder and the center notch is positioned to equalize the observed ease. These points are supported by the accessible excerpt; this is not a review of every page or the complete textbook.
+
+### Feature-by-feature status
+
+| Feature | Status | Finding |
+| --- | --- | --- |
+| Separate front/back armscye arc measurement | Implemented; mathematically consistent | The engine measures the two drafted Bezier edges independently. |
+| Separate front/back cap edges and seam joins | Implemented; structurally consistent | The model prevents one side's length error from cancelling the other side's error. |
+| 3.5 cm total cap-ease baseline | Source-range compatible, not universally verified | It lies within the cited range for sizes 10+, but the excerpt gives a different range below size 10 and warns that body/form differences affect the result. |
+| Exactly 1.75 cm on each half | Project heuristic; not established by source | Armstrong's described walk-and-mark procedure equalizes observed ease using the marks; it does not prescribe an invariant 50/50 numeric split for all bodies. |
+| Biceps width = arm circumference + 5.08 cm | Source-range aligned | The excerpt describes approximately 2 in additional width across biceps. It remains subject to fit and movement review. |
+| Cap rise | Heuristic / not source-verified | Current code fixes crown y at zero and underarm y at 35% of armholeDepth; it does not derive cap height from a documented Armstrong drafting formula. |
+| Sleeve-cap shape | Heuristic / not source-verified | A bounded cubic-handle search reaches target arc lengths. Equal arc length does not uniquely determine a correct cap shape. |
+| Front/back ease distribution | Incomplete | Independent target lengths exist, but the target allocation is imposed rather than determined by walking marks and balancing the ease. |
+| Bodice armhole depth | Heuristic / not source-verified | max(18, bust / 6 + 6) is a project formula, not demonstrated here as an Armstrong formula. |
+| Bodice armhole control points | Heuristic / not source-verified | The 0.65 interpolation from cross-widths and armholeDepth - 2 are geometric choices without verified textbook derivation. |
+| Neck width/depth, shoulder drop, dart intake | Heuristic / needs block-specific source review | Current constants/formulas are not demonstrated to match a named bodice block method. |
+| Notch convention | Source-supported in principle; placement incomplete | One front and two back notches are consistent with the excerpt. Current thirds/halves are generated by arc fractions, not yet verified against actual walking correspondence marks. |
+| Toile, sleeve hang, mobility and fit | Not done; required | No physical sample or qualified fit review is recorded. |
+
+### Consequence for approval
+
+The current tests can establish that the generated curves are finite, bounded, closed, and numerically close to their imposed arc-length targets. They cannot establish that the bodice block is a correct Armstrong block, that the cap height and fullness are correct, that ease is distributed correctly, or that the sleeve hangs and moves correctly on a body.
+
+The three blocks must remain marked PRELIMINARY / NOT APPROVED FOR CUTTING. Do not describe the current implementation as an Armstrong-based solver without the qualification computational adaptation; source method equivalence not established.
+
+### Required next engineering work
+
+1. Obtain and inspect a legitimate complete copy of the relevant textbook pages and/or a qualified patternmaker's independently drafted reference block. Do not infer missing construction steps from a partial preview.
+2. Reconstruct the exact Armstrong bodice and sleeve drafting sequence from its stated landmarks and measurements. Record every formula and source page in an internal traceability table.
+3. Replace or explicitly label the current bodice heuristics only after that comparison; preserve the existing measurement contract unless a repeatable new measurement is justified.
+4. Implement actual sleeve walking correspondence: front and back seam marks, measured excess, and center-notch balancing. Do not force equal half-ease targets unless the source procedure or fitting evidence yields them.
+5. Reconcile biceps width, cap height, and armhole geometry without forcing a curve-length solution that produces an implausible shape.
+6. Run the unit suite and Android CI on the exact branch head, then print 1:1 patterns and conduct toile/muslin fitting across representative sizes.
+
+Until these steps are complete, source alignment is PARTIAL, geometric length matching is a numerical property only, and production approval is WITHHELD.
