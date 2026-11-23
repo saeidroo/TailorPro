@@ -687,6 +687,45 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun acrossChestAndBackGuidesIncludeTheSourceQuarterInchAllowance() {
+        val values = blouseMeasurements()
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val front = document.pieces.single { it.id == "front" }
+        val back = document.pieces.single { it.id == "back" }
+        val frontArmhole = front.edges.single { it.id == "front-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
+        val backArmhole = back.edges.single { it.id == "back-armhole" }
+            .segments.single() as PatternSegment.CubicBezier
+        val frontShoulderTip = frontArmhole.start
+        val backShoulderTip = backArmhole.start
+        val frontGuide = values.getValue(GarmentMeasurementKey.FRONT_CROSS) / 2.0 + 0.635
+        val backGuide = values.getValue(GarmentMeasurementKey.BACK_CROSS) / 2.0 + 0.635
+        val frontBustWidth = values.getValue(GarmentMeasurementKey.FRONT_BUST_ARC) + 0.635
+        val backBustWidth = values.getValue(GarmentMeasurementKey.BACK_ARC) + 1.905
+
+        assertEquals(
+            frontShoulderTip.x + (frontGuide - frontShoulderTip.x) * 0.65,
+            frontArmhole.control1.x,
+            0.0001
+        )
+        assertEquals(
+            frontGuide + (frontBustWidth - frontGuide) * 0.65,
+            frontArmhole.control2.x,
+            0.0001
+        )
+        assertEquals(
+            backShoulderTip.x + (backGuide - backShoulderTip.x) * 0.65,
+            backArmhole.control1.x,
+            0.0001
+        )
+        assertEquals(
+            backGuide + (backBustWidth - backGuide) * 0.65,
+            backArmhole.control2.x,
+            0.0001
+        )
+    }
+
+    @Test
     fun nativeArmholeDraftRejectsCrossWidthThatExceedsQuarterBust() {
         val invalid = blouseMeasurements().toMutableMap().apply {
             this[GarmentMeasurementKey.FRONT_CROSS] = 60.0
