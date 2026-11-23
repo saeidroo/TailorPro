@@ -722,3 +722,57 @@ measured endpoints independently of the extended legs.
 بنابراین پنس جلوی فعلی صرفاً یک تقریب مقدماتی است و نباید «پنس آرمسترانگ تکمیل‌شده» یا آماده برش معرفی شود. گام بعدی، حل اختلاف نام نقاط و فاصله/جهت رأس با نسخه خوانای شکل چاپی است؛ تا آن زمان هیچ هندسه حدسی جدیدی به ساق‌های نهایی متصل نمی‌شود.
 
 منبع متنی مورد استفاده، بازنشر متن فصل ۳ است و نه تصویر باکیفیت ناشر؛ فهرست رسمی Pearson فقط عنوان فصل و ساختار کتاب را تأیید می‌کند. این ممیزی ادعای بررسی کامل نسخه چاپی یا تأیید پرو عملی ندارد.
+
+## Follow-up audit — bilateral widths versus left/right body asymmetry
+
+This review checked the active measurement instructions, native adapter,
+drafting inputs, and customer measurement persistence. The current contract
+must be understood as a **single-value prototype contract**, not a
+left/right body model.
+
+### Current input semantics
+
+| Inputs | Current entry contract | Consequence |
+| --- | --- | --- |
+| `FRONT_CROSS` (#15), `BACK_CROSS` (#16) | One full bilateral span for each front/back level | The engine divides each value by two. This assumes the relevant centre line bisects the measured span; it cannot preserve unequal left/right half-widths. |
+| `FRONT_BUST_ARC` (#17), `BACK_ARC` (#18) | One centre-to-side arc for each front/back piece | These are already one-sided arcs. They must not be halved again. |
+| `FRONT_WAIST_ARC` / `BACK_WAIST_ARC` (#19) | One centre-to-side arc for each front/back piece | Already one-sided; no further division is valid. |
+| `FRONT_ACROSS_SHOULDER` / `BACK_ACROSS_SHOULDER` (#14) | One neck-to-shoulder value per front/back definition | Front/back are distinct, but right/left are not separately represented. |
+| `BACK_NECK_WIDTH` (#12) | One centre-back-to-one-shoulder value | Explicitly one-sided; it is not a full bilateral neck width. |
+| `FRONT_BUST_SPAN` (#10) | Half of the measured distance between bust points | The entry instruction asks the operator to divide the bilateral point-to-point distance by two before saving. It is a centre-to-one-bust-point distance, not a pair of side values. |
+| `FRONT_STRAP` (#8), `SIDE_LENGTH` (#11) | One selected side/reference value | The instructions tell the operator to use a consistent reference side and record a visible opposite-side difference in notes. The engine cannot draft each side independently. |
+| Shoulder slopes (#7) | Separate front and back values, not separate left/right values | The back instruction mentions recording right/left differences in notes; that note does not feed the geometry. |
+| `SHOULDER_LENGTH` (#13) | One value | No left/right distinction is stored or consumed. |
+
+### Data compatibility finding
+
+Customer measurements are persisted in the JSON `measurement_values`
+column, keyed by `GarmentMeasurementKey.name`. The legacy scalar columns
+remain available as fallback values for the original fields. Consequently,
+a future left/right extension can append new enum keys and store new JSON
+properties without changing the SQLite table shape. It must **not** reinterpret
+an existing `FRONT_CROSS` or `BACK_CROSS` value as a one-sided value:
+existing records represent the current full-span contract.
+
+The `GarmentFeature.ASYMMETRIC` flag describes a garment/design feature. It
+does not provide left/right body measurements and must not be treated as
+evidence that asymmetric body drafting is supported.
+
+### Decision and safe next step
+
+Do not change the current division by two or silently convert existing records.
+The selected textbook's exact #15/#16 measuring landmarks and the way its
+standard block handles a non-centred body need confirmation from a legitimate,
+readable source copy before changing the measurement contract.
+
+Before implementing left/right drafting, prepare a source-backed mapping for
+each side-sensitive input: exact start/end landmarks, measuring path,
+whether the value is direct or derived, and the geometry point it controls.
+Then append distinct right/left keys (rather than changing old key meanings),
+update the customer form and adapter, and add migration/round-trip tests proving
+old full-span records retain their meaning. Until then, asymmetric body
+measurements may be documented in customer notes for fitting review only;
+they are not inputs to the current native geometry.
+
+No geometry or measurement formula was changed in this audit. This is a
+contract and compatibility finding, not validation of the current prototype.
