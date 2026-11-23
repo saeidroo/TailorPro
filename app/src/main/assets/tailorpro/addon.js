@@ -316,6 +316,78 @@
     { ...MAN, len: 78, ease: 14 }, 0);
 
 
+
+  /* لباس‌های خاص و کاربردی؛ هر مدل با قطعات متناسب و اندازه‌های cm تولید می‌شود. */
+  add(OP, 'ست ورزشی', [...TF, ...FT], m => [
+    ...top(m,{L:Lc(m),fl:1,id:'sports-top',n:'بالاتنه ورزشی'},{k:'short'}),
+    ...trs(m,{id:'sports-pants',n:'شلوار ورزشی',ee:6,hm:24,kn:2}),
+    rc('sports-waistband','کمرکش ورزشی',m.waist+10,7,'۱ عدد')
+  ], {len:58,ease:12,hem:24});
+  add(OP, 'ست باشگاهی', [...TF, ...FT], m => [
+    ...top(m,{L:Lc(m)*.72,fl:0,id:'gym-top',n:'نیم‌تنه باشگاهی'},{k:'short'}),
+    ...trs(m,{id:'gym-leggings',n:'لگ باشگاهی',ee:-3,hm:24,kn:3}),
+  ], {len:42,ease:6,hem:24});
+  add(OP, 'لباس خواب و راحتی', [...TF, ...FT], m => [
+    ...top(m,{L:Lc(m),fl:3,id:'pajama-top',n:'بلوز لباس خواب'},{k:'long'},'shirt'),
+    ...trs(m,{id:'pajama-pants',n:'شلوار لباس خواب',ee:8,hm:18,kn:0}),
+    rc('pajama-pocket','جیب لباس خواب',16,18,'۲ عدد')
+  ], {len:68,ease:14,hem:18});
+  add(OP, 'روبدوشامبر', TF, m => [
+    ...top(m,{L:Lc(m),fl:14,open:10,id:'robe-body',n:'بدنه روبدوشامبر'},{k:'long'},'band'),
+    rc('robe-belt','کمربند روبدوشامبر',m.waist*1.8,8,'۱ عدد'),
+    rc('robe-pocket','جیب روبدوشامبر',18,20,'۲ عدد')
+  ], {len:112,ease:24});
+  add(OP, 'لباس بارداری', [...TF,'skirtLen'], m => [
+    ...top(m,{L:Lc(m),fl:8,id:'maternity-bodice',n:'بالاتنه آزاد بارداری'},{k:'q3'}),
+    ...skt(m,{t:'pleat',pl:2.8,n:'دامن چین‌دار بارداری'})
+  ], {len:62,skirtLen:92,ease:28});
+  add(OP, 'لباس سایز بزرگ', [...TF,'skirtLen'], m => [
+    ...top(m,{L:Lc(m),fl:12,id:'plus-size-bodice',n:'بالاتنه سایز بزرگ'},{k:'long'}),
+    ...skt(m,{t:'aline',fl:20,n:'دامن فون سایز بزرگ'})
+  ], {len:76,skirtLen:88,ease:24});
+  add(OP, 'لباس فرم اداری', [...TF,...FT], m => [
+    ...top(m,{L:Lc(m),fl:2,open:1.5,id:'office-uniform-top',n:'مانتو یا پیراهن فرم'},{k:'long'},'shirt'),
+    ...trs(m,{id:'office-uniform-trousers',n:'شلوار فرم اداری',ee:3,hm:22})
+  ], {len:82,ease:12,hem:22});
+  add(OP, 'لباس مدرسه', [...TF,'skirtLen'], m => [
+    ...top(m,{L:Lc(m),fl:2,id:'school-dress-top',n:'بالاتنه لباس مدرسه'},{k:'long'},'shirt'),
+    ...skt(m,{t:'aline',fl:8,n:'دامن لباس مدرسه'})
+  ], {len:58,skirtLen:62,ease:10},1);
+  add(OP, 'لباس کار', [...TF,...FT], m => [
+    ...top(m,{L:Lc(m),fl:4,open:1.5,id:'workwear-top',n:'روپوش کار'},{k:'long'},'shirt'),
+    ...trs(m,{id:'workwear-trousers',n:'شلوار کار',ee:8,hm:24})
+  ], {len:88,ease:18,hem:24});
+  add(WT, 'لباس آشپزی', TF, m => [
+    ...top(m,{L:Lc(m),fl:2,open:1.5,id:'chef-jacket',n:'کت آشپزی دکمه‌دار'},{k:'long'},'shirt'),
+    rc('chef-apron','پیش‌بند آشپزی',m.bust*.9,62,'۱ عدد'),
+    rc('chef-hat-band','نوار کلاه آشپزی',m.head||58,5,'۱ عدد')
+  ], {len:76,ease:14});
+  add(WT, 'روپوش پزشکی', TF, m => [
+    ...top(m,{L:Lc(m),fl:3,open:2,id:'medical-coat',n:'روپوش پزشکی'},{k:'long'},'shirt'),
+    rc('medical-pocket','جیب روپوش',16,18,'۳ عدد')
+  ], {len:92,ease:16});
+  add(OP, 'لباس نمایش و تئاتر', [...TF,'skirtLen'], m => [
+    ...top(m,{L:Lc(m),fl:10,open:4,id:'theatre-costume-top',n:'بالاتنه لباس نمایشی'},{k:'long'}),
+    ...skt(m,{t:'circle',fl:26,n:'دامن نمایشی کلوش'}),
+    rc('costume-corset-facing','سجاف و لایی تزئینی',m.bust*.7,10,'۲ عدد')
+  ], {len:64,skirtLen:92,ease:16});
+  add(OP, 'لباس رقص', [...TF,'skirtLen'], m => [
+    ...top(m,{L:Lc(m)*.72,fl:0,id:'dance-bodice',n:'بالاتنه لباس رقص'},{k:'short'}),
+    ...skt(m,{t:'circle',fl:34,n:'دامن رقص کلوش'}),
+    rc('dance-waistband','کمربند دامن رقص',m.waist+8,6,'۱ عدد')
+  ], {len:42,skirtLen:72,ease:8});
+  add(OP, 'لباس مذهبی و پوشش بلند', TF, m => [
+    ...top(m,{L:Lc(m),fl:18,open:2,id:'religious-long-cover',n:'پوشش بلند آزاد'},{k:'long'},'band'),
+    rc('religious-head-opening','نوار دور یقه',m.neck+8,5,'۱ عدد')
+  ], {len:140,ease:30});
+  add(OP, 'چادر', ['shoulder','len'], m => {
+    const width=Math.max(150,m.shoulder*4.4), length=m.len;
+    return [
+      rc('chador-main','بدنه اصلی چادر',width,length,'۱ پنل بزرگ؛ خط وسط روی دولای بسته'),
+      rc('chador-face','نقاب یا قاب صورت',Math.max(32,m.shoulder),24,'۱ عدد · اختیاری')
+    ];
+  }, {len:220});
+
   /* مدل‌های مجلسی و عروس: بالاتنه و دامن مستقل؛ آستر و دنباله قطعات جدا هستند. */
   add(OP, 'لباس مجلسی ساده', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'evening-simple',skirt:'aline',flare:8,train:false}), {len:118,skirtLen:82,train:35,ease:12});
   add(OP, 'لباس شب', [...TS, 'skirtLen', 'train'], m => formalGown(m,{id:'evening-gown',skirt:'aline',flare:14,train:false}), {len:132,skirtLen:96,train:45,ease:14});

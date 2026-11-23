@@ -371,6 +371,38 @@ class PatternEngineCatalogTest {
     }
 
     @Test
+    fun specialPurposeGarmentsHaveDedicatedGeneratorsAndMeasurementMappings() {
+        val cases = mapOf(
+            "s_sportswear" to "ست ورزشی",
+            "s_gym_set" to "ست باشگاهی",
+            "s_pajamas" to "لباس خواب و راحتی",
+            "s_robe" to "روبدوشامبر",
+            "s_maternity" to "لباس بارداری",
+            "s_plus_size" to "لباس سایز بزرگ",
+            "s_uniform" to "لباس فرم اداری",
+            "s_school" to "لباس مدرسه",
+            "s_workwear" to "لباس کار",
+            "s_chef" to "لباس آشپزی",
+            "s_medical" to "روپوش پزشکی",
+            "s_costume" to "لباس نمایش و تئاتر",
+            "s_dance" to "لباس رقص",
+            "s_religious" to "لباس مذهبی و پوشش بلند",
+            "s_chador" to "چادر"
+        )
+        cases.forEach { (id, engineName) ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
+            assertEquals(engineName, profile.engineModel)
+            assertTrue("$id source measurements cover profile",
+                garment.measurementKeys.containsAll(profile.requiredMeasurementKeys))
+            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(
+                garment, profile.requiredMeasurementKeys.associateWith { 100.0 }
+            ))
+            assertTrue("$id maps to engine inputs", mapped.isNotEmpty())
+        }
+    }
+
+    @Test
     fun everyDeclaredProfileHasAllSourceMeasurementsInItsGarmentCatalog() {
         val ids = listOf(
             "w_skirt_straight", "w_skirt_a_line", "w_skirt_circle", "w_skirt_pleated",

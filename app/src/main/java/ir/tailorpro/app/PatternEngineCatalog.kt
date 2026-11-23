@@ -181,6 +181,35 @@ object PatternEngineCatalog {
             "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH,
             "train" to GarmentMeasurementKey.TRAIN_LENGTH
         )),
+
+        "s_sportswear" to PatternEngineProfile("ست ورزشی", tailoredTop + trouser),
+        "s_gym_set" to PatternEngineProfile("ست باشگاهی", tailoredTop + trouser),
+        "s_pajamas" to PatternEngineProfile("لباس خواب و راحتی", tailoredTop + trouser),
+        "s_robe" to PatternEngineProfile("روبدوشامبر", tailoredTop),
+        "s_maternity" to PatternEngineProfile("لباس بارداری", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "s_plus_size" to PatternEngineProfile("لباس سایز بزرگ", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "s_uniform" to PatternEngineProfile("لباس فرم اداری", tailoredTop + trouser),
+        "s_school" to PatternEngineProfile("لباس مدرسه", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "s_workwear" to PatternEngineProfile("لباس کار", tailoredTop + trouser),
+        "s_chef" to PatternEngineProfile("لباس آشپزی", tailoredTop),
+        "s_medical" to PatternEngineProfile("روپوش پزشکی", tailoredTop),
+        "s_costume" to PatternEngineProfile("لباس نمایش و تئاتر", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "s_dance" to PatternEngineProfile("لباس رقص", tailoredTop + map(
+            "skirtLen" to GarmentMeasurementKey.SKIRT_LENGTH
+        )),
+        "s_religious" to PatternEngineProfile("لباس مذهبی و پوشش بلند", tailoredTop),
+        "s_chador" to PatternEngineProfile("چادر", map(
+            "shoulder" to GarmentMeasurementKey.SHOULDER,
+            "len" to GarmentMeasurementKey.DRESS_LENGTH
+        )),
         "b_veil" to PatternEngineProfile("تور عروس", map("len" to GarmentMeasurementKey.DRESS_LENGTH))
     )
 
