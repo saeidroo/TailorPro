@@ -143,6 +143,115 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun sourceShoulderLandmarksUseIndependentFrontAndBackMeasurements() {
+        val values = blouseMeasurements()
+        val frontCenter = BodiceCenterlineLandmarks.front(
+            values.getValue(GarmentMeasurementKey.FRONT_FULL_LENGTH),
+            values.getValue(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
+        )
+        val backCenter = BodiceCenterlineLandmarks.back(
+            values.getValue(GarmentMeasurementKey.BACK_FULL_LENGTH),
+            values.getValue(GarmentMeasurementKey.BACK_BODICE_LENGTH)
+        )
+        val front = BodiceShoulderLandmarks.front(
+            frontCenter,
+            values.getValue(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER),
+            values.getValue(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE),
+            values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH)
+        )
+        val back = BodiceShoulderLandmarks.back(
+            backCenter,
+            values.getValue(GarmentMeasurementKey.BACK_ACROSS_SHOULDER),
+            values.getValue(GarmentMeasurementKey.BACK_SHOULDER_SLOPE),
+            values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH),
+            values.getValue(GarmentMeasurementKey.NECK) / 5.0
+        )
+
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE) + 0.3175,
+            frontCenter.pointB.distanceTo(front.slopePoint), 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER) - 0.3175,
+            front.acrossShoulderGuide.x, 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH),
+            front.neckPoint.distanceTo(front.shoulderTip), 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_SHOULDER_SLOPE) + 0.3175,
+            backCenter.pointB.distanceTo(back.slopePoint), 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.BACK_ACROSS_SHOULDER),
+            back.acrossShoulderGuide.x, 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH) + 1.27,
+            back.neckPoint.distanceTo(back.shoulderTip), 0.0001
+        )
+        assertEquals(
+            values.getValue(GarmentMeasurementKey.NECK) / 5.0 + 0.3175,
+            back.neckPoint.x, 0.0001
+        )
+    }
+
+    @Test
+    fun nativeEngineUsesMeasuredShoulderAndNeckEndpointsForFrontAndBack() {
+        val values = blouseMeasurements()
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        val frontShoulder = document.pieces.single { it.id == "front" }
+            .edges.single { it.id == "front-shoulder" }.segments.single() as PatternSegment.Line
+        val backShoulder = document.pieces.single { it.id == "back" }
+            .edges.single { it.id == "back-shoulder" }.segments.single() as PatternSegment.Line
+
+        val frontCenter = BodiceCenterlineLandmarks.front(
+            values.getValue(GarmentMeasurementKey.FRONT_FULL_LENGTH),
+            values.getValue(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
+        )
+        val backCenter = BodiceCenterlineLandmarks.back(
+            values.getValue(GarmentMeasurementKey.BACK_FULL_LENGTH),
+            values.getValue(GarmentMeasurementKey.BACK_BODICE_LENGTH)
+        )
+        val expectedFront = BodiceShoulderLandmarks.front(
+            frontCenter,
+            values.getValue(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER),
+            values.getValue(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE),
+            values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH)
+        )
+        val expectedBack = BodiceShoulderLandmarks.back(
+            backCenter,
+            values.getValue(GarmentMeasurementKey.BACK_ACROSS_SHOULDER),
+            values.getValue(GarmentMeasurementKey.BACK_SHOULDER_SLOPE),
+            values.getValue(GarmentMeasurementKey.SHOULDER_LENGTH),
+            values.getValue(GarmentMeasurementKey.NECK) / 5.0
+        )
+
+        assertEquals(expectedFront.neckPoint, frontShoulder.start)
+        assertEquals(expectedFront.shoulderTip, frontShoulder.end)
+        assertEquals(expectedBack.neckPoint, backShoulder.start)
+        assertEquals(expectedBack.shoulderTip, backShoulder.end)
+    }
+
+    @Test
+    fun sourceShoulderLandmarksRejectImpossibleShoulderGeometry() {
+        val values = blouseMeasurements()
+        val center = BodiceCenterlineLandmarks.front(
+            values.getValue(GarmentMeasurementKey.FRONT_FULL_LENGTH),
+            values.getValue(GarmentMeasurementKey.FRONT_BODICE_LENGTH)
+        )
+        assertTrue(runCatching {
+            BodiceShoulderLandmarks.front(
+                center,
+                acrossShoulderCm = 30.0,
+                shoulderSlopeCm = 30.0,
+                shoulderLengthCm = 8.0
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun frontAndBackArmholesUseTheirOwnMeasuredCrossWidths() {
         val values = blouseMeasurements()
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
