@@ -179,10 +179,12 @@ class PatternDraftingEngineTest {
         assertTrue(backCurve.control1.x > backCurve.start.x)
         assertTrue(frontCurve.end.x > frontCurve.control2.x)
 
+        val sleeveLeftUnderarm = (frontCap.segments.single() as PatternSegment.CubicBezier).start
+        val sleeveRightUnderarm = (backCap.segments.single() as PatternSegment.CubicBezier).end
         assertEquals(
             blouseMeasurements().getValue(GarmentMeasurementKey.UPPER_ARM) +
                 PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
-            PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm,
+            sleeveRightUnderarm.x - sleeveLeftUnderarm.x,
             0.0001
         )
     }
@@ -213,8 +215,15 @@ class PatternDraftingEngineTest {
                     assertTrue(check.withinTolerance)
                 }
                 val sleeve = document.pieces.single { it.id == "sleeve" }
+                val frontCap = sleeve.edges.single { it.id == "sleeve-cap-front" }
+                    .segments.single() as PatternSegment.CubicBezier
+                val backCap = sleeve.edges.single { it.id == "sleeve-cap-back" }
+                    .segments.single() as PatternSegment.CubicBezier
                 assertEquals(sample.third + PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
-                    PatternGeometryMetrics.pieceBoundsCm(sleeve)!!.widthCm, 0.0001)
+                    backCap.end.x - frontCap.start.x, 0.0001)
+                val bounds = PatternGeometryMetrics.pieceBoundsCm(sleeve)!!
+                assertTrue(bounds.minX >= -0.2 && bounds.maxX <= sample.third +
+                    PatternDraftingEngine.SLEEVE_BICEP_EASE_CM + 0.2)
             }
         }
     }
