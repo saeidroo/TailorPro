@@ -113,6 +113,31 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun nativeEngineUsesArmstrongSizeTenCenterlineLandmarksForBothBodices() {
+        val inch = 2.54
+        val values = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BODICE_LENGTH] = 14.625 * inch
+            this[GarmentMeasurementKey.FRONT_FULL_LENGTH] = 17.625 * inch
+            this[GarmentMeasurementKey.BACK_BODICE_LENGTH] = 16.75 * inch
+            this[GarmentMeasurementKey.BACK_FULL_LENGTH] = 17.5 * inch
+        }
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+
+        fun centerEndpoint(pieceId: String): PatternPointCm =
+            (document.pieces.single { it.id == pieceId }.edges.single { it.id == "$pieceId-center" }
+                .segments.single() as PatternSegment.Line).end
+
+        fun waistlineY(pieceId: String): Double =
+            document.pieces.single { it.id == pieceId }.internalLines
+                .single { it.id == "$pieceId-waistline" }.points.last().y
+
+        assertEquals(3.125 * inch, centerEndpoint("front").y, 0.0001)
+        assertEquals(0.75 * inch, centerEndpoint("back").y, 0.0001)
+        assertEquals(17.625 * inch + 0.125 * inch, waistlineY("front"), 0.0001)
+        assertEquals(17.5 * inch, waistlineY("back"), 0.0001)
+    }
+
+    @Test
     fun frontAndBackArmholesUseTheirOwnMeasuredCrossWidths() {
         val values = blouseMeasurements()
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
