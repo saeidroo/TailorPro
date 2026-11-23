@@ -12,8 +12,8 @@ object PatternSvgRenderer {
         document: TailorPatternDocument,
         marginCm: Double = DEFAULT_MARGIN_CM
     ): String {
-        require(marginMm.isFinite() && marginMm >= 0.0) {
-            "marginMm must be finite and non-negative"
+        require(marginCm.isFinite() && marginCm >= 0.0) {
+            "marginCm must be finite and non-negative"
         }
         val errors = document.validate()
         require(errors.isEmpty()) { "Cannot render invalid pattern: ${errors.joinToString("؛ ")}" }
@@ -21,10 +21,10 @@ object PatternSvgRenderer {
         val bounds = document.pieces.mapNotNull { PatternGeometryMetrics.pieceBoundsCm(it) }
         require(bounds.isNotEmpty()) { "Pattern has no drawable geometry" }
 
-        val minX = bounds.minOf { it.minX } - marginMm
-        val minY = bounds.minOf { it.minY } - marginMm
-        val maxX = bounds.maxOf { it.maxX } + marginMm
-        val maxY = bounds.maxOf { it.maxY } + marginMm
+        val minX = bounds.minOf { it.minX } - marginCm
+        val minY = bounds.minOf { it.minY } - marginCm
+        val maxX = bounds.maxOf { it.maxX } + marginCm
+        val maxY = bounds.maxOf { it.maxY } + marginCm
         val width = maxX - minX
         val height = maxY - minY
         require(width > 0.0 && height > 0.0) { "Pattern drawing has zero dimensions" }
