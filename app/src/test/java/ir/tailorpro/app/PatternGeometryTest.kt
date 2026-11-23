@@ -7,16 +7,16 @@ import org.junit.Test
 class PatternGeometryTest {
     private fun rectangleDocument(): TailorPatternDocument {
         val points = listOf(
-            PatternPointMm(0.0, 0.0),
-            PatternPointMm(100.0, 0.0),
-            PatternPointMm(100.0, 60.0),
-            PatternPointMm(0.0, 60.0)
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(100.0, 0.0),
+            PatternPointCm(100.0, 60.0),
+            PatternPointCm(0.0, 60.0)
         )
         val edges = points.indices.map { index ->
             PatternEdge(
                 id = "edge-${index + 1}",
                 segments = listOf(PatternSegment.Line(points[index], points[(index + 1) % points.size])),
-                seamAllowanceMm = 10.0
+                seamAllowanceCm = 10.0
             )
         }
         return TailorPatternDocument(
@@ -30,8 +30,8 @@ class PatternGeometryTest {
                     title = "قطعه آزمایشی جلو",
                     edges = edges,
                     grainline = PatternGrainline(
-                        PatternPointMm(50.0, 10.0),
-                        PatternPointMm(50.0, 50.0)
+                        PatternPointCm(50.0, 10.0),
+                        PatternPointCm(50.0, 50.0)
                     ),
                     label = PatternLabel("جلو", cutQuantity = 1)
                 )
@@ -40,7 +40,7 @@ class PatternGeometryTest {
     }
 
     @Test
-    fun closedRectangleWithMillimetreGeometryIsValid() {
+    fun closedRectangleWithCentimetreGeometryIsValid() {
         assertTrue(rectangleDocument().validate().toString(), rectangleDocument().validate().isEmpty())
     }
 
@@ -63,8 +63,8 @@ class PatternGeometryTest {
                 changed[1] = changed[1].copy(
                     segments = listOf(
                         PatternSegment.Line(
-                            PatternPointMm(101.0, 0.0),
-                            PatternPointMm(100.0, 60.0)
+                            PatternPointCm(101.0, 0.0),
+                            PatternPointCm(100.0, 60.0)
                         )
                     )
                 )
@@ -108,10 +108,10 @@ class PatternGeometryTest {
             changed[0] = changed[0].copy(
                 segments = listOf(
                     PatternSegment.CubicBezier(
-                        start = PatternPointMm(0.0, 0.0),
-                        control1 = PatternPointMm(Double.NaN, 10.0),
-                        control2 = PatternPointMm(80.0, 10.0),
-                        end = PatternPointMm(100.0, 0.0)
+                        start = PatternPointCm(0.0, 0.0),
+                        control1 = PatternPointCm(Double.NaN, 10.0),
+                        control2 = PatternPointCm(80.0, 10.0),
+                        end = PatternPointCm(100.0, 0.0)
                     )
                 )
             )
@@ -127,8 +127,8 @@ class PatternGeometryTest {
             pieces = rectangleDocument().pieces.map { piece ->
                 piece.copy(
                     grainline = PatternGrainline(
-                        PatternPointMm(20.0, 20.0),
-                        PatternPointMm(20.0, 20.0)
+                        PatternPointCm(20.0, 20.0),
+                        PatternPointCm(20.0, 20.0)
                     )
                 )
             }
