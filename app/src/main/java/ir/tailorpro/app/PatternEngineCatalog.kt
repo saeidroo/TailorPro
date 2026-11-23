@@ -81,6 +81,7 @@ object PatternEngineCatalog {
     private val dress = map(
         "bust" to GarmentMeasurementKey.BUST,
         "waist" to GarmentMeasurementKey.WAIST,
+        "hip" to GarmentMeasurementKey.HIP,
         "shoulder" to GarmentMeasurementKey.SHOULDER,
         "back" to GarmentMeasurementKey.BACK_BODICE_LENGTH,
         "len" to GarmentMeasurementKey.DRESS_LENGTH,
