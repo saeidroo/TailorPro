@@ -265,12 +265,12 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
 | --- | --- | --- | --- |
 | A–B vertical framework | Full length (6) + 1/8 in | BodiceCenterlineLandmarks.front() creates A–B and B is the waist reference | Centerline framework integrated; other front geometry remains heuristic |
-| A–C shoulder framework | Across shoulder (14) − 1/8 in; square 3 in | One shared full tip-to-tip SHOULDER, halved for both pieces | Wrong semantic input; separate front/back values required |
+| A–C shoulder framework | Across shoulder (14) − 1/8 in; square 3 in | FRONT_ACROSS_SHOULDER; BodiceShoulderLandmarks.front() | Integrated; measured front guide C is used |
 | B–D center line | Center-front length (5); square 4 in | FRONT_BODICE_LENGTH locates D; D is the provisional neckline and center-edge endpoint | D endpoint integrated; 4-inch square-out remains a construction reference only |
 | B–E front width | Bust arc (17) + 1/4 in; square 11 in from E | BUST/4 + ease/4 | Not equivalent; front bust arc missing |
-| B–G shoulder slope | Shoulder slope (7) + 1/8 in, touching C line | Fixed shoulderDrop = 3.0 | Heuristic; source input missing |
+| B–G shoulder slope | Shoulder slope (7) + 1/8 in, touching C line | FRONT_SHOULDER_SLOPE; measured intersection G | Integrated; source length and 3-inch guide validated |
 | G–H bust level | Bust depth (9) | No direct coordinate; armhole depth estimated from bust circumference | Missing; bust depth must be independent |
-| G–I shoulder tip | Shoulder length (13) | Shared shoulder half-span | Missing; shoulder length is not total shoulder span |
+| G–I shoulder/neck endpoint | Shoulder length (13) | SHOULDER_LENGTH; measured I endpoint | Integrated; G–I equals #13 |
 | J–K bust point location | Bust span (10) + 1/4 in | BUST_POINT_DISTANCE exists but is not used by this draft | Existing field requires endpoint audit and adapter wiring |
 | D–L midline | One-half D–J | No explicit source construction | Missing |
 | L–M chest guideline | Across chest (15) + 1/4 in | FRONT_CROSS / 2 influences heuristic Bézier controls | Partial semantic relation only; curve does not anchor the source landmark |
@@ -280,19 +280,19 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | P–Q waist arc | Waist arc (19) + 1/4 in ease, less B–F; dart legs measured from K–F | WAIST/4 + bustEase/4 and one calculated intake | Not equivalent; front waist arc and source dart placement missing |
 | Dart point | 5/8 in from bust point; redraw dart legs | Dart apex based on neck depth and waist Y | Heuristic; does not use bust point |
 | Armhole | Curve rule touches G, M, and square line | Cubic curve controls from shoulder tip, cross half-width and estimated depth | Not source-traceable; source guide points absent |
-| Neckline | Curve I to D, inside angle by 1/8 in | D is now source-measurement-driven; I/shoulder endpoint and curve shaping remain heuristic | Partially integrated; source shoulder geometry and angle correction absent |
+| Neckline | Curve I to D, inside angle by 1/8 in | D from #5; I from #13 and #14 | Endpoints integrated; curve shape and 1/8-inch angle correction remain provisional |
 
 ### Back bodice sequence (printed pp. 48–49)
 
 | Armstrong construction step | Source input / operation | Current TailorPro mapping | Status |
 | --- | --- | --- | --- |
 | A–B vertical framework | Full length (6) | BodiceCenterlineLandmarks.back() creates A–B and B is the waist reference | Centerline framework integrated; other back geometry remains heuristic |
-| A–C shoulder framework | Across shoulder (14); square 3 in | Shared SHOULDER / 2 | Wrong semantic input; back across-shoulder is separate |
+| A–C shoulder framework | Across shoulder (14); square 3 in | BACK_ACROSS_SHOULDER; measured guide C | Integrated; back value is independent from front |
 | B–D center line | Center-back length (5); square 4 in | BACK_BODICE_LENGTH locates D; D is the provisional neckline and center-edge endpoint | D endpoint integrated; 4-inch square-out remains a construction reference only |
 | B–E back width | Back arc (18) + 3/4 in | BUST/4 + ease/4 | Not equivalent; back arc missing |
-| A–F back neck | Back neck (12) + 1/8 in | Fixed neckWidth | Missing distinct back-neck input |
-| B–G shoulder slope | Shoulder slope (7) + 1/8 in | Fixed shoulderDrop = 3.0 | Heuristic; source slope input missing |
-| F–H shoulder length | Shoulder length (13) + 1/2 in | Shared shoulder half-span | Missing; shoulder length is independent |
+| A–F back neck | Back neck (12) + 1/8 in | NECK circumference / 5, plus 1/8 in | Integrated; derived Back Neck #12 locates F |
+| B–G shoulder slope | Shoulder slope (7) + 1/8 in | BACK_SHOULDER_SLOPE; measured intersection G | Integrated; source length and 3-inch guide validated |
+| F–H shoulder length | Shoulder length (13) + 1/2 in; line passes through G | SHOULDER_LENGTH; measured H endpoint along F–G | Integrated; F–H equals #13 + 1/2 in |
 | B–I dart placement | Dart placement (20) | Dart center derived from waist width | Missing |
 | B–J waist width | Waist arc (19) + 1 1/2 in dart intake + 1/4 in ease (standard size) | Shared waist quarter and same calculated intake as front | Not equivalent; back waist arc and source dart allocation missing |
 | I–K dart intake / L center | Source intake and center | One symmetric project heuristic intake | Not source-traceable |
@@ -303,7 +303,7 @@ Source checked against the accessible Chapter 3 text: front bodice draft, printe
 | P–Q shoulder dart | 3 in direction O; 1/4 in offset and balanced dart legs | No equivalent | Missing |
 | D–S / S–T back guideline | One-quarter D–B; across back (16) | BACK_CROSS / 2 used only as Bézier control input | Partial semantic relation; landmark is not constructed |
 | Armhole | French curve touches H, T, N and square line | Cubic curve from heuristic controls | Not source-traceable |
-| Neckline | 3/8 in angle and curve F to D | Fixed neck width/depth clamps | Heuristic |
+| Neckline | 3/8 in angle and curve F to D | F from derived Back Neck #12; D from Center Length #5 | Endpoints integrated; 3/8-inch angle and curve shaping remain provisional |
 
 
 
@@ -313,17 +313,17 @@ The Chapter 2 measurement chart lists shoulder length (#13) as one measurement, 
 
 ### Consequences for the current engine
 
-The current implementation uses quarter-circumference values for bust, waist and hip; a shared shoulder half-span; fixed shoulder drop; estimated armhole depth; formula-derived dart intake; and one generic dart per bodice. Armstrong's Chapter 3 instead constructs front and back from independent arcs, separate front/back across-shoulder and slope landmarks, one shoulder-length input, front bust-point geometry, different waist/dart operations, and distinct armhole guide points.
+The current implementation uses quarter-circumference values for bust, waist and hip; estimated armhole depth; formula-derived dart intake; and one generic dart per bodice. The measured front/back shoulder landmarks are now source-driven, but Armstrong's Chapter 3 also requires independent bust/back arcs, front bust-point geometry, different waist/dart operations, and distinct armhole guide points.
 
-Accordingly, quarterBust, shoulderHalf, armholeDepth, shoulderDrop, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. Changing their constants cannot make the draft Armstrong-compliant.
+Accordingly, quarterBust, armholeDepth, dartIntake, frontWaistX, backWaistX, and the current Bézier armhole controls are not source-equivalent. The previous shoulderHalf and fixed shoulderDrop approximations have been replaced by measured shoulder landmarks. Changing the remaining heuristic constants cannot make the draft Armstrong-compliant.
 
 ### Safe implementation order
 
-1. Define distinct Persian-described keys for front/back across shoulder and shoulder slope; shoulder length; front bust arc; back arc; bust depth and span; front/back dart placement; front/back waist arc; side length; and back neck. The separate front/back Full Length (#6) keys already exist.
-2. Verify endpoints, tape path, posture and repeatability against the source figures before exposing each key in the customer form.
-3. Wire each approved key through garment requirements, UI, JSON persistence, legacy handling, adapter, engine and tests as one compatibility-reviewed change.
-4. Implement numbered source construction as explicit named points and constraints; do not retain heuristic coordinates as silent fallbacks.
-5. Reconstruct the sleeve only after source-based front and back armscyes exist; then walk the sleeve cap against each matching armscye and validate notches/ease.
+1. Add and trace the remaining front bust arc, back arc, bust depth/span, front/back dart placement, front/back waist arc, and side-length measurements.
+2. Implement source-derived bust/back arcs and their guide points before replacing the armhole curve.
+3. Implement independent front/back waist arcs and dart placement/intake, including the back shoulder dart.
+4. Reconstruct the armscyes from the source guide points; only then walk the sleeve cap against each matching armscye and validate notches/ease.
+5. Add explicit right/left shoulder asymmetry capture and fitting correction rather than silently mirroring the current front/back values.
 6. Keep all three blocks preliminary and NOT APPROVED FOR CUTTING until automated tests, a functioning Android CI build, 1:1 print checks, and toile/fitting review are completed.
 
 Source: Helen Joseph-Armstrong, Patternmaking for Fashion Design, 5th ed., Chapter 3, Front Bodice Draft (printed pp. 46–47) and Back Bodice Draft (printed pp. 48–49). Accessible Pearson page-place preview: https://api.pageplace.de/preview/DT0400.9781292037486_A24622054/preview-9781292037486_A24622054.pdf
@@ -386,9 +386,9 @@ constructs `BodiceCenterlineLandmarks` for each side:
 - B sets the waistline; D is the endpoint of the provisional neckline curve
   and the upper endpoint of the center edge.
 
-The #5 value is not used as a vertical coordinate by itself. The remaining
-neckline start, shoulder geometry, armscye, dart shaping and waist shaping are
-still heuristic. Preserve the #5 and #6 persisted keys and existing customer
+The #5 value is not used as a vertical coordinate by itself. Centerline and
+shoulder landmarks now drive the waist, neckline endpoints and shoulder seams;
+neckline curve shaping, armscye, darts and waist shaping remain heuristic. Preserve the #5 and #6 persisted keys and existing customer
 values; do not alias or migrate one into the other. This partial integration
 does not make the block source-complete or approved for cutting.
 
@@ -406,11 +406,10 @@ The helper validates that D lies between A and B. Unit tests cover front/back
 segment lengths, the front-only allowance, the 4-inch square-out, and invalid
 landmark combinations.
 
-Integration boundary: A–B/B–D now drive the waist point B and the D endpoint
-used by the provisional neckline and center edge. The opposite neckline endpoint,
-shoulder points, armhole, dart and waist shaping are still heuristic; the 4-inch
-square-out is not yet used to construct the rest of the bodice. The pattern
-remains preliminary and is not approved for cutting.
+Integration boundary: A–B/B–D and the measured shoulder construction now drive
+points B, D, I/F, G and the shoulder-tip endpoint. The 4-inch square-out remains
+a construction reference, and bust/back arcs, darts, side shaping and armscye
+are still heuristic. The pattern remains preliminary and is not approved for cutting.
 
 ## Customer-facing labels and storage compatibility
 
@@ -420,8 +419,8 @@ The existing persisted keys remain `FRONT_BODICE_LENGTH` and
 `طول مرکزی جلو (#5)` and `طول مرکزی پشت (#5)`. This is a terminology correction,
 not a data migration. The engine now uses the tested A–B/B–D landmarks: #6 locates waist point B
 (and includes the front-only 1/8-inch allowance), while #5 locates point D and
-therefore the center-front/back neckline endpoint. The remaining shoulder,
-neckline-start, armhole, dart and waist shaping are still heuristic.
+therefore the center-front/back neckline endpoint. Shoulder endpoints now use
+#7/#12/#13/#14; neckline curve shaping, armhole, dart and waist shaping remain heuristic.
 
 
 ## Existing NECK_TO_WAIST key is not an automatic #6 substitute
