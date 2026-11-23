@@ -41,6 +41,7 @@ class BasicTopPatternDraftingTest {
                 GarmentMeasurementKey.BUST to measurements.bust,
                 GarmentMeasurementKey.WAIST to measurements.waist,
                 GarmentMeasurementKey.HIP to measurements.hip,
+                GarmentMeasurementKey.WAIST_TO_HIP to requireNotNull(measurements.waistToHip),
                 GarmentMeasurementKey.SHOULDER to measurements.shoulder,
                 GarmentMeasurementKey.BACK_BODICE_LENGTH to measurements.backLength,
                 GarmentMeasurementKey.FRONT_BODICE_LENGTH to measurements.backLength + 2.0,
@@ -97,6 +98,7 @@ class BasicTopPatternDraftingTest {
     fun zeroDesignEaseIsAllowedButNegativeEaseIsRejected() {
         assertTrue(measurements.copy(ease = 0.0).validate().isEmpty())
         assertTrue(measurements.copy(ease = -0.1).validate().isNotEmpty())
+        assertTrue(measurements.copy(waistToHip = null).validate().isNotEmpty())
     }
 
     @Test
