@@ -167,6 +167,7 @@ object GarmentCatalog {
         GarmentMeasurementKey.ARMHOLE
     )
     /** Only native blouse blocks currently require the measured waist-to-hip depth. */
+    // WAIST_TO_HIP is intentionally limited to the three models with native drafting support.
     private val nativeBlouseMeasurements = womensShirtMeasurements +
         GarmentMeasurementKey.WAIST_TO_HIP
     /** اندازه‌های پایه تی‌شرت مردانه؛ بدون اندازه‌های اختصاصی لباس‌های جذب زنانه. */
