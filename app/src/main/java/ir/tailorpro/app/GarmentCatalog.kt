@@ -91,6 +91,7 @@ object GarmentCatalog {
     )
     private val dressBody = upperBody + setOf(
         GarmentMeasurementKey.HIP, GarmentMeasurementKey.DRESS_LENGTH,
+        GarmentMeasurementKey.SKIRT_LENGTH,
         GarmentMeasurementKey.BUST_POINT_DISTANCE, GarmentMeasurementKey.BUST_HEIGHT
     )
 
@@ -180,7 +181,8 @@ object GarmentCatalog {
     )
     private val dressMeasurements = fittedBodiceMeasurements + setOf(
         GarmentMeasurementKey.HIP,
-        GarmentMeasurementKey.DRESS_LENGTH
+        GarmentMeasurementKey.DRESS_LENGTH,
+        GarmentMeasurementKey.SKIRT_LENGTH
     )
 
     private fun measurementsFor(garment: GarmentDefinition): Set<GarmentMeasurementKey> {
@@ -222,7 +224,8 @@ object GarmentCatalog {
         val childDress = childUpper + setOf(
             GarmentMeasurementKey.WAIST,
             GarmentMeasurementKey.HIP,
-            GarmentMeasurementKey.DRESS_LENGTH
+            GarmentMeasurementKey.DRESS_LENGTH,
+            GarmentMeasurementKey.SKIRT_LENGTH
         )
         val childSkirt = setOf(
             GarmentMeasurementKey.CHILD_HEIGHT,
