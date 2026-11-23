@@ -50,6 +50,8 @@ class CatalogValidationTest {
         assertTrue(back.contains("Full length شماره ۶ نیست"))
         assertEquals("طول مرکزی جلو (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).key.label)
         assertEquals("طول مرکزی پشت (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).key.label)
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_FULL_LENGTH).instruction.contains("قد کامل جلو"))
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.BACK_FULL_LENGTH).instruction.contains("قد کامل پشت"))
     }
 
     @Test
@@ -58,6 +60,9 @@ class CatalogValidationTest {
         assertTrue(field.instruction.contains("یک مقدار مشترک است"))
         assertTrue(field.instruction.contains("جایگزین Full Length (#6) مستقل جلو و پشت"))
         assertEquals("قد کنار گردن تا کمر (عمومی)", field.key.label)
+        val blouse = requireNotNull(GarmentCatalog.findById("w_blouse"))
+        assertTrue(GarmentMeasurementKey.FRONT_FULL_LENGTH in blouse.measurementKeys)
+        assertTrue(GarmentMeasurementKey.BACK_FULL_LENGTH in blouse.measurementKeys)
     }
 
     @Test
