@@ -283,6 +283,76 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicSubdivisionFindsCrossingWithKnownParameters() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(2.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(0.0, 1.0),
+            PatternPointCm(2.0, 1.0), PatternPointCm(2.0, 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(first, second, 1e-5)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(1, result.intersections.size)
+        assertEquals(0.5, result.intersections.single().lineParameter, 1e-3)
+        assertEquals(0.5, result.intersections.single().curveParameter, 1e-3)
+        assertTrue(result.intersections.single().residualCm <= 2e-5)
+    }
+
+    @Test
+    fun cubicCubicSubdivisionFindsTangentialContact() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, -1.0),
+            PatternPointCm(2.0, -1.0), PatternPointCm(3.0, 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(first, second, 1e-5)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertTrue(result.intersections.any {
+            kotlin.math.abs(it.lineParameter - 0.5) < 1e-3 &&
+                kotlin.math.abs(it.curveParameter - 0.5) < 1e-3
+        })
+    }
+
+    @Test
+    fun cubicCubicSubdivisionReportsExactCoincidentCurvesAsOverlap() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(curve, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.OVERLAP, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
+    fun cubicCubicSubdivisionFindsNoIntersectionForSeparatedCurves() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 2.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 2.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(first, second)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun reportsLineCubicCollinearOverlapAsAmbiguous() {
         val line = PatternSegment.Line(
             PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)
