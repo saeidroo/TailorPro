@@ -474,6 +474,36 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun seamJoinCheckRejectsMissingPieceOrEdgeReferencesInsteadOfCountingZeroLength() {
+        val front = rectanglePiece("front", 50.0, 60.0)
+        val sleeve = rectanglePiece("sleeve", 52.0, 60.0)
+        val missingEdgeDocument = TailorPatternDocument(
+            id = "missing-seam-edge", garmentId = "test", designVersion = "1", revision = 1,
+            pieces = listOf(front, sleeve),
+            seamJoins = listOf(PatternSeamJoin(
+                id = "invalid-join",
+                firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "does-not-exist"))),
+                secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", "e1"))),
+                expectedEaseCm = 2.0
+            ))
+        )
+        val edgeFailure = runCatching { PatternGeometryMetrics.checkSeamJoins(missingEdgeDocument) }.exceptionOrNull()
+        assertTrue(edgeFailure is IllegalArgumentException)
+        assertTrue(edgeFailure!!.message!!.contains("لبه مرجع"))
+
+        val missingPieceDocument = missingEdgeDocument.copy(
+            seamJoins = listOf(PatternSeamJoin(
+                id = "invalid-piece-join",
+                firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("unknown-piece", "e1"))),
+                secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", "e1"))),
+                expectedEaseCm = 2.0
+            ))
+        )
+        val pieceFailure = runCatching { PatternGeometryMetrics.checkSeamJoins(missingPieceDocument) }.exceptionOrNull()
+        assertTrue(pieceFailure is IllegalArgumentException)
+        assertTrue(pieceFailure!!.message!!.contains("قطعه مرجع"))
+    }
+    @Test
     fun emptyAndDegenerateEdgesKeepZeroLengthMetric() {
         assertEquals(0.0, PatternGeometryMetrics.edgeLengthCm(PatternEdge("empty", emptyList())), 0.0)
         val point = PatternPointCm(2.0, 3.0)
