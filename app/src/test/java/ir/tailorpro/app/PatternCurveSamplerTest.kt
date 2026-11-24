@@ -375,6 +375,26 @@ class PatternCurveSamplerTest {
         assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-9)
     }
 
+
+    @Test
+    fun adaptiveArcLengthStopsAtTheGlobalEvaluationBudget() {
+        val edge = PatternEdge("evaluation-budget", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(2.0, 7.0),
+                PatternPointCm(8.0, -3.0),
+                PatternPointCm(10.0, 4.0)
+            )
+        ))
+        val measured = PatternCurveSampler.measureArcLengthCm(
+            edge, absoluteToleranceCm = 1e-300, maxDepth = 30
+        )
+        assertFalse(measured.converged)
+        assertTrue(measured.functionEvaluations <= 65_536)
+        assertTrue(measured.functionEvaluations > 0)
+        assertEquals(Double.MAX_VALUE, measured.estimatedAbsoluteErrorCm, 0.0)
+    }
+
     @Test
     fun adaptiveArcLengthHandlesInteriorStationaryPointAndReversal() {
         // x(t) = (t - 0.5)^2: the derivative is zero at t=0.5
