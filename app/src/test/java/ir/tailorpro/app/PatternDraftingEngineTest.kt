@@ -1794,7 +1794,7 @@ class PatternDraftingEngineTest {
 
 
     @Test
-    fun armholeAndSleeveCapCurvesDoNotReverseHorizontalDirectionAcrossBaseBlocksAndSizes() {
+    fun armholeAndSleeveCapCurvesFollowTheirExpectedHorizontalDirectionAcrossBaseBlocksAndSizes() {
         val samples = listOf(
             Triple(78.0, 28.0, 25.0),
             Triple(92.0, 29.0, 30.0),
@@ -1823,25 +1823,39 @@ class PatternDraftingEngineTest {
                 )
                 curves.forEach { (id, edge) ->
                     val curve = edge.segments.single() as PatternSegment.CubicBezier
-                    val direction = curve.end.x.compareTo(curve.start.x)
-                    assertTrue("Curve $id must have nonzero horizontal span", direction != 0)
-                    var previousX = curve.start.x
-                    (1..256).forEach { index ->
+                    val xs = (0..256).map { index ->
                         val t = index / 256.0
                         val u = 1.0 - t
-                        val x = u * u * u * curve.start.x +
+                        u * u * u * curve.start.x +
                             3.0 * u * u * t * curve.control1.x +
                             3.0 * u * t * t * curve.control2.x +
                             t * t * t * curve.end.x
-                        assertTrue(
-                            "$garmentId/$id reverses horizontal direction at t=$t",
-                            (x - previousX) * direction >= -1e-8
-                        )
-                        previousX = x
+                    }
+                    if (id == "back-armhole") {
+                        // منحنی پشت باید در T به خط راهنما برسد و در همان نقطه جهت افقی را عوض کند.
+                        val firstDirection = xs[128].compareTo(xs.first())
+                        val secondDirection = xs.last().compareTo(xs[128])
+                        assertTrue("Back armhole must reach a distinct guide extremum", firstDirection != 0)
+                        assertTrue("Back armhole must leave the guide toward its endpoint", secondDirection != 0)
+                        xs.zipWithNext().forEachIndexed { index, (previous, current) ->
+                            val direction = if (index < 128) firstDirection else secondDirection
+                            assertTrue(
+                                "$garmentId/$id has an extra horizontal reversal at sample $index",
+                                (current - previous) * direction >= -1e-8
+                            )
+                        }
+                    } else {
+                        val direction = curve.end.x.compareTo(curve.start.x)
+                        assertTrue("Curve $id must have nonzero horizontal span", direction != 0)
+                        xs.zipWithNext().forEachIndexed { index, (previous, current) ->
+                            assertTrue(
+                                "$garmentId/$id reverses horizontal direction at sample $index",
+                                (current - previous) * direction >= -1e-8
+                            )
+                        }
                     }
                 }
             }
         }
     }
-
 }
