@@ -271,3 +271,23 @@ Sources:
   https://dokumen.pub/patternmaking-for-fashion-design-fifth-editionpearson-new-international-edition-129202481x-9781292024813-9781292037486-1292037482.html
 - Pearson book page and table of contents:
   https://www.pearson.com/en-us/pearsonplus/p/9780137549436
+
+### Pattern-piece consequence of asymmetry
+
+The current engine creates one front half-pattern with `cutOnFold = true`
+(except the shirt placket case) and one back half-pattern with
+`cutQuantity = 2`. Both are built from one set of front/back shoulder
+landmarks. Therefore, simply storing right/left values and continuing to cut
+the front on the fold would discard the very asymmetry being captured.
+
+A genuine asymmetric implementation needs four independently traceable bodice
+halves (front-wearer's-right, front-wearer's-left, back-wearer's-right,
+back-wearer's-left), with explicit orientation and cut instructions. It must
+also revisit side seams, shoulder seams, armhole-to-sleeve joins, notches,
+grainlines, dart placement, and mirrored coordinates. The existing sleeve
+piece and seam-join model currently has one front armhole and one back armhole;
+it cannot prove fit for four different armholes. Do not enable side-specific
+drafting until those relationships and cut quantities are represented and
+tested. Capturing right/left body values can be delivered first, but the UI
+must clearly state that the preliminary block still uses its legacy symmetric
+inputs until the asymmetric engine is complete.
