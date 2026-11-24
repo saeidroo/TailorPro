@@ -116,6 +116,41 @@ class PatternCurveSamplerTest {
         PatternCurveSampler.measureArcLengthCm(edge, absoluteToleranceCm = 0.0)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun adaptiveArcLengthRejectsDiscontinuousSegmentsInsteadOfMeasuringDisconnectedPieces() {
+        val edge = PatternEdge(
+            "discontinuous-arc",
+            listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0)),
+                PatternSegment.CubicBezier(
+                    PatternPointCm(3.0, 0.0),
+                    PatternPointCm(4.0, 1.0),
+                    PatternPointCm(5.0, 1.0),
+                    PatternPointCm(6.0, 0.0)
+                )
+            )
+        )
+        PatternCurveSampler.measureArcLengthCm(edge)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun adaptiveArcLengthRejectsNonFiniteCurveCoordinates() {
+        val edge = PatternEdge("non-finite-arc", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(1.0, Double.NaN),
+                PatternPointCm(2.0, 1.0),
+                PatternPointCm(3.0, 0.0)
+            )
+        ))
+        PatternCurveSampler.measureArcLengthCm(edge)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun adaptiveArcLengthRejectsAnEmptyEdge() {
+        PatternCurveSampler.measureArcLengthCm(PatternEdge("empty-arc", emptyList()))
+    }
+
     @Test
     fun measuresDistanceToStraightPatternEdge() {
         val edge = PatternEdge(
