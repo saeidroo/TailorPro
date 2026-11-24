@@ -421,12 +421,19 @@ object PatternDraftingEngine {
             val dartCenter = dartPlacement + dartIntake / 2.0
             val dartHalf = dartIntake / 2.0
             val dartApex = if (front) {
-                // Figure 4 places the final dart point 5/8 inch from bust point K.
-                // K is the endpoint of J–K from Figure 2; H is only the bust-depth
-                // landmark on G–B. The exact offset direction still needs figure-level
-                // verification, so this H-based vertical point remains a placeholder.
-                // Do not treat this as the source-derived final dart apex.
-                PatternPointCm(frontBustLevel.x, frontBustLevel.y + 1.5875)
+                // Figure 4 places the dart point 5/8 inch below bust point K.
+                // K lies on the G–B bust-depth line; "below" follows K toward waist
+                // point B along that same construction line (not a global vertical).
+                val towardWaistX = frontLandmarks.pointB.x - frontBustPointK.x
+                val towardWaistY = frontLandmarks.pointB.y - frontBustPointK.y
+                val towardWaistLength = frontBustPointK.distanceTo(frontLandmarks.pointB)
+                require(towardWaistLength > 1.5875) {
+                    "فاصله نقطه سینه K تا کمر B برای تعیین نوک پنس کافی نیست."
+                }
+                PatternPointCm(
+                    frontBustPointK.x + towardWaistX / towardWaistLength * 1.5875,
+                    frontBustPointK.y + towardWaistY / towardWaistLength * 1.5875
+                )
             } else {
                 // Figure 8: از L روی خط کمر، به‌اندازه طول پهلو (#11)
                 // منهای ۱ اینچ، عمود به بالا تا نقطه O رسم می‌شود.
@@ -519,6 +526,9 @@ object PatternDraftingEngine {
                         )))
                         add(PatternInternalLine("front-dart-equal-leg-k-r", listOf(
                             frontBustPointK, waistDart.pointR
+                        )))
+                        add(PatternInternalLine("front-dart-apex-offset-5-8", listOf(
+                            frontBustPointK, dartApex
                         )))
                     }
                         add(PatternInternalLine("back-side-square-down-3-16", backSquareConstruction!!))

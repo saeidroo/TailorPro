@@ -1976,6 +1976,14 @@ class PatternDraftingEngineTest {
             secondLeg.first().distanceTo(secondLeg.last()),
             0.000001
         )
+        val apexOffset = line(first, "front-dart-apex-offset-5-8")
+        assertEquals(1.5875, apexOffset.first().distanceTo(apexOffset.last()), 0.000001)
+        val waistCenter = line(first, "front-waist-arc-19").first()
+        val towardWaistX = waistCenter.x - apexOffset.first().x
+        val towardWaistY = waistCenter.y - apexOffset.first().y
+        val apexVectorX = apexOffset.last().x - apexOffset.first().x
+        val apexVectorY = apexOffset.last().y - apexOffset.first().y
+        assertTrue(apexVectorX * towardWaistX + apexVectorY * towardWaistY > 0.0)
     }
 
 }
