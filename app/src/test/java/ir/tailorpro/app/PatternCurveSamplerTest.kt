@@ -345,6 +345,35 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicNonDyadicTangencyIsNeverReportedAsFabricatedHit() {
+        val contact = 0.37
+        val q0 = contact * contact
+        val q1 = contact * contact - contact
+        val q2 = (1.0 - contact) * (1.0 - contact)
+        // Degree-elevated quadratic y(t) = (t - contact)^2. Its only
+        // contact with the baseline occurs at a non-dyadic parameter.
+        val p1 = (q0 + 2.0 * q1) / 3.0
+        val p2 = (2.0 * q1 + q2) / 3.0
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, q0), PatternPointCm(1.0, p1),
+            PatternPointCm(2.0, p2), PatternPointCm(3.0, q2)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-5, maxNodes = 100_000
+        )
+
+        // A singular tangency that the current subdivision/Newton solver
+        // cannot certify must remain explicitly unresolved, never a fake hit.
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun cubicCubicSubdivisionReportsExactCoincidentCurvesAsOverlap() {
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
