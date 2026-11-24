@@ -1255,6 +1255,57 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun armholeLandmarkGapDiagnosticsCharacterizeCurrentUnconstrainedCurves() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0),
+            Triple(92.0, 38.0, 30.0),
+            Triple(105.0, 40.0, 34.0),
+            Triple(120.0, 44.0, 38.0),
+            Triple(130.0, 45.0, 42.0)
+        )
+        val frontDistances = mutableListOf<Double>()
+        val backDistances = mutableListOf<Double>()
+
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                val front = document.pieces.single { it.id == "front" }
+                val back = document.pieces.single { it.id == "back" }
+                val frontLandmark = front.internalLines.single {
+                    it.id == "front-across-chest-15-l-m"
+                }.points.last()
+                val backLandmark = back.internalLines.single {
+                    it.id == "back-across-16-s-t"
+                }.points.last()
+
+                frontDistances += PatternCurveSampler.approximateDistanceToPointCm(
+                    front.edges.single { it.id == "front-armhole" }, frontLandmark
+                )
+                backDistances += PatternCurveSampler.approximateDistanceToPointCm(
+                    back.edges.single { it.id == "back-armhole" }, backLandmark
+                )
+            }
+        }
+
+        assertEquals(15, frontDistances.size)
+        assertEquals(15, backDistances.size)
+        assertTrue(frontDistances.all { it.isFinite() && it >= 0.0 })
+        assertTrue(backDistances.all { it.isFinite() && it >= 0.0 })
+
+        // Characterization only: the current heuristic Beziers are not constrained
+        // through M/T. Keep this explicit until source-derived curves replace them.
+        assertTrue("Current front curve unexpectedly appears to satisfy M in every sample",
+            frontDistances.any { it > 0.01 })
+        assertTrue("Current back curve unexpectedly appears to satisfy T in every sample",
+            backDistances.any { it > 0.01 })
+    }
+
+    @Test
     fun nativeArmholeShapeDiagnosticsCoverAllThreeBaseBlocksAcrossSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
