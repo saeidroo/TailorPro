@@ -460,4 +460,53 @@ class PatternCurveSamplerTest {
         assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-10)
     }
 
+    @Test
+    fun arcLengthSamplingInvertsNonUniformCubicParameterization() {
+        val edge = PatternEdge("non-uniform-line", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(10.0, 0.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        ))
+
+        val sample = PatternCurveSampler.sampleAtArcLengthOffset(edge, 5.0)
+
+        assertEquals(5.0, sample.point.x, 1e-6)
+        assertEquals(0.0, sample.point.y, 1e-9)
+        assertEquals(1.0, sample.tangentX, 1e-9)
+        assertEquals(0.0, sample.tangentY, 1e-9)
+        assertEquals(5.0, sample.offsetCm, 1e-9)
+        assertEquals(10.0, sample.totalLengthCm, 1e-6)
+    }
+
+    @Test
+    fun arcLengthSamplingCarriesOffsetAcrossConnectedSegments() {
+        val edge = PatternEdge("line-and-cubic", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(3.0, 0.0),
+                PatternPointCm(3.0, 0.0),
+                PatternPointCm(13.0, 0.0),
+                PatternPointCm(13.0, 0.0)
+            )
+        ))
+
+        val sample = PatternCurveSampler.sampleAtArcLengthOffset(edge, 8.0)
+
+        assertEquals(8.0, sample.point.x, 1e-6)
+        assertEquals(0.0, sample.point.y, 1e-9)
+        assertEquals(13.0, sample.totalLengthCm, 1e-6)
+        assertEquals(1.0, sample.tangentX, 1e-9)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun arcLengthSamplingRejectsOffsetBeyondMeasuredLength() {
+        val edge = PatternEdge("short-line", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0))
+        ))
+        PatternCurveSampler.sampleAtArcLengthOffset(edge, 2.1)
+    }
+
 }
