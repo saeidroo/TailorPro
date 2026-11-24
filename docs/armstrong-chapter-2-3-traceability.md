@@ -369,3 +369,120 @@ session/profile selection, validate that all required keys are present in the
 selected session (or require a deliberate merge action), and report mixed-age
 profiles before producing a draft. Until then, the existing per-key merge is
 compatibility behavior only.
+
+## Secure measurement-session migration gate — 2026-11-24
+
+This section is a security and data-preservation gate for the proposed next
+measurement metadata migration. It is a design record, not an implementation
+or a claim that database migration tests have passed.
+
+### Current security controls verified in source
+
+- `DatabaseKeyManager` creates a random 256-bit SQLCipher passphrase and
+  wraps it with AES-GCM. The wrapping key is held under Android Keystore and
+  is not exported as raw key material by the app.
+- The wrapped payload is stored in app-private preferences. If the wrapped
+  value exists but its Keystore key is missing, or the encrypted database
+  exists without its wrapped key, opening fails closed rather than silently
+  generating a replacement key or overwriting the database.
+- SQLCipher is initialized before the database helper is used.
+- The manifest explicitly sets `android:allowBackup="false"`.
+- The current database open path runs `PRAGMA integrity_check` and checks
+  that the customers table exists.
+- The plaintext legacy database is retained until the encrypted database
+  opens and table row counts have been compared.
+
+These controls are useful but do not prove complete protection of all
+customer information. Android documents that disabling Auto Backup may not
+disable every device-to-device transfer on all Android 12+ manufacturers.
+The app must not treat `allowBackup=false` alone as a complete backup
+exclusion policy.
+
+### Migration risks that must be closed before raising DATABASE_VERSION
+
+1. The current plaintext-to-SQLCipher conversion checks table row counts,
+   not a content-level comparison. Equal counts do not prove that every
+   measurement JSON value, scalar, foreign key, or metadata field survived.
+2. The current cleanup path deletes the plaintext legacy database after
+   those row-count checks. Do not strengthen or move this deletion earlier.
+   Before relying on cleanup, validate the required tables, per-row IDs,
+   measurement JSON/scalars, foreign-key consistency, and the expected
+   schema version in the encrypted copy. Preserve the source file on every
+   mismatch or exception.
+3. File deletion is not a guaranteed secure erase on flash storage. The
+   migration must minimize the lifetime of plaintext data, keep it inside
+   app-private storage, never copy it to logs/cache/external storage, and
+   explain the migration outcome to the user without exposing measurement
+   contents.
+4. The session UUID is an identifier, not an authentication secret. Do not
+   use it as a database key, access token, or authorization mechanism.
+   Do not put names, phone numbers, body measurements, or other personal
+   information inside the UUID or schema metadata.
+5. The Android Keystore key and encrypted database are coupled. Key loss
+   must remain a hard, recoverable support/error state; never respond by
+   deleting the database or generating a new passphrase over existing data.
+6. No explicit encrypted export/restore workflow is currently verified.
+   Do not imply that disabling backup gives users a recoverable backup.
+   Any future export must use authenticated encryption, a user-controlled
+   recovery secret or an independently protected key, and an explicit
+   restore-validation path.
+
+### Required transactional migration checks
+
+- Run schema alteration, deterministic legacy UUID backfill, schema-version
+  assignment, null/duplicate checks, and unique-index creation inside the
+  database upgrade transaction.
+- Use bound parameters for values; never interpolate customer values into
+  SQL. Keep all table and column identifiers fixed in source code.
+- Before creating the unique index, query for null and duplicate UUIDs and
+  abort on either condition. Do not repair collisions by silently changing
+  existing identities.
+- Verify every old row retains its primary key, customer ID, timestamp,
+  scalar columns, notes, and exact original sparse JSON text. A migration
+  must not parse-and-reserialize old JSON merely to add metadata.
+- Verify `PRAGMA foreign_key_check` returns no rows and
+  `PRAGMA integrity_check` returns `ok` after migration.
+- Test a failed migration and prove the transaction rolls back: old schema,
+  original row values, and the source plaintext file must remain available.
+- Test the plaintext-export path separately from opening/upgrading an
+  already encrypted SQLCipher database. They are distinct execution paths.
+- Verify both legacy `addMeasurement` and detailed
+  `addDetailedMeasurement` insert a fresh UUID and the current schema
+  version. Read paths must return metadata without changing old measurement
+  semantics.
+
+### Test-environment decision
+
+The inspected app module currently has JUnit and JSON unit-test dependencies,
+but no verified Robolectric, Android instrumentation runner, or SQLCipher
+database fixture test. Pure Kotlin unit tests cannot prove SQLiteOpenHelper,
+SQLCipher transaction, Android Keystore, plaintext export, or rollback
+behavior. Do not add production migration code or bump the database version
+until an executable Android/SQLCipher integration-test environment is
+available and both database-opening paths pass. A test plan or mocked SQL
+executor is not a substitute for those integration tests.
+
+### Security acceptance checklist
+
+- [ ] Confirm backup and device-transfer behavior on supported Android API
+      levels and document the real recovery policy.
+- [ ] Confirm no customer data, passphrase, wrapped payload, or SQLCipher
+      key is written to logs, crash reports, analytics, or external storage.
+- [ ] Confirm database and journal/temp files remain app-private and are
+      handled consistently by SQLCipher.
+- [ ] Confirm missing/corrupt Keystore key never triggers destructive reset.
+- [ ] Verify encrypted DB content, foreign keys, and all measurement values
+      before deleting any plaintext source copy.
+- [ ] Run real migration/rollback tests for encrypted and plaintext inputs.
+- [ ] Provide a deliberate encrypted backup/restore design before promising
+      cross-device recovery.
+
+Security references reviewed:
+- Android Keystore system:
+  https://developer.android.com/privacy-and-security/keystore
+- Android Auto Backup behavior and limitations:
+  https://developer.android.com/identity/data/autobackup
+- SQLCipher design and database encryption:
+  https://www.zetetic.net/sqlcipher/design/
+- SQLCipher Android integration:
+  https://www.zetetic.net/sqlcipher/sqlcipher-for-android-community/
