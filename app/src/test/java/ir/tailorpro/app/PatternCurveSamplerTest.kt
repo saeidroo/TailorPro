@@ -325,6 +325,37 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicFindsTwoDistinctCloseCrossingsWithoutMergingRoots() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val rootA = 0.45
+        val rootB = 0.451
+        // Degree-elevated quadratic y(t) = (t - rootA) * (t - rootB).
+        val q0 = rootA * rootB
+        val q1 = q0 - (rootA + rootB) / 2.0
+        val q2 = (1.0 - rootA) * (1.0 - rootB)
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, q0),
+            PatternPointCm(1.0, (q0 + 2.0 * q1) / 3.0),
+            PatternPointCm(2.0, (2.0 * q1 + q2) / 3.0),
+            PatternPointCm(3.0, q2)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-5, maxNodes = 100_000
+        )
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(2, result.intersections.size)
+        assertEquals(rootA, result.intersections[0].firstParameter, 1e-7)
+        assertEquals(rootB, result.intersections[1].firstParameter, 1e-7)
+        assertTrue(result.intersections[0].firstParameter < result.intersections[1].firstParameter)
+        assertTrue(result.intersections.all { it.residualCm <= 1e-10 })
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsTangentialContact() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
