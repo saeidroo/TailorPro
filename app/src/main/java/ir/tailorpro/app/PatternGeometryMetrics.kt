@@ -353,14 +353,21 @@ object PatternGeometryMetrics {
         }
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
 
-        val pieces = document.pieces.associateBy { it.id }
-        return document.seamPairs.mapNotNull { pair ->
-            val first = pieces[pair.firstPieceId]
-                ?.edges?.firstOrNull { it.id == pair.firstEdgeId } ?: return@mapNotNull null
-            val second = pieces[pair.secondPieceId]
-                ?.edges?.firstOrNull { it.id == pair.secondEdgeId } ?: return@mapNotNull null
+        val pieces = document.pieces.groupBy { it.id }
+        fun referencedEdge(pieceId: String, edgeId: String): PatternEdge {
+            val piece = pieces[pieceId]?.singleOrNull()
+                ?: throw IllegalArgumentException("قطعه مرجع در جفت درز پیدا نشد یا یکتا نیست: $pieceId")
+            return piece.edges.singleOrNull { it.id == edgeId }
+                ?: throw IllegalArgumentException("لبه مرجع در جفت درز پیدا نشد یا یکتا نیست: $pieceId/$edgeId")
+        }
+        return document.seamPairs.map { pair ->
+            val first = referencedEdge(pair.firstPieceId, pair.firstEdgeId)
+            val second = referencedEdge(pair.secondPieceId, pair.secondEdgeId)
             val firstLength = edgeLengthCm(first, curveSteps)
             val secondLength = edgeLengthCm(second, curveSteps)
+            require(firstLength.isFinite() && secondLength.isFinite()) {
+                "طول یکی از لبه‌های جفت درز معتبر نیست: ${pair.id}"
+            }
             val difference = abs(firstLength - secondLength)
             SeamLengthCheck(
                 seamPairId = pair.id,
