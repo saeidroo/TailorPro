@@ -225,3 +225,49 @@ values into both sides or silently treat one side as symmetric.
 that it represents a shoulder dart: it is currently labelled as the back dart
 placement (#20). A shoulder-dart measurement must not be mapped to it without
 a verified source landmark and drafting rule.
+
+## Source-verified side-specific bodice measurements — 2026-11-24
+
+A second source check against the Pearson-hosted Fifth Edition sample and the
+Chapter 2 measurement instructions confirms that the current single-value
+fields are insufficient for the book's personal measurement chart:
+
+| Chart item | Required observations | Measurement landmark / interpretation |
+| --- | --- | --- |
+| #7 shoulder slope | Front right, front left, back right, back left | Center line at waist to the marked shoulder tip; compare right and left. A difference greater than 1/8 inch (0.3175 cm) is treated as asymmetry in the source. |
+| #8 strap | Front right and front left | Shoulder/neck corner to the bottom of the waistband at the side seam. |
+| #11 side length | Front right and front left | Pin mark below the armplate at the side seam to side waist. |
+
+The source's personal measurement chart also records the high side (right or
+left) for asymmetric shoulders and hips. The Pearson sample's extracted text
+duplicates the back-side abbreviation on the shoulder-slope row; the four
+front/back × right/left observations are corroborated by the Chapter 2
+measurement explanation and the figure-analysis text. Do not encode the OCR
+duplication as two left-side values.
+
+Implementation implications:
+
+1. Preserve the existing scalar keys as legacy inputs. Never copy a legacy
+   scalar automatically into both new sides; that would manufacture symmetry.
+2. Add explicit side-specific keys only after defining a stable convention:
+   right/left always means the wearer's right/left, not the observer's view.
+3. Keep #7, #8 and #11 distinct. They have different landmarks and cannot be
+   substituted for one another.
+4. The current native block engine accepts one front slope, one back slope,
+   one strap and one side length. Adding storage fields alone will not make
+   asymmetric drafting work. A later engine revision must explicitly consume
+   all required side values and produce independently traceable right/left
+   geometry, or clearly mark the asymmetry as captured-but-not-applied.
+5. The source's 1/8-inch threshold is a figure-analysis flag, not a rule to
+   average the two sides. Do not average or flatten side values when building
+   a pattern.
+
+Sources:
+- Pearson-hosted *Patternmaking for Fashion Design*, Fifth Edition sample,
+  Personal Measurement Chart, printed page 271:
+  https://www.pearson.de/media/muster/ext/9781292037486.pdf
+- Chapter 2, *Form Measurements and Figure Analysis*, measurement landmarks
+  and asymmetric verification:
+  https://dokumen.pub/patternmaking-for-fashion-design-fifth-editionpearson-new-international-edition-129202481x-9781292024813-9781292037486-1292037482.html
+- Pearson book page and table of contents:
+  https://www.pearson.com/en-us/pearsonplus/p/9780137549436
