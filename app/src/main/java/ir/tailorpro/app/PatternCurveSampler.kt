@@ -324,8 +324,18 @@ object PatternCurveSampler {
                 3.0 * at * at * (curve.end.y - curve.control2.y)
             return dx to dy
         }
+        // Use a scale-relative threshold: pattern coordinates are in cm,
+        // but the same geometry may be represented at very different scales.
+        // An absolute epsilon incorrectly classifies every derivative of a
+        // sufficiently small (yet valid) curve as stationary.
+        val controlPolygonScale = maxOf(
+            hypot(curve.control1.x - curve.start.x, curve.control1.y - curve.start.y),
+            hypot(curve.control2.x - curve.control1.x, curve.control2.y - curve.control1.y),
+            hypot(curve.end.x - curve.control2.x, curve.end.y - curve.control2.y)
+        )
+        val tangentThreshold = controlPolygonScale * TANGENT_RELATIVE_EPSILON
         val direct = derivative(t)
-        if (hypot(direct.first, direct.second) > TANGENT_EPSILON) {
+        if (hypot(direct.first, direct.second) > tangentThreshold) {
             return unitTangent(direct.first, direct.second)
         }
         // At a stationary parameter, use the first non-zero Taylor term
@@ -348,16 +358,16 @@ object PatternCurveSampler {
                 3.0 * curve.control1.y - curve.start.y
             )
 
-        if (t < 1.0 && hypot(secondX, secondY) > TANGENT_EPSILON) {
+        if (t < 1.0 && hypot(secondX, secondY) > tangentThreshold) {
             return unitTangent(secondX, secondY)
         }
         // At the final endpoint, the incoming derivative is governed by
         // -B''(1) before the third-order term. Keep this ahead of the
         // third-derivative fallback when both terms are non-zero.
-        if (t == 1.0 && hypot(secondX, secondY) > TANGENT_EPSILON) {
+        if (t == 1.0 && hypot(secondX, secondY) > tangentThreshold) {
             return unitTangent(-secondX, -secondY)
         }
-        if (hypot(thirdX, thirdY) > TANGENT_EPSILON) {
+        if (hypot(thirdX, thirdY) > tangentThreshold) {
             return unitTangent(thirdX, thirdY)
         }
         throw IllegalArgumentException("could not determine a forward tangent at a stationary point")
@@ -747,7 +757,7 @@ object PatternCurveSampler {
 
     const val DEFAULT_CURVE_STEPS = 256
     private const val LENGTH_EPSILON_CM = 1e-8
-    private const val TANGENT_EPSILON = 1e-12
+    private const val TANGENT_RELATIVE_EPSILON = 1e-12
     private const val JOIN_EPSILON_CM = 1e-8
     private const val GUIDE_EPSILON_CM = 1e-8
     private const val ROOT_EPSILON = 1e-12
