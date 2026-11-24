@@ -25,13 +25,13 @@ class PatternCurveSamplerArcLengthTest {
     }
 
     @Test
-    fun matchesIndependentReferenceForSymmetricCurvedBezier() {
-        val edge = PatternEdge("symmetric-curve", listOf(
+    fun matchesIndependentHighPrecisionReferenceForGeneralCurvedBezier() {
+        val edge = PatternEdge("general-curve", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 0.0),
-                PatternPointCm(0.0, 10.0),
-                PatternPointCm(10.0, 10.0),
-                PatternPointCm(10.0, 0.0)
+                PatternPointCm(2.0, 8.0),
+                PatternPointCm(7.0, -3.0),
+                PatternPointCm(10.0, 4.0)
             )
         ))
 
@@ -39,9 +39,9 @@ class PatternCurveSamplerArcLengthTest {
             edge, absoluteToleranceCm = 1e-9, maxDepth = 24
         )
 
-        // Independent high-precision reference integral for this symmetric cubic.
+        // Reference obtained independently with high-precision numerical integration.
         assertTrue(measured.converged)
-        assertEquals(20.0, measured.lengthCm, 1e-8)
+        assertEquals(13.253305796557574, measured.lengthCm, 1e-9)
         assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-9)
     }
 
