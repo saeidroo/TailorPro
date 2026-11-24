@@ -114,7 +114,6 @@ class PatternCurveSamplerTest {
         )
     }
 
-    @Test(expected = IllegalArgumentException::class)
     @Test
     fun findsExactLineIntersectionsWithVerticalSquareGuide() {
         val edge = PatternEdge("two-crossings", listOf(
@@ -135,7 +134,7 @@ class PatternCurveSamplerTest {
                 PatternPointCm(4.0, 7.0), PatternPointCm(4.0, 10.0)
             )
         ))
-        val hits = PatternCurveSampler.approximateIntersectionsWithVerticalGuideCm(
+        val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(
             edge, guideX = 2.0
         )
         assertEquals(1, hits.size)
@@ -166,7 +165,7 @@ class PatternCurveSamplerTest {
         ))
         assertEquals(
             listOf(PatternPointCm(2.0, 1.0), PatternPointCm(2.0, 5.0)),
-            PatternCurveSampler.approximateIntersectionsWithVerticalGuideCm(edge, 2.0)
+            PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 2.0)
         )
     }
 
@@ -175,18 +174,19 @@ class PatternCurveSamplerTest {
         val edge = PatternEdge("outside", listOf(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0))
         ))
-        assertTrue(PatternCurveSampler.approximateIntersectionsWithVerticalGuideCm(edge, 3.0).isEmpty())
+        assertTrue(PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 3.0).isEmpty())
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonFiniteVerticalGuide() {
-        PatternCurveSampler.approximateIntersectionsWithVerticalGuideCm(
+        PatternCurveSampler.intersectionsWithVerticalGuideCm(
             PatternEdge("line", listOf(
                 PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 1.0))
             )), Double.NaN
         )
     }
 
+    @Test(expected = IllegalArgumentException::class)
     fun rejectsNonFiniteLandmarkInDistanceDiagnostic() {
         val edge = PatternEdge(
             "straight",
