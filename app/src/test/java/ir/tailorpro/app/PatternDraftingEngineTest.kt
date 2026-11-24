@@ -950,6 +950,12 @@ class PatternDraftingEngineTest {
         assertEquals(frontGuide, frontM.x, 0.0001)
         assertEquals(backGuide, backT.x, 0.0001)
         assertEquals(frontM, frontArmhole.end)
+        val frontSideUpper = front.edges.single { it.id == "front-side-upper" }
+        val frontSideJoin = frontSideUpper.segments.first() as PatternSegment.Line
+        assertEquals("The front side seam must continue from M", frontM, frontSideJoin.start)
+        assertEquals("The M-to-O transition must meet the measured side construction",
+            frontSideJoin.end,
+            front.internalLines.single { it.id == "front-side-length-11" }.points.first())
         assertEquals(frontShoulderTip, frontArmhole.start)
         assertEquals(backShoulderTip, backArmhole.start)
         assertEquals(backArmhole.end,
