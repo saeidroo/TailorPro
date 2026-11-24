@@ -425,6 +425,27 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicCollinearEndpointTouchIsDiscreteNotOverlap() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0), PatternPointCm(4.0 / 3.0, 0.0),
+            PatternPointCm(5.0 / 3.0, 0.0), PatternPointCm(2.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-5
+        )
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(1, result.intersections.size)
+        assertEquals(1.0, result.intersections.single().firstParameter, 1e-7)
+        assertEquals(0.0, result.intersections.single().secondParameter, 1e-7)
+    }
+
+    @Test
     fun cubicCubicSubdivisionReportsExactCoincidentCurvesAsOverlap() {
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
