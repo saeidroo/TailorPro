@@ -545,6 +545,24 @@ object PatternCurveSampler {
         val pending = ArrayDeque<Node>()
         pending.add(Node(first, second, 0.0, 1.0, 0.0, 1.0, 0))
         val hits = mutableListOf<CurveIntersection>()
+        // A bounding-box candidate is not proof of an intersection. In particular,
+        // the tolerance-expanded boxes can overlap for two distinct near-miss curves.
+        // Only accept a refined point when its residual is near floating-point
+        // evaluation error; otherwise preserve the uncertainty in the result status.
+        val coordinateScale = listOf(
+            kotlin.math.abs(first.start.x), kotlin.math.abs(first.start.y),
+            kotlin.math.abs(first.control1.x), kotlin.math.abs(first.control1.y),
+            kotlin.math.abs(first.control2.x), kotlin.math.abs(first.control2.y),
+            kotlin.math.abs(first.end.x), kotlin.math.abs(first.end.y),
+            kotlin.math.abs(second.start.x), kotlin.math.abs(second.start.y),
+            kotlin.math.abs(second.control1.x), kotlin.math.abs(second.control1.y),
+            kotlin.math.abs(second.control2.x), kotlin.math.abs(second.control2.y),
+            kotlin.math.abs(second.end.x), kotlin.math.abs(second.end.y)
+        ).maxOrNull() ?: 0.0
+        val numericResidualTolerance = maxOf(
+            64.0 * Math.ulp(coordinateScale),
+            toleranceCm * 1e-6
+        )
         var visited = 0
         var unresolved = false
         while (pending.isNotEmpty()) {
@@ -564,7 +582,7 @@ object PatternCurveSampler {
                 val pa = cubicPoint(first, ta)
                 val pb = cubicPoint(second, tb)
                 val residual = pa.distanceTo(pb)
-                if (residual <= toleranceCm * 2.0) {
+                if (residual <= numericResidualTolerance) {
                     val point = PatternPointCm((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
                     if (hits.none {
                         kotlin.math.abs(it.firstParameter - ta) <= parameterMergeA &&
@@ -572,6 +590,11 @@ object PatternCurveSampler {
                     }) {
                         hits.add(CurveIntersection(ta, tb, point, residual))
                     }
+                } else {
+                    // Do not turn proximity within the search tolerance into a
+                    // fabricated discrete intersection. More exact predicates or
+                    // further subdivision are required to classify this candidate.
+                    unresolved = true
                 }
                 continue
             }
