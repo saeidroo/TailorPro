@@ -462,6 +462,36 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun pairedSeamCheckRejectsMissingPieceAndEdgeReferences() {
+        val front = rectanglePiece("front", 100.0, 60.0)
+        val back = rectanglePiece("back", 100.0, 60.0)
+        val document = TailorPatternDocument(
+            id = "broken-paired-seam",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(front, back),
+            seamPairs = listOf(PatternSeamPair("broken", "front", "missing-edge", "back", "e1"))
+        )
+
+        val edgeFailure = runCatching {
+            PatternGeometryMetrics.checkPairedSeamLengths(document)
+        }.exceptionOrNull()
+        assertTrue(edgeFailure is IllegalArgumentException)
+        assertTrue(edgeFailure!!.message!!.contains("لبه مرجع"))
+
+        val pieceFailure = runCatching {
+            PatternGeometryMetrics.checkPairedSeamLengths(
+                document.copy(
+                    seamPairs = listOf(PatternSeamPair("broken", "missing-piece", "e1", "back", "e1"))
+                )
+            )
+        }.exceptionOrNull()
+        assertTrue(pieceFailure is IllegalArgumentException)
+        assertTrue(pieceFailure!!.message!!.contains("قطعه مرجع"))
+    }
+
+    @Test
     fun seamWithinTolerancePasses() {
         val first = rectanglePiece("front", 100.0, 60.0)
         val second = rectanglePiece("back", 100.2, 60.0)
