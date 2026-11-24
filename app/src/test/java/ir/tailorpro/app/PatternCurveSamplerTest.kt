@@ -377,13 +377,19 @@ class PatternCurveSamplerTest {
 
 
     @Test
-    fun adaptiveArcLengthStopsAtTheGlobalEvaluationBudget() {
+    fun adaptiveArcLengthUsesOneGlobalEvaluationBudgetAcrossSegments() {
         val edge = PatternEdge("evaluation-budget", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 0.0),
                 PatternPointCm(2.0, 7.0),
                 PatternPointCm(8.0, -3.0),
                 PatternPointCm(10.0, 4.0)
+            ),
+            PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 4.0),
+                PatternPointCm(12.0, 11.0),
+                PatternPointCm(18.0, 1.0),
+                PatternPointCm(20.0, 8.0)
             )
         ))
         val measured = PatternCurveSampler.measureArcLengthCm(
