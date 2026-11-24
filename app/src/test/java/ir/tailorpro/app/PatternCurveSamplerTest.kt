@@ -265,6 +265,28 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun lineCubicExactCrossingSurvivesLargeCoordinateOffset() {
+        val offset = 1e13
+        val line = PatternSegment.Line(
+            PatternPointCm(offset, offset), PatternPointCm(offset + 2.0, offset)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(offset + 1.0, offset - 1.0),
+            PatternPointCm(offset + 1.0, offset - 1.0 / 3.0),
+            PatternPointCm(offset + 1.0, offset + 1.0 / 3.0),
+            PatternPointCm(offset + 1.0, offset + 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(1, result.intersections.size)
+        assertEquals(0.5, result.intersections.single().lineParameter, 1e-8)
+        assertEquals(0.5, result.intersections.single().curveParameter, 1e-8)
+        assertTrue(result.intersections.single().residualCm <= 1e-10)
+    }
+
+    @Test
     fun intersectsLineAndCubicAtMicroscopicCentimetreScale() {
         val line = PatternSegment.Line(
             PatternPointCm(0.5e-12, -1e-12), PatternPointCm(0.5e-12, 2e-12)
