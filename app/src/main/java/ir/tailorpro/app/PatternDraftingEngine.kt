@@ -337,9 +337,10 @@ object PatternDraftingEngine {
             val hemCenter = PatternPointCm(0.0, garmentLength)
             // Project convention: FRONT_CROSS/BACK_CROSS store the full bilateral span.
             // Armstrong Chapter 2 permits halving a cross-body measurement only when the
-            // centre line is confirmed centred. The #15/#16 + 1/4-inch guide widths now
-            // influence the curve controls; the curve still does not pass through the
-            // source's complete G-M-square / H-T-square landmark sequence.
+            // centre line is confirmed centred. The #15/#16 + 1/4-inch values are used
+            // only as scalar Bezier-control heuristics here: they do not constrain the
+            // boundary to pass through M/T or touch the vertical square guides. The
+            // source's complete G-M-square / H-T-square sequence is not implemented.
             val acrossBodyGuide = if (front) frontAcrossChestGuide else backAcrossGuide
             val armControl1 = PatternPointCm(
                 shoulderTip.x + (acrossBodyGuide - shoulderTip.x) * 0.65,
