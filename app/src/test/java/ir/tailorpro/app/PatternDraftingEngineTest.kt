@@ -1310,6 +1310,88 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun armholeGuideIntersectionDiagnosticsCharacterizeCurrentFrontAndBackCurves() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0),
+            Triple(92.0, 38.0, 30.0),
+            Triple(105.0, 40.0, 34.0),
+            Triple(120.0, 44.0, 38.0),
+            Triple(130.0, 45.0, 42.0)
+        )
+        val frontIntersectionCount = mutableListOf<Int>()
+        val backIntersectionCount = mutableListOf<Int>()
+        val frontIntersectionToM = mutableListOf<Double>()
+        val backIntersectionToT = mutableListOf<Double>()
+
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                val front = document.pieces.single { it.id == "front" }
+                val back = document.pieces.single { it.id == "back" }
+                val frontM = front.internalLines.single {
+                    it.id == "front-across-chest-15-l-m"
+                }.points.last()
+                val backT = back.internalLines.single {
+                    it.id == "back-across-16-s-t"
+                }.points.last()
+                val frontGuide = front.internalLines.single {
+                    it.id == "front-across-chest-square-guide"
+                }.points
+                val backGuide = back.internalLines.single {
+                    it.id == "back-across-square-guide"
+                }.points
+                val frontEdge = front.edges.single { it.id == "front-armhole" }
+                val backEdge = back.edges.single { it.id == "back-armhole" }
+
+                val frontHits = PatternCurveSampler.intersectionsWithVerticalGuideCm(
+                    frontEdge, frontGuide.first().x
+                )
+                val backHits = PatternCurveSampler.intersectionsWithVerticalGuideCm(
+                    backEdge, backGuide.first().x
+                )
+
+                assertTrue(frontHits.all {
+                    kotlin.math.abs(it.x - frontGuide.first().x) <= 1e-7 &&
+                        it.y in minOf(frontGuide.first().y, frontGuide.last().y) - 1e-7..
+                            maxOf(frontGuide.first().y, frontGuide.last().y) + 1e-7
+                })
+                assertTrue(backHits.all {
+                    kotlin.math.abs(it.x - backGuide.first().x) <= 1e-7 &&
+                        it.y in minOf(backGuide.first().y, backGuide.last().y) - 1e-7..
+                            maxOf(backGuide.first().y, backGuide.last().y) + 1e-7
+                })
+
+                frontIntersectionCount += frontHits.size
+                backIntersectionCount += backHits.size
+                frontIntersectionToM += frontHits.map { it.distanceTo(frontM) }
+                backIntersectionToT += backHits.map { it.distanceTo(backT) }
+            }
+        }
+
+        assertEquals(15, frontIntersectionCount.size)
+        assertEquals(15, backIntersectionCount.size)
+        assertTrue("Expected the current front curves to cross their square guides",
+            frontIntersectionCount.sum() > 0)
+        assertTrue("Expected the current back curves to cross their square guides",
+            backIntersectionCount.sum() > 0)
+        assertTrue(frontIntersectionToM.all { it.isFinite() && it >= 0.0 })
+        assertTrue(backIntersectionToT.all { it.isFinite() && it >= 0.0 })
+
+        // Characterization, not approval: crossing a square guide is not the same
+        // as passing through its named landmark M/T. The current heuristic curves
+        // must remain distinguishable from source-constrained curves.
+        assertTrue("Front guide crossings unexpectedly coincide with M in every sample",
+            frontIntersectionToM.any { it > 0.01 })
+        assertTrue("Back guide crossings unexpectedly coincide with T in every sample",
+            backIntersectionToT.any { it > 0.01 })
+    }
+
+    @Test
     fun nativeArmholeShapeDiagnosticsCoverAllThreeBaseBlocksAcrossSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
