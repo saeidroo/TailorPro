@@ -919,8 +919,18 @@ object PatternCurveSampler {
             quadraticRoots(3.0 * a, 2.0 * b, c).filter { it > 0.0 && it < 1.0 })
             .distinct().sorted()
         val roots = mutableListOf<Double>()
-        boundaries.forEach { t ->
-            if (kotlin.math.abs(value(t)) <= valueTolerance) roots.add(t)
+        boundaries.forEachIndexed { index, t ->
+            val isEndpoint = index == 0 || index == boundaries.lastIndex
+            val leftValue = if (index > 0) value(boundaries[index - 1]) else Double.NaN
+            val rightValue = if (index < boundaries.lastIndex) value(boundaries[index + 1]) else Double.NaN
+            val changesAcrossLeft = index > 0 && leftValue * value(t) < 0.0
+            val changesAcrossRight = index < boundaries.lastIndex && value(t) * rightValue < 0.0
+            // A near-zero stationary value between two sign-changing intervals is
+            // the shallow extremum between two close crossings, not a third root.
+            // Preserve it as a candidate only when neither adjacent interval crosses.
+            if (kotlin.math.abs(value(t)) <= valueTolerance &&
+                (isEndpoint || (!changesAcrossLeft && !changesAcrossRight))
+            ) roots.add(t)
         }
         boundaries.zipWithNext().forEach { (leftBoundary, rightBoundary) ->
             var left = leftBoundary
