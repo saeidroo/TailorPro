@@ -265,6 +265,24 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun intersectsLineAndCubicAtMicroscopicCentimetreScale() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.5e-12, -1e-12), PatternPointCm(0.5e-12, 2e-12)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.5e-12), PatternPointCm(0.3e-12, 0.5e-12),
+            PatternPointCm(0.7e-12, 0.5e-12), PatternPointCm(1e-12, 0.5e-12)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(1, result.intersections.size)
+        assertEquals(0.5, result.intersections.single().curveParameter, 1e-8)
+        assertTrue(result.intersections.single().residualCm <= 1e-24)
+    }
+
+    @Test
     fun reportsLineCubicCollinearOverlapAsAmbiguous() {
         val line = PatternSegment.Line(
             PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)
