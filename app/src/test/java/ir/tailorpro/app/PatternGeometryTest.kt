@@ -283,4 +283,57 @@ class PatternGeometryTest {
         )
     }
 
+
+    @Test
+    fun dartFoldHandlesNegativeRotationAndTranslatedCoordinates() {
+        val dart = PatternDart(
+            id = "negative-angle-fold",
+            apex = PatternPointCm(5.0, 7.0),
+            legStart = PatternPointCm(15.0, 7.0),
+            legEnd = PatternPointCm(5.0, 17.0)
+        )
+        val transform = PatternDartFoldTransform.from(dart)
+        val probe = PatternPointCm(8.0, 19.0)
+        val foldedLeg = transform.fold(dart.legEnd)
+        val foldedProbe = transform.fold(probe)
+        val restoredProbe = transform.unfold(foldedProbe)
+
+        assertTrue(transform.angleRadians < 0.0)
+        assertEquals(dart.legStart.x, foldedLeg.x, 0.000001)
+        assertEquals(dart.legStart.y, foldedLeg.y, 0.000001)
+        assertEquals(probe.x, restoredProbe.x, 0.000001)
+        assertEquals(probe.y, restoredProbe.y, 0.000001)
+        assertEquals(
+            dart.apex.distanceTo(probe),
+            dart.apex.distanceTo(foldedProbe),
+            0.000001
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun dartFoldRejectsNonFiniteInputPoint() {
+        val transform = PatternDartFoldTransform.from(
+            PatternDart(
+                id = "finite-input-only",
+                apex = PatternPointCm(0.0, 0.0),
+                legStart = PatternPointCm(0.0, 5.0),
+                legEnd = PatternPointCm(5.0, 0.0)
+            )
+        )
+        transform.fold(PatternPointCm(Double.NaN, 1.0))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun dartFoldRejectsNonPositiveOrNonFiniteTolerance() {
+        PatternDartFoldTransform.from(
+            PatternDart(
+                id = "invalid-tolerance",
+                apex = PatternPointCm(0.0, 0.0),
+                legStart = PatternPointCm(0.0, 5.0),
+                legEnd = PatternPointCm(5.0, 0.0)
+            ),
+            toleranceCm = Double.POSITIVE_INFINITY
+        )
+    }
+
 }
