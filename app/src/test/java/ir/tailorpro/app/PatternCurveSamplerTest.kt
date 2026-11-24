@@ -375,4 +375,24 @@ class PatternCurveSamplerTest {
         assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-9)
     }
 
+    @Test
+    fun adaptiveArcLengthHandlesInteriorStationaryPointAndReversal() {
+        // x(t) = (t - 0.5)^2: the derivative is zero at t=0.5
+        // and the curve reverses direction there. Its total arc length is 0.5 cm.
+        val edge = PatternEdge("interior-stationary-point", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.25, 0.0),
+                PatternPointCm(-1.0 / 12.0, 0.0),
+                PatternPointCm(-1.0 / 12.0, 0.0),
+                PatternPointCm(0.25, 0.0)
+            )
+        ))
+        val measured = PatternCurveSampler.measureArcLengthCm(
+            edge, absoluteToleranceCm = 1e-10, maxDepth = 24
+        )
+        assertTrue(measured.converged)
+        assertEquals(0.5, measured.lengthCm, 1e-10)
+        assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-10)
+    }
+
 }
