@@ -222,6 +222,27 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun findsThreeCubicGuideCrossingsWithLargeCoordinateOffset() {
+        val base = 1_000_000_000.0
+        val scale = 1e-4
+        val edge = PatternEdge("three-crossings-large-offset", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(base - 0.08 * scale, 0.0),
+                PatternPointCm(base + 0.14 * scale, 1.0),
+                PatternPointCm(base - 0.14 * scale, 2.0),
+                PatternPointCm(base + 0.08 * scale, 3.0)
+            )
+        ))
+
+        val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, base)
+
+        assertEquals(3, hits.size)
+        assertEquals(0.6, hits[0].y, 1e-6)
+        assertEquals(1.5, hits[1].y, 1e-6)
+        assertEquals(2.4, hits[2].y, 1e-6)
+    }
+
+    @Test
     fun detectsTangentialCubicContactWithVerticalSquareGuide() {
         val edge = PatternEdge("tangent", listOf(
             PatternSegment.CubicBezier(
