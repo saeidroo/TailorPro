@@ -962,7 +962,9 @@ class PatternDraftingEngineTest {
         assertEquals("The front side seam must continue from M", frontM, frontSideJoin.start)
         assertEquals("The M-to-O transition must meet the measured side construction",
             frontSideJoin.end,
-            front.internalLines.single { it.id == "front-side-length-11" }.points.first())
+            front.internalLines.single {
+                it.id == "front-side-length-construction-11"
+            }.points.last())
         assertEquals(frontShoulderTip, frontArmhole.start)
         assertEquals(backShoulderTip, backArmhole.start)
         assertEquals(backArmhole.end,
