@@ -1,10 +1,9 @@
 package ir.tailorpro.app
 
 /**
- * Backwards-compatible input facade for the canonical native blouse drafting engine.
- * No independent geometry formulas live here: all supported tops are drafted by
- * PatternDraftingEngine so the app cannot silently produce two different blocks.
- * All inputs and generated coordinates are centimetres.
+ * ورودی قدیمی و ناقص؛ برای سازگاری خواندن نگه داشته شده است.
+ * این ساختار همه اندازه‌های لازم برای بلوک پایه را ندارد و نباید مستقیماً
+ * به موتور هندسه وصل شود. همه مقادیر بر حسب سانتی‌متر هستند.
  */
 data class BasicTopDraftMeasurementsCm(
     val bust: Double,
@@ -47,8 +46,16 @@ data class BasicTopDraftMeasurementsCm(
 }
 
 object BasicTopPatternDrafting {
-    const val DESIGN_VERSION = "basic-top-facade-native-1"
+    const val DESIGN_VERSION = "basic-top-facade-native-2"
 
+    /**
+     * مسیر قدیمی عمداً از تولید الگو خودداری می‌کند؛ چون DTO آن اندازه‌های
+     * اختصاصی لازم برای ترسیم بالاتنه را ندارد. هیچ مقدار حدسی ساخته نمی‌شود.
+     */
+    @Deprecated(
+        message = "از overload دارای measurementsCm یا CustomerPatternDraftAdapter استفاده کنید.",
+        replaceWith = ReplaceWith("draft(garmentId, measurementsCm, garmentLengthCm, revision, bustEaseCm, seamAllowanceCm)")
+    )
     fun draft(
         garmentId: String,
         measurements: BasicTopDraftMeasurementsCm,
@@ -60,27 +67,40 @@ object BasicTopPatternDrafting {
         }
         val errors = measurements.validate()
         require(errors.isEmpty()) { errors.joinToString("؛ ") }
-        val m = measurements
-        return PatternDraftingEngine.draftBasicBlouse(
-            garmentId = garmentId,
-            measurementsCm = mapOf(
-                GarmentMeasurementKey.BUST to m.bust,
-                GarmentMeasurementKey.WAIST to m.waist,
-                GarmentMeasurementKey.HIP to m.hip,
-                GarmentMeasurementKey.WAIST_TO_HIP to requireNotNull(m.waistToHip),
-                GarmentMeasurementKey.SHOULDER to m.shoulder,
-                GarmentMeasurementKey.BACK_BODICE_LENGTH to m.backLength,
-                GarmentMeasurementKey.FRONT_BODICE_LENGTH to (m.backLength + 2.0),
-                GarmentMeasurementKey.SLEEVE_LENGTH to m.sleeveLength,
-                GarmentMeasurementKey.UPPER_ARM to m.upperArm,
-                GarmentMeasurementKey.WRIST to m.wrist,
-                GarmentMeasurementKey.DRESS_LENGTH to m.garmentLength
-            ),
-            revision = revision,
-            bustEaseCm = m.ease,
-            seamAllowanceCm = seamAllowanceCm
+
+        val available = mapOf(
+            GarmentMeasurementKey.BUST to measurements.bust,
+            GarmentMeasurementKey.WAIST to measurements.waist,
+            GarmentMeasurementKey.HIP to measurements.hip,
+            GarmentMeasurementKey.WAIST_TO_HIP to requireNotNull(measurements.waistToHip),
+            GarmentMeasurementKey.SLEEVE_LENGTH to measurements.sleeveLength,
+            GarmentMeasurementKey.UPPER_ARM to measurements.upperArm,
+            GarmentMeasurementKey.WRIST to measurements.wrist
+        )
+        val missing = CustomerPatternDraftAdapter.missingMeasurements(available)
+        throw IllegalArgumentException(
+            "این ورودی قدیمی برای ترسیم الگو کامل نیست؛ اندازه‌های واقعی زیر لازم‌اند: " +
+                missing.joinToString("، ") { it.label } +
+                ". از مسیر ثبت کامل اندازه‌های مشتری استفاده کنید."
         )
     }
+
+    /** مسیر معتبر: فقط اندازه‌های کامل و واقعی ثبت‌شده به آداپتر اصلی سپرده می‌شوند. */
+    fun draft(
+        garmentId: String,
+        measurementsCm: Map<GarmentMeasurementKey, Double>,
+        garmentLengthCm: Double,
+        revision: Int = 1,
+        bustEaseCm: Double = 6.0,
+        seamAllowanceCm: Double = 1.0
+    ): TailorPatternDocument = CustomerPatternDraftAdapter.draft(
+        garmentId = garmentId,
+        measurementsCm = measurementsCm,
+        garmentLengthCm = garmentLengthCm,
+        revision = revision,
+        bustEaseCm = bustEaseCm,
+        seamAllowanceCm = seamAllowanceCm
+    )
 
     val SUPPORTED_GARMENT_IDS = PatternDraftingEngine.SUPPORTED_GARMENT_IDS
 }
