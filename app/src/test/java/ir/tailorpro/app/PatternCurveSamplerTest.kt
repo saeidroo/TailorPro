@@ -125,6 +125,31 @@ class PatternCurveSamplerTest {
         )
     }
 
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonFiniteCoordinatesInDiagnosticEdge() {
+        val edge = PatternEdge(
+            "invalid",
+            listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(Double.NaN, 1.0),
+                    PatternPointCm(2.0, 1.0),
+                    PatternPointCm(3.0, 0.0)
+                )
+            )
+        )
+        PatternCurveSampler.approximateDistanceToPointCm(edge, PatternPointCm(1.0, 1.0))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsEmptyEdgeInDistanceDiagnostic() {
+        PatternCurveSampler.approximateDistanceToPointCm(
+            PatternEdge("empty", emptyList()),
+            PatternPointCm(1.0, 1.0)
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsOffsetBeyondEdgeLength() {
         val edge = PatternEdge(
