@@ -296,6 +296,8 @@ class CustomerPatternDraftAdapterTest {
         val values = legacy.detailedValues()
         assertEquals(92.0, values[GarmentMeasurementKey.BUST]!!, 0.001)
         assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
+        // رشته عددی JSON نباید با optDouble به‌اشتباه به عدد معتبر تبدیل شود؛
+        // در اینجا مقدار ستون قدیمیِ معتبر باید بازیابی شود.
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
             .contains(GarmentMeasurementKey.BACK_BODICE_LENGTH))
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
@@ -380,7 +382,7 @@ class CustomerPatternDraftAdapterTest {
     @Test
     fun invalidDetailedJsonValuesFallBackToValidLegacyColumns() {
         val legacy = savedMeasurement(
-            """{"BUST":null,"WAIST":"not-a-number","HIP":600,"SHOULDER":21.5,"NECK":-1,"SLEEVE_LENGTH":0,"UPPER_ARM":"Infinity","BACK_BODICE_LENGTH":false,"FRONT_BODICE_LENGTH":{},"WAIST_TO_HIP":[]}"""
+            """{"BUST":null,"WAIST":"74","HIP":600,"SHOULDER":21.5,"NECK":-1,"SLEEVE_LENGTH":0,"UPPER_ARM":"Infinity","BACK_BODICE_LENGTH":false,"FRONT_BODICE_LENGTH":{},"WAIST_TO_HIP":[]}"""
         ).copy(
             bust = "92",
             waist = "74",

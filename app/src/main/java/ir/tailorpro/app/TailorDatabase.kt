@@ -70,7 +70,9 @@ data class TailorMeasurement(
             // مقدار JSON فقط وقتی بر ستون قدیمی اولویت دارد که واقعاً معتبر باشد.
             // JSON ناقص یا خراب نباید یک مقدار سالمِ ثبت‌شده در ستون قدیمی را پنهان کند.
             val jsonValue = if (json.has(key.name)) {
-                json.optDouble(key.name, Double.NaN).takeIf {
+                // فقط مقدار عددی واقعی JSON پذیرفته می‌شود؛ optDouble رشته عددی
+                // را هم تبدیل می‌کند و می‌تواند داده با نوع اشتباه را معتبر جلوه دهد.
+                (json.opt(key.name) as? Number)?.toDouble()?.takeIf {
                     it.isFinite() && it > 0.0 && it <= 500.0
                 }
             } else {
