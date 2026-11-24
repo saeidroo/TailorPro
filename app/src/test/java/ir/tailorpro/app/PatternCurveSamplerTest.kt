@@ -397,8 +397,11 @@ class PatternCurveSamplerTest {
             edge, absoluteToleranceCm = 1e-300, maxDepth = 30
         )
         assertFalse(measured.converged)
+        // Initial Simpson sampling uses 3 evaluations; every refinement adds 2.
+        // The shared edge budget must actually be exhausted, not merely stay below it.
+        assertTrue(measured.functionEvaluations >= 65_000)
         assertTrue(measured.functionEvaluations <= 65_536)
-        assertTrue(measured.functionEvaluations > 0)
+        assertEquals(1, measured.functionEvaluations % 2)
         assertEquals(Double.MAX_VALUE, measured.estimatedAbsoluteErrorCm, 0.0)
     }
 
