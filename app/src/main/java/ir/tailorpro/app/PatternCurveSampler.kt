@@ -127,6 +127,178 @@ object PatternCurveSampler {
 
 
     /**
+     * نمونه‌برداری در فاصله واقعیِ طول قوس از ابتدای لبه، بر حسب سانتی‌متر.
+     *
+     * طول قطعات منحنی با انتگرال‌گیری تطبیقی سنجیده می‌شود و پارامتر منحنی
+     * با جست‌وجوی دودویی وارون می‌شود. اگر اندازه‌گیری یا وارون‌سازی همگرا
+     * نشود، به‌جای تحویل نقطه تقریبی، خطا داده می‌شود.
+     */
+    fun sampleAtArcLengthOffset(
+        edge: PatternEdge,
+        offsetCm: Double,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): Sample {
+        require(offsetCm.isFinite() && offsetCm >= 0.0) {
+            "offsetCm must be finite and non-negative"
+        }
+        require(absoluteToleranceCm.isFinite() && absoluteToleranceCm > 0.0) {
+            "absoluteToleranceCm must be finite and positive"
+        }
+        require(maxDepth in 0..30) { "maxDepth must be between 0 and 30" }
+        require(edge.segments.isNotEmpty()) { "edge must contain at least one segment" }
+        require(edge.segments.all { segment ->
+            when (segment) {
+                is PatternSegment.Line ->
+                    segment.start.isFinite() && segment.end.isFinite()
+                is PatternSegment.CubicBezier ->
+                    segment.start.isFinite() && segment.control1.isFinite() &&
+                        segment.control2.isFinite() && segment.end.isFinite()
+            }
+        }) { "edge must contain only finite coordinates" }
+        edge.segments.zipWithNext().forEach { (previous, next) ->
+            require(previous.end.distanceTo(next.start) <= JOIN_EPSILON_CM) {
+                "consecutive edge segments must share a common endpoint"
+            }
+        }
+
+        var evaluations = 0
+        fun measureCurve(curve: PatternSegment.CubicBezier, tolerance: Double): IntegrationResult {
+            val remaining = MAX_ARC_LENGTH_EVALUATIONS - evaluations
+            val result = integrateCubicSpeed(curve, tolerance, maxDepth, remaining)
+            evaluations += result.evaluations
+            check(result.converged && result.estimatedError.isFinite()) {
+                "arc-length measurement did not converge within its evaluation budget"
+            }
+            return result
+        }
+
+        val segmentLengths = edge.segments.map { segment ->
+            when (segment) {
+                is PatternSegment.Line -> segment.start.distanceTo(segment.end).also {
+                    require(it.isFinite()) { "line length exceeds numeric range" }
+                }
+                is PatternSegment.CubicBezier ->
+                    measureCurve(segment, absoluteToleranceCm / (2.0 * edge.segments.size)).value
+            }
+        }
+        val totalLength = segmentLengths.sum()
+        require(totalLength.isFinite() && totalLength > 0.0) {
+            "edge length must be finite and greater than zero"
+        }
+        require(offsetCm <= totalLength + absoluteToleranceCm) {
+            "offsetCm must not exceed the measured edge length"
+        }
+
+        val target = offsetCm.coerceIn(0.0, totalLength)
+        var remainingOffset = target
+        var selectedIndex = edge.segments.lastIndex
+        for (index in edge.segments.indices) {
+            val length = segmentLengths[index]
+            if (remainingOffset <= length + absoluteToleranceCm / 2.0) {
+                selectedIndex = index
+                break
+            }
+            remainingOffset -= length
+        }
+
+        val selected = edge.segments[selectedIndex]
+        val parameter: Double
+        val point: PatternPointCm
+        val tangent: Pair<Double, Double>
+        when (selected) {
+            is PatternSegment.Line -> {
+                val length = segmentLengths[selectedIndex]
+                require(length > 0.0) { "selected line segment has zero length" }
+                parameter = (remainingOffset / length).coerceIn(0.0, 1.0)
+                point = PatternPointCm(
+                    selected.start.x + (selected.end.x - selected.start.x) * parameter,
+                    selected.start.y + (selected.end.y - selected.start.y) * parameter
+                )
+                tangent = unitTangent(
+                    selected.end.x - selected.start.x,
+                    selected.end.y - selected.start.y
+                )
+            }
+            is PatternSegment.CubicBezier -> {
+                val segmentLength = segmentLengths[selectedIndex]
+                if (remainingOffset <= absoluteToleranceCm / 2.0) {
+                    parameter = 0.0
+                } else if (segmentLength - remainingOffset <= absoluteToleranceCm / 2.0) {
+                    parameter = 1.0
+                } else {
+                    var low = 0.0
+                    var high = 1.0
+                    var best = 0.5
+                    var found = false
+                    repeat(64) {
+                        val middle = (low + high) / 2.0
+                        val prefix = PatternSegmentOperations.splitAt(selected, middle).first
+                            as PatternSegment.CubicBezier
+                        val prefixResult = measureCurve(
+                            prefix, absoluteToleranceCm / 4.0
+                        )
+                        best = middle
+                        val difference = prefixResult.value - remainingOffset
+                        if (kotlin.math.abs(difference) <= absoluteToleranceCm / 2.0) {
+                            found = true
+                            return@repeat
+                        }
+                        if (difference < 0.0) low = middle else high = middle
+                    }
+                    check(found) {
+                        "arc-length inversion did not reach the requested distance tolerance"
+                    }
+                    parameter = best
+                }
+                point = cubicPoint(selected, parameter)
+                tangent = cubicUnitTangent(selected, parameter)
+            }
+        }
+
+        return Sample(
+            point = point,
+            tangentX = tangent.first,
+            tangentY = tangent.second,
+            offsetCm = target,
+            totalLengthCm = totalLength
+        )
+    }
+
+    private fun unitTangent(dx: Double, dy: Double): Pair<Double, Double> {
+        val length = hypot(dx, dy)
+        require(length.isFinite() && length > 0.0) { "could not determine edge tangent" }
+        return dx / length to dy / length
+    }
+
+    private fun cubicUnitTangent(
+        curve: PatternSegment.CubicBezier,
+        t: Double
+    ): Pair<Double, Double> {
+        fun derivative(at: Double): Pair<Double, Double> {
+            val u = 1.0 - at
+            val dx = 3.0 * u * u * (curve.control1.x - curve.start.x) +
+                6.0 * u * at * (curve.control2.x - curve.control1.x) +
+                3.0 * at * at * (curve.end.x - curve.control2.x)
+            val dy = 3.0 * u * u * (curve.control1.y - curve.start.y) +
+                6.0 * u * at * (curve.control2.y - curve.control1.y) +
+                3.0 * at * at * (curve.end.y - curve.control2.y)
+            return dx to dy
+        }
+        val direct = derivative(t)
+        if (hypot(direct.first, direct.second) > TANGENT_EPSILON) {
+            return unitTangent(direct.first, direct.second)
+        }
+        val delta = 1e-7
+        val before = derivative((t - delta).coerceAtLeast(0.0))
+        if (hypot(before.first, before.second) > TANGENT_EPSILON) {
+            return unitTangent(before.first, before.second)
+        }
+        val after = derivative((t + delta).coerceAtMost(1.0))
+        return unitTangent(after.first, after.second)
+    }
+
+    /**
      * نقاط برخورد لبه با خط عمودی x = guideX را به ترتیب پیمایش برمی‌گرداند.
      *
      * برای Bezier، ریشه‌های چندجمله‌ای مختصات x حل می‌شوند؛ بنابراین تماس
@@ -510,6 +682,7 @@ object PatternCurveSampler {
 
     const val DEFAULT_CURVE_STEPS = 256
     private const val LENGTH_EPSILON_CM = 1e-8
+    private const val TANGENT_EPSILON = 1e-12
     private const val JOIN_EPSILON_CM = 1e-8
     private const val GUIDE_EPSILON_CM = 1e-8
     private const val ROOT_EPSILON = 1e-12
