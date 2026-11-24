@@ -232,7 +232,7 @@ object PatternCurveSampler {
                 roots.add((left + right) / 2.0)
             }
         }
-        return roots.sorted().fold(mutableListOf()) { result, root ->
+        return roots.sorted().fold(mutableListOf<Double>()) { result, root ->
             if (result.none { kotlin.math.abs(it - root) <= ROOT_PARAMETER_EPSILON }) {
                 result.add(root)
             }
