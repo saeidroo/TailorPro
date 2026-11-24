@@ -673,6 +673,38 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun collinearCubicOutsideFiniteLineSegmentIsNone() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(2.0, 0.0), PatternPointCm(7.0 / 3.0, 0.0),
+            PatternPointCm(8.0 / 3.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
+    fun collinearCubicTouchingFiniteLineAtSingleEndpointRemainsAmbiguous() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0), PatternPointCm(4.0 / 3.0, 0.0),
+            PatternPointCm(5.0 / 3.0, 0.0), PatternPointCm(2.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun finiteLineCubicIntersectionRejectsHitOutsideLineSegment() {
         val line = PatternSegment.Line(
             PatternPointCm(2.0, 6.0), PatternPointCm(2.0, 8.0)
