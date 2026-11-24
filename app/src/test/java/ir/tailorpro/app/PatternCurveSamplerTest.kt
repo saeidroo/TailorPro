@@ -613,6 +613,23 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun arcLengthSamplingKeepsTangentDirectionForVerySmallGeometry() {
+        val edge = PatternEdge("small-stationary-start", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(1e-15, 0.0)
+            )
+        ))
+
+        val sample = PatternCurveSampler.sampleAtArcLengthOffset(edge, 0.0)
+
+        assertEquals(1.0, sample.tangentX, 1e-9)
+        assertEquals(0.0, sample.tangentY, 1e-9)
+    }
+
+    @Test
     fun arcLengthSamplingSkipsDegenerateLeadingSegments() {
         val edge = PatternEdge("leading-zero-segment", listOf(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 0.0)),
