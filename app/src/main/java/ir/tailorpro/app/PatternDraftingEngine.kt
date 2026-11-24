@@ -571,8 +571,10 @@ object PatternDraftingEngine {
             backBody.edges.single { it.id == "back-armhole" }
         )
         val sleeveWidth = upperArm + SLEEVE_BICEP_EASE_CM
-        val sleeveTopLeft = PatternPointCm(0.0, armholeDepth * 0.35)
-        val sleeveTopRight = PatternPointCm(sleeveWidth, armholeDepth * 0.35)
+        // عمق تاج آستین هنوز مقدار آزمایشی مستقل است؛ دیگر کنترل‌کننده حلقه بالاتنه نیست.
+        val sleeveCapDepthCm = max(18.0, bust / 6.0 + 6.0)
+        val sleeveTopLeft = PatternPointCm(0.0, sleeveCapDepthCm * 0.35)
+        val sleeveTopRight = PatternPointCm(sleeveWidth, sleeveCapDepthCm * 0.35)
         val sleeveCrown = PatternPointCm(sleeveWidth / 2.0, 0.0)
         val frontCapCurve = fitSleeveCapHalf(
             start = sleeveTopLeft,
