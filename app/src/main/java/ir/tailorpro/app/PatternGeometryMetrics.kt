@@ -121,6 +121,20 @@ object PatternGeometryMetrics {
             .sorted()
     }
 
+    /**
+     * اندازه‌گیری طول قوس با کنترل همگرایی و برآورد خطا، بر حسب سانتی‌متر.
+     *
+     * برخلاف [edgeLengthCm] که برای سازگاری با گزارش‌های فعلی از چندپاره‌خط
+     * استفاده می‌کند، این تابع طول تحلیلی خطوط و انتگرال تطبیقی منحنی‌ها را
+     * برمی‌گرداند. مصرف‌کننده باید پیش از استفاده الگوسازی، converged را بررسی کند.
+     */
+    fun edgeArcLengthMeasurementCm(
+        edge: PatternEdge,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): PatternCurveSampler.ArcLengthMeasurement =
+        PatternCurveSampler.measureArcLengthCm(edge, absoluteToleranceCm, maxDepth)
+
     fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         if (edge.segments.isEmpty()) return 0.0
