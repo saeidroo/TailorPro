@@ -295,7 +295,7 @@ class CustomerPatternDraftAdapterTest {
         )
         val values = legacy.detailedValues()
         assertEquals(92.0, values[GarmentMeasurementKey.BUST]!!, 0.001)
-        assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(76.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
         // رشته عددی JSON نباید با optDouble به‌اشتباه به عدد معتبر تبدیل شود؛
         // در اینجا مقدار ستون قدیمیِ معتبر باید بازیابی شود.
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
@@ -385,7 +385,8 @@ class CustomerPatternDraftAdapterTest {
             """{"BUST":null,"WAIST":"74","HIP":600,"SHOULDER":21.5,"NECK":-1,"SLEEVE_LENGTH":0,"UPPER_ARM":"Infinity","BACK_BODICE_LENGTH":false,"FRONT_BODICE_LENGTH":{},"WAIST_TO_HIP":[]}"""
         ).copy(
             bust = "92",
-            waist = "74",
+            // مقدار legacy عمداً با رشته JSON متفاوت است تا fallback واقعاً آزموده شود.
+            waist = "76",
             hip = "98",
             shoulder = "38",
             neck = "36",
