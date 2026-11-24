@@ -302,6 +302,8 @@ The live save path has now been checked end-to-end:
 - When the form is reopened, rows are read newest-first and merged per key.
   A newer value replaces an older value for the same key; keys absent from a
   newer sparse row remain available from older rows.
+- Invalid values in a newer row (non-finite, zero, negative or above 500 cm)
+  are ignored, so they cannot mask an older valid value for that key.
 - This merge is now a pure, unit-testable adapter operation rather than logic
   embedded in the Compose screen.
 
