@@ -17,11 +17,18 @@ object PatternCurveSampler {
     enum class IntersectionStatus { NONE, DISCRETE, OVERLAP, AMBIGUOUS }
 
     data class CurveIntersection(
-        val lineParameter: Double,
-        val curveParameter: Double,
+        /** پارامتر روی قطعه اول؛ در برخورد خط/منحنی، پارامتر خط است. */
+        val firstParameter: Double,
+        /** پارامتر روی قطعه دوم؛ در برخورد خط/منحنی، پارامتر منحنی است. */
+        val secondParameter: Double,
         val point: PatternPointCm,
         val residualCm: Double
-    )
+    ) {
+        /** نام سازگار با API برخورد خط/منحنی. */
+        val lineParameter: Double get() = firstParameter
+        /** نام سازگار با API برخورد خط/منحنی. */
+        val curveParameter: Double get() = secondParameter
+    }
 
     data class CurveIntersectionResult(
         val status: IntersectionStatus,
