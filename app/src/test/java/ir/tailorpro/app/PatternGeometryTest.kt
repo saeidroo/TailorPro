@@ -210,4 +210,42 @@ class PatternGeometryTest {
         assertEquals(1, errors.size)
         assertTrue(errors.single().contains("تلرانس هندسی"))
     }
+
+    @Test
+    fun dartFoldMapsMovingLegToFixedLegAndPreservesDistances() {
+        val dart = PatternDart(
+            id = "fold-test",
+            apex = PatternPointCm(0.0, 0.0),
+            legStart = PatternPointCm(0.0, 10.0),
+            legEnd = PatternPointCm(10.0, 0.0)
+        )
+        val transform = PatternDartFoldTransform.from(dart)
+        val foldedLegEnd = transform.fold(dart.legEnd)
+        val foldedPoint = transform.fold(PatternPointCm(10.0, 10.0))
+
+        assertEquals(dart.legStart.x, foldedLegEnd.x, 0.000001)
+        assertEquals(dart.legStart.y, foldedLegEnd.y, 0.000001)
+        assertEquals(dart.apex, transform.fold(dart.apex))
+        assertEquals(
+            dart.apex.distanceTo(PatternPointCm(10.0, 10.0)),
+            dart.apex.distanceTo(foldedPoint),
+            0.000001
+        )
+        val restored = transform.unfold(foldedPoint)
+        assertEquals(10.0, restored.x, 0.000001)
+        assertEquals(10.0, restored.y, 0.000001)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun dartFoldRejectsZeroLengthLeg() {
+        PatternDartFoldTransform.from(
+            PatternDart(
+                id = "invalid-fold",
+                apex = PatternPointCm(2.0, 2.0),
+                legStart = PatternPointCm(2.0, 2.0),
+                legEnd = PatternPointCm(5.0, 2.0)
+            )
+        )
+    }
+
 }

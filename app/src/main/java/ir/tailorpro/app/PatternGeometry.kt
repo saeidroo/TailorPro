@@ -293,6 +293,64 @@ data class PatternDart(
     val foldMethod: PatternDartFoldMethod = PatternDartFoldMethod.UNSPECIFIED
 )
 
+
+/**
+ * تبدیل صلبِ بستن یک ساق پنس روی ساق دیگر، حول رأس پنس.
+ *
+ * این ابزار فقط یک تبدیل دورانی دوبعدی و برگشت‌پذیر فراهم می‌کند؛
+ * خودش قطعه را برش نمی‌دهد، سمت اضافه پنس را انتخاب نمی‌کند و خط درز را
+ * ردیابی یا راست نمی‌کند. برای trueing باید مسیر واقعی درز به آن داده شود.
+ * قرارداد این تابع: legEnd روی legStart تا می‌شود.
+ */
+data class PatternDartFoldTransform private constructor(
+    val apex: PatternPointCm,
+    val angleRadians: Double
+) {
+    fun fold(point: PatternPointCm): PatternPointCm = rotate(point, angleRadians)
+
+    fun unfold(point: PatternPointCm): PatternPointCm = rotate(point, -angleRadians)
+
+    private fun rotate(point: PatternPointCm, angle: Double): PatternPointCm {
+        require(point.isFinite()) { "نقطه ورودی تا باید مختصات معتبر داشته باشد." }
+        val dx = point.x - apex.x
+        val dy = point.y - apex.y
+        val cosine = kotlin.math.cos(angle)
+        val sine = kotlin.math.sin(angle)
+        return PatternPointCm(
+            apex.x + dx * cosine - dy * sine,
+            apex.y + dx * sine + dy * cosine
+        )
+    }
+
+    companion object {
+        const val DEFAULT_TOLERANCE_CM = 0.000001
+
+        fun from(
+            dart: PatternDart,
+            toleranceCm: Double = DEFAULT_TOLERANCE_CM
+        ): PatternDartFoldTransform {
+            require(dart.apex.isFinite() && dart.legStart.isFinite() && dart.legEnd.isFinite()) {
+                "مختصات پنس برای تا کردن باید محدود و عددی باشند."
+            }
+            require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+                "تلرانس تا کردن باید مثبت و معتبر باشد."
+            }
+            val endX = dart.legEnd.x - dart.apex.x
+            val endY = dart.legEnd.y - dart.apex.y
+            val startX = dart.legStart.x - dart.apex.x
+            val startY = dart.legStart.y - dart.apex.y
+            val endLength = kotlin.math.hypot(endX, endY)
+            val startLength = kotlin.math.hypot(startX, startY)
+            require(endLength > toleranceCm && startLength > toleranceCm) {
+                "هر دو ساق پنس باید از رأس فاصله داشته باشند."
+            }
+            val cross = endX * startY - endY * startX
+            val dot = endX * startX + endY * startY
+            return PatternDartFoldTransform(dart.apex, kotlin.math.atan2(cross, dot))
+        }
+    }
+}
+
 data class PatternNotch(
     val id: String,
     val edgeId: String,
