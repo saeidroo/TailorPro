@@ -238,6 +238,65 @@ sealed interface PatternSegment {
     val start: PatternPointCm
     val end: PatternPointCm
 
+
+/** نتیجه تقسیم یک قطعه در پارامتر داخلی منحنی؛ نقطه اتصال در هر دو نیمه مشترک است. */
+data class PatternSegmentSplit(
+    val first: PatternSegment,
+    val second: PatternSegment,
+    val splitPoint: PatternPointCm
+)
+
+/**
+ * تقسیم دقیق خط یا منحنی مکعبی در پارامتر t.
+ * برای بزیه از الگوریتم دِ کاستلژو استفاده می‌شود؛ این عملیات شکل منحنی
+ * را تغییر نمی‌دهد و برای جداکردن ساق پنس از مسیر مرزی کاربرد هندسی دارد.
+ */
+object PatternSegmentOperations {
+    fun splitAt(segment: PatternSegment, t: Double): PatternSegmentSplit {
+        require(t.isFinite() && t > 0.0 && t < 1.0) {
+            "پارامتر تقسیم باید محدود و بین صفر و یک باشد."
+        }
+        require(segment.start.isFinite() && segment.end.isFinite()) {
+            "نقاط ابتدا و انتهای قطعه باید معتبر باشند."
+        }
+        return when (segment) {
+            is PatternSegment.Line -> {
+                val point = interpolate(segment.start, segment.end, t)
+                PatternSegmentSplit(
+                    PatternSegment.Line(segment.start, point),
+                    PatternSegment.Line(point, segment.end),
+                    point
+                )
+            }
+            is PatternSegment.CubicBezier -> {
+                require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                    "نقاط کنترل منحنی باید معتبر باشند."
+                }
+                val p01 = interpolate(segment.start, segment.control1, t)
+                val p12 = interpolate(segment.control1, segment.control2, t)
+                val p23 = interpolate(segment.control2, segment.end, t)
+                val p012 = interpolate(p01, p12, t)
+                val p123 = interpolate(p12, p23, t)
+                val point = interpolate(p012, p123, t)
+                PatternSegmentSplit(
+                    PatternSegment.CubicBezier(segment.start, p01, p012, point),
+                    PatternSegment.CubicBezier(point, p123, p23, segment.end),
+                    point
+                )
+            }
+        }
+    }
+
+    private fun interpolate(
+        first: PatternPointCm,
+        second: PatternPointCm,
+        t: Double
+    ) = PatternPointCm(
+        first.x + (second.x - first.x) * t,
+        first.y + (second.y - first.y) * t
+    )
+}
+
     data class Line(
         override val start: PatternPointCm,
         override val end: PatternPointCm

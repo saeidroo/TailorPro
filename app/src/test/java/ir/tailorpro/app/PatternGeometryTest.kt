@@ -336,4 +336,69 @@ class PatternGeometryTest {
         )
     }
 
+
+    @Test
+    fun splitLineAtInteriorParameterPreservesEndpointsAndJoinsExactly() {
+        val line = PatternSegment.Line(
+            PatternPointCm(2.0, 4.0),
+            PatternPointCm(12.0, 14.0)
+        )
+        val split = PatternSegmentOperations.splitAt(line, 0.3)
+        assertEquals(line.start, split.first.start)
+        assertEquals(line.end, split.second.end)
+        assertEquals(split.first.end, split.second.start)
+        assertEquals(split.splitPoint, split.first.end)
+        assertEquals(5.0, split.splitPoint.x, 0.000001)
+        assertEquals(7.0, split.splitPoint.y, 0.000001)
+    }
+
+    @Test
+    fun splitCubicBezierWithDeCasteljauPreservesOriginalCurveOnBothSides() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 2.0),
+            PatternPointCm(3.0, 10.0),
+            PatternPointCm(9.0, -2.0),
+            PatternPointCm(12.0, 5.0)
+        )
+        val t = 0.37
+        val split = PatternSegmentOperations.splitAt(curve, t)
+        val first = split.first as PatternSegment.CubicBezier
+        val second = split.second as PatternSegment.CubicBezier
+
+        fun evaluate(c: PatternSegment.CubicBezier, u: Double): PatternPointCm {
+            val v = 1.0 - u
+            return PatternPointCm(
+                v * v * v * c.start.x + 3.0 * v * v * u * c.control1.x +
+                    3.0 * v * u * u * c.control2.x + u * u * u * c.end.x,
+                v * v * v * c.start.y + 3.0 * v * v * u * c.control1.y +
+                    3.0 * v * u * u * c.control2.y + u * u * u * c.end.y
+            )
+        }
+
+        assertEquals(split.splitPoint, first.end)
+        assertEquals(split.splitPoint, second.start)
+        assertEquals(curve.start, first.start)
+        assertEquals(curve.end, second.end)
+        for (index in 0..20) {
+            val u = index / 20.0
+            val originalFirst = evaluate(curve, t * u)
+            val splitFirst = evaluate(first, u)
+            assertEquals(originalFirst.x, splitFirst.x, 0.000001)
+            assertEquals(originalFirst.y, splitFirst.y, 0.000001)
+
+            val originalSecond = evaluate(curve, t + (1.0 - t) * u)
+            val splitSecond = evaluate(second, u)
+            assertEquals(originalSecond.x, splitSecond.x, 0.000001)
+            assertEquals(originalSecond.y, splitSecond.y, 0.000001)
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun segmentSplitRejectsEndpointParameter() {
+        PatternSegmentOperations.splitAt(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 1.0)),
+            1.0
+        )
+    }
+
 }
