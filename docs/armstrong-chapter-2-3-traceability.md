@@ -173,3 +173,55 @@ keep Persian landmark instructions traceable to source points, and only then
 implement separate front/back construction functions with point-by-point
 traceability. Rebuild the sleeve only after the bodice armscyes are verified.
 Keep all current blocks preliminary until toile fitting passes.
+
+## Verified application data path — 2026-11-24
+
+The current implementation was traced through the following source files:
+
+- `MainActivity.kt`: the fabric calculator loads the selected customer's
+  measurement history, reverses the database's newest-first result, and merges
+  each record's detailed values in chronological order. Consequently, the
+  newest non-empty value for each key wins; older values remain available for
+  keys not remeasured in a newer record.
+- `TailorDatabase.kt`: `addDetailedMeasurement` stores the submitted map as
+  JSON in `measurements.measurement_values`. Legacy scalar columns are also
+  populated for the eight shared legacy measurements. `detailedValues()`
+  reads the JSON first and falls back to legacy columns when a key is absent.
+- `MainActivity.kt`: prefilled body values are not considered new
+  measurements. Only keys marked as edited and classified as BODY are passed
+  to `addDetailedMeasurement`. Garment-dimension fields are intentionally not
+  written into the customer's body-measurement history.
+- `CustomerPatternDraftAdapter.kt`: pattern drafting receives the current
+  in-memory measurement map and a separately supplied garment length. The
+  saved-history adapter overload reads one selected history record; it does
+  not itself merge multiple records.
+
+Important limitation: the calculator's merge is per-key and uses the latest
+record containing that key, not a single atomic measurement session. This
+preserves partially updated customer records, but it does not record which
+measurements were taken together or whether their body posture/measurement
+method was consistent. A future versioned measurement-session model should
+preserve session identity and side-specific values without changing old JSON
+keys or legacy columns.
+
+The history query now sorts by `measured_at DESC, id DESC`, making equal-
+timestamp ordering deterministic. This was verified in the current source.
+No database instrumentation test was available in the repository paths
+inspected during this audit, so runtime persistence and migration behavior
+remain unverified by an executed test.
+
+## Confirmed asymmetry gaps — do not infer missing values
+
+The current enum contains one scalar each for
+`FRONT_SHOULDER_SLOPE`, `BACK_SHOULDER_SLOPE`, `FRONT_STRAP`, and
+`SIDE_LENGTH`. These represent front/back or garment-location distinctions,
+not right/left body sides. The catalog therefore cannot preserve measured
+right/left differences. Additive side-specific fields require explicit
+measurement landmarks, a defined side convention (wearer's right/left), and a
+migration/compatibility policy before implementation. Do not duplicate these
+values into both sides or silently treat one side as symmetric.
+
+`BACK_DART_PLACEMENT` is already a distinct key. Its presence does not prove
+that it represents a shoulder dart: it is currently labelled as the back dart
+placement (#20). A shoulder-dart measurement must not be mapped to it without
+a verified source landmark and drafting rule.
