@@ -1792,4 +1792,56 @@ class PatternDraftingEngineTest {
         }
     }
 
+
+    @Test
+    fun armholeAndSleeveCapCurvesDoNotReverseHorizontalDirectionAcrossBaseBlocksAndSizes() {
+        val samples = listOf(
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
+        )
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                val curves = listOf(
+                    "front-armhole" to document.pieces.single { it.id == "front" }
+                        .edges.single { it.id == "front-armhole" },
+                    "back-armhole" to document.pieces.single { it.id == "back" }
+                        .edges.single { it.id == "back-armhole" },
+                    "sleeve-cap-front" to document.pieces.single { it.id == "sleeve" }
+                        .edges.single { it.id == "sleeve-cap-front" },
+                    "sleeve-cap-back" to document.pieces.single { it.id == "sleeve" }
+                        .edges.single { it.id == "sleeve-cap-back" }
+                )
+                curves.forEach { (id, edge) ->
+                    val curve = edge.segments.single() as PatternSegment.CubicBezier
+                    val direction = curve.end.x.compareTo(curve.start.x)
+                    assertTrue("Curve $id must have nonzero horizontal span", direction != 0)
+                    var previousX = curve.start.x
+                    (1..256).forEach { index ->
+                        val t = index / 256.0
+                        val u = 1.0 - t
+                        val x = u * u * u * curve.start.x +
+                            3.0 * u * u * t * curve.control1.x +
+                            3.0 * u * t * t * curve.control2.x +
+                            t * t * t * curve.end.x
+                        assertTrue(
+                            "$garmentId/$id reverses horizontal direction at t=$t",
+                            (x - previousX) * direction >= -1e-8
+                        )
+                        previousX = x
+                    }
+                }
+            }
+        }
+    }
+
 }
