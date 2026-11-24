@@ -127,7 +127,7 @@ class PatternCurveSamplerTest {
     }
 
     @Test
-    fun estimatesCubicBezierCrossingWithVerticalSquareGuide() {
+    fun findsCubicBezierCrossingWithVerticalSquareGuide() {
         val edge = PatternEdge("cubic-crossing", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 3.0),
