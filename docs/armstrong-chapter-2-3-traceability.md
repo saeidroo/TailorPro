@@ -112,20 +112,64 @@ PatternDraftingEngine.bodyPiece currently:
 
 These are prototype heuristics, not demonstrated Armstrong Chapter 3 construction.
 
-## Measurement contract required before geometry rewrite
+## Measurement catalog audit — current repository state
 
-Add explicit, separate front/back fields for center length, full length, across shoulder, shoulder slope, waist arc, dart placement and side length. Also add front bust arc, bust depth, bust span, across chest and new strap; back arc, back neck and across back; and explicit shoulder length.
+The source-traceability requirements above must be compared with the actual
+catalog before adding fields. In the current branch, these values are already
+present in `MeasurementCatalog.kt` and are consumed by the native drafting
+engine:
+
+- front/back center length and full length;
+- front/back across shoulder and shoulder slope;
+- shoulder length and back-neck width;
+- front bust arc, bust depth, half bust span and across chest;
+- back arc and across back;
+- front/back waist arcs and dart placements;
+- front new strap and side length.
+
+The catalog also correctly keeps several similarly named legacy values
+separate: total shoulder width is not either across-shoulder measure; neck
+circumference is not back-neck width; bust height is not bust depth; bust-point
+distance is not half bust span; and full waist/bust circumferences are not the
+front/back arcs. Do not add duplicate keys for measurements that already exist.
+
+The remaining measurement-contract gaps identified by this audit are:
+
+- Front and back shoulder slope are each stored as one scalar. The source
+  compares right and left sides; separate side values and an explicit
+  asymmetry policy are not represented in the current model.
+- Front new strap and side length are each recorded for one selected side.
+  Their instructions ask the operator to note the opposite-side difference,
+  but notes do not provide structured, reproducible asymmetric drafting.
+- Back waist-dart placement exists, but a distinct measured back shoulder-dart
+  placement/shape input is not present in the current engine contract.
+- The current measurement catalog documents across-chest/across-back entry as
+  a bilateral full width that the engine halves. This assumes a centered,
+  symmetric body; the half-width source convention should be captured
+  explicitly if asymmetric drafting is supported later.
+- Catalog presence does not prove that every value is collected, persisted,
+  versioned, or used by a source-faithful construction step. Those paths need
+  separate verification before geometry is rewritten.
 
 Do not silently map:
-- FRONT_CROSS / BACK_CROSS to across chest / back arc;
+- FRONT_CROSS / BACK_CROSS to bust arc / back arc;
 - SHOULDER to front/back across shoulder or shoulder length;
 - NECK circumference to back-neck width;
 - BUST_HEIGHT to shoulder-tip-to-bust-point;
+- BUST_POINT_DISTANCE to half bust span;
 - WAIST circumference to either waist arc;
 - ARMHOLE circumference to armhole depth.
 
-All app values remain centimetres. Convert any source inches using 1 inch = 2.54 cm with an explicit rounding policy.
+All app values remain centimetres. Convert any source inches using 1 inch =
+2.54 cm with an explicit rounding policy.
 
 ## Implementation decision
 
-Do not patch current Bezier control points to imitate the chapter. Obtain and inspect the complete legitimate chapter and figures, define Persian landmark instructions, then add versioned front/back measurement fields and implement separate front/back construction functions with point-by-point traceability. Only after the bodice blocks are verified should sleeve geometry be rebuilt against the corrected armscyes. Keep all current blocks preliminary until toile fitting passes.
+Do not add duplicate measurement keys or patch current Bezier control points
+to imitate the chapter. First verify the existing catalog-to-form-to-storage-
+to-drafting data path, then define versioned right/left fields only for the
+confirmed asymmetry gaps. Inspect the complete legitimate chapter and figures,
+keep Persian landmark instructions traceable to source points, and only then
+implement separate front/back construction functions with point-by-point
+traceability. Rebuild the sleeve only after the bodice armscyes are verified.
+Keep all current blocks preliminary until toile fitting passes.
