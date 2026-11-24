@@ -317,6 +317,48 @@ class PatternGeometryMetricsTest {
         assertTrue(shape.arcToChordExcessCm > 0.0)
     }
 
+
+    @Test
+    fun cubicShapeAnalysisFindsAnalyticInflectionAndStationaryParameters() {
+        // x(t)=t, y(t)=t^3-1.5t^2+0.5t has an inflection at t=0.5.
+        val inflected = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 1.0 / 6.0),
+            PatternPointCm(2.0 / 3.0, -1.0 / 6.0),
+            PatternPointCm(1.0, 0.0)
+        )
+        val inflectionCheck = PatternGeometryMetrics.cubicCurveShapeCheck(inflected)
+        assertEquals(1, inflectionCheck.inflectionParameters.size)
+        assertEquals(0.5, inflectionCheck.inflectionParameters.single(), 1e-9)
+        assertTrue(inflectionCheck.stationaryParameters.isEmpty())
+
+        // Both first derivatives vanish at t=0.5: x=(t-0.5)^2, y=(t-0.5)^3.
+        val stationary = PatternSegment.CubicBezier(
+            PatternPointCm(0.25, -0.125),
+            PatternPointCm(-1.0 / 12.0, 0.125),
+            PatternPointCm(-1.0 / 12.0, -0.125),
+            PatternPointCm(0.25, 0.125)
+        )
+        val stationaryCheck = PatternGeometryMetrics.cubicCurveShapeCheck(stationary)
+        assertTrue(stationaryCheck.stationaryParameters.isNotEmpty())
+    }
+
+    @Test
+    fun cubicShapeAnalysisRejectsNonFiniteControlPoints() {
+        val invalid = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(Double.NaN, 1.0),
+            PatternPointCm(2.0, 1.0),
+            PatternPointCm(3.0, 0.0)
+        )
+        try {
+            PatternGeometryMetrics.cubicCurveShapeCheck(invalid)
+            throw AssertionError("Expected invalid curve coordinates to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("معتبر"))
+        }
+    }
+
     @Test
     fun emptyEdgeHasNoShapeDiagnostic() {
         assertEquals(null, PatternGeometryMetrics.edgeBoundsCm(PatternEdge("empty", emptyList())))
