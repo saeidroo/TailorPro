@@ -310,6 +310,34 @@ data class PatternDartFoldTransform private constructor(
 
     fun unfold(point: PatternPointCm): PatternPointCm = rotate(point, -angleRadians)
 
+    /**
+     * تا/بازکردن یک قطعه منحنی به‌صورت صلب. انتخاب اینکه کدام بخش مرز
+     * باید جابه‌جا شود بر عهده فراخواننده است؛ این متد کل لبه را خودکار
+     * انتخاب یا برش نمی‌دهد.
+     */
+    fun fold(segment: PatternSegment): PatternSegment = transform(segment, angleRadians)
+
+    fun unfold(segment: PatternSegment): PatternSegment = transform(segment, -angleRadians)
+
+    fun fold(segments: List<PatternSegment>): List<PatternSegment> =
+        segments.map(::fold)
+
+    fun unfold(segments: List<PatternSegment>): List<PatternSegment> =
+        segments.map(::unfold)
+
+    private fun transform(segment: PatternSegment, angle: Double): PatternSegment =
+        when (segment) {
+            is PatternSegment.Line -> PatternSegment.Line(
+                rotate(segment.start, angle), rotate(segment.end, angle)
+            )
+            is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                rotate(segment.start, angle),
+                rotate(segment.control1, angle),
+                rotate(segment.control2, angle),
+                rotate(segment.end, angle)
+            )
+        }
+
     private fun rotate(point: PatternPointCm, angle: Double): PatternPointCm {
         require(point.isFinite()) { "نقطه ورودی تا باید مختصات معتبر داشته باشد." }
         val dx = point.x - apex.x

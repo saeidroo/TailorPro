@@ -248,4 +248,39 @@ class PatternGeometryTest {
         )
     }
 
+
+    @Test
+    fun dartFoldTransformsBezierControlsAndUnfoldsWholeSegment() {
+        val dart = PatternDart(
+            id = "curve-fold-test",
+            apex = PatternPointCm(2.0, 3.0),
+            legStart = PatternPointCm(2.0, 13.0),
+            legEnd = PatternPointCm(12.0, 3.0)
+        )
+        val transform = PatternDartFoldTransform.from(dart)
+        val original = PatternSegment.CubicBezier(
+            start = PatternPointCm(12.0, 3.0),
+            control1 = PatternPointCm(15.0, 5.0),
+            control2 = PatternPointCm(8.0, 11.0),
+            end = PatternPointCm(2.0, 13.0)
+        )
+
+        val folded = transform.fold(original) as PatternSegment.CubicBezier
+        val restored = transform.unfold(folded) as PatternSegment.CubicBezier
+
+        assertEquals(dart.legStart.x, folded.start.x, 0.000001)
+        assertEquals(dart.legStart.y, folded.start.y, 0.000001)
+        assertEquals(original.control1.x, restored.control1.x, 0.000001)
+        assertEquals(original.control1.y, restored.control1.y, 0.000001)
+        assertEquals(original.control2.x, restored.control2.x, 0.000001)
+        assertEquals(original.control2.y, restored.control2.y, 0.000001)
+        assertEquals(original.end.x, restored.end.x, 0.000001)
+        assertEquals(original.end.y, restored.end.y, 0.000001)
+        assertEquals(
+            original.start.distanceTo(original.control1),
+            folded.start.distanceTo(folded.control1),
+            0.000001
+        )
+    }
+
 }
