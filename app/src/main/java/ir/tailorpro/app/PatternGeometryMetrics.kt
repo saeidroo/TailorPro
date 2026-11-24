@@ -89,8 +89,11 @@ object PatternGeometryMetrics {
         val inflections = quadraticRootsInUnitInterval(q2, q1, q0)
 
         // نقطه ایستا فقط وقتی پذیرفته می‌شود که ریشه مشتق x در مشتق y نیز برقرار باشد.
-        val xRoots = quadraticRootsInUnitInterval(3.0 * ax, 2.0 * bx, cx)
-        val stationary = xRoots.filter { t ->
+        val candidates = (
+            quadraticRootsInUnitInterval(3.0 * ax, 2.0 * bx, cx) +
+                quadraticRootsInUnitInterval(3.0 * ay, 2.0 * by, cy)
+            ).distinctBy { (it * 1e10).toLong() }
+        val stationary = candidates.filter { t ->
             val dx = (3.0 * ax * t + 2.0 * bx) * t + cx
             val dy = (3.0 * ay * t + 2.0 * by) * t + cy
             val scale = maxOf(1.0, kotlin.math.abs(cx), kotlin.math.abs(cy),
