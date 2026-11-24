@@ -35,10 +35,10 @@ class CustomerPatternDraftAdapterTest {
         assertEquals(92.5, parseMeasurementCentimeters("۹۲٫۵")!!, 0.001)
         assertEquals(92.5, parseMeasurementCentimeters("92,5")!!, 0.001)
         assertEquals(92.5, parseMeasurementCentimeters(" 92.5 ")!!, 0.001)
-        assertEquals(null, parseMeasurementCentimeters("9 2"))
-        assertEquals(null, parseMeasurementCentimeters("۹٬۲"))
-        assertEquals(null, parseMeasurementCentimeters("92٬500"))
-        assertEquals(null, parseMeasurementCentimeters("92٫5٬0"))
+        assertTrue(parseMeasurementCentimeters("9 2") == null)
+        assertTrue(parseMeasurementCentimeters("۹٬۲") == null)
+        assertTrue(parseMeasurementCentimeters("92٬500") == null)
+        assertTrue(parseMeasurementCentimeters("92٫5٬0") == null)
     }
 
     @Test
