@@ -69,6 +69,41 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun dartDiagnosticsReportOpeningAngleAndLeaveZeroLengthLegUndefined() {
+        val rightAnglePiece = rectanglePiece("front", 100.0, 60.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "right-angle",
+                    apex = PatternPointCm(10.0, 10.0),
+                    legStart = PatternPointCm(10.0, 0.0),
+                    legEnd = PatternPointCm(20.0, 10.0)
+                )
+            )
+        )
+        val zeroLegPiece = rectanglePiece("back", 100.0, 60.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "zero-leg",
+                    apex = PatternPointCm(10.0, 10.0),
+                    legStart = PatternPointCm(10.0, 10.0),
+                    legEnd = PatternPointCm(20.0, 10.0)
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "dart-angle-diagnostic",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(rightAnglePiece, zeroLegPiece)
+        )
+
+        val checks = PatternGeometryMetrics.dartGeometryChecks(document).associateBy { it.dartId }
+        assertEquals(90.0, checks.getValue("right-angle").openingAngleDegrees!!, 1e-9)
+        assertEquals(null, checks.getValue("zero-leg").openingAngleDegrees)
+    }
+
+    @Test
     fun dartDiagnosticsRejectNonFiniteCoordinates() {
         val piece = rectanglePiece("front", 100.0, 60.0).copy(
             darts = listOf(
