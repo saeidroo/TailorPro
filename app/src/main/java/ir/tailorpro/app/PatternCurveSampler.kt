@@ -432,16 +432,31 @@ object PatternCurveSampler {
             signedDistance(curve.control2),
             signedDistance(curve.end)
         )
-        if (signed.all { kotlin.math.abs(it) <= GUIDE_EPSILON_CM }) {
+        // Normalize the signed-distance polynomial before root isolation.
+        // The root solver has a centimetre-scale geometric guard; normalization
+        // prevents tiny but valid pattern geometry from being mistaken for overlap.
+        val signedScale = signed.maxOf { kotlin.math.abs(it) }
+        if (signedScale == 0.0) {
             return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
         }
-
-        // Reuse the well-tested cubic scalar root isolator in a local frame.
+        val normalized = signed.map { it / signedScale }
         val signedCurve = PatternSegment.CubicBezier(
-            PatternPointCm(signed[0], 0.0),
-            PatternPointCm(signed[1], 0.0),
-            PatternPointCm(signed[2], 0.0),
-            PatternPointCm(signed[3], 0.0)
+            PatternPointCm(normalized[0], 0.0),
+            PatternPointCm(normalized[1], 0.0),
+            PatternPointCm(normalized[2], 0.0),
+            PatternPointCm(normalized[3], 0.0)
+        )
+        val coordinateScale = listOf(
+            kotlin.math.abs(line.start.x), kotlin.math.abs(line.start.y),
+            kotlin.math.abs(line.end.x), kotlin.math.abs(line.end.y),
+            kotlin.math.abs(curve.start.x), kotlin.math.abs(curve.start.y),
+            kotlin.math.abs(curve.control1.x), kotlin.math.abs(curve.control1.y),
+            kotlin.math.abs(curve.control2.x), kotlin.math.abs(curve.control2.y),
+            kotlin.math.abs(curve.end.x), kotlin.math.abs(curve.end.y)
+        ).maxOrNull() ?: 0.0
+        val residualTolerance = maxOf(
+            64.0 * Math.ulp(coordinateScale),
+            1e-10 * lineLength
         )
         val parameterTolerance = ROOT_PARAMETER_EPSILON
         val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
@@ -458,7 +473,7 @@ object PatternCurveSampler {
                     line.start.y + boundedLineT * dy
                 )
                 val residual = point.distanceTo(projected)
-                if (residual > GUIDE_EPSILON_CM * 4.0) null
+                if (residual > residualTolerance) null
                 else CurveIntersection(boundedLineT, curveT, point, residual)
             }
         }.sortedBy { it.curveParameter }
