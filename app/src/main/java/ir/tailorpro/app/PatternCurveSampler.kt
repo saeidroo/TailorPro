@@ -539,8 +539,11 @@ object PatternCurveSampler {
             hypot(second.end.x - second.control2.x, second.end.y - second.control2.y),
             toleranceCm
         )
-        val parameterMergeA = (2.0 * toleranceCm / firstScale).coerceIn(1e-12, 1e-5)
-        val parameterMergeB = (2.0 * toleranceCm / secondScale).coerceIn(1e-12, 1e-5)
+        // Deduplication must not use the geometric search tolerance: two
+        // distinct roots can be much closer in parameter space than tolerance/scale.
+        // Newton refinement normally makes repeated candidates agree to ULP scale.
+        val parameterMergeA = 64.0 * Math.ulp(1.0)
+        val parameterMergeB = 64.0 * Math.ulp(1.0)
 
         val pending = ArrayDeque<Node>()
         pending.add(Node(first, second, 0.0, 1.0, 0.0, 1.0, 0))
