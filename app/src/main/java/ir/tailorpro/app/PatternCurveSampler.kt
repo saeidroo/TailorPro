@@ -442,20 +442,24 @@ object PatternCurveSampler {
         curve: PatternSegment.CubicBezier,
         guideX: Double
     ): List<Double> {
-        val p0 = curve.start.x
-        val p1 = curve.control1.x
-        val p2 = curve.control2.x
-        val p3 = curve.end.x
+        // Translate the polynomial to the guide before forming power-basis
+        // coefficients. This avoids cancellation when pattern coordinates
+        // have a large world-space offset but small local dimensions.
+        val p0 = curve.start.x - guideX
+        val p1 = curve.control1.x - guideX
+        val p2 = curve.control2.x - guideX
+        val p3 = curve.end.x - guideX
         if (listOf(p0, p1, p2, p3).all {
-                kotlin.math.abs(it - guideX) <= GUIDE_EPSILON_CM
+                kotlin.math.abs(it) <= GUIDE_EPSILON_CM
             }) return listOf(0.0, 1.0)
 
         val a = -p0 + 3.0 * p1 - 3.0 * p2 + p3
         val b = 3.0 * p0 - 6.0 * p1 + 3.0 * p2
         val c = -3.0 * p0 + 3.0 * p1
-        val d = p0 - guideX
-        val valueTolerance = ROOT_EPSILON * maxOf(1.0,
-            kotlin.math.abs(a) + kotlin.math.abs(b) + kotlin.math.abs(c) + kotlin.math.abs(d))
+        val d = p0
+        val valueScale = kotlin.math.abs(a) + kotlin.math.abs(b) +
+            kotlin.math.abs(c) + kotlin.math.abs(d)
+        val valueTolerance = 8.0 * Math.ulp(valueScale)
         fun value(t: Double): Double = ((a * t + b) * t + c) * t + d
 
         val boundaries = (listOf(0.0, 1.0) +
@@ -493,15 +497,26 @@ object PatternCurveSampler {
     }
 
     private fun quadraticRoots(a: Double, b: Double, c: Double): List<Double> {
-        if (kotlin.math.abs(a) <= ROOT_EPSILON) {
-            return if (kotlin.math.abs(b) <= ROOT_EPSILON) emptyList()
+        val coefficientScale = maxOf(kotlin.math.abs(a), kotlin.math.abs(b), kotlin.math.abs(c))
+        if (coefficientScale == 0.0) return emptyList()
+        val coefficientTolerance = 8.0 * Math.ulp(coefficientScale)
+        if (kotlin.math.abs(a) <= coefficientTolerance) {
+            return if (kotlin.math.abs(b) <= coefficientTolerance) emptyList()
             else listOf(-c / b)
         }
-        val discriminant = b * b - 4.0 * a * c
-        if (discriminant < 0.0) return emptyList()
-        val root = kotlin.math.sqrt(discriminant)
-        return if (root == 0.0) listOf(-b / (2.0 * a))
-        else listOf((-b - root) / (2.0 * a), (-b + root) / (2.0 * a))
+
+        val fourAc = 4.0 * a * c
+        val discriminant = b * b - fourAc
+        val discriminantScale = maxOf(kotlin.math.abs(b * b), kotlin.math.abs(fourAc))
+        val discriminantTolerance = 8.0 * Math.ulp(discriminantScale)
+        if (discriminant < -discriminantTolerance) return emptyList()
+        val root = kotlin.math.sqrt(discriminant.coerceAtLeast(0.0))
+        if (root == 0.0) return listOf(-b / (2.0 * a))
+
+        // The q-form avoids catastrophic cancellation for the smaller root.
+        val q = -0.5 * (b + if (b >= 0.0) root else -root)
+        if (q == 0.0) return listOf(-b / (2.0 * a))
+        return listOf(q / a, c / q)
     }
 
     /**
