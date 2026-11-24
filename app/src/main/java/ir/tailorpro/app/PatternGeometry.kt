@@ -434,6 +434,9 @@ data class TailorPatternDocument(
                     }
                 }
             }
+            if (piece.notches.map { it.id }.distinct().size != piece.notches.size) {
+                add("شناسه علامت‌های تطبیق در قطعه ${piece.id} باید یکتا باشد.")
+            }
             piece.notches.forEach { notch ->
                 if (notch.id.isBlank() || !notch.offsetCm.isFinite() || notch.offsetCm < 0.0) {
                     add("علامت تطبیق در قطعه ${piece.id} معتبر نیست.")
