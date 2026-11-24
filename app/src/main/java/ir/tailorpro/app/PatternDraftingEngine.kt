@@ -335,21 +335,53 @@ object PatternDraftingEngine {
             val hipSide = PatternPointCm(quarterHip, waistSide.y + waistToHip)
             val hemSide = PatternPointCm(quarterHip, garmentLength)
             val hemCenter = PatternPointCm(0.0, garmentLength)
-            // Project convention: FRONT_CROSS/BACK_CROSS store the full bilateral span.
-            // Armstrong Chapter 2 permits halving a cross-body measurement only when the
-            // centre line is confirmed centred. The #15/#16 + 1/4-inch values are used
-            // only as scalar Bezier-control heuristics here: they do not constrain the
-            // boundary to pass through M/T or touch the vertical square guides. The
-            // source's complete G-M-square / H-T-square sequence is not implemented.
-            val acrossBodyGuide = if (front) frontAcrossChestGuide else backAcrossGuide
-            val armControl1 = PatternPointCm(
-                shoulderTip.x + (acrossBodyGuide - shoulderTip.x) * 0.65,
-                shoulderTip.y + armholeDepth * 0.25
+            // شکل ۵ جلو: قوس از G به M می‌رسد و روی خط راهنمای عمودی پایان می‌یابد.
+            // اتصال M تا O بخشی از پهلو است، نه ادامه حلقه آستین.
+            // شکل ۱۰ پشت: منحنی H تا N باید از T روی خط راهنمای پشت عبور کند.
+            val armholeEnd = if (front) frontAcrossChestPointM else underarm
+            val armControl1: PatternPointCm
+            val armControl2: PatternPointCm
+            if (front) {
+                require(frontAcrossChestPointM.x > shoulderTip.x) {
+                    "نقطه M باید در سمت بیرونی نقطه G قرار بگیرد."
+                }
+                armControl1 = PatternPointCm(
+                    shoulderTip.x + (frontAcrossChestPointM.x - shoulderTip.x) * 0.45,
+                    shoulderTip.y + (frontAcrossChestPointM.y - shoulderTip.y) * 0.45
+                )
+                // مماس انتهایی عمودی است؛ منحنی پس از خط مربع‌شده ادامه پیدا نمی‌کند.
+                armControl2 = PatternPointCm(
+                    frontAcrossChestPointM.x,
+                    frontAcrossChestPointM.y -
+                        (frontAcrossChestPointM.y - shoulderTip.y) * 0.18
+                )
+            } else {
+                val targetControlSum = PatternPointCm(
+                    (8.0 * backPointT.x - shoulderTip.x - underarm.x) / 3.0,
+                    (8.0 * backPointT.y - shoulderTip.y - underarm.y) / 3.0
+                )
+                armControl1 = PatternPointCm(
+                    shoulderTip.x + (backPointT.x - shoulderTip.x) * 0.45,
+                    shoulderTip.y + (backPointT.y - shoulderTip.y) * 0.45
+                )
+                // برای منحنی Bezier مکعبی، قرار دادن T در t=0.5 با این مجموع
+                // کنترل‌پوینت‌ها دقیق است؛ بنابراین T روی منحنی و روی guide قرار دارد.
+                armControl2 = PatternPointCm(
+                    targetControlSum.x - armControl1.x,
+                    targetControlSum.y - armControl1.y
+                )
+            }
+            val armholeCurve = PatternSegment.CubicBezier(
+                shoulderTip, armControl1, armControl2, armholeEnd
             )
-            val armControl2 = PatternPointCm(
-                acrossBodyGuide + (upperWidthCm - acrossBodyGuide) * 0.65,
-                armholeDepth - 2.0
-            )
+            val sideUpperSegments = if (front) {
+                listOf(
+                    PatternSegment.Line(armholeEnd, underarm),
+                    PatternSegment.Line(underarm, waistSide)
+                )
+            } else {
+                listOf(PatternSegment.Line(underarm, waistSide))
+            }
             val edges = listOf(
                 PatternEdge("$id-neck", listOf(PatternSegment.CubicBezier(
                     centerNeck,
@@ -357,10 +389,8 @@ object PatternDraftingEngine {
                     PatternPointCm(neckOuter.x * 0.55, neckOuter.y), neckOuter
                 )), seamAllowanceCm),
                 PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), seamAllowanceCm),
-                PatternEdge("$id-armhole", listOf(PatternSegment.CubicBezier(
-                    shoulderTip, armControl1, armControl2, underarm
-                )), seamAllowanceCm),
-                PatternEdge("$id-side-upper", listOf(PatternSegment.Line(underarm, waistSide)), seamAllowanceCm),
+                PatternEdge("$id-armhole", listOf(armholeCurve), seamAllowanceCm),
+                PatternEdge("$id-side-upper", sideUpperSegments, seamAllowanceCm),
                 PatternEdge("$id-side-waist-to-hip", listOf(PatternSegment.Line(waistSide, hipSide)), seamAllowanceCm),
                 PatternEdge("$id-side-hip-to-hem", listOf(PatternSegment.Line(hipSide, hemSide)), seamAllowanceCm),
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),

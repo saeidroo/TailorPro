@@ -941,26 +941,23 @@ class PatternDraftingEngineTest {
         val frontBustWidth = values.getValue(GarmentMeasurementKey.FRONT_BUST_ARC) + 0.635
         val backBustWidth = values.getValue(GarmentMeasurementKey.BACK_ARC) + 1.905
 
-        assertEquals(
-            frontShoulderTip.x + (frontGuide - frontShoulderTip.x) * 0.65,
-            frontArmhole.control1.x,
-            0.0001
-        )
-        assertEquals(
-            frontGuide + (frontBustWidth - frontGuide) * 0.65,
-            frontArmhole.control2.x,
-            0.0001
-        )
-        assertEquals(
-            backShoulderTip.x + (backGuide - backShoulderTip.x) * 0.65,
-            backArmhole.control1.x,
-            0.0001
-        )
-        assertEquals(
-            backGuide + (backBustWidth - backGuide) * 0.65,
-            backArmhole.control2.x,
-            0.0001
-        )
+        val frontM = front.internalLines.single {
+            it.id == "front-across-chest-15-l-m"
+        }.points.last()
+        val backT = back.internalLines.single {
+            it.id == "back-across-16-s-t"
+        }.points.last()
+        assertEquals(frontGuide, frontM.x, 0.0001)
+        assertEquals(backGuide, backT.x, 0.0001)
+        assertEquals(frontM, frontArmhole.end)
+        assertEquals(frontShoulderTip, frontArmhole.start)
+        assertEquals(backShoulderTip, backArmhole.start)
+        assertEquals(backArmhole.end,
+            back.internalLines.single { it.id == "back-side-length-11" }.points.first())
+        assertTrue(frontArmhole.control1.x in frontShoulderTip.x..frontGuide)
+        assertEquals(frontGuide, frontArmhole.control2.x, 0.0001)
+        assertTrue(backArmhole.control1.x.isFinite() && backArmhole.control2.x.isFinite())
+        assertTrue(frontBustWidth > frontGuide && backBustWidth > backGuide)
     }
 
     @Test
@@ -1301,12 +1298,9 @@ class PatternDraftingEngineTest {
         assertTrue(frontDistances.all { it.isFinite() && it >= 0.0 })
         assertTrue(backDistances.all { it.isFinite() && it >= 0.0 })
 
-        // Characterization only: the current heuristic Beziers are not constrained
-        // through M/T. Keep this explicit until source-derived curves replace them.
-        assertTrue("Current front curve unexpectedly appears to satisfy M in every sample",
-            frontDistances.any { it > 0.01 })
-        assertTrue("Current back curve unexpectedly appears to satisfy T in every sample",
-            backDistances.any { it > 0.01 })
+        // قوس جلو باید دقیقاً به M ختم شود و قوس پشت باید از T عبور کند.
+        assertTrue("Front armhole must pass through M", frontDistances.all { it < 0.01 })
+        assertTrue("Back armhole must pass through T", backDistances.all { it < 0.01 })
     }
 
     @Test
@@ -1379,20 +1373,10 @@ class PatternDraftingEngineTest {
 
         assertEquals(15, frontIntersectionCount.size)
         assertEquals(15, backIntersectionCount.size)
-        assertTrue("Expected the current front curves to cross their square guides",
-            frontIntersectionCount.sum() > 0)
-        assertTrue("Expected the current back curves to cross their square guides",
-            backIntersectionCount.sum() > 0)
-        assertTrue(frontIntersectionToM.all { it.isFinite() && it >= 0.0 })
-        assertTrue(backIntersectionToT.all { it.isFinite() && it >= 0.0 })
-
-        // Characterization, not approval: crossing a square guide is not the same
-        // as passing through its named landmark M/T. The current heuristic curves
-        // must remain distinguishable from source-constrained curves.
-        assertTrue("Front guide crossings unexpectedly coincide with M in every sample",
-            frontIntersectionToM.any { it > 0.01 })
-        assertTrue("Back guide crossings unexpectedly coincide with T in every sample",
-            backIntersectionToT.any { it > 0.01 })
+        assertTrue(frontIntersectionCount.all { it >= 1 })
+        assertTrue(backIntersectionCount.all { it >= 1 })
+        assertTrue(frontIntersectionToM.all { it.isFinite() && it < 0.01 })
+        assertTrue(backIntersectionToT.all { it.isFinite() && it < 0.01 })
     }
 
     @Test
