@@ -30,6 +30,32 @@ object PatternCurveSampler {
             "offsetCm must be finite and non-negative"
         }
 
+        require(edge.segments.isNotEmpty()) {
+            "edge must contain at least one measurable segment"
+        }
+        require(edge.segments.all { segment ->
+            when (segment) {
+                is PatternSegment.Line ->
+                    segment.start.isFinite() && segment.end.isFinite()
+                is PatternSegment.CubicBezier ->
+                    segment.start.isFinite() && segment.control1.isFinite() &&
+                        segment.control2.isFinite() && segment.end.isFinite()
+            }
+        }) { "edge must contain only finite coordinates" }
+        edge.segments.zipWithNext().forEach { (previous, next) ->
+            val previousEnd = when (previous) {
+                is PatternSegment.Line -> previous.end
+                is PatternSegment.CubicBezier -> previous.end
+            }
+            val nextStart = when (next) {
+                is PatternSegment.Line -> next.start
+                is PatternSegment.CubicBezier -> next.start
+            }
+            require(previousEnd.distanceTo(nextStart) <= JOIN_EPSILON_CM) {
+                "consecutive edge segments must share a common endpoint"
+            }
+        }
+
         val points = mutableListOf<PatternPointCm>()
         edge.segments.forEach { segment ->
             val segmentPoints = when (segment) {
@@ -49,9 +75,8 @@ object PatternCurveSampler {
                     )
                 }
             }
-            segmentPoints.forEachIndexed { index, point ->
-                if (points.isEmpty() || index > 0) points.add(point)
-            }
+            if (points.isEmpty()) points.addAll(segmentPoints)
+            else points.addAll(segmentPoints.drop(1))
         }
         require(points.size >= 2) { "edge must contain at least one measurable segment" }
 
@@ -173,4 +198,5 @@ object PatternCurveSampler {
 
     const val DEFAULT_CURVE_STEPS = 256
     private const val LENGTH_EPSILON_CM = 1e-8
+    private const val JOIN_EPSILON_CM = 1e-8
 }
