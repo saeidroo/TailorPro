@@ -442,6 +442,28 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicNearMissWithinSearchToleranceIsNotReportedAsIntersection() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val gapCm = 5e-7
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, gapCm), PatternPointCm(1.0 / 3.0, gapCm),
+            PatternPointCm(2.0 / 3.0, gapCm), PatternPointCm(1.0, gapCm)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-6
+        )
+
+        // Expanded boxes overlap, but the curves are distinct. The solver must
+        // retain uncertainty rather than manufacture a discrete intersection.
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsNoIntersectionForSeparatedCurves() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
