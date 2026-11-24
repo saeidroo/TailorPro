@@ -14,7 +14,7 @@ import kotlin.math.hypot
  * آزادی یا تغییری در هندسه الگو اعمال نمی‌کند.
  */
 object PatternCurveSampler {
-    enum class IntersectionStatus { NONE, DISCRETE, OVERLAP }
+    enum class IntersectionStatus { NONE, DISCRETE, OVERLAP, AMBIGUOUS }
 
     data class CurveIntersection(
         val lineParameter: Double,
@@ -402,6 +402,139 @@ object PatternCurveSampler {
      * کنترل می‌شوند. هم‌پوشانی هم‌خط به‌صورت وضعیت صریح برمی‌گردد، نه یک
      * مجموعه گمراه‌کننده از نقاط برخورد.
      */
+    /**
+     * برخورد دو منحنی بزیه مکعبی با تقسیم تطبیقی جعبه‌های محدب.
+     *
+     * این روش برای برخوردهای نقطه‌ای، تماس مماسی و برخوردهای چندگانه
+     * نامزدها را با حفظ بازه پارامترها جدا می‌کند. هم‌پوشانی دقیق یا
+     * حل‌نشدن در بودجه محاسباتی، به‌صورت OVERLAP/AMBIGUOUS گزارش می‌شود.
+     * تلورانس، فاصله هندسی برحسب سانتی‌متر است.
+     */
+    fun intersectCubicsCm(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        toleranceCm: Double = 1e-6,
+        maxNodes: Int = 100_000
+    ): CurveIntersectionResult {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "toleranceCm must be finite and positive"
+        }
+        require(maxNodes > 0) { "maxNodes must be positive" }
+        val curves = listOf(first, second)
+        require(curves.all { curve ->
+            curve.start.isFinite() && curve.control1.isFinite() &&
+                curve.control2.isFinite() && curve.end.isFinite()
+        }) { "curve coordinates must be finite" }
+
+        fun samePoint(a: PatternPointCm, b: PatternPointCm) =
+            a.x == b.x && a.y == b.y
+        val sameForward = samePoint(first.start, second.start) &&
+            samePoint(first.control1, second.control1) &&
+            samePoint(first.control2, second.control2) &&
+            samePoint(first.end, second.end)
+        val sameReverse = samePoint(first.start, second.end) &&
+            samePoint(first.control1, second.control2) &&
+            samePoint(first.control2, second.control1) &&
+            samePoint(first.end, second.start)
+        if (sameForward || sameReverse) {
+            return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
+        }
+
+        data class Bounds(
+            val minX: Double, val minY: Double,
+            val maxX: Double, val maxY: Double
+        ) {
+            val width get() = maxX - minX
+            val height get() = maxY - minY
+            val diagonal get() = hypot(width, height)
+            fun overlaps(other: Bounds, padding: Double): Boolean =
+                minX <= other.maxX + padding && maxX + padding >= other.minX &&
+                    minY <= other.maxY + padding && maxY + padding >= other.minY
+        }
+        data class Node(
+            val a: PatternSegment.CubicBezier,
+            val b: PatternSegment.CubicBezier,
+            val a0: Double, val a1: Double,
+            val b0: Double, val b1: Double,
+            val depth: Int
+        )
+        fun bounds(curve: PatternSegment.CubicBezier): Bounds {
+            val xs = listOf(curve.start.x, curve.control1.x, curve.control2.x, curve.end.x)
+            val ys = listOf(curve.start.y, curve.control1.y, curve.control2.y, curve.end.y)
+            return Bounds(xs.minOrNull()!!, ys.minOrNull()!!,
+                xs.maxOrNull()!!, ys.maxOrNull()!!)
+        }
+        fun split(curve: PatternSegment.CubicBezier): Pair<PatternSegment.CubicBezier, PatternSegment.CubicBezier> {
+            val parts = PatternSegmentOperations.splitAt(curve, 0.5)
+            return parts.first as PatternSegment.CubicBezier to
+                (parts.second as PatternSegment.CubicBezier)
+        }
+
+        val pending = ArrayDeque<Node>()
+        pending.add(Node(first, second, 0.0, 1.0, 0.0, 1.0, 0))
+        val hits = mutableListOf<CurveIntersection>()
+        var visited = 0
+        var unresolved = false
+        while (pending.isNotEmpty()) {
+            if (++visited > maxNodes) {
+                unresolved = true
+                break
+            }
+            val node = pending.removeLast()
+            val boxA = bounds(node.a)
+            val boxB = bounds(node.b)
+            if (!boxA.overlaps(boxB, toleranceCm)) continue
+
+            if (boxA.diagonal <= toleranceCm && boxB.diagonal <= toleranceCm) {
+                val ta = (node.a0 + node.a1) / 2.0
+                val tb = (node.b0 + node.b1) / 2.0
+                val pa = cubicPoint(first, ta)
+                val pb = cubicPoint(second, tb)
+                val residual = pa.distanceTo(pb)
+                if (residual <= toleranceCm * 2.0) {
+                    val point = PatternPointCm((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
+                    if (hits.none {
+                        kotlin.math.abs(it.lineParameter - ta) <= 1e-5 &&
+                            kotlin.math.abs(it.curveParameter - tb) <= 1e-5
+                    }) {
+                        hits.add(CurveIntersection(ta, tb, point, residual))
+                    }
+                }
+                continue
+            }
+            if (node.depth >= 64) {
+                unresolved = true
+                continue
+            }
+
+            if (boxA.diagonal >= boxB.diagonal) {
+                val (left, right) = split(node.a)
+                val middle = (node.a0 + node.a1) / 2.0
+                pending.add(Node(right, node.b, middle, node.a1,
+                    node.b0, node.b1, node.depth + 1))
+                pending.add(Node(left, node.b, node.a0, middle,
+                    node.b0, node.b1, node.depth + 1))
+            } else {
+                val (left, right) = split(node.b)
+                val middle = (node.b0 + node.b1) / 2.0
+                pending.add(Node(node.a, right, node.a0, node.a1,
+                    middle, node.b1, node.depth + 1))
+                pending.add(Node(node.a, left, node.a0, node.a1,
+                    node.b0, middle, node.depth + 1))
+            }
+        }
+
+        val ordered = hits.sortedBy { it.lineParameter }
+        return CurveIntersectionResult(
+            when {
+                unresolved -> IntersectionStatus.AMBIGUOUS
+                ordered.isEmpty() -> IntersectionStatus.NONE
+                else -> IntersectionStatus.DISCRETE
+            },
+            ordered
+        )
+    }
+
     fun intersectLineWithCubicCm(
         line: PatternSegment.Line,
         curve: PatternSegment.CubicBezier
