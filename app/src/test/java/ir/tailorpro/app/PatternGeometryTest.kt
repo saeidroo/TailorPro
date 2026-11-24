@@ -145,6 +145,19 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun twoNotchesAtTheSameOffsetOnOneEdgeAreRejected() {
+        val document = rectangleDocument().copy(
+            pieces = rectangleDocument().pieces.map { piece ->
+                piece.copy(notches = listOf(
+                    PatternNotch("first-notch", "edge-1", 20.0),
+                    PatternNotch("second-notch", "edge-1", 20.0)
+                ))
+            }
+        )
+        assertTrue(document.validate().any { it.contains("موقعیت یکسان") })
+    }
+
+    @Test
     fun zeroLengthGrainlineIsRejected() {
         val document = rectangleDocument().copy(
             pieces = rectangleDocument().pieces.map { piece ->
