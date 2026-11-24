@@ -110,6 +110,15 @@ object PatternCurveSampler {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         require(target.isFinite()) { "target must contain finite coordinates" }
         require(edge.segments.isNotEmpty()) { "edge must contain at least one segment" }
+        require(edge.segments.all { segment ->
+            when (segment) {
+                is PatternSegment.Line ->
+                    segment.start.isFinite() && segment.end.isFinite()
+                is PatternSegment.CubicBezier ->
+                    segment.start.isFinite() && segment.control1.isFinite() &&
+                        segment.control2.isFinite() && segment.end.isFinite()
+            }
+        }) { "edge must contain only finite coordinates" }
 
         return edge.segments.minOf { segment ->
             when (segment) {
