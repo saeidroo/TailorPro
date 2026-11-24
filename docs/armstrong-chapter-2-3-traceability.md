@@ -486,3 +486,60 @@ Security references reviewed:
   https://www.zetetic.net/sqlcipher/design/
 - SQLCipher Android integration:
   https://www.zetetic.net/sqlcipher/sqlcipher-for-android-community/
+
+
+## Verified front waist-arc geometry gap — 2026-11-24
+
+A source-to-code trace of the current front waist construction found a
+confirmed gap. This is recorded as an audit finding; the geometry is not
+patched by guessing a replacement coordinate.
+
+Armstrong Chapter 3, printed page 46, Figure 4 specifies the front waist
+allocation as:
+
+- From B to F: dart placement (#20).
+- From P to Q: waist arc (#19), plus 1/4 inch ease, less B-to-F.
+- The remaining dart leg is measured from K through Q to match K-to-F.
+- The waistline is then curved from B to F and from R to P.
+
+In the current engine:
+
+- `frontWaistWidth` is calculated from `FRONT_WAIST_ARC + 0.635` cm.
+- That value is used in a validation and passed as `waistX` to
+  `bodyPiece`.
+- In the front branch of `bodyPiece`, `waistX` is not used to locate the
+  side-waist endpoint. The endpoint `pointP` is instead derived from the
+  strap landmark (#8), side length (#11), and the fixed 1 1/4-inch offset.
+- The front waist dart legs use #20 and the heuristic dart intake, but the
+  measured #19 does not determine the remaining B-to-Q/P waist allocation
+  described in Figure 4.
+
+Consequently, changing a valid front waist arc while holding the other inputs
+constant does not currently drive the front side-waist allocation as the
+source construction requires. The current range/containment check is not a
+substitute for using the measurement in the geometry.
+
+Required correction before calling the front block source-faithful:
+
+1. Reconstruct the front waist construction points and the B–F / P–Q
+   allocation directly from Figure 4, retaining the existing #8/#11 side
+   construction and explicitly reconciling their shared endpoint.
+2. Derive both dart legs from the measured waist allocation and source
+   construction, rather than only checking that #20 plus an estimated intake
+   fits inside a calculated width.
+3. Add geometry tests proving that changing #19 changes the intended
+   front waist endpoint/curve and preserves the prescribed dart-leg relation.
+4. Verify seam continuity, dart folding/trueing, and front-to-back side-seam
+   length compatibility before changing the generated block.
+
+Do not make a quick assignment such as setting `pointP.x = frontWaistWidth`:
+that would discard the independently constructed #8/#11 location and could
+create a discontinuity or invalidate the side seam. Keep all three model IDs
+preliminary until the complete construction and toile fit are validated.
+
+Source trace:
+- Helen Joseph-Armstrong, *Patternmaking for Fashion Design*, Fifth Edition,
+  Chapter 3, printed page 46, Figures 3–5. Figure 4 waist instructions:
+  https://dokumen.pub/patternmaking-for-fashion-design-fifth-editionpearson-new-international-edition-129202481x-9781292024813-9781292037486-1292037482.html
+- Pearson publisher chapter listing:
+  https://www.pearson.com/en-us/pearsonplus/p/9780137549436
