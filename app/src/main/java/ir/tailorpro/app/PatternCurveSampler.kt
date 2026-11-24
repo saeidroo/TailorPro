@@ -247,10 +247,11 @@ object PatternCurveSampler {
                 val segmentLength = segmentLengths[selectedIndex].first
                 if (remainingOffset <= absoluteToleranceCm / 2.0) {
                     parameter = 0.0
-                    selectedOffsetError = precedingLengthError
+                    selectedOffsetError = precedingLengthError + kotlin.math.abs(remainingOffset)
                 } else if (segmentLength - remainingOffset <= absoluteToleranceCm / 2.0) {
                     parameter = 1.0
-                    selectedOffsetError = precedingLengthError + segmentLengths[selectedIndex].second
+                    selectedOffsetError = precedingLengthError +
+                        segmentLengths[selectedIndex].second + kotlin.math.abs(segmentLength - remainingOffset)
                 } else {
                     var low = 0.0
                     var high = 1.0
