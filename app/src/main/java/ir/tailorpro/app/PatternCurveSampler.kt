@@ -328,13 +328,36 @@ object PatternCurveSampler {
         if (hypot(direct.first, direct.second) > TANGENT_EPSILON) {
             return unitTangent(direct.first, direct.second)
         }
-        val delta = 1e-7
-        val before = derivative((t - delta).coerceAtLeast(0.0))
-        if (hypot(before.first, before.second) > TANGENT_EPSILON) {
-            return unitTangent(before.first, before.second)
+        // At a stationary parameter, use the first non-zero Taylor term
+        // in the forward traversal direction instead of probing an arbitrary
+        // fixed parameter delta (which can miss higher-order stationary points).
+        val secondX = 6.0 * (
+            (1.0 - t) * (curve.start.x - 2.0 * curve.control1.x + curve.control2.x) +
+                t * (curve.control1.x - 2.0 * curve.control2.x + curve.end.x)
+            )
+        val secondY = 6.0 * (
+            (1.0 - t) * (curve.start.y - 2.0 * curve.control1.y + curve.control2.y) +
+                t * (curve.control1.y - 2.0 * curve.control2.y + curve.end.y)
+            )
+        val thirdX = 6.0 * (
+            curve.end.x - 3.0 * curve.control2.x +
+                3.0 * curve.control1.x - curve.start.x
+            )
+        val thirdY = 6.0 * (
+            curve.end.y - 3.0 * curve.control2.y +
+                3.0 * curve.control1.y - curve.start.y
+            )
+
+        if (t < 1.0 && hypot(secondX, secondY) > TANGENT_EPSILON) {
+            return unitTangent(secondX, secondY)
         }
-        val after = derivative((t + delta).coerceAtMost(1.0))
-        return unitTangent(after.first, after.second)
+        if (hypot(thirdX, thirdY) > TANGENT_EPSILON) {
+            return unitTangent(thirdX, thirdY)
+        }
+        if (t == 1.0 && hypot(secondX, secondY) > TANGENT_EPSILON) {
+            return unitTangent(-secondX, -secondY)
+        }
+        throw IllegalArgumentException("could not determine a forward tangent at a stationary point")
     }
 
     /**
