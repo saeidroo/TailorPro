@@ -180,37 +180,42 @@ class PatternDraftingEngineTest {
 
 
     @Test
-    fun frontDartApexKeepsUnverifiedVerticalDirectionExplicitlyProvisional() {
+    fun frontDartApexAndFinalLegsFollowTheFigureFourConstruction() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val values = blouseMeasurements()
-            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
-            val front = document.pieces.single { it.id == "front" }
-            val obsoleteFigureFourGuides = setOf(
-                "front-dart-point-f",
-                "front-dart-point-k",
-                "front-dart-point-q",
-                "front-dart-point-r"
-            )
-            assertTrue(front.internalLines.none { it.id in obsoleteFigureFourGuides })
+            val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                .pieces.single { it.id == "front" }
+
             val depthGuide = front.internalLines.single { it.id == "front-bust-depth-9" }.points
-            val spanGuide = front.internalLines.single { it.id == "front-bust-span-10" }.points
-            // H انتهای خط عمق سینه است؛ M انتهای خط نیم‌فاصله (#10) است.
-            // نوک پنس باید از H سنجیده شود، نه از M.
-            val bustPointH = depthGuide.last()
-            val bustSpanPointM = spanGuide.last()
-            val dartApex = front.darts.single().apex
+            val spanGuide = front.internalLines.single { it.id == "front-bust-span-10-j-k" }.points
+            val kToF = front.internalLines.single { it.id == "front-dart-equal-leg-k-f" }.points
+            val kToR = front.internalLines.single { it.id == "front-dart-equal-leg-k-r" }.points
+            val apexOffset = front.internalLines.single { it.id == "front-dart-apex-offset-5-8" }.points
+            val dart = front.darts.single()
+
+            val pointH = depthGuide.last()
+            val pointK = spanGuide.last()
+            val pointB = front.internalLines.single { it.id == "front-waist-arc-19" }.points.first()
+            val towardWaistX = pointB.x - pointK.x
+            val towardWaistY = pointB.y - pointK.y
+            val apexVectorX = dart.apex.x - pointK.x
+            val apexVectorY = dart.apex.y - pointK.y
 
             assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_DEPTH),
-                depthGuide.first().distanceTo(bustPointH), 0.0001)
+                depthGuide.first().distanceTo(pointH), 0.0001)
             assertEquals(values.getValue(GarmentMeasurementKey.FRONT_BUST_SPAN) + 0.635,
-                spanGuide.first().distanceTo(bustSpanPointM), 0.0001)
-            assertEquals(0.0, spanGuide.first().x, 0.0001)
-            assertEquals(bustSpanPointM.y, bustPointH.y, 0.0001)
-            assertEquals(bustPointH.x, dartApex.x, 0.0001)
-            // این جهت فقط رفتار موقت موتور را ثبت می‌کند و تأیید منبع نیست.
-            assertEquals(bustPointH.y + 1.5875, dartApex.y, 0.0001)
-            assertEquals(1.5875, bustPointH.distanceTo(dartApex), 0.0001)
-            assertTrue(kotlin.math.abs(bustSpanPointM.x - bustPointH.x) > 0.1)
+                spanGuide.first().distanceTo(pointK), 0.0001)
+            assertEquals(1.5875, pointK.distanceTo(dart.apex), 0.000001)
+            assertTrue(apexVectorX * towardWaistX + apexVectorY * towardWaistY > 0.0)
+            assertEquals(pointK, apexOffset.first())
+            assertEquals(dart.apex, apexOffset.last())
+
+            // K–F and K–R are equal-length construction references.
+            assertEquals(kToF.first().distanceTo(kToF.last()),
+                kToR.first().distanceTo(kToR.last()), 0.000001)
+            // Final legs are redrawn from the shifted apex to F and R.
+            assertEquals(kToF.last(), dart.legStart)
+            assertEquals(kToR.last(), dart.legEnd)
         }
     }
 

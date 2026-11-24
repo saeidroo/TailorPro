@@ -443,17 +443,31 @@ object PatternDraftingEngine {
                 }
                 PatternPointCm(dartCenter, waistlineYAt(dartCenter) - verticalRise)
             }
-            val dart = PatternDart(
-                "$id-waist-dart",
-                dartApex,
+            // Figure 4: after moving the apex 5/8 inch below K, redraw
+            // both final dart legs from that new apex to the constructed F and R.
+            // K–F and K–R remain construction measurements, not final dart legs.
+            val frontWaistDart = frontWaistDartConstruction
+            val dartLegStart = if (front) {
+                PatternPointCm(frontDartPlacement, waistY + 0.47625)
+            } else {
                 PatternPointCm(
                     dartCenter - dartHalf - backDartLegExtension,
                     waistlineYAt(dartCenter - dartHalf - backDartLegExtension)
-                ),
+                )
+            }
+            val dartLegEnd = if (front) {
+                requireNotNull(frontWaistDart).pointR
+            } else {
                 PatternPointCm(
                     dartCenter + dartHalf + backDartLegExtension,
                     waistlineYAt(dartCenter + dartHalf + backDartLegExtension)
-                ),
+                )
+            }
+            val dart = PatternDart(
+                "$id-waist-dart",
+                dartApex,
+                dartLegStart,
+                dartLegEnd,
                 attachmentLineId = "$id-waistline",
                 // آرمسترانگ: اضافه پنس کمر به سمت مرکز جلو/پشت خوابانده می‌شود.
                 // شکل نهایی درز با کاپ‌کردن الگو و ردیابی خط درز تعیین می‌شود.
