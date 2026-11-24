@@ -231,9 +231,12 @@ object PatternCurveSampler {
         when (selected) {
             is PatternSegment.Line -> {
                 val length = segmentLengths[selectedIndex].first
-                selectedOffsetError = precedingLengthError
                 require(length > 0.0) { "selected line segment has zero length" }
                 parameter = (remainingOffset / length).coerceIn(0.0, 1.0)
+                // If tolerance-based segment selection clamps a small overshoot to
+                // this line's endpoint, retain that residual in the reported error.
+                selectedOffsetError = precedingLengthError +
+                    kotlin.math.abs(remainingOffset - parameter * length)
                 point = PatternPointCm(
                     selected.start.x + (selected.end.x - selected.start.x) * parameter,
                     selected.start.y + (selected.end.y - selected.start.y) * parameter
