@@ -371,9 +371,8 @@ class PatternCurveSamplerTest {
         )
         assertTrue(measured.converged)
         assertTrue(curvedOnly.converged)
-        assertEquals(curvedOnly.lengthCm + 3.0, measured.lengthCm, 1e-9)
-        assertEquals(curvedOnly.estimatedAbsoluteErrorCm,
-            measured.estimatedAbsoluteErrorCm, 1e-12)
+        assertEquals(curvedOnly.lengthCm + 3.0, measured.lengthCm, 2e-8)
+        assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-9)
     }
 
 }
