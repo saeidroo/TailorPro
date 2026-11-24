@@ -1,6 +1,7 @@
 package ir.tailorpro.app
 
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.hypot
 
 /**
@@ -44,7 +45,8 @@ object PatternGeometryMetrics {
         val secondLegLengthCm: Double,
         val legLengthDifferenceCm: Double,
         val intakeChordCm: Double,
-        val apexToIntakeMidpointCm: Double
+        val apexToIntakeMidpointCm: Double,
+        val openingAngleDegrees: Double?
     )
 
     data class CurveGeometryCheck(
@@ -244,6 +246,22 @@ object PatternGeometryMetrics {
                 require(apexToMidpoint.isFinite()) {
                     "فاصله رأس پنس تا مرکز دهانه خارج از محدوده محاسبات عددی است."
                 }
+                // زاویه داخلی بین دو ساق؛ در ساق صفرطول تعریف‌نشده باقی می‌ماند.
+                val openingAngle = if (firstLeg == 0.0 || secondLeg == 0.0) {
+                    null
+                } else {
+                    val firstX = (dart.legStart.x - dart.apex.x) / firstLeg
+                    val firstY = (dart.legStart.y - dart.apex.y) / firstLeg
+                    val secondX = (dart.legEnd.x - dart.apex.x) / secondLeg
+                    val secondY = (dart.legEnd.y - dart.apex.y) / secondLeg
+                    Math.toDegrees(atan2(
+                        abs(firstX * secondY - firstY * secondX),
+                        firstX * secondX + firstY * secondY
+                    ))
+                }
+                require(openingAngle == null || openingAngle.isFinite()) {
+                    "زاویه دهانه پنس خارج از محدوده محاسبات عددی است."
+                }
                 DartGeometryCheck(
                     pieceId = piece.id,
                     dartId = dart.id,
@@ -251,7 +269,8 @@ object PatternGeometryMetrics {
                     secondLegLengthCm = secondLeg,
                     legLengthDifferenceCm = abs(firstLeg - secondLeg),
                     intakeChordCm = intakeChord,
-                    apexToIntakeMidpointCm = apexToMidpoint
+                    apexToIntakeMidpointCm = apexToMidpoint,
+                    openingAngleDegrees = openingAngle
                 )
             }
         }
