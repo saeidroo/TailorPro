@@ -341,8 +341,8 @@ object PatternDraftingEngine {
             val armControl1: PatternPointCm
             val armControl2: PatternPointCm
             if (front) {
-                require(frontAcrossChestPointM.x > shoulderTip.x) {
-                    "نقطه M باید در سمت بیرونی نقطه G قرار بگیرد."
+                require(frontAcrossChestPointM.x < shoulderTip.x) {
+                    "نقطه M باید در سمت داخلی نقطه G و روی خط راهنمای سینه قرار بگیرد."
                 }
                 armControl1 = PatternPointCm(
                     shoulderTip.x + (frontAcrossChestPointM.x - shoulderTip.x) * 0.45,

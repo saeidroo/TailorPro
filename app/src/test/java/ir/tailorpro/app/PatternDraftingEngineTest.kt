@@ -1394,6 +1394,51 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun frontArmholeStopsAtMAndDoesNotCrossItsSquareGuideAcrossAllBaseBlocksAndSizes() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0),
+            Triple(92.0, 38.0, 30.0),
+            Triple(105.0, 40.0, 34.0),
+            Triple(120.0, 44.0, 38.0),
+            Triple(130.0, 45.0, 42.0)
+        )
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                    .pieces.single { it.id == "front" }
+                val curve = front.edges.single { it.id == "front-armhole" }
+                    .segments.single() as PatternSegment.CubicBezier
+                val guideX = front.internalLines.single {
+                    it.id == "front-across-chest-square-guide"
+                }.points.first().x
+
+                assertTrue("G must remain outside M's vertical guide",
+                    curve.start.x > guideX)
+                assertEquals("M must be the front armhole endpoint",
+                    guideX, curve.end.x, 1e-8)
+                assertEquals("The front curve must touch the guide at M",
+                    0.0, 3.0 * (curve.end.x - curve.control2.x), 1e-8)
+
+                for (step in 0..100) {
+                    val u = step / 100.0
+                    val v = 1.0 - u
+                    val x = v * v * v * curve.start.x +
+                        3.0 * v * v * u * curve.control1.x +
+                        3.0 * v * u * u * curve.control2.x +
+                        u * u * u * curve.end.x
+                    assertTrue("Front armhole must not cross inward past its square guide",
+                        x >= guideX - 1e-7)
+                }
+            }
+        }
+    }
+
+    @Test
     fun backArmholeTouchesTheSquareGuideWithoutCrossingItAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
