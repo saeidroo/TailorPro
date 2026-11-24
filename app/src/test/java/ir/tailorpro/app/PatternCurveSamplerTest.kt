@@ -479,6 +479,10 @@ class PatternCurveSamplerTest {
         assertEquals(0.0, sample.tangentY, 1e-9)
         assertEquals(5.0, sample.offsetCm, 1e-9)
         assertEquals(10.0, sample.totalLengthCm, 1e-6)
+        assertTrue(sample.converged)
+        assertTrue(sample.estimatedOffsetErrorCm <= 1e-6)
+        assertTrue(sample.estimatedTotalLengthErrorCm <= 1e-6)
+        assertTrue(sample.functionEvaluations > 0)
     }
 
     @Test
@@ -548,6 +552,8 @@ class PatternCurveSamplerTest {
         assertEquals(0.0, sample.point.y, 1e-9)
         assertEquals(1.0, sample.tangentX, 1e-9)
         assertEquals(4.0, sample.totalLengthCm, 1e-9)
+        assertEquals(0.0, sample.estimatedTotalLengthErrorCm, 0.0)
+        assertTrue(sample.converged)
     }
 
     @Test(expected = IllegalStateException::class)
