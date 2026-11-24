@@ -310,6 +310,44 @@ object PatternSegmentOperations {
     ) : PatternSegment
 }
 
+/** نتیجه جداکردن یک لبه در یک نقطه داخلی؛ ترتیب قطعات مسیر حفظ می‌شود. */
+data class PatternEdgeSplit(
+    val first: PatternEdge,
+    val second: PatternEdge
+)
+
+/**
+ * جداکردن یک لبه مرزی درون یکی از قطعات آن، بدون تغییر شکل هندسی.
+ * شناسه‌ها و ترتیب دو لبه خروجی را فراخواننده تعیین می‌کند؛ زاپاس دوخت
+ * و تمام قطعات دست‌نخورده مسیر حفظ می‌شوند.
+ */
+object PatternEdgeOperations {
+    fun splitAt(
+        edge: PatternEdge,
+        segmentIndex: Int,
+        t: Double,
+        firstEdgeId: String,
+        secondEdgeId: String
+    ): PatternEdgeSplit {
+        require(firstEdgeId.isNotBlank() && secondEdgeId.isNotBlank()) {
+            "شناسه هر دو لبه خروجی الزامی است."
+        }
+        require(firstEdgeId != secondEdgeId) {
+            "شناسه دو لبه خروجی باید متفاوت باشد."
+        }
+        require(segmentIndex in edge.segments.indices) {
+            "شماره قطعه برای تقسیم لبه معتبر نیست."
+        }
+        val split = PatternSegmentOperations.splitAt(edge.segments[segmentIndex], t)
+        val firstSegments = edge.segments.take(segmentIndex) + split.first
+        val secondSegments = listOf(split.second) + edge.segments.drop(segmentIndex + 1)
+        return PatternEdgeSplit(
+            PatternEdge(firstEdgeId, firstSegments, edge.seamAllowanceCm),
+            PatternEdge(secondEdgeId, secondSegments, edge.seamAllowanceCm)
+        )
+    }
+}
+
 data class PatternEdge(
     val id: String,
     val segments: List<PatternSegment>,
