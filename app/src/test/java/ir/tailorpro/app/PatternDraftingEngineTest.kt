@@ -400,6 +400,10 @@ class PatternDraftingEngineTest {
             oToP.first().distanceTo(oToP.last()), 0.0001)
         assertEquals(nToO.last(), oToP.first())
         assertEquals(3.175, nToP.first().distanceTo(nToP.last()), 0.0001)
+        // شکل ۳ نقطه P را در سمت بیرونی N نشان می‌دهد؛ با قرارداد مختصات موتور،
+        // بیرون در x مثبت و جهت بالای صفحه در y کوچک‌تر است.
+        assertTrue(nToP.last().x > nToP.first().x)
+        assertTrue(nToP.last().y < nToP.first().y)
         assertEquals(oToP.last(), waistline.last())
         assertEquals(oToP.last(), pToF.first())
         assertEquals(values.getValue(GarmentMeasurementKey.FRONT_DART_PLACEMENT),
