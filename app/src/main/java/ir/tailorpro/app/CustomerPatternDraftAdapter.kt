@@ -37,6 +37,16 @@ object CustomerPatternDraftAdapter {
         GarmentMeasurementKey.WRIST
     )
 
+    /**
+     * تاریخچه ورودی از دیتابیس از جدید به قدیم مرتب است.
+     * هر کلید از تازه‌ترین جلسه‌ای گرفته می‌شود که آن اندازه را ثبت کرده؛
+     * اندازه‌های ثبت‌نشده در جلسه جدید، از جلسات قبلی حفظ می‌شوند.
+     */
+    fun mergeHistory(newestFirst: List<Map<GarmentMeasurementKey, Double>>): Map<GarmentMeasurementKey, Double> =
+        buildMap {
+            newestFirst.asReversed().forEach { sessionValues -> putAll(sessionValues) }
+        }
+
     fun missingMeasurements(valuesCm: Map<GarmentMeasurementKey, Double>): List<GarmentMeasurementKey> =
         requiredKeys.filter { key ->
             val value = valuesCm[key]
