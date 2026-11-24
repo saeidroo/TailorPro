@@ -496,7 +496,7 @@ object PatternCurveSampler {
         ): Pair<Double, Double> {
             var ta = initialA
             var tb = initialB
-            repeat(16) {
+            for (iteration in 0 until 16) {
                 val pa = cubicPoint(first, ta)
                 val pb = cubicPoint(second, tb)
                 val fx = pa.x - pb.x
@@ -510,20 +510,20 @@ object PatternCurveSampler {
                 // Keep the subdivision estimate rather than amplify round-off.
                 if (!determinant.isFinite() ||
                     kotlin.math.abs(determinant) <= derivativeProduct * 1e-12
-                ) return@repeat
+                ) break
                 val deltaA = (fx * db.second - fy * db.first) / determinant
                 val deltaB = (da.second * fx - da.first * fy) / determinant
-                if (!deltaA.isFinite() || !deltaB.isFinite()) return@repeat
+                if (!deltaA.isFinite() || !deltaB.isFinite()) break
                 val nextA = (ta + deltaA).coerceIn(node.a0, node.a1)
                 val nextB = (tb + deltaB).coerceIn(node.b0, node.b1)
-                if (nextA == ta && nextB == tb) return@repeat
+                if (nextA == ta && nextB == tb) break
                 val oldResidual = hypot(fx, fy)
                 val newResidual = cubicPoint(first, nextA)
                     .distanceTo(cubicPoint(second, nextB))
-                if (newResidual > oldResidual) return@repeat
+                if (newResidual > oldResidual) break
                 ta = nextA
                 tb = nextB
-                if (newResidual <= toleranceCm * 1e-3) return@repeat
+                if (newResidual <= toleranceCm * 1e-3) break
             }
             return ta to tb
         }
