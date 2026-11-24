@@ -437,6 +437,12 @@ data class TailorPatternDocument(
             if (piece.notches.map { it.id }.distinct().size != piece.notches.size) {
                 add("شناسه علامت‌های تطبیق در قطعه ${piece.id} باید یکتا باشد.")
             }
+            piece.notches.groupBy { it.edgeId }.forEach { (edgeId, edgeNotches) ->
+                val orderedOffsets = edgeNotches.map { it.offsetCm }.filter { it.isFinite() }.sorted()
+                if (orderedOffsets.zipWithNext().any { (first, second) -> first == second }) {
+                    add("دو علامت تطبیق در قطعه ${piece.id} روی موقعیت یکسان لبه ${edgeId} قرار گرفته‌اند.")
+                }
+            }
             piece.notches.forEach { notch ->
                 if (notch.id.isBlank() || !notch.offsetCm.isFinite() || notch.offsetCm < 0.0) {
                     add("علامت تطبیق در قطعه ${piece.id} معتبر نیست.")
