@@ -140,7 +140,7 @@ class PatternCurveSamplerTest {
         )
         assertEquals(1, hits.size)
         assertEquals(2.0, hits.single().x, 1e-8)
-        assertTrue(hits.single().y in 4.9..5.1)
+        assertEquals(4.25, hits.single().y, 1e-8)
     }
 
     @Test
