@@ -728,7 +728,40 @@ object PatternCurveSampler {
         // prevents tiny but valid pattern geometry from being mistaken for overlap.
         val signedScale = signed.maxOf { kotlin.math.abs(it) }
         if (signedScale == 0.0) {
-            return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
+            // The cubic lies on the infinite supporting line, but that alone
+            // does not imply overlap with this finite line segment.
+            val projected = listOf(
+                curve.start, curve.control1, curve.control2, curve.end
+            ).map { point ->
+                ((point.x - line.start.x) * dx + (point.y - line.start.y) * dy) /
+                    (lineLength * lineLength)
+            }
+            val ascending = projected.zipWithNext().all { (a, b) -> a <= b }
+            val descending = projected.zipWithNext().all { (a, b) -> a >= b }
+            val curveStart = projected.first()
+            val curveEnd = projected.last()
+            if (ascending || descending) {
+                val overlapStart = maxOf(0.0, minOf(curveStart, curveEnd))
+                val overlapEnd = minOf(1.0, maxOf(curveStart, curveEnd))
+                return CurveIntersectionResult(
+                    when {
+                        overlapEnd > overlapStart -> IntersectionStatus.OVERLAP
+                        overlapEnd < overlapStart -> IntersectionStatus.NONE
+                        else -> IntersectionStatus.AMBIGUOUS
+                    },
+                    emptyList()
+                )
+            }
+            val controlMin = projected.minOrNull()!!
+            val controlMax = projected.maxOrNull()!!
+            return CurveIntersectionResult(
+                if (controlMax < 0.0 || controlMin > 1.0) {
+                    IntersectionStatus.NONE
+                } else {
+                    IntersectionStatus.AMBIGUOUS
+                },
+                emptyList()
+            )
         }
         val normalized = signed.map { it / signedScale }
         val signedCurve = PatternSegment.CubicBezier(
