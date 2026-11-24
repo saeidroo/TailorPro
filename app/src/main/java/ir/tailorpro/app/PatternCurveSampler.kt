@@ -14,6 +14,20 @@ import kotlin.math.hypot
  * آزادی یا تغییری در هندسه الگو اعمال نمی‌کند.
  */
 object PatternCurveSampler {
+    enum class IntersectionStatus { NONE, DISCRETE, OVERLAP }
+
+    data class CurveIntersection(
+        val lineParameter: Double,
+        val curveParameter: Double,
+        val point: PatternPointCm,
+        val residualCm: Double
+    )
+
+    data class CurveIntersectionResult(
+        val status: IntersectionStatus,
+        val intersections: List<CurveIntersection>
+    )
+
     data class Sample(
         val point: PatternPointCm,
         /** Unit tangent in the direction in which the edge is traversed. */
@@ -380,6 +394,89 @@ object PatternCurveSampler {
      * مماسی نیز برخلاف نمونه‌برداری ساده قابل تشخیص است. اگر قطعه‌ای کاملاً
      * روی خط راهنما باشد، دو سر آن به‌عنوان مرز هم‌پوشانی گزارش می‌شوند.
      */
+    /**
+     * برخورد یک خط محدود با یک منحنی بزیه مکعبی را در دستگاه سانتی‌متر حل می‌کند.
+     *
+     * ریشه‌ها با تبدیل فاصله علامت‌دار نقاط کنترل نسبت به خط به یک بزیه
+     * یک‌بعدی به دست می‌آیند؛ سپس روی خط محدود فیلتر و با نقطه اصلی منحنی
+     * کنترل می‌شوند. هم‌پوشانی هم‌خط به‌صورت وضعیت صریح برمی‌گردد، نه یک
+     * مجموعه گمراه‌کننده از نقاط برخورد.
+     */
+    fun intersectLineWithCubicCm(
+        line: PatternSegment.Line,
+        curve: PatternSegment.CubicBezier
+    ): CurveIntersectionResult {
+        require(line.start.isFinite() && line.end.isFinite()) {
+            "line coordinates must be finite"
+        }
+        require(curve.start.isFinite() && curve.control1.isFinite() &&
+            curve.control2.isFinite() && curve.end.isFinite()) {
+            "curve coordinates must be finite"
+        }
+
+        val dx = line.end.x - line.start.x
+        val dy = line.end.y - line.start.y
+        val lineLength = hypot(dx, dy)
+        require(lineLength > 0.0 && lineLength.isFinite()) {
+            "line must have a finite, non-zero length"
+        }
+        val unitX = dx / lineLength
+        val unitY = dy / lineLength
+
+        fun signedDistance(point: PatternPointCm): Double =
+            unitX * (point.y - line.start.y) - unitY * (point.x - line.start.x)
+
+        val signed = listOf(
+            signedDistance(curve.start),
+            signedDistance(curve.control1),
+            signedDistance(curve.control2),
+            signedDistance(curve.end)
+        )
+        if (signed.all { kotlin.math.abs(it) <= GUIDE_EPSILON_CM }) {
+            return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
+        }
+
+        // Reuse the well-tested cubic scalar root isolator in a local frame.
+        val signedCurve = PatternSegment.CubicBezier(
+            PatternPointCm(signed[0], 0.0),
+            PatternPointCm(signed[1], 0.0),
+            PatternPointCm(signed[2], 0.0),
+            PatternPointCm(signed[3], 0.0)
+        )
+        val parameterTolerance = ROOT_PARAMETER_EPSILON
+        val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
+            val point = cubicPoint(curve, curveT)
+            val lineT = (
+                (point.x - line.start.x) * dx + (point.y - line.start.y) * dy
+                ) / (lineLength * lineLength)
+            if (lineT < -parameterTolerance || lineT > 1.0 + parameterTolerance) {
+                null
+            } else {
+                val boundedLineT = lineT.coerceIn(0.0, 1.0)
+                val projected = PatternPointCm(
+                    line.start.x + boundedLineT * dx,
+                    line.start.y + boundedLineT * dy
+                )
+                val residual = point.distanceTo(projected)
+                if (residual > GUIDE_EPSILON_CM * 4.0) null
+                else CurveIntersection(boundedLineT, curveT, point, residual)
+            }
+        }.sortedBy { it.curveParameter }
+            .fold(mutableListOf<CurveIntersection>()) { unique, hit ->
+                if (unique.none {
+                    kotlin.math.abs(it.curveParameter - hit.curveParameter) <=
+                        ROOT_PARAMETER_EPSILON
+                }) unique.add(hit)
+                unique
+            }
+
+        return CurveIntersectionResult(
+            if (intersections.isEmpty()) IntersectionStatus.NONE
+            else IntersectionStatus.DISCRETE,
+            intersections
+        )
+    }
+
     fun intersectionsWithVerticalGuideCm(
         edge: PatternEdge,
         guideX: Double
