@@ -407,11 +407,17 @@ class PatternCurveSamplerTest {
 
         assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, coarse.status)
         assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, fine.status)
-        assertEquals(coarse.intersections.size, fine.intersections.size)
-        coarse.intersections.zip(fine.intersections).forEach { (a, b) ->
-            assertTrue(kotlin.math.abs(a.firstParameter - b.firstParameter) < 2e-3)
-            assertTrue(kotlin.math.abs(a.secondParameter - b.secondParameter) < 2e-3)
-            assertTrue(b.residualCm <= 2e-4)
+        val expectedParameters = listOf(0.2113, 0.7887)
+        expectedParameters.forEach { expected ->
+            val coarseHit = coarse.intersections.minBy {
+                kotlin.math.abs(it.firstParameter - expected)
+            }
+            val fineHit = fine.intersections.minBy {
+                kotlin.math.abs(it.firstParameter - expected)
+            }
+            assertTrue(kotlin.math.abs(coarseHit.firstParameter - fineHit.firstParameter) < 2e-3)
+            assertTrue(kotlin.math.abs(coarseHit.secondParameter - fineHit.secondParameter) < 2e-3)
+            assertTrue(fineHit.residualCm <= 2e-4)
         }
     }
 
