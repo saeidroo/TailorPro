@@ -341,6 +341,26 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun malformedOrUnknownDetailedJsonDoesNotHideLegacyMeasurements() {
+        val malformed = savedMeasurement("{broken-json").copy(bust = "۹۲")
+        assertEquals(
+            92.0,
+            malformed.detailedValues()[GarmentMeasurementKey.BUST]!!,
+            0.001
+        )
+
+        val withUnknownKey = savedMeasurement(
+            """{"BUST":94.0,"FUTURE_MEASUREMENT":120.0}"""
+        )
+        assertEquals(
+            94.0,
+            withUnknownKey.detailedValues()[GarmentMeasurementKey.BUST]!!,
+            0.001
+        )
+        assertTrue(withUnknownKey.detailedValues().keys.none { it.name == "FUTURE_MEASUREMENT" })
+    }
+
+    @Test
     fun activeMeasurementMapCanBeDraftedWithoutFabricatingCustomerHistory() {
         val document = CustomerPatternDraftAdapter.draft(
             "w_blouse", savedMeasurement().detailedValues(), garmentLengthCm = 65.0
