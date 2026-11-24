@@ -369,7 +369,7 @@ class CustomerPatternDraftAdapterTest {
     @Test
     fun invalidDetailedJsonValuesFallBackToValidLegacyColumns() {
         val legacy = savedMeasurement(
-            """{"BUST":null,"WAIST":"not-a-number","HIP":600,"SHOULDER":21.5,"NECK":-1,"SLEEVE_LENGTH":0,"UPPER_ARM":"Infinity"}"""
+            """{"BUST":null,"WAIST":"not-a-number","HIP":600,"SHOULDER":21.5,"NECK":-1,"SLEEVE_LENGTH":0,"UPPER_ARM":"Infinity","BACK_BODICE_LENGTH":false,"FRONT_BODICE_LENGTH":{},"WAIST_TO_HIP":[]}"""
         ).copy(
             bust = "92",
             waist = "74",
@@ -377,7 +377,10 @@ class CustomerPatternDraftAdapterTest {
             shoulder = "38",
             neck = "36",
             sleeve = "58",
-            arm = "30"
+            arm = "30",
+            backBodiceLength = "40",
+            frontBodiceLength = "42",
+            waistToHip = "20"
         )
 
         val values = legacy.detailedValues()
@@ -390,6 +393,9 @@ class CustomerPatternDraftAdapterTest {
         assertEquals(36.0, values[GarmentMeasurementKey.NECK]!!, 0.001)
         assertEquals(58.0, values[GarmentMeasurementKey.SLEEVE_LENGTH]!!, 0.001)
         assertEquals(30.0, values[GarmentMeasurementKey.UPPER_ARM]!!, 0.001)
+        assertEquals(40.0, values[GarmentMeasurementKey.BACK_BODICE_LENGTH]!!, 0.001)
+        assertEquals(42.0, values[GarmentMeasurementKey.FRONT_BODICE_LENGTH]!!, 0.001)
+        assertEquals(20.0, values[GarmentMeasurementKey.WAIST_TO_HIP]!!, 0.001)
     }
 
     @Test
