@@ -9,9 +9,9 @@ import kotlin.math.hypot
  * خروجی، اندازه‌گیری دقیق طول قوس نیستند. این تابع فعلاً برای تشخیص و نمایش
  * مقدماتی مناسب است و نباید مبنای نهایی محل چرت یا Walking قرار بگیرد.
  *
- * اندازه‌گیری تطبیقی [measureArcLengthCm] ابزار جداگانه‌ای است و هنوز در این
- * نمونه‌بردار برای وارون‌سازی طول قوس به پارامتر منحنی استفاده نشده است.
- * این ابزار هیچ آزادی یا تغییری در هندسه الگو اعمال نمی‌کند.
+ * [sampleAtOffset] همچنان نمونه‌برداری چندپاره‌خطی قدیمی است؛ برای نمونه‌برداری
+ * برحسب فاصله واقعی از [sampleAtArcLengthOffset] استفاده کنید. این ابزار هیچ
+ * آزادی یا تغییری در هندسه الگو اعمال نمی‌کند.
  */
 object PatternCurveSampler {
     data class Sample(
@@ -195,7 +195,7 @@ object PatternCurveSampler {
         var selectedIndex = edge.segments.lastIndex
         for (index in edge.segments.indices) {
             val length = segmentLengths[index]
-            if (remainingOffset <= length + absoluteToleranceCm / 2.0) {
+            if (length > 0.0 && remainingOffset <= length + absoluteToleranceCm / 2.0) {
                 selectedIndex = index
                 break
             }
