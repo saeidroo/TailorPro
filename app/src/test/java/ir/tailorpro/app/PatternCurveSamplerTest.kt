@@ -565,6 +565,32 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicLargeCoordinateOffsetPreservesExactCrossing() {
+        val originCm = 1e13
+        val horizontal = PatternSegment.CubicBezier(
+            PatternPointCm(originCm, originCm),
+            PatternPointCm(originCm + 1.0, originCm),
+            PatternPointCm(originCm + 2.0, originCm),
+            PatternPointCm(originCm + 3.0, originCm)
+        )
+        val vertical = PatternSegment.CubicBezier(
+            PatternPointCm(originCm + 1.5, originCm - 1.0),
+            PatternPointCm(originCm + 1.5, originCm - 1.0 / 3.0),
+            PatternPointCm(originCm + 1.5, originCm + 1.0 / 3.0),
+            PatternPointCm(originCm + 1.5, originCm + 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            horizontal, vertical, toleranceCm = 1e-2
+        )
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertTrue(result.intersections.isNotEmpty())
+        assertEquals(originCm + 1.5, result.intersections.first().point.x, 1e-3)
+        assertEquals(originCm, result.intersections.first().point.y, 1e-3)
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsNoIntersectionForSeparatedCurves() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
