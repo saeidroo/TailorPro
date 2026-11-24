@@ -460,6 +460,58 @@ object PatternCurveSampler {
             return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
         }
 
+        // Exact, monotone collinear cubics can be classified without subdivision.
+        // This handles partial straight-line overlap while avoiding the unsafe
+        // assumption that intersecting control-point boxes imply curve overlap.
+        val directionX = localFirst.end.x - localFirst.start.x
+        val directionY = localFirst.end.y - localFirst.start.y
+        val directionLengthSquared =
+            directionX * directionX + directionY * directionY
+        if (directionLengthSquared > 0.0 && directionLengthSquared.isFinite()) {
+            fun projection(point: PatternPointCm): Double =
+                ((point.x - localFirst.start.x) * directionX +
+                    (point.y - localFirst.start.y) * directionY) /
+                    directionLengthSquared
+
+            fun isCollinear(point: PatternPointCm): Boolean =
+                directionX * (point.y - localFirst.start.y) -
+                    directionY * (point.x - localFirst.start.x) == 0.0
+
+            val firstPoints = listOf(
+                localFirst.start, localFirst.control1,
+                localFirst.control2, localFirst.end
+            )
+            val secondPoints = listOf(
+                localSecond.start, localSecond.control1,
+                localSecond.control2, localSecond.end
+            )
+            val allPoints = firstPoints + secondPoints
+            if (allPoints.all(::isCollinear)) {
+                fun isMonotone(points: List<PatternPointCm>): Boolean {
+                    val values = points.map(::projection)
+                    val ascending = values.zipWithNext().all { (a, b) -> a <= b }
+                    val descending = values.zipWithNext().all { (a, b) -> a >= b }
+                    return ascending || descending
+                }
+
+                if (isMonotone(firstPoints) && isMonotone(secondPoints)) {
+                    val firstStart = projection(localFirst.start)
+                    val firstEnd = projection(localFirst.end)
+                    val secondStart = projection(localSecond.start)
+                    val secondEnd = projection(localSecond.end)
+                    val overlapStart = maxOf(
+                        minOf(firstStart, firstEnd), minOf(secondStart, secondEnd)
+                    )
+                    val overlapEnd = minOf(
+                        maxOf(firstStart, firstEnd), maxOf(secondStart, secondEnd)
+                    )
+                    if (overlapEnd > overlapStart) {
+                        return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
+                    }
+                }
+            }
+        }
+
         data class Bounds(
             val minX: Double, val minY: Double,
             val maxX: Double, val maxY: Double
