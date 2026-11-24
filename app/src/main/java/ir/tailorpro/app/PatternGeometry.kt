@@ -497,3 +497,74 @@ data class TailorPatternDocument(
         const val DEFAULT_GEOMETRY_TOLERANCE_CM = 0.01
     }
 }
+
+/**
+ * نقاط ساخت خط کمر و پنس جلوی آرمسترانگ، شکل ۴ فصل سوم.
+ *
+ * این تابع فقط روابط طولی صریح منبع را حل می‌کند؛ منحنی نهایی کمر،
+ * جهت جابه‌جایی نوک پنس و تا/راست‌کردن درز را حدس نمی‌زند.
+ * تمام مختصات و اندازه‌ها سانتی‌متر هستند.
+ */
+data class FrontWaistDartConstruction(
+    val pointQ: PatternPointCm,
+    val pointR: PatternPointCm,
+    val pToQDistanceCm: Double,
+    val dartLegLengthCm: Double
+) {
+    companion object {
+        const val WAIST_EASE_CM = 0.635 // 1/4 inch
+        const val DEFAULT_TOLERANCE_CM = 0.000001
+
+        fun calculate(
+            pointB: PatternPointCm,
+            pointF: PatternPointCm,
+            pointP: PatternPointCm,
+            bustPointK: PatternPointCm,
+            frontWaistArcCm: Double,
+            toleranceCm: Double = DEFAULT_TOLERANCE_CM
+        ): FrontWaistDartConstruction {
+            require(listOf(pointB, pointF, pointP, bustPointK).all { it.isFinite() }) {
+                "Front waist construction points must be finite"
+            }
+            require(frontWaistArcCm.isFinite() && frontWaistArcCm > 0.0) {
+                "Front waist arc (#19) must be finite and positive"
+            }
+            require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+                "Geometry tolerance must be finite and positive"
+            }
+
+            val bfLength = pointB.distanceTo(pointF)
+            val pToQ = frontWaistArcCm + WAIST_EASE_CM - bfLength
+            require(pToQ > toleranceCm) {
+                "Front waist arc (#19) plus ease must exceed B–F"
+            }
+            val pToF = pointP.distanceTo(pointF)
+            require(pToF + toleranceCm >= pToQ) {
+                "Figure 3 line P–F is too short to place Q at the Figure 4 P–Q distance"
+            }
+            val pToFScale = pToQ / pToF
+            val q = PatternPointCm(
+                pointP.x + (pointF.x - pointP.x) * pToFScale,
+                pointP.y + (pointF.y - pointP.y) * pToFScale
+            )
+
+            val kToF = bustPointK.distanceTo(pointF)
+            val kToQ = bustPointK.distanceTo(q)
+            require(kToF > toleranceCm && kToQ > toleranceCm) {
+                "Bust point K must be distinct from F and Q"
+            }
+            val dartScale = kToF / kToQ
+            val r = PatternPointCm(
+                bustPointK.x + (q.x - bustPointK.x) * dartScale,
+                bustPointK.y + (q.y - bustPointK.y) * dartScale
+            )
+            require(r.isFinite() &&
+                kotlin.math.abs(bustPointK.distanceTo(r) - kToF) <= toleranceCm
+            ) {
+                "Unable to satisfy the equal K–F and K–R dart-leg construction"
+            }
+            return FrontWaistDartConstruction(q, r, pToQ, kToF)
+        }
+    }
+}
+

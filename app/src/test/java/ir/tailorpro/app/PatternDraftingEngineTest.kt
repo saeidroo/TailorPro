@@ -1893,4 +1893,54 @@ class PatternDraftingEngineTest {
             }
         }
     }
+
+
+    @Test
+    fun frontWaistConstructionUsesMeasuredArcAndEqualizesTheSourceDartLegs() {
+        val b = PatternPointCm(0.0, 0.0)
+        val f = PatternPointCm(8.0, 0.2)
+        val p = PatternPointCm(24.0, -4.0)
+        val k = PatternPointCm(9.0, -18.0)
+        val arc = 17.0
+
+        val construction = FrontWaistDartConstruction.calculate(b, f, p, k, arc)
+        assertEquals(
+            arc + FrontWaistDartConstruction.WAIST_EASE_CM - b.distanceTo(f),
+            construction.pToQDistanceCm,
+            0.000001
+        )
+        assertEquals(construction.pToQDistanceCm, p.distanceTo(construction.pointQ), 0.000001)
+        assertEquals(construction.dartLegLengthCm, k.distanceTo(f), 0.000001)
+        assertEquals(k.distanceTo(f), k.distanceTo(construction.pointR), 0.000001)
+        assertTrue(construction.pointR.isFinite())
+    }
+
+    @Test
+    fun changingFrontWaistArcMovesQAndTheEqualLengthSecondDartLeg() {
+        val b = PatternPointCm(0.0, 0.0)
+        val f = PatternPointCm(8.0, 0.2)
+        val p = PatternPointCm(24.0, -4.0)
+        val k = PatternPointCm(9.0, -18.0)
+
+        val smaller = FrontWaistDartConstruction.calculate(b, f, p, k, 16.0)
+        val larger = FrontWaistDartConstruction.calculate(b, f, p, k, 18.0)
+
+        assertTrue(p.distanceTo(larger.pointQ) > p.distanceTo(smaller.pointQ))
+        assertTrue(smaller.pointQ.distanceTo(larger.pointQ) > 0.5)
+        assertTrue(smaller.pointR.distanceTo(larger.pointR) > 0.1)
+        assertEquals(k.distanceTo(f), k.distanceTo(smaller.pointR), 0.000001)
+        assertEquals(k.distanceTo(f), k.distanceTo(larger.pointR), 0.000001)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun frontWaistConstructionRejectsArcThatCannotFitOnThePToFConstructionLine() {
+        FrontWaistDartConstruction.calculate(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(5.0, 0.0),
+            PatternPointCm(6.0, 0.0),
+            PatternPointCm(5.0, -10.0),
+            20.0
+        )
+    }
+
 }
