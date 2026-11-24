@@ -44,7 +44,11 @@ object CustomerPatternDraftAdapter {
      */
     fun mergeHistory(newestFirst: List<Map<GarmentMeasurementKey, Double>>): Map<GarmentMeasurementKey, Double> =
         buildMap {
-            newestFirst.asReversed().forEach { sessionValues -> putAll(sessionValues) }
+            newestFirst.asReversed().forEach { sessionValues ->
+                sessionValues
+                    .filterValues { it.isFinite() && it > 0.0 && it <= 500.0 }
+                    .forEach { (key, value) -> put(key, value) }
+            }
         }
 
     fun missingMeasurements(valuesCm: Map<GarmentMeasurementKey, Double>): List<GarmentMeasurementKey> =
