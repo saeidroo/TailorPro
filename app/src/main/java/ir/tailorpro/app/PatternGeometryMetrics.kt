@@ -369,9 +369,17 @@ object PatternGeometryMetrics {
         val pieces = document.pieces.associateBy { it.id }
         fun pathLength(path: PatternSeamPath): Double =
             path.edges.sumOf { ref ->
-                val edge = pieces[ref.pieceId]?.edges?.firstOrNull { it.id == ref.edgeId }
-                    ?: return@sumOf 0.0
-                edgeLengthCm(edge, curveSteps)
+                val piece = pieces[ref.pieceId]
+                    ?: throw IllegalArgumentException("قطعه مرجع در مسیر درز پیدا نشد: ${ref.pieceId}")
+                val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
+                    ?: throw IllegalArgumentException(
+                        "لبه مرجع در مسیر درز پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}"
+                    )
+                edgeLengthCm(edge, curveSteps).also { length ->
+                    require(length.isFinite()) {
+                        "طول مسیر درز معتبر نیست: ${ref.pieceId}/${ref.edgeId}"
+                    }
+                }
             }
         return document.seamJoins.map { join ->
             val firstLength = pathLength(join.firstPath)
