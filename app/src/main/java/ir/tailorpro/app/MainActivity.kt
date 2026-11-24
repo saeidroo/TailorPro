@@ -379,10 +379,9 @@ private fun FabricCalculatorPage(
     var validationPassed by remember { mutableStateOf(false) }
     val measurementValues = remember(selectedCustomerId) {
         val storedBodyValues = selectedCustomer?.let { customer ->
-            database.getMeasurements(customer.id).asReversed()
-                .flatMap { it.detailedValues().entries }
-                .associate { it.key to it.value }
-                .filterKeys { MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY }
+            CustomerPatternDraftAdapter.mergeHistory(
+                database.getMeasurements(customer.id).map { it.detailedValues() }
+            ).filterKeys { MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY }
         }.orEmpty()
         mutableStateMapOf<GarmentMeasurementKey, String>().apply {
             storedBodyValues.forEach { (key, value) -> put(key, value.toString()) }
