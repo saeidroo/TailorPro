@@ -1234,17 +1234,19 @@ class PatternDraftingEngineTest {
     @Test
     fun sleeveCapEaseAndCurveMatchingRemainStableAcrossSupportedSizesAndBaseBlocks() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0),
-            Triple(92.0, 38.0, 30.0),
-            Triple(105.0, 40.0, 34.0),
-            Triple(120.0, 44.0, 38.0),
-            Triple(130.0, 45.0, 42.0)
+            // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
         )
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             samples.forEach { sample ->
                 val values = blouseMeasurements().toMutableMap().apply {
                     this[GarmentMeasurementKey.BUST] = sample.first
-                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                     this[GarmentMeasurementKey.UPPER_ARM] = sample.third
                 }
                 val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -1273,11 +1275,12 @@ class PatternDraftingEngineTest {
     @Test
     fun armholeCurvesPassThroughRequiredSourceLandmarksAcrossSizes() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0),
-            Triple(92.0, 38.0, 30.0),
-            Triple(105.0, 40.0, 34.0),
-            Triple(120.0, 44.0, 38.0),
-            Triple(130.0, 45.0, 42.0)
+            // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
         )
         val frontDistances = mutableListOf<Double>()
         val backDistances = mutableListOf<Double>()
@@ -1286,7 +1289,8 @@ class PatternDraftingEngineTest {
             samples.forEach { sample ->
                 val values = blouseMeasurements().toMutableMap().apply {
                     this[GarmentMeasurementKey.BUST] = sample.first
-                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                     this[GarmentMeasurementKey.UPPER_ARM] = sample.third
                 }
                 val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -1321,11 +1325,12 @@ class PatternDraftingEngineTest {
     @Test
     fun armholeGuideIntersectionsMatchRequiredSourceLandmarksAcrossSizes() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0),
-            Triple(92.0, 38.0, 30.0),
-            Triple(105.0, 40.0, 34.0),
-            Triple(120.0, 44.0, 38.0),
-            Triple(130.0, 45.0, 42.0)
+            // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
         )
         val frontIntersectionCount = mutableListOf<Int>()
         val backIntersectionCount = mutableListOf<Int>()
@@ -1336,7 +1341,8 @@ class PatternDraftingEngineTest {
             samples.forEach { sample ->
                 val values = blouseMeasurements().toMutableMap().apply {
                     this[GarmentMeasurementKey.BUST] = sample.first
-                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                     this[GarmentMeasurementKey.UPPER_ARM] = sample.third
                 }
                 val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -1396,17 +1402,19 @@ class PatternDraftingEngineTest {
     @Test
     fun frontArmholeStopsAtMAndDoesNotCrossItsSquareGuideAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0),
-            Triple(92.0, 38.0, 30.0),
-            Triple(105.0, 40.0, 34.0),
-            Triple(120.0, 44.0, 38.0),
-            Triple(130.0, 45.0, 42.0)
+            // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
         )
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             samples.forEach { sample ->
                 val values = blouseMeasurements().toMutableMap().apply {
                     this[GarmentMeasurementKey.BUST] = sample.first
-                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                     this[GarmentMeasurementKey.UPPER_ARM] = sample.third
                 }
                 val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -1441,17 +1449,19 @@ class PatternDraftingEngineTest {
     @Test
     fun backArmholeTouchesTheSquareGuideWithoutCrossingItAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0),
-            Triple(92.0, 38.0, 30.0),
-            Triple(105.0, 40.0, 34.0),
-            Triple(120.0, 44.0, 38.0),
-            Triple(130.0, 45.0, 42.0)
+            // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
         )
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             samples.forEach { sample ->
                 val values = blouseMeasurements().toMutableMap().apply {
                     this[GarmentMeasurementKey.BUST] = sample.first
-                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                     this[GarmentMeasurementKey.UPPER_ARM] = sample.third
                 }
                 val back = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -1488,17 +1498,19 @@ class PatternDraftingEngineTest {
     @Test
     fun nativeArmholeCurvesHaveFiniteNondegenerateGeometryAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0),
-            Triple(92.0, 38.0, 30.0),
-            Triple(105.0, 40.0, 34.0),
-            Triple(120.0, 44.0, 38.0),
-            Triple(130.0, 45.0, 42.0)
+            // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
         )
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             samples.forEach { sample ->
                 val values = blouseMeasurements().toMutableMap().apply {
                     this[GarmentMeasurementKey.BUST] = sample.first
-                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                     this[GarmentMeasurementKey.UPPER_ARM] = sample.third
                 }
                 val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
@@ -1519,16 +1531,17 @@ class PatternDraftingEngineTest {
     @Test
     fun sleeveEaseDiagnosticsConfirmIndependentFrontAndBackMatching() {
         val samples = listOf(
-            Triple(78.0, 35.0, 25.0) to true,
-            Triple(92.0, 38.0, 30.0) to true,
-            Triple(105.0, 40.0, 34.0) to true,
-            Triple(120.0, 44.0, 38.0) to true,
-            Triple(130.0, 45.0, 42.0) to true
+            Triple(78.0, 28.0, 25.0) to true,
+            Triple(92.0, 29.0, 30.0) to true,
+            Triple(105.0, 30.0, 34.0) to true,
+            Triple(120.0, 31.0, 38.0) to true,
+            Triple(130.0, 32.0, 42.0) to true
         )
         samples.forEach { (sample, expectedWithinTolerance) ->
             val values = blouseMeasurements().toMutableMap().apply {
                 this[GarmentMeasurementKey.BUST] = sample.first
-                this[GarmentMeasurementKey.SHOULDER] = sample.second
+                this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
                 this[GarmentMeasurementKey.UPPER_ARM] = sample.third
             }
             val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
