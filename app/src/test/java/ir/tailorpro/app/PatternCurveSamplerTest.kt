@@ -392,6 +392,7 @@ class PatternCurveSamplerTest {
         )
 
         assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
     }
 
     @Test
