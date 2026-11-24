@@ -338,6 +338,43 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicSubdivisionFindsEndpointContact() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.0), PatternPointCm(3.3, 1.0),
+            PatternPointCm(3.7, 1.0), PatternPointCm(4.0, 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(first, second, 1e-5)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertTrue(result.intersections.any {
+            it.lineParameter > 0.999 && it.curveParameter < 0.001
+        })
+    }
+
+    @Test
+    fun cubicCubicSubdivisionReportsUnresolvedSearchAsAmbiguous() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, -1.0), PatternPointCm(1.0, -0.3),
+            PatternPointCm(2.0, 0.3), PatternPointCm(2.0, 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-9, maxNodes = 1
+        )
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsNoIntersectionForSeparatedCurves() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
