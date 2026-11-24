@@ -527,18 +527,6 @@ object PatternCurveSampler {
             }
             return ta to tb
         }
-        val firstScale = maxOf(
-            hypot(first.control1.x - first.start.x, first.control1.y - first.start.y),
-            hypot(first.control2.x - first.control1.x, first.control2.y - first.control1.y),
-            hypot(first.end.x - first.control2.x, first.end.y - first.control2.y),
-            toleranceCm
-        )
-        val secondScale = maxOf(
-            hypot(second.control1.x - second.start.x, second.control1.y - second.start.y),
-            hypot(second.control2.x - second.control1.x, second.control2.y - second.control1.y),
-            hypot(second.end.x - second.control2.x, second.end.y - second.control2.y),
-            toleranceCm
-        )
         // Deduplication must not use the geometric search tolerance: two
         // distinct roots can be much closer in parameter space than tolerance/scale.
         // Newton refinement normally makes repeated candidates agree to ULP scale.
