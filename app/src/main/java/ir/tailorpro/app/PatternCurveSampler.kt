@@ -231,7 +231,7 @@ object PatternCurveSampler {
                     var high = 1.0
                     var best = 0.5
                     var found = false
-                    repeat(64) {
+                    for (iteration in 0 until 64) {
                         val middle = (low + high) / 2.0
                         val prefix = PatternSegmentOperations.splitAt(selected, middle).first
                             as PatternSegment.CubicBezier
@@ -242,7 +242,7 @@ object PatternCurveSampler {
                         val difference = prefixResult.value - remainingOffset
                         if (kotlin.math.abs(difference) <= absoluteToleranceCm / 2.0) {
                             found = true
-                            return@repeat
+                            break
                         }
                         if (difference < 0.0) low = middle else high = middle
                     }
