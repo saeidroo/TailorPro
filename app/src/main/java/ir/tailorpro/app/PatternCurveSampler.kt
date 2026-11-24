@@ -486,8 +486,8 @@ object PatternCurveSampler {
         }
         fun split(curve: PatternSegment.CubicBezier): Pair<PatternSegment.CubicBezier, PatternSegment.CubicBezier> {
             val parts = PatternSegmentOperations.splitAt(curve, 0.5)
-            return parts.localFirst as PatternSegment.CubicBezier to
-                (parts.localSecond as PatternSegment.CubicBezier)
+            return parts.first as PatternSegment.CubicBezier to
+                (parts.second as PatternSegment.CubicBezier)
         }
 
         fun derivative(curve: PatternSegment.CubicBezier, t: Double): Pair<Double, Double> {
@@ -516,16 +516,16 @@ object PatternCurveSampler {
                 val fy = pa.y - pb.y
                 val da = derivative(localFirst, ta)
                 val db = derivative(localSecond, tb)
-                val determinant = da.localSecond * db.localFirst - da.localFirst * db.localSecond
-                val derivativeProduct = hypot(da.localFirst, da.localSecond) *
-                    hypot(db.localFirst, db.localSecond)
+                val determinant = da.second * db.first - da.first * db.second
+                val derivativeProduct = hypot(da.first, da.second) *
+                    hypot(db.first, db.second)
                 // Near-parallel tangents make the 2x2 Newton system singular.
                 // Keep the subdivision estimate rather than amplify round-off.
                 if (!determinant.isFinite() ||
                     kotlin.math.abs(determinant) <= derivativeProduct * 1e-12
                 ) break
-                val deltaA = (fx * db.localSecond - fy * db.localFirst) / determinant
-                val deltaB = (da.localSecond * fx - da.localFirst * fy) / determinant
+                val deltaA = (fx * db.second - fy * db.first) / determinant
+                val deltaB = (da.second * fx - da.first * fy) / determinant
                 if (!deltaA.isFinite() || !deltaB.isFinite()) break
                 val nextA = (ta + deltaA).coerceIn(node.a0, node.a1)
                 val nextB = (tb + deltaB).coerceIn(node.b0, node.b1)
