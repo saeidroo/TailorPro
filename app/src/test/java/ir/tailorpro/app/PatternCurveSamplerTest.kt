@@ -405,7 +405,7 @@ class PatternCurveSamplerTest {
     }
 
     @Test
-    fun cubicCubicPartialCollinearOverlapRemainsUnresolvedNotDiscrete() {
+    fun cubicCubicPartialCollinearOverlapIsClassifiedAsOverlap() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
             PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
@@ -419,9 +419,8 @@ class PatternCurveSamplerTest {
             first, second, toleranceCm = 1e-5, maxNodes = 256
         )
 
-        // Partial geometric overlap is not the same as a discrete crossing.
-        // Until overlap-interval isolation exists, preserve uncertainty.
-        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        // The monotone collinear parameter ranges share a non-zero interval.
+        assertEquals(PatternCurveSampler.IntersectionStatus.OVERLAP, result.status)
         assertTrue(result.intersections.isEmpty())
     }
 
