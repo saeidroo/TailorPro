@@ -68,13 +68,18 @@ data class TailorMeasurement(
             GarmentMeasurementKey.DRESS_LENGTH to dressLength
         )
         return GarmentMeasurementKey.entries.mapNotNull { key ->
-            val value = if (json.has(key.name)) {
-                json.optDouble(key.name, Double.NaN)
+            // مقدار JSON فقط وقتی بر ستون قدیمی اولویت دارد که واقعاً معتبر باشد.
+            // JSON ناقص یا خراب نباید یک مقدار سالمِ ثبت‌شده در ستون قدیمی را پنهان کند.
+            val jsonValue = if (json.has(key.name)) {
+                json.optDouble(key.name, Double.NaN).takeIf {
+                    it.isFinite() && it > 0.0 && it <= 500.0
+                }
             } else {
-                parseMeasurementCentimeters(legacyValues[key])
+                null
             }
-            if (value != null && value.isFinite() && value > 0.0 && value <= 500.0) key to value
-            else null
+            val value = jsonValue ?: parseMeasurementCentimeters(legacyValues[key])
+                ?.takeIf { it.isFinite() && it > 0.0 && it <= 500.0 }
+            if (value != null) key to value else null
         }.toMap()
     }
 }
