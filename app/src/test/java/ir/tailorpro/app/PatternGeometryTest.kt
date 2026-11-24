@@ -401,4 +401,85 @@ class PatternGeometryTest {
         )
     }
 
+
+    @Test
+    fun splittingBoundaryEdgePreservesClosedPieceAndSeamAllowance() {
+        val source = rectangleDocument()
+        val piece = source.pieces.single()
+        val original = piece.edges.first()
+        val split = PatternEdgeOperations.splitAt(
+            edge = original,
+            segmentIndex = 0,
+            t = 0.25,
+            firstEdgeId = "edge-1-a",
+            secondEdgeId = "edge-1-b"
+        )
+        val changedPiece = piece.copy(
+            edges = listOf(split.first, split.second) + piece.edges.drop(1)
+        )
+        val changed = source.copy(pieces = listOf(changedPiece))
+
+        assertEquals(original.seamAllowanceCm, split.first.seamAllowanceCm, 0.0)
+        assertEquals(original.seamAllowanceCm, split.second.seamAllowanceCm, 0.0)
+        assertEquals(split.first.segments.last().end, split.second.segments.first().start)
+        assertTrue(changed.validate().toString(), changed.validate().isEmpty())
+    }
+
+    @Test
+    fun splittingMultiSegmentBezierEdgePreservesOrderAndTotalArcLength() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(3.0, 1.0)
+        val p2 = PatternPointCm(7.0, 1.0)
+        val p3 = PatternPointCm(10.0, 0.0)
+        val edge = PatternEdge(
+            id = "waist-candidate",
+            segments = listOf(
+                PatternSegment.Line(PatternPointCm(-2.0, 0.0), p0),
+                PatternSegment.CubicBezier(p0, p1, p2, p3),
+                PatternSegment.Line(p3, PatternPointCm(12.0, 0.0))
+            ),
+            seamAllowanceCm = 1.2
+        )
+
+        val split = PatternEdgeOperations.splitAt(
+            edge = edge,
+            segmentIndex = 1,
+            t = 0.4,
+            firstEdgeId = "waist-before-dart",
+            secondEdgeId = "waist-after-dart"
+        )
+
+        assertEquals(2, split.first.segments.size)
+        assertEquals(2, split.second.segments.size)
+        assertEquals(split.first.segments.last().end, split.second.segments.first().start)
+        assertEquals(edge.seamAllowanceCm, split.first.seamAllowanceCm, 0.0)
+        assertEquals(edge.seamAllowanceCm, split.second.seamAllowanceCm, 0.0)
+        val originalLength = PatternGeometryMetrics.edgeLengthCm(edge, curveSteps = 1024)
+        val splitLength = PatternGeometryMetrics.edgeLengthCm(split.first, curveSteps = 1024) +
+            PatternGeometryMetrics.edgeLengthCm(split.second, curveSteps = 1024)
+        assertEquals(originalLength, splitLength, 0.00001)
+    }
+
+    @Test
+    fun boundaryEdgeSplitRejectsDuplicateOutputIds() {
+        val edge = PatternEdge(
+            "edge",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)))
+        )
+        assertTrue(runCatching {
+            PatternEdgeOperations.splitAt(edge, 0, 0.5, "same", "same")
+        }.isFailure)
+    }
+
+    @Test
+    fun boundaryEdgeSplitRejectsInvalidSegmentIndex() {
+        val edge = PatternEdge(
+            "edge",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)))
+        )
+        assertTrue(runCatching {
+            PatternEdgeOperations.splitAt(edge, 1, 0.5, "first", "second")
+        }.isFailure)
+    }
+
 }
