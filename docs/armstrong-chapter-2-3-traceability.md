@@ -543,3 +543,50 @@ Source trace:
   https://dokumen.pub/patternmaking-for-fashion-design-fifth-editionpearson-new-international-edition-129202481x-9781292024813-9781292037486-1292037482.html
 - Pearson publisher chapter listing:
   https://www.pearson.com/en-us/pearsonplus/p/9780137549436
+
+
+### Follow-up source verification — exact Figure 4 construction
+
+A second source check against the full extracted Chapter 3 text confirms the
+front waist instruction on printed page 46 (the next page carries Figure 5):
+
+- Figure 3 establishes N, O, and P from strap (#8), side length (#11), and
+  the 1 1/4-inch offset; the line from P is directed toward F.
+- Figure 4 explicitly defines P–Q as front waist arc (#19) plus 1/4-inch ease,
+  less B–F.
+- The K–F dart leg is measured. The second leg is drawn from K through Q
+  until it equals K–F, and is labelled R.
+- The dart point is then placed 5/8 inch from the bust point; the legs are
+  redrawn from that point to F and R.
+- The waist curves are drawn B–F and R–P.
+
+This refines the earlier audit wording: #19 is not completely unused. The
+current engine calculates `frontWaistWidth = frontWaistArc + 0.635` and
+uses it for a range/containment check and an internal construction guide.
+However, it does not construct Q from the measured P–Q distance, does not
+solve R by matching K–F and K–R, and does not use the source's F/R endpoints
+to form the final waist curve. Its current front dart intake is estimated
+from the bust-minus-waist difference, not derived from the Figure 4
+equal-leg construction.
+
+Do not treat the internal line `front-waist-arc-19` as proof of a completed
+waist arc or dart. Correct implementation requires a coordinate-level
+reconstruction of B, F, K, P, Q, and R and a curve/trueing strategy that
+preserves the Figure 3 side construction. The source specifies distances and
+construction order; it does not justify replacing P–Q with a guessed
+horizontal x-offset or inventing a direction for the bust-point offset.
+
+Required tests after reconstruction:
+- P–Q length equals #19 + 0.635 cm − B–F.
+- K–R equals K–F within a documented numerical tolerance.
+- Both dart legs terminate at F and R after the prescribed bust-point
+  redraft, and the dart can be folded/trued without changing seam lengths.
+- Altering #19 changes Q/R and the final front waist construction in the
+  expected direction, while preserving the Figure 3 P endpoint.
+- Verify that front and back side seams can be walked and matched.
+
+Source: Helen Joseph-Armstrong, *Patternmaking for Fashion Design*, Fifth
+Edition, Chapter 3, printed pp. 46–47, Figures 3–5. Extracted source text:
+https://dokumen.pub/patternmaking-for-fashion-design-fifth-editionpearson-new-international-edition-129202481x-9781292024813-9781292037486-1292037482.html
+Pearson publisher listing:
+https://www.pearson.com/en-us/pearsonplus/p/9780137549436
