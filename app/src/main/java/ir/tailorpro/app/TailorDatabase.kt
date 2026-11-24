@@ -521,7 +521,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         readableDatabase.rawQuery(
             """SELECT id, customer_id, measured_at, bust, waist, hip, shoulder,
                 sleeve, arm, neck, dress_length, notes, measurement_values
-                FROM measurements WHERE customer_id = ? ORDER BY measured_at DESC""",
+                FROM measurements WHERE customer_id = ? ORDER BY measured_at DESC, id DESC""",
             arrayOf(customerId.toString())
         ).use { cursor ->
             while (cursor.moveToNext()) result += TailorMeasurement(
