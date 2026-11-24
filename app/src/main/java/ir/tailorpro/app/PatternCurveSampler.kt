@@ -705,8 +705,20 @@ object PatternCurveSampler {
             "curve coordinates must be finite"
         }
 
-        val dx = line.end.x - line.start.x
-        val dy = line.end.y - line.start.y
+        // Translate the line and curve to the line's start before all predicates.
+        // Absolute-coordinate ULPs at large pattern offsets must not inflate the
+        // residual threshold or hide a small but meaningful geometric separation.
+        val origin = line.start
+        fun local(point: PatternPointCm) = PatternPointCm(
+            point.x - origin.x, point.y - origin.y
+        )
+        val localLineEnd = local(line.end)
+        val localCurve = PatternSegment.CubicBezier(
+            local(curve.start), local(curve.control1),
+            local(curve.control2), local(curve.end)
+        )
+        val dx = localLineEnd.x
+        val dy = localLineEnd.y
         val lineLength = hypot(dx, dy)
         require(lineLength > 0.0 && lineLength.isFinite()) {
             "line must have a finite, non-zero length"
@@ -715,26 +727,24 @@ object PatternCurveSampler {
         val unitY = dy / lineLength
 
         fun signedDistance(point: PatternPointCm): Double =
-            unitX * (point.y - line.start.y) - unitY * (point.x - line.start.x)
+            unitX * point.y - unitY * point.x
 
         val signed = listOf(
-            signedDistance(curve.start),
-            signedDistance(curve.control1),
-            signedDistance(curve.control2),
-            signedDistance(curve.end)
+            signedDistance(localCurve.start),
+            signedDistance(localCurve.control1),
+            signedDistance(localCurve.control2),
+            signedDistance(localCurve.end)
         )
         // Normalize the signed-distance polynomial before root isolation.
-        // The root solver has a centimetre-scale geometric guard; normalization
-        // prevents tiny but valid pattern geometry from being mistaken for overlap.
         val signedScale = signed.maxOf { kotlin.math.abs(it) }
         if (signedScale == 0.0) {
             // The cubic lies on the infinite supporting line, but that alone
             // does not imply overlap with this finite line segment.
             val projected = listOf(
-                curve.start, curve.control1, curve.control2, curve.end
+                localCurve.start, localCurve.control1,
+                localCurve.control2, localCurve.end
             ).map { point ->
-                ((point.x - line.start.x) * dx + (point.y - line.start.y) * dy) /
-                    (lineLength * lineLength)
+                (point.x * dx + point.y * dy) / (lineLength * lineLength)
             }
             val ascending = projected.zipWithNext().all { (a, b) -> a <= b }
             val descending = projected.zipWithNext().all { (a, b) -> a >= b }
@@ -770,35 +780,42 @@ object PatternCurveSampler {
             PatternPointCm(normalized[2], 0.0),
             PatternPointCm(normalized[3], 0.0)
         )
-        val coordinateScale = listOf(
-            kotlin.math.abs(line.start.x), kotlin.math.abs(line.start.y),
-            kotlin.math.abs(line.end.x), kotlin.math.abs(line.end.y),
-            kotlin.math.abs(curve.start.x), kotlin.math.abs(curve.start.y),
-            kotlin.math.abs(curve.control1.x), kotlin.math.abs(curve.control1.y),
-            kotlin.math.abs(curve.control2.x), kotlin.math.abs(curve.control2.y),
-            kotlin.math.abs(curve.end.x), kotlin.math.abs(curve.end.y)
+        val localScale = listOf(
+            kotlin.math.abs(localLineEnd.x), kotlin.math.abs(localLineEnd.y),
+            kotlin.math.abs(localCurve.start.x), kotlin.math.abs(localCurve.start.y),
+            kotlin.math.abs(localCurve.control1.x), kotlin.math.abs(localCurve.control1.y),
+            kotlin.math.abs(localCurve.control2.x), kotlin.math.abs(localCurve.control2.y),
+            kotlin.math.abs(localCurve.end.x), kotlin.math.abs(localCurve.end.y)
         ).maxOrNull() ?: 0.0
         val residualTolerance = maxOf(
-            64.0 * Math.ulp(coordinateScale),
+            4.0 * Math.ulp(localScale),
             1e-10 * lineLength
         )
         val parameterTolerance = ROOT_PARAMETER_EPSILON
         val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
-            val point = cubicPoint(curve, curveT)
+            val localPoint = cubicPoint(localCurve, curveT)
             val lineT = (
-                (point.x - line.start.x) * dx + (point.y - line.start.y) * dy
+                localPoint.x * dx + localPoint.y * dy
                 ) / (lineLength * lineLength)
             if (lineT < -parameterTolerance || lineT > 1.0 + parameterTolerance) {
                 null
             } else {
                 val boundedLineT = lineT.coerceIn(0.0, 1.0)
                 val projected = PatternPointCm(
-                    line.start.x + boundedLineT * dx,
-                    line.start.y + boundedLineT * dy
+                    boundedLineT * dx,
+                    boundedLineT * dy
                 )
-                val residual = point.distanceTo(projected)
+                val residual = localPoint.distanceTo(projected)
                 if (residual > residualTolerance) null
-                else CurveIntersection(boundedLineT, curveT, point, residual)
+                else CurveIntersection(
+                    boundedLineT,
+                    curveT,
+                    PatternPointCm(
+                        origin.x + localPoint.x,
+                        origin.y + localPoint.y
+                    ),
+                    residual
+                )
             }
         }.sortedBy { it.curveParameter }
             .fold(mutableListOf<CurveIntersection>()) { unique, hit ->
