@@ -71,6 +71,60 @@ class PatternCurveSamplerTest {
         assertEquals(3.0, end.point.y, 1e-9)
     }
 
+
+    @Test
+    fun measuresDistanceToStraightPatternEdge() {
+        val edge = PatternEdge(
+            "straight",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)))
+        )
+        assertEquals(
+            3.0,
+            PatternCurveSampler.approximateDistanceToPointCm(edge, PatternPointCm(2.0, 3.0)),
+            1e-9
+        )
+    }
+
+    @Test
+    fun measuresDistanceToCubicCurveForDraftingLandmarkDiagnostics() {
+        val edge = PatternEdge(
+            "armhole-candidate",
+            listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(0.0, 10.0),
+                    PatternPointCm(10.0, 10.0),
+                    PatternPointCm(10.0, 0.0)
+                )
+            )
+        )
+        assertEquals(
+            0.0,
+            PatternCurveSampler.approximateDistanceToPointCm(
+                edge, PatternPointCm(5.0, 7.5), curveSteps = 256
+            ),
+            1e-9
+        )
+        assertEquals(
+            1.0,
+            PatternCurveSampler.approximateDistanceToPointCm(
+                edge, PatternPointCm(5.0, 8.5), curveSteps = 256
+            ),
+            0.02
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonFiniteLandmarkInDistanceDiagnostic() {
+        val edge = PatternEdge(
+            "straight",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)))
+        )
+        PatternCurveSampler.approximateDistanceToPointCm(
+            edge, PatternPointCm(Double.NaN, 1.0)
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsOffsetBeyondEdgeLength() {
         val edge = PatternEdge(
