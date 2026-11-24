@@ -55,6 +55,67 @@ object PatternGeometryMetrics {
         val arcToChordExcessCm: Double
     )
 
+
+    data class CubicCurveShapeCheck(
+        val inflectionParameters: List<Double>,
+        val stationaryParameters: List<Double>
+    )
+
+    /**
+     * تحلیلی جبری برای منحنی بزیه مکعبی: ریشه‌های صورت انحنا و نقاطی که
+     * مشتق هم‌زمان در هر دو محور صفر می‌شود. این تابع جایگزین ارزیابی فیزیکی الگو نیست.
+     */
+    fun cubicCurveShapeCheck(curve: PatternSegment.CubicBezier): CubicCurveShapeCheck {
+        require(listOf(curve.start, curve.control1, curve.control2, curve.end).all { it.isFinite() }) {
+            "مختصات منحنی برای تحلیل انحنا باید محدود و معتبر باشند."
+        }
+        val ax = -curve.start.x + 3.0 * curve.control1.x - 3.0 * curve.control2.x + curve.end.x
+        val ay = -curve.start.y + 3.0 * curve.control1.y - 3.0 * curve.control2.y + curve.end.y
+        val bx = 3.0 * curve.start.x - 6.0 * curve.control1.x + 3.0 * curve.control2.x
+        val by = 3.0 * curve.start.y - 6.0 * curve.control1.y + 3.0 * curve.control2.y
+        val cx = 3.0 * (curve.control1.x - curve.start.x)
+        val cy = 3.0 * (curve.control1.y - curve.start.y)
+        require(listOf(ax, ay, bx, by, cx, cy).all { it.isFinite() }) {
+            "ضرایب منحنی خارج از محدوده محاسبات عددی هستند."
+        }
+
+        // cross(B'(t), B''(t)) = q2*t² + q1*t + q0
+        val crossAB = ax * by - ay * bx
+        val crossCA = cx * ay - cy * ax
+        val crossCB = cx * by - cy * bx
+        val q2 = -6.0 * crossAB
+        val q1 = 6.0 * crossCA
+        val q0 = 2.0 * crossCB
+        val inflections = quadraticRootsInUnitInterval(q2, q1, q0)
+
+        // نقطه ایستا فقط وقتی پذیرفته می‌شود که ریشه مشتق x در مشتق y نیز برقرار باشد.
+        val xRoots = quadraticRootsInUnitInterval(3.0 * ax, 2.0 * bx, cx)
+        val stationary = xRoots.filter { t ->
+            val dx = (3.0 * ax * t + 2.0 * bx) * t + cx
+            val dy = (3.0 * ay * t + 2.0 * by) * t + cy
+            val scale = maxOf(1.0, kotlin.math.abs(cx), kotlin.math.abs(cy),
+                kotlin.math.abs(3.0 * ax), kotlin.math.abs(3.0 * ay),
+                kotlin.math.abs(2.0 * bx), kotlin.math.abs(2.0 * by))
+            kotlin.math.hypot(dx, dy) <= 1e-9 * scale
+        }.distinctBy { (it * 1e10).toLong() }.sorted()
+        return CubicCurveShapeCheck(inflections, stationary)
+    }
+
+    private fun quadraticRootsInUnitInterval(a: Double, b: Double, c: Double): List<Double> {
+        if (kotlin.math.abs(a) <= 1e-14) {
+            if (kotlin.math.abs(b) <= 1e-14) return emptyList()
+            val root = -c / b
+            return if (root > 0.0 && root < 1.0) listOf(root) else emptyList()
+        }
+        val discriminant = b * b - 4.0 * a * c
+        if (discriminant < 0.0 || !discriminant.isFinite()) return emptyList()
+        val root = kotlin.math.sqrt(discriminant)
+        return listOf((-b - root) / (2.0 * a), (-b + root) / (2.0 * a))
+            .filter { it > 0.0 && it < 1.0 && it.isFinite() }
+            .distinctBy { (it * 1e10).toLong() }
+            .sorted()
+    }
+
     fun edgeLengthCm(edge: PatternEdge, curveSteps: Int = DEFAULT_CURVE_STEPS): Double {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
         if (edge.segments.isEmpty()) return 0.0
