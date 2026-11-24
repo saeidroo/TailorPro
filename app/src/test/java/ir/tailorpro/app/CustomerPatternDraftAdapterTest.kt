@@ -297,6 +297,29 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun sparseMeasurementSessionsKeepOlderKeysAndPreferNewestValuePerKey() {
+        val oldest = mapOf(
+            GarmentMeasurementKey.BUST to 90.0,
+            GarmentMeasurementKey.WAIST to 72.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )
+        val middle = mapOf(
+            GarmentMeasurementKey.BUST to 91.0,
+            GarmentMeasurementKey.NECK to 35.0
+        )
+        val newest = mapOf(GarmentMeasurementKey.BUST to 92.0)
+
+        val merged = CustomerPatternDraftAdapter.mergeHistory(
+            listOf(newest, middle, oldest)
+        )
+
+        assertEquals(92.0, merged[GarmentMeasurementKey.BUST]!!, 0.001)
+        assertEquals(72.0, merged[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(96.0, merged[GarmentMeasurementKey.HIP]!!, 0.001)
+        assertEquals(35.0, merged[GarmentMeasurementKey.NECK]!!, 0.001)
+    }
+
+    @Test
     fun onlyEditedValidBodyMeasurementsAreAddedToCustomerHistory() {
         val edited = setOf(
             GarmentMeasurementKey.BUST,
