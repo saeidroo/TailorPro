@@ -822,10 +822,17 @@ class PatternDraftingEngineTest {
     fun sourceBustAndBackArcsSetIndependentUpperBodiceWidthsWithArmstrongAllowances() {
         val values = blouseMeasurements()
         fun underarmX(input: Map<GarmentMeasurementKey, Double>, pieceId: String): Double {
-            val edge = PatternDraftingEngine.draftBasicBlouse("w_blouse", input)
+            val piece = PatternDraftingEngine.draftBasicBlouse("w_blouse", input)
                 .pieces.single { it.id == pieceId }
-                .edges.single { it.id == "$pieceId-armhole" }
-            return (edge.segments.single() as PatternSegment.CubicBezier).end.x
+            return if (pieceId == "front") {
+                // پس از اصلاح منبع‌محور، انتهای حلقه جلو M است؛ نقطه زیر بغل O
+                // در ابتدای ادامه پهلو قرار دارد و باید عرض قوس سینه را حفظ کند.
+                (piece.edges.single { it.id == "front-side-upper" }
+                    .segments.first() as PatternSegment.Line).end.x
+            } else {
+                (piece.edges.single { it.id == "back-armhole" }
+                    .segments.single() as PatternSegment.CubicBezier).end.x
+            }
         }
 
         // Armstrong size 10: #17 = 10 in, #18 = 8 5/8 in.
@@ -1262,7 +1269,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun armholeLandmarkGapDiagnosticsCharacterizeCurrentUnconstrainedCurves() {
+    fun armholeCurvesPassThroughRequiredSourceLandmarksAcrossSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
             Triple(92.0, 38.0, 30.0),
@@ -1310,7 +1317,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun armholeGuideIntersectionDiagnosticsCharacterizeCurrentFrontAndBackCurves() {
+    fun armholeGuideIntersectionsMatchRequiredSourceLandmarksAcrossSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
             Triple(92.0, 38.0, 30.0),
@@ -1355,8 +1362,7 @@ class PatternDraftingEngineTest {
                     backEdge, backGuide.first().x
                 )
 
-                // The sampler intersects the infinite vertical line. Restrict
-                // characterization to the actual A–B guide segment here.
+                // تقاطع‌ها به خط نامتناهی محاسبه می‌شوند؛ فقط بازه واقعی A–B را می‌سنجیم.
                 val frontGuideHits = frontHits.filter {
                     kotlin.math.abs(it.x - frontGuide.first().x) <= 1e-7 &&
                         it.y in minOf(frontGuide.first().y, frontGuide.last().y) - 1e-7..
@@ -1386,7 +1392,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun nativeArmholeShapeDiagnosticsCoverAllThreeBaseBlocksAcrossSizes() {
+    fun nativeArmholeCurvesHaveFiniteNondegenerateGeometryAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
             Triple(92.0, 38.0, 30.0),

@@ -228,7 +228,6 @@ object PatternDraftingEngine {
             PatternPointCm(backPointT.x, backLandmarks.pointA.y),
             PatternPointCm(backPointT.x, backLandmarks.pointB.y)
         )
-        val armholeDepth = max(18.0, bust / 6.0 + 6.0)
         val frontWaistX = frontWaistWidth
         val backWaistX = backWaistWidth
 
