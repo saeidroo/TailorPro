@@ -148,7 +148,7 @@ object PatternCurveSampler {
         offsetCm: Double,
         absoluteToleranceCm: Double = 1e-6,
         maxDepth: Int = 20
-    ): Sample {
+    ): ArcLengthSample {
         require(offsetCm.isFinite() && offsetCm >= 0.0) {
             "offsetCm must be finite and non-negative"
         }
@@ -204,7 +204,7 @@ object PatternCurveSampler {
         check(totalLengthError <= absoluteToleranceCm) {
             "total edge length uncertainty exceeds the requested tolerance"
         }
-        require(offsetCm <= totalLength + totalLengthError) {
+        require(offsetCm <= totalLength) {
             "offsetCm must not exceed the measured edge length"
         }
 
