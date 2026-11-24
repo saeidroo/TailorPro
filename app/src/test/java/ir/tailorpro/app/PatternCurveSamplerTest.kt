@@ -486,6 +486,24 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun arcLengthSamplingReportsResidualWhenToleranceSelectsPreviousLineEndpoint() {
+        val edge = PatternEdge("line-boundary-residual", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+            PatternSegment.Line(PatternPointCm(3.0, 0.0), PatternPointCm(3.0, 4.0))
+        ))
+
+        val sample = PatternCurveSampler.sampleAtArcLengthOffset(
+            edge, 3.0 + 2e-7, absoluteToleranceCm = 1e-6
+        )
+
+        assertEquals(3.0, sample.point.x, 1e-9)
+        assertEquals(0.0, sample.point.y, 1e-9)
+        assertEquals(2e-7, sample.estimatedOffsetErrorCm, 1e-12)
+        assertTrue(sample.estimatedOffsetErrorCm <= 1e-6)
+        assertTrue(sample.converged)
+    }
+
+    @Test
     fun arcLengthSamplingCarriesOffsetAcrossConnectedSegments() {
         val edge = PatternEdge("line-and-cubic", listOf(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
