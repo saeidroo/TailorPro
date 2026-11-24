@@ -42,10 +42,10 @@ class BasicTopPatternDraftingTest {
         GarmentMeasurementKey.SIDE_LENGTH to 20.0,
         GarmentMeasurementKey.FRONT_CROSS to 32.0,
         GarmentMeasurementKey.BACK_CROSS to 36.0,
-        GarmentMeasurementKey.BACK_BODICE_LENGTH to 40.0,
-        GarmentMeasurementKey.FRONT_BODICE_LENGTH to 42.0,
-        GarmentMeasurementKey.FRONT_FULL_LENGTH to 46.0,
-        GarmentMeasurementKey.BACK_FULL_LENGTH to 44.0,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH to 42.5,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH to 37.0,
+        GarmentMeasurementKey.FRONT_FULL_LENGTH to 45.0,
+        GarmentMeasurementKey.BACK_FULL_LENGTH to 44.5,
         GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
         GarmentMeasurementKey.UPPER_ARM to 30.0,
         GarmentMeasurementKey.WRIST to 17.0
@@ -103,6 +103,59 @@ class BasicTopPatternDraftingTest {
                 garmentLengthCm = 65.0
             )
         }.isFailure)
+    }
+
+    @Test
+    fun allThreeModelsKeepClosedCmSvgAndPieceStructure() {
+        BasicTopPatternDrafting.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
+            val document = BasicTopPatternDrafting.draft(
+                garmentId, completeMeasurements, garmentLengthCm = 65.0
+            )
+            assertTrue("$garmentId: ${document.validate()}", document.validate().isEmpty())
+            assertEquals(3, document.pieces.size)
+            assertEquals(setOf("front", "back", "sleeve"), document.pieces.map { it.id }.toSet())
+            val svg = PatternSvgRenderer.render(document)
+            assertTrue(svg.contains("width=\""))
+            assertTrue(svg.contains("cm\""))
+            assertTrue(svg.contains("units=cm"))
+        }
+    }
+
+    @Test
+    fun seamAllowanceGrainlinesAndModelSpecificDetailsAreRetained() {
+        val tunic = BasicTopPatternDrafting.draft(
+            "w_tunic", completeMeasurements, garmentLengthCm = 65.0, seamAllowanceCm = 1.2
+        )
+        assertTrue(tunic.pieces.flatMap { it.edges }.all { it.seamAllowanceCm == 1.2 })
+        assertTrue(tunic.pieces.all { it.grainline != null })
+        assertTrue(tunic.pieces.first { it.id == "front" }.label.cutOnFold)
+        assertEquals(2, tunic.pieces.last { it.id == "sleeve" }.label.cutQuantity)
+        assertTrue(tunic.pieces.first { it.id == "front" }
+            .internalLines.any { it.id == "front-side-slit-guide" })
+
+        val shirt = BasicTopPatternDrafting.draft(
+            "w_shirt", completeMeasurements, garmentLengthCm = 65.0
+        )
+        val shirtFront = shirt.pieces.first { it.id == "front" }
+        assertEquals(2, shirtFront.label.cutQuantity)
+        assertTrue(!shirtFront.label.cutOnFold)
+        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-fold" })
+        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-edge" })
+    }
+
+    @Test
+    fun measuredBodiceDartsRemainPresentOnFrontAndBack() {
+        val document = BasicTopPatternDrafting.draft(
+            "w_blouse", completeMeasurements, garmentLengthCm = 65.0
+        )
+        document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+            assertEquals(1, piece.darts.size)
+            val dart = piece.darts.single()
+            assertTrue(dart.apex.y < dart.legStart.y)
+            assertTrue(dart.apex.x > 0.0)
+            assertTrue(dart.legStart.x < dart.apex.x)
+            assertTrue(dart.legEnd.x > dart.apex.x)
+        }
     }
 
     @Test
