@@ -243,6 +243,60 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun intersectsFiniteLineWithCubicAndReportsParametersAndResidual() {
+        val line = PatternSegment.Line(
+            PatternPointCm(2.0, -1.0), PatternPointCm(2.0, 5.0)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 3.0),
+            PatternPointCm(4.0, 7.0), PatternPointCm(4.0, 10.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(1, result.intersections.size)
+        val hit = result.intersections.single()
+        assertEquals(0.5, hit.curveParameter, 1e-8)
+        assertEquals(0.875, hit.lineParameter, 1e-8)
+        assertEquals(0.0, hit.residualCm, 1e-8)
+        assertEquals(2.0, hit.point.x, 1e-8)
+        assertEquals(5.0, hit.point.y, 1e-8)
+    }
+
+    @Test
+    fun reportsLineCubicCollinearOverlapAsAmbiguous() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0), PatternPointCm(2.0, 0.0),
+            PatternPointCm(3.0, 0.0), PatternPointCm(4.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.OVERLAP, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
+    fun finiteLineCubicIntersectionRejectsHitOutsideLineSegment() {
+        val line = PatternSegment.Line(
+            PatternPointCm(2.0, 6.0), PatternPointCm(2.0, 8.0)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 3.0),
+            PatternPointCm(4.0, 7.0), PatternPointCm(4.0, 10.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun detectsTangentialCubicContactWithVerticalSquareGuide() {
         val edge = PatternEdge("tangent", listOf(
             PatternSegment.CubicBezier(
