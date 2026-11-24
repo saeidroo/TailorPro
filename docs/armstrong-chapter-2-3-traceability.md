@@ -311,7 +311,42 @@ This is intentionally a **latest-value-per-key profile**, not a guarantee that
 all values belong to one coherent measurement appointment. For example, bust
 may come from today's appointment while waist remains from an older one.
 
-### Backward-compatible session model proposal (not yet migrated)
+### Migration contract for the next session-metadata version (design only)
+
+The current database is version 6. The following is the proposed version-7
+migration contract; it is intentionally documentation-only until a database
+migration test can create version-6 fixtures, upgrade them, and verify both
+row contents and indexes.
+
+1. Add nullable `session_uuid TEXT` to `measurements`, then backfill every
+   existing row deterministically as `legacy-measurement-<id>`. This preserves
+   stable identity across retries and avoids generating a different identity
+   each time a migration is attempted.
+2. Add `measurement_schema_version INTEGER NOT NULL DEFAULT 1`. Existing
+   rows remain version 1. New rows use a single
+   `CURRENT_MEASUREMENT_SCHEMA_VERSION` constant, initially 1; increment it
+   only when the measurement-key/landmark contract actually changes.
+3. Add nullable `measurement_method TEXT`. Keep it null for existing rows
+   and for new rows until the UI explicitly captures a controlled method.
+   Do not infer `manual_tape` merely because a person typed a value.
+4. After backfill, create a unique index on `session_uuid`. Verify there are
+   no null or duplicate values before creating the index.
+5. Update both legacy `addMeasurement` and detailed `addDetailedMeasurement`
+   insertion paths to create a UUID and write the current schema version.
+   Keep all existing scalar and JSON columns and their fallback behavior.
+6. Perform the ALTER, backfill, validation queries, and index creation inside
+   the SQLiteOpenHelper upgrade transaction. If any validation fails, abort
+   the upgrade; never delete or rewrite the source measurement rows.
+7. Add migration tests for an empty table, multiple legacy rows, stable
+   backfill, preservation of sparse JSON/scalar values, and rollback when a
+   duplicate or missing session identity is detected.
+
+Do not attach a session UUID to the current merged per-key profile: that
+profile can contain values from multiple historical rows. A future drafting
+flow must either select one actual session or ask for explicit consent before
+building a mixed-session profile, and it must show the age/source of each
+merged value.
+
 
 The current `measurements.id` and `measured_at` already provide a local row
 identity and timestamp, so existing rows can be treated as legacy sessions.
