@@ -433,16 +433,29 @@ object PatternCurveSampler {
                 curve.control2.isFinite() && curve.end.isFinite()
         }) { "curve coordinates must be finite" }
 
+        // Translate both curves to a shared local origin before subdivision and
+        // residual evaluation. Evaluating large absolute coordinates directly can
+        // make a one-ULP near miss look like a valid intersection.
+        val origin = first.start
+        fun localize(curve: PatternSegment.CubicBezier) = PatternSegment.CubicBezier(
+            PatternPointCm(curve.start.x - origin.x, curve.start.y - origin.y),
+            PatternPointCm(curve.control1.x - origin.x, curve.control1.y - origin.y),
+            PatternPointCm(curve.control2.x - origin.x, curve.control2.y - origin.y),
+            PatternPointCm(curve.end.x - origin.x, curve.end.y - origin.y)
+        )
+        val localFirst = localize(first)
+        val localSecond = localize(second)
+
         fun samePoint(a: PatternPointCm, b: PatternPointCm) =
             a.x == b.x && a.y == b.y
-        val sameForward = samePoint(first.start, second.start) &&
-            samePoint(first.control1, second.control1) &&
-            samePoint(first.control2, second.control2) &&
-            samePoint(first.end, second.end)
-        val sameReverse = samePoint(first.start, second.end) &&
-            samePoint(first.control1, second.control2) &&
-            samePoint(first.control2, second.control1) &&
-            samePoint(first.end, second.start)
+        val sameForward = samePoint(localFirst.start, localSecond.start) &&
+            samePoint(localFirst.control1, localSecond.control1) &&
+            samePoint(localFirst.control2, localSecond.control2) &&
+            samePoint(localFirst.end, localSecond.end)
+        val sameReverse = samePoint(localFirst.start, localSecond.end) &&
+            samePoint(localFirst.control1, localSecond.control2) &&
+            samePoint(localFirst.control2, localSecond.control1) &&
+            samePoint(localFirst.end, localSecond.start)
         if (sameForward || sameReverse) {
             return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
         }
@@ -473,8 +486,8 @@ object PatternCurveSampler {
         }
         fun split(curve: PatternSegment.CubicBezier): Pair<PatternSegment.CubicBezier, PatternSegment.CubicBezier> {
             val parts = PatternSegmentOperations.splitAt(curve, 0.5)
-            return parts.first as PatternSegment.CubicBezier to
-                (parts.second as PatternSegment.CubicBezier)
+            return parts.localFirst as PatternSegment.CubicBezier to
+                (parts.localSecond as PatternSegment.CubicBezier)
         }
 
         fun derivative(curve: PatternSegment.CubicBezier, t: Double): Pair<Double, Double> {
@@ -497,29 +510,29 @@ object PatternCurveSampler {
             var ta = initialA
             var tb = initialB
             for (iteration in 0 until 16) {
-                val pa = cubicPoint(first, ta)
-                val pb = cubicPoint(second, tb)
+                val pa = cubicPoint(localFirst, ta)
+                val pb = cubicPoint(localSecond, tb)
                 val fx = pa.x - pb.x
                 val fy = pa.y - pb.y
-                val da = derivative(first, ta)
-                val db = derivative(second, tb)
-                val determinant = da.second * db.first - da.first * db.second
-                val derivativeProduct = hypot(da.first, da.second) *
-                    hypot(db.first, db.second)
+                val da = derivative(localFirst, ta)
+                val db = derivative(localSecond, tb)
+                val determinant = da.localSecond * db.localFirst - da.localFirst * db.localSecond
+                val derivativeProduct = hypot(da.localFirst, da.localSecond) *
+                    hypot(db.localFirst, db.localSecond)
                 // Near-parallel tangents make the 2x2 Newton system singular.
                 // Keep the subdivision estimate rather than amplify round-off.
                 if (!determinant.isFinite() ||
                     kotlin.math.abs(determinant) <= derivativeProduct * 1e-12
                 ) break
-                val deltaA = (fx * db.second - fy * db.first) / determinant
-                val deltaB = (da.second * fx - da.first * fy) / determinant
+                val deltaA = (fx * db.localSecond - fy * db.localFirst) / determinant
+                val deltaB = (da.localSecond * fx - da.localFirst * fy) / determinant
                 if (!deltaA.isFinite() || !deltaB.isFinite()) break
                 val nextA = (ta + deltaA).coerceIn(node.a0, node.a1)
                 val nextB = (tb + deltaB).coerceIn(node.b0, node.b1)
                 if (nextA == ta && nextB == tb) break
                 val oldResidual = hypot(fx, fy)
-                val newResidual = cubicPoint(first, nextA)
-                    .distanceTo(cubicPoint(second, nextB))
+                val newResidual = cubicPoint(localFirst, nextA)
+                    .distanceTo(cubicPoint(localSecond, nextB))
                 if (newResidual > oldResidual) break
                 ta = nextA
                 tb = nextB
@@ -534,21 +547,21 @@ object PatternCurveSampler {
         val parameterMergeB = 64.0 * Math.ulp(1.0)
 
         val pending = ArrayDeque<Node>()
-        pending.add(Node(first, second, 0.0, 1.0, 0.0, 1.0, 0))
+        pending.add(Node(localFirst, localSecond, 0.0, 1.0, 0.0, 1.0, 0))
         val hits = mutableListOf<CurveIntersection>()
         // A bounding-box candidate is not proof of an intersection. In particular,
         // the tolerance-expanded boxes can overlap for two distinct near-miss curves.
         // Only accept a refined point when its residual is near floating-point
         // evaluation error; otherwise preserve the uncertainty in the result status.
         val coordinateScale = listOf(
-            kotlin.math.abs(first.start.x), kotlin.math.abs(first.start.y),
-            kotlin.math.abs(first.control1.x), kotlin.math.abs(first.control1.y),
-            kotlin.math.abs(first.control2.x), kotlin.math.abs(first.control2.y),
-            kotlin.math.abs(first.end.x), kotlin.math.abs(first.end.y),
-            kotlin.math.abs(second.start.x), kotlin.math.abs(second.start.y),
-            kotlin.math.abs(second.control1.x), kotlin.math.abs(second.control1.y),
-            kotlin.math.abs(second.control2.x), kotlin.math.abs(second.control2.y),
-            kotlin.math.abs(second.end.x), kotlin.math.abs(second.end.y)
+            kotlin.math.abs(localFirst.start.x), kotlin.math.abs(localFirst.start.y),
+            kotlin.math.abs(localFirst.control1.x), kotlin.math.abs(localFirst.control1.y),
+            kotlin.math.abs(localFirst.control2.x), kotlin.math.abs(localFirst.control2.y),
+            kotlin.math.abs(localFirst.end.x), kotlin.math.abs(localFirst.end.y),
+            kotlin.math.abs(localSecond.start.x), kotlin.math.abs(localSecond.start.y),
+            kotlin.math.abs(localSecond.control1.x), kotlin.math.abs(localSecond.control1.y),
+            kotlin.math.abs(localSecond.control2.x), kotlin.math.abs(localSecond.control2.y),
+            kotlin.math.abs(localSecond.end.x), kotlin.math.abs(localSecond.end.y)
         ).maxOrNull() ?: 0.0
         val numericResidualTolerance = maxOf(
             4.0 * Math.ulp(coordinateScale),
@@ -570,11 +583,14 @@ object PatternCurveSampler {
                 val initialA = (node.a0 + node.a1) / 2.0
                 val initialB = (node.b0 + node.b1) / 2.0
                 val (ta, tb) = refineCandidate(initialA, initialB, node)
-                val pa = cubicPoint(first, ta)
-                val pb = cubicPoint(second, tb)
+                val pa = cubicPoint(localFirst, ta)
+                val pb = cubicPoint(localSecond, tb)
                 val residual = pa.distanceTo(pb)
                 if (residual <= numericResidualTolerance) {
-                    val point = PatternPointCm((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
+                    val point = PatternPointCm(
+                        origin.x + (pa.x + pb.x) / 2.0,
+                        origin.y + (pa.y + pb.y) / 2.0
+                    )
                     if (hits.none {
                         kotlin.math.abs(it.firstParameter - ta) <= parameterMergeA &&
                             kotlin.math.abs(it.secondParameter - tb) <= parameterMergeB
