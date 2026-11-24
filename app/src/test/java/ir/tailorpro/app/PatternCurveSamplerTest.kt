@@ -73,6 +73,49 @@ class PatternCurveSamplerTest {
 
 
     @Test
+    fun adaptiveArcLengthIsExactForLinesAndCollinearCubicSegments() {
+        val edge = PatternEdge("known-length", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(3.0, 0.0),
+                PatternPointCm(3.0, 0.0),
+                PatternPointCm(10.0, 0.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        ))
+        val measured = PatternCurveSampler.measureArcLengthCm(edge)
+        assertTrue(measured.converged)
+        assertEquals(10.0, measured.lengthCm, 1e-7)
+        assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-6)
+        assertTrue(measured.functionEvaluations > 0)
+    }
+
+    @Test
+    fun adaptiveArcLengthReportsFailureWhenDepthLimitPreventsConvergence() {
+        val edge = PatternEdge("curved", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        ))
+        val measured = PatternCurveSampler.measureArcLengthCm(
+            edge, absoluteToleranceCm = 1e-14, maxDepth = 0
+        )
+        assertTrue(!measured.converged)
+        assertTrue(measured.estimatedAbsoluteErrorCm > 0.0)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun adaptiveArcLengthRejectsInvalidTolerance() {
+        val edge = PatternEdge("line", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0))
+        ))
+        PatternCurveSampler.measureArcLengthCm(edge, absoluteToleranceCm = 0.0)
+    }
+
+    @Test
     fun measuresDistanceToStraightPatternEdge() {
         val edge = PatternEdge(
             "straight",
