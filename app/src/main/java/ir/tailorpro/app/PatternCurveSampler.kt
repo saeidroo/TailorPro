@@ -3,10 +3,15 @@ package ir.tailorpro.app
 import kotlin.math.hypot
 
 /**
- * Arc-length based sampling for pattern edges.
+ * نمونه‌برداری تقریبی از لبه الگو با تبدیل منحنی‌های مکعبی به چندپاره‌خط.
  *
- * This is a geometry utility for digital seam walking and notch correspondence.
- * It deliberately does not decide tailoring ease or alter a drafted curve.
+ * مقدار curveSteps دقت این تقریب را کنترل می‌کند؛ طول کل و نقطه نمونه‌برداری
+ * خروجی، اندازه‌گیری دقیق طول قوس نیستند. این تابع فعلاً برای تشخیص و نمایش
+ * مقدماتی مناسب است و نباید مبنای نهایی محل چرت یا Walking قرار بگیرد.
+ *
+ * اندازه‌گیری تطبیقی [measureArcLengthCm] ابزار جداگانه‌ای است و هنوز در این
+ * نمونه‌بردار برای وارون‌سازی طول قوس به پارامتر منحنی استفاده نشده است.
+ * این ابزار هیچ آزادی یا تغییری در هندسه الگو اعمال نمی‌کند.
  */
 object PatternCurveSampler {
     data class Sample(
