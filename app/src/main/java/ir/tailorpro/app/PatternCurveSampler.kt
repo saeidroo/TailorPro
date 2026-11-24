@@ -611,15 +611,18 @@ object PatternCurveSampler {
             }
         }
 
-        val ordered = hits.sortedBy { it.lineParameter }
-        return CurveIntersectionResult(
-            when {
-                unresolved -> IntersectionStatus.AMBIGUOUS
-                ordered.isEmpty() -> IntersectionStatus.NONE
-                else -> IntersectionStatus.DISCRETE
-            },
-            ordered
-        )
+        val ordered = hits.sortedBy { it.firstParameter }
+        // AMBIGUOUS means the search did not classify the complete parameter
+        // domain. Never expose partial hits as if they were a usable answer:
+        // callers must retry with a larger budget or a stronger solver.
+        return if (unresolved) {
+            CurveIntersectionResult(IntersectionStatus.AMBIGUOUS, emptyList())
+        } else {
+            CurveIntersectionResult(
+                if (ordered.isEmpty()) IntersectionStatus.NONE else IntersectionStatus.DISCRETE,
+                ordered
+            )
+        }
     }
 
     fun intersectLineWithCubicCm(
