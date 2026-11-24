@@ -1708,4 +1708,49 @@ class PatternDraftingEngineTest {
     }
 
 
+
+    @Test
+    fun sleeveCapHalvesMeetWithHorizontalTangentAndMonotoneCrownDirectionAcrossBaseBlocksAndSizes() {
+        val samples = listOf(
+            Triple(78.0, 28.0, 25.0),
+            Triple(92.0, 29.0, 30.0),
+            Triple(105.0, 30.0, 34.0),
+            Triple(120.0, 31.0, 38.0),
+            Triple(130.0, 32.0, 42.0)
+        )
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.FRONT_CROSS] = sample.second
+                    this[GarmentMeasurementKey.BACK_CROSS] = sample.second + 4.0
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val sleeve = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                    .pieces.single { it.id == "sleeve" }
+                val front = sleeve.edges.single { it.id == "sleeve-cap-front" }
+                    .segments.single() as PatternSegment.CubicBezier
+                val back = sleeve.edges.single { it.id == "sleeve-cap-back" }
+                    .segments.single() as PatternSegment.CubicBezier
+
+                // دو نیمه در تاج به یک نقطه می‌رسند و مماس افقی مشترک دارند.
+                assertEquals(front.end, back.start)
+                assertEquals(front.end.y, front.control2.y, 1e-9)
+                assertEquals(back.start.y, back.control1.y, 1e-9)
+                assertTrue(front.end.x - front.control2.x > 0.0)
+                assertTrue(back.control1.x - back.start.x > 0.0)
+
+                // در دو انتهای زیر بغل، مماس‌ها عمودی‌اند و منحنی‌ها جهت عمودی درست دارند.
+                assertEquals(front.start.x, front.control1.x, 1e-9)
+                assertEquals(back.end.x, back.control2.x, 1e-9)
+                assertTrue(front.control1.y < front.start.y)
+                assertTrue(back.end.y > back.control2.y)
+
+                // کنترل‌پوینت‌های تاج نباید از مرکز تاج عبور کنند و انحنای معکوس بسازند.
+                assertTrue(front.control2.x < front.end.x)
+                assertTrue(back.control1.x > back.start.x)
+            }
+        }
+    }
+
 }
