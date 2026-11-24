@@ -311,6 +311,27 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun explicitArcLengthMetricReturnsConvergenceAndErrorForCurvedEdge() {
+        val edge = PatternEdge("reference-curve", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(2.0, 8.0),
+                PatternPointCm(7.0, -3.0),
+                PatternPointCm(10.0, 4.0)
+            )
+        ))
+
+        val measured = PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+            edge, absoluteToleranceCm = 1e-9, maxDepth = 24
+        )
+
+        assertTrue(measured.converged)
+        assertEquals(13.253305796557574, measured.lengthCm, 1e-9)
+        assertTrue(measured.estimatedAbsoluteErrorCm <= 1e-9)
+        assertTrue(measured.functionEvaluations > 0)
+    }
+
+    @Test
     fun edgeMetricsAndSamplerAgreeAcrossMultipleSegments() {
         val edge = PatternEdge(
             id = "mixed-edge",
