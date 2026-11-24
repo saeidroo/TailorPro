@@ -1007,6 +1007,37 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun lineCubicKeepsTwoCloseCrossingsWithoutInventingStationaryRoot() {
+        val firstRoot = 0.45
+        val secondRoot = 0.45000004
+        val sum = firstRoot + secondRoot
+        val product = firstRoot * secondRoot
+        val q0 = product
+        val q1 = product - sum / 2.0
+        val q2 = 1.0 - sum + product
+        val y0 = q0
+        val y1 = (q0 + 2.0 * q1) / 3.0
+        val y2 = (2.0 * q1 + q2) / 3.0
+        val y3 = q2
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, y0),
+            PatternPointCm(1.0, y1),
+            PatternPointCm(2.0, y2),
+            PatternPointCm(3.0, y3)
+        )
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(2, result.intersections.size)
+        assertEquals(firstRoot, result.intersections[0].curveParameter, 2e-8)
+        assertEquals(secondRoot, result.intersections[1].curveParameter, 2e-8)
+    }
+
+    @Test
     fun arcLengthSamplingReportsResidualWhenToleranceSelectsPreviousLineEndpoint() {
         val edge = PatternEdge("line-boundary-residual", listOf(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
