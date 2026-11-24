@@ -375,6 +375,47 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicSubdivisionDetectsExactReverseParameterizationAsOverlap() {
+        val forward = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val reverse = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.0), PatternPointCm(2.0, 2.0),
+            PatternPointCm(1.0, 2.0), PatternPointCm(0.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(forward, reverse)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.OVERLAP, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
+    fun cubicCubicIntersectionParametersConvergeWhenToleranceIsHalved() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(2.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(0.0, 1.0),
+            PatternPointCm(2.0, 1.0), PatternPointCm(2.0, 1.0)
+        )
+
+        val coarse = PatternCurveSampler.intersectCubicsCm(first, second, 2e-4)
+        val fine = PatternCurveSampler.intersectCubicsCm(first, second, 1e-4)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, coarse.status)
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, fine.status)
+        assertEquals(coarse.intersections.size, fine.intersections.size)
+        coarse.intersections.zip(fine.intersections).forEach { (a, b) ->
+            assertTrue(kotlin.math.abs(a.firstParameter - b.firstParameter) < 2e-3)
+            assertTrue(kotlin.math.abs(a.secondParameter - b.secondParameter) < 2e-3)
+            assertTrue(b.residualCm <= 2e-4)
+        }
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsNoIntersectionForSeparatedCurves() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
