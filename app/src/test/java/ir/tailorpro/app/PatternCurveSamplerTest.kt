@@ -558,6 +558,44 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun arcLengthSamplingUsesForwardSecondDerivativeAtInteriorStationaryPoint() {
+        val edge = PatternEdge("interior-stationary-tangent", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(1.0, 0.0),
+                PatternPointCm(1.0, 0.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        ))
+
+        val sample = PatternCurveSampler.sampleAtArcLengthOffset(edge, 0.75)
+
+        assertEquals(0.75, sample.point.x, 1e-6)
+        assertEquals(-1.0, sample.tangentX, 1e-9)
+        assertEquals(0.0, sample.tangentY, 1e-9)
+    }
+
+    @Test
+    fun arcLengthSamplingUsesBackwardLimitAtStationaryEndPoint() {
+        val edge = PatternEdge("stationary-endpoint-tangent", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(1.0, 0.0),
+                PatternPointCm(1.0, 0.0)
+            )
+        ))
+        val length = PatternCurveSampler.measureArcLengthCm(edge)
+        assertTrue(length.converged)
+
+        val sample = PatternCurveSampler.sampleAtArcLengthOffset(edge, length.lengthCm)
+
+        assertEquals(1.0, sample.point.x, 1e-9)
+        assertEquals(1.0, sample.tangentX, 1e-9)
+        assertEquals(0.0, sample.tangentY, 1e-9)
+    }
+
+    @Test
     fun arcLengthSamplingSkipsDegenerateLeadingSegments() {
         val edge = PatternEdge("leading-zero-segment", listOf(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 0.0)),
