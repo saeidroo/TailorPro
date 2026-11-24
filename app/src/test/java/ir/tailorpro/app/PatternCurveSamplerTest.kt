@@ -540,6 +540,31 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicVeryLargeOffsetUsesLocalPrecisionForNearMiss() {
+        val originCm = 1e13
+        val gapCm = 1e-3
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(originCm, originCm),
+            PatternPointCm(originCm + 1.0 / 3.0, originCm),
+            PatternPointCm(originCm + 2.0 / 3.0, originCm),
+            PatternPointCm(originCm + 1.0, originCm)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(originCm, originCm + gapCm),
+            PatternPointCm(originCm + 1.0 / 3.0, originCm + gapCm),
+            PatternPointCm(originCm + 2.0 / 3.0, originCm + gapCm),
+            PatternPointCm(originCm + 1.0, originCm + gapCm)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-2
+        )
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsNoIntersectionForSeparatedCurves() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
