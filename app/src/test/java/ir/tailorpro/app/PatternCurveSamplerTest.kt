@@ -399,9 +399,9 @@ class PatternCurveSamplerTest {
         assertFalse(measured.converged)
         // Initial Simpson sampling uses 3 evaluations; every refinement adds 2.
         // The shared edge budget must actually be exhausted, not merely stay below it.
-        assertTrue(measured.functionEvaluations >= 65_000)
-        assertTrue(measured.functionEvaluations <= 65_536)
-        assertEquals(1, measured.functionEvaluations % 2)
+        // With 3 initial samples and pairs of refinement samples, the largest
+        // reachable count under the 65,536 cap is exactly 65,535.
+        assertEquals(65_535, measured.functionEvaluations)
         assertEquals(Double.MAX_VALUE, measured.estimatedAbsoluteErrorCm, 0.0)
     }
 
