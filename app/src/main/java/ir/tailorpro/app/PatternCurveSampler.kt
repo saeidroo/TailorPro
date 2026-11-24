@@ -348,6 +348,10 @@ object PatternCurveSampler {
         val evaluations: Int
     )
 
+    /** سقف قطعی ارزیابی سرعت برای کل یک لبه، نه برای هر قطعه. */
+    private const val MAX_ARC_LENGTH_EVALUATIONS = 65_536
+    private const val UNKNOWN_ARC_LENGTH_ERROR = Double.MAX_VALUE
+
     fun measureArcLengthCm(
         edge: PatternEdge,
         absoluteToleranceCm: Double = 1e-6,
@@ -388,9 +392,15 @@ object PatternCurveSampler {
                     totalLength += length
                 }
                 is PatternSegment.CubicBezier -> {
-                    val result = integrateCubicSpeed(segment, segmentTolerance, maxDepth)
+                    val remainingBudget = MAX_ARC_LENGTH_EVALUATIONS - evaluations
+                    val result = integrateCubicSpeed(
+                        segment, segmentTolerance, maxDepth, remainingBudget
+                    )
                     totalLength += result.value
-                    totalError += result.estimatedError
+                    totalError = if (totalError == UNKNOWN_ARC_LENGTH_ERROR ||
+                        result.estimatedError == UNKNOWN_ARC_LENGTH_ERROR ||
+                        totalError > Double.MAX_VALUE - result.estimatedError
+                    ) UNKNOWN_ARC_LENGTH_ERROR else totalError + result.estimatedError
                     allConverged = allConverged && result.converged
                     evaluations += result.evaluations
                 }
@@ -405,9 +415,13 @@ object PatternCurveSampler {
     private fun integrateCubicSpeed(
         curve: PatternSegment.CubicBezier,
         tolerance: Double,
-        maxDepth: Int
+        maxDepth: Int,
+        evaluationBudget: Int
     ): IntegrationResult {
+        var evaluations = 0
         fun speed(t: Double): Double {
+            check(evaluations < evaluationBudget) { "arc-length evaluation budget exhausted" }
+            evaluations++
             val u = 1.0 - t
             val dx = 3.0 * u * u * (curve.control1.x - curve.start.x) +
                 6.0 * u * t * (curve.control2.x - curve.control1.x) +
@@ -426,6 +440,9 @@ object PatternCurveSampler {
         val a = 0.0
         val b = 1.0
         val m = 0.5
+        if (evaluationBudget < 3) {
+            return IntegrationResult(0.0, UNKNOWN_ARC_LENGTH_ERROR, false, 0)
+        }
         val fa = speed(a)
         val fm = speed(m)
         val fb = speed(b)
@@ -441,6 +458,9 @@ object PatternCurveSampler {
             localTolerance: Double,
             depth: Int
         ): IntegrationResult {
+            if (evaluationBudget - evaluations < 2) {
+                return IntegrationResult(whole, UNKNOWN_ARC_LENGTH_ERROR, false, 0)
+            }
             val middle = (left + right) / 2.0
             val leftMiddle = (left + middle) / 2.0
             val rightMiddle = (middle + right) / 2.0
@@ -469,14 +489,18 @@ object PatternCurveSampler {
             )
             return IntegrationResult(
                 leftResult.value + rightResult.value,
-                leftResult.estimatedError + rightResult.estimatedError,
+                if (leftResult.estimatedError == UNKNOWN_ARC_LENGTH_ERROR ||
+                    rightResult.estimatedError == UNKNOWN_ARC_LENGTH_ERROR ||
+                    leftResult.estimatedError > Double.MAX_VALUE - rightResult.estimatedError
+                ) UNKNOWN_ARC_LENGTH_ERROR
+                else leftResult.estimatedError + rightResult.estimatedError,
                 leftResult.converged && rightResult.converged,
-                2 + leftResult.evaluations + rightResult.evaluations
+                0
             )
         }
 
         val result = refine(a, b, fa, fm, fb, initial, tolerance, maxDepth)
-        return result.copy(evaluations = result.evaluations + 3)
+        return result.copy(evaluations = evaluations)
     }
 
     const val DEFAULT_CURVE_STEPS = 256
