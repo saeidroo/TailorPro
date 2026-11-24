@@ -550,4 +550,20 @@ class PatternCurveSamplerTest {
         assertEquals(4.0, sample.totalLengthCm, 1e-9)
     }
 
+    @Test(expected = IllegalStateException::class)
+    fun arcLengthSamplingDoesNotReturnPointWhenCurveLengthFailsToConverge() {
+        val edge = PatternEdge("unresolved-curve", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        ))
+
+        PatternCurveSampler.sampleAtArcLengthOffset(
+            edge, 5.0, absoluteToleranceCm = 1e-12, maxDepth = 0
+        )
+    }
+
 }
