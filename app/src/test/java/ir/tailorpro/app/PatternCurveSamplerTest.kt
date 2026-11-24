@@ -374,6 +374,27 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicPartialCollinearOverlapRemainsUnresolvedNotDiscrete() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0), PatternPointCm(4.0 / 3.0, 0.0),
+            PatternPointCm(5.0 / 3.0, 0.0), PatternPointCm(2.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(
+            first, second, toleranceCm = 1e-5, maxNodes = 256
+        )
+
+        // Partial geometric overlap is not the same as a discrete crossing.
+        // Until overlap-interval isolation exists, preserve uncertainty.
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun cubicCubicSubdivisionReportsExactCoincidentCurvesAsOverlap() {
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
