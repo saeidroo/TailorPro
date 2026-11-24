@@ -621,7 +621,7 @@ object PatternDraftingEngine {
         )
 
         val rawPieces = listOf(frontBody, backBody, sleeve)
-        // Match notches are positioned from measured edge lengths, not guessed coordinates.
+        // جای چرت‌ها فعلاً با نسبت طولیِ لبه‌ها تعیین می‌شود؛ این روش موقت است و معادل حرکت‌دادن آستین روی حلقه (walking) یا اعتبارسنجی محل واقعی چرت‌ها نیست.
         val piecesWithNotches = rawPieces.map { piece ->
             when (piece.id) {
                 "front" -> {
