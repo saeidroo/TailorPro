@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BasicTopPatternDraftingTest {
-    private val measurements = BasicTopDraftMeasurementsCm(
+    private val legacyMeasurements = BasicTopDraftMeasurementsCm(
         bust = 92.0,
         waist = 74.0,
         hip = 98.0,
@@ -19,102 +19,96 @@ class BasicTopPatternDraftingTest {
         ease = 8.0
     )
 
+    private val completeMeasurements = mapOf(
+        GarmentMeasurementKey.BUST to 92.0,
+        GarmentMeasurementKey.WAIST to 74.0,
+        GarmentMeasurementKey.HIP to 98.0,
+        GarmentMeasurementKey.WAIST_TO_HIP to 18.0,
+        GarmentMeasurementKey.BACK_NECK_WIDTH to 7.5,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER to 21.5,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER to 22.0,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE to 44.5,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE to 44.5,
+        GarmentMeasurementKey.SHOULDER_LENGTH to 14.5,
+        GarmentMeasurementKey.FRONT_BUST_ARC to 25.4,
+        GarmentMeasurementKey.BACK_ARC to 21.9075,
+        GarmentMeasurementKey.FRONT_BUST_DEPTH to 24.0,
+        GarmentMeasurementKey.FRONT_BUST_SPAN to 9.5,
+        GarmentMeasurementKey.FRONT_WAIST_ARC to 17.78,
+        GarmentMeasurementKey.BACK_WAIST_ARC to 16.8275,
+        GarmentMeasurementKey.FRONT_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.BACK_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.FRONT_STRAP to 38.0,
+        GarmentMeasurementKey.SIDE_LENGTH to 20.0,
+        GarmentMeasurementKey.FRONT_CROSS to 32.0,
+        GarmentMeasurementKey.BACK_CROSS to 36.0,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH to 40.0,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH to 42.0,
+        GarmentMeasurementKey.FRONT_FULL_LENGTH to 46.0,
+        GarmentMeasurementKey.BACK_FULL_LENGTH to 44.0,
+        GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
+        GarmentMeasurementKey.UPPER_ARM to 30.0,
+        GarmentMeasurementKey.WRIST to 17.0
+    )
+
     @Test
-    fun blouseShirtAndTunicProduceClosedCmPatternDocuments() {
+    fun incompleteLegacyFacadeRejectsDraftInsteadOfInventingConstructionMeasurements() {
+        val error = runCatching {
+            BasicTopPatternDrafting.draft("w_blouse", legacyMeasurements)
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(requireNotNull(error).message.orEmpty().contains("عرض گردن پشت"))
+        assertTrue(requireNotNull(error).message.orEmpty().contains("قوس سینه جلو"))
+    }
+
+    @Test
+    fun completeMeasurementMapDelegatesToCanonicalAdapterForAllThreeModels() {
         BasicTopPatternDrafting.SUPPORTED_GARMENT_IDS.forEach { garmentId ->
-            val document = BasicTopPatternDrafting.draft(garmentId, measurements)
-            assertTrue("$garmentId: ${document.validate()}", document.validate().isEmpty())
-            assertEquals(3, document.pieces.size)
-            assertEquals(setOf("front", "back", "sleeve"), document.pieces.map { it.id }.toSet())
-            val svg = PatternSvgRenderer.render(document)
-            assertTrue(svg.contains("width=\""))
-            assertTrue(svg.contains("cm\""))
-            assertTrue(svg.contains("units=cm"))
+            val facade = BasicTopPatternDrafting.draft(
+                garmentId = garmentId,
+                measurementsCm = completeMeasurements,
+                garmentLengthCm = 65.0,
+                revision = 4,
+                bustEaseCm = 6.0,
+                seamAllowanceCm = 1.3
+            )
+            val canonical = CustomerPatternDraftAdapter.draft(
+                garmentId = garmentId,
+                measurementsCm = completeMeasurements,
+                garmentLengthCm = 65.0,
+                revision = 4,
+                bustEaseCm = 6.0,
+                seamAllowanceCm = 1.3
+            )
+            assertEquals(canonical, facade)
+            assertTrue(facade.validate().isEmpty())
+            assertEquals(setOf("front", "back", "sleeve"), facade.pieces.map { it.id }.toSet())
         }
     }
 
     @Test
-    fun compatibilityFacadeProducesExactlyTheCanonicalEngineDocument() {
-        val facade = BasicTopPatternDrafting.draft("w_blouse", measurements, revision = 4, seamAllowanceCm = 1.3)
-        val native = PatternDraftingEngine.draftBasicBlouse(
-            garmentId = "w_blouse",
-            measurementsCm = mapOf(
-                GarmentMeasurementKey.BUST to measurements.bust,
-                GarmentMeasurementKey.WAIST to measurements.waist,
-                GarmentMeasurementKey.HIP to measurements.hip,
-                GarmentMeasurementKey.WAIST_TO_HIP to requireNotNull(measurements.waistToHip),
-                GarmentMeasurementKey.SHOULDER to measurements.shoulder,
-                GarmentMeasurementKey.BACK_BODICE_LENGTH to measurements.backLength,
-                GarmentMeasurementKey.FRONT_BODICE_LENGTH to measurements.backLength + 2.0,
-                GarmentMeasurementKey.SLEEVE_LENGTH to measurements.sleeveLength,
-                GarmentMeasurementKey.UPPER_ARM to measurements.upperArm,
-                GarmentMeasurementKey.WRIST to measurements.wrist,
-                GarmentMeasurementKey.DRESS_LENGTH to measurements.garmentLength
-            ),
-            revision = 4,
-            bustEaseCm = measurements.ease,
-            seamAllowanceCm = 1.3
-        )
-        assertEquals(native, facade)
-    }
-
-    @Test
-    fun draftRejectsUnsupportedGarmentAndImplausibleMeasurements() {
-        val unsupportedRejected = runCatching {
-            BasicTopPatternDrafting.draft("m_suit", measurements)
-        }.isFailure
-        assertTrue(unsupportedRejected)
-
-        val invalid = measurements.copy(wrist = 36.0)
-        assertTrue(invalid.validate().isNotEmpty())
+    fun incompleteDetailedMapAndUnsupportedGarmentAreRejected() {
         assertTrue(runCatching {
-            BasicTopPatternDrafting.draft("w_blouse", invalid)
+            BasicTopPatternDrafting.draft(
+                garmentId = "w_blouse",
+                measurementsCm = mapOf(GarmentMeasurementKey.BUST to 92.0),
+                garmentLengthCm = 65.0
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            BasicTopPatternDrafting.draft(
+                garmentId = "m_suit",
+                measurementsCm = completeMeasurements,
+                garmentLengthCm = 65.0
+            )
         }.isFailure)
     }
 
     @Test
-    fun draftRetainsSeamAllowanceAndGrainlines() {
-        val document = BasicTopPatternDrafting.draft("w_tunic", measurements, seamAllowanceCm = 1.2)
-        assertTrue(document.pieces.flatMap { it.edges }.all { it.seamAllowanceCm == 1.2 })
-        assertTrue(document.pieces.all { it.grainline != null })
-        assertTrue(document.pieces.first().label.cutOnFold)
-        assertEquals(2, document.pieces.last().label.cutQuantity)
-    }
-
-    @Test
-    fun shirtAndTunicHaveGarmentSpecificConstructionDetails() {
-        val shirt = BasicTopPatternDrafting.draft("w_shirt", measurements)
-        val shirtFront = shirt.pieces.first { it.id == "front" }
-        assertEquals(2, shirtFront.label.cutQuantity)
-        assertTrue(!shirtFront.label.cutOnFold)
-        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-fold" })
-        assertTrue(shirtFront.internalLines.any { it.id == "button-placket-edge" })
-
-        val tunic = BasicTopPatternDrafting.draft("w_tunic", measurements)
-        assertTrue(tunic.pieces.first { it.id == "front" }
-            .internalLines.any { it.id == "front-side-slit-guide" })
-    }
-
-    @Test
-    fun zeroDesignEaseIsAllowedButNegativeEaseIsRejected() {
-        assertTrue(measurements.copy(ease = 0.0).validate().isEmpty())
-        assertTrue(measurements.copy(ease = -0.1).validate().isNotEmpty())
-        assertTrue(measurements.copy(waistToHip = null).validate().isNotEmpty())
-    }
-
-    @Test
-    fun bodiceUsesMeasuredWaistWidthAndContainsWaistDarts() {
-        val document = BasicTopPatternDrafting.draft("w_blouse", measurements)
-        val expectedWaistWidth = (measurements.waist + measurements.ease) / 4.0
-        document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
-            val sideSeam = piece.edges.first { it.id.endsWith("side-upper") }.segments.single() as PatternSegment.Line
-            assertEquals(1, piece.darts.size)
-            val dart = piece.darts.single()
-            assertEquals(expectedWaistWidth, sideSeam.end.x - (dart.legEnd.x - dart.legStart.x), 0.0001)
-            assertTrue(dart.apex.y < dart.legStart.y)
-            assertTrue(dart.apex.x > 0.0)
-            assertTrue(dart.legStart.x < dart.apex.x)
-            assertTrue(dart.legEnd.x > dart.apex.x)
-        }
+    fun legacyInputValidationStillRejectsInvalidValues() {
+        assertTrue(legacyMeasurements.copy(wrist = 36.0).validate().isNotEmpty())
+        assertTrue(legacyMeasurements.copy(ease = -0.1).validate().isNotEmpty())
+        assertTrue(legacyMeasurements.copy(waistToHip = null).validate().isNotEmpty())
     }
 }
