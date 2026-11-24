@@ -95,6 +95,73 @@ object PatternCurveSampler {
         )
     }
 
+
+    /**
+     * کمترین فاصله تقریبی یک نقطه تا خط یا منحنی لبه، بر حسب سانتی‌متر.
+     *
+     * منحنی‌های Bezier با تعداد گام مشخص به چندپاره‌خط تبدیل می‌شوند؛
+     * این تابع ابزار تشخیصی است و هیچ تغییری در هندسه الگو ایجاد نمی‌کند.
+     */
+    fun approximateDistanceToPointCm(
+        edge: PatternEdge,
+        target: PatternPointCm,
+        curveSteps: Int = DEFAULT_CURVE_STEPS
+    ): Double {
+        require(curveSteps >= 2) { "curveSteps must be at least 2" }
+        require(target.isFinite()) { "target must contain finite coordinates" }
+        require(edge.segments.isNotEmpty()) { "edge must contain at least one segment" }
+
+        return edge.segments.minOf { segment ->
+            when (segment) {
+                is PatternSegment.Line -> distanceToSegmentCm(target, segment.start, segment.end)
+                is PatternSegment.CubicBezier -> {
+                    val points = (0..curveSteps).map { index ->
+                        cubicPoint(segment, index.toDouble() / curveSteps)
+                    }
+                    points.zipWithNext().minOf { (start, end) ->
+                        distanceToSegmentCm(target, start, end)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun cubicPoint(
+        curve: PatternSegment.CubicBezier,
+        t: Double
+    ): PatternPointCm {
+        val u = 1.0 - t
+        val a = u * u * u
+        val b = 3.0 * u * u * t
+        val c = 3.0 * u * t * t
+        val d = t * t * t
+        return PatternPointCm(
+            a * curve.start.x + b * curve.control1.x +
+                c * curve.control2.x + d * curve.end.x,
+            a * curve.start.y + b * curve.control1.y +
+                c * curve.control2.y + d * curve.end.y
+        )
+    }
+
+    private fun distanceToSegmentCm(
+        point: PatternPointCm,
+        start: PatternPointCm,
+        end: PatternPointCm
+    ): Double {
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val lengthSquared = dx * dx + dy * dy
+        if (lengthSquared <= 0.0) return point.distanceTo(start)
+        val projection = (
+            ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
+            ).coerceIn(0.0, 1.0)
+        val closest = PatternPointCm(
+            start.x + projection * dx,
+            start.y + projection * dy
+        )
+        return point.distanceTo(closest)
+    }
+
     const val DEFAULT_CURVE_STEPS = 256
     private const val LENGTH_EPSILON_CM = 1e-8
 }
