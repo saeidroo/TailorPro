@@ -245,7 +245,7 @@ class PatternCurveSamplerTest {
     @Test
     fun intersectsFiniteLineWithCubicAndReportsParametersAndResidual() {
         val line = PatternSegment.Line(
-            PatternPointCm(2.0, -1.0), PatternPointCm(2.0, 5.0)
+            PatternPointCm(2.0, -1.0), PatternPointCm(2.0, 7.0)
         )
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 3.0),
@@ -258,7 +258,7 @@ class PatternCurveSamplerTest {
         assertEquals(1, result.intersections.size)
         val hit = result.intersections.single()
         assertEquals(0.5, hit.curveParameter, 1e-8)
-        assertEquals(0.875, hit.lineParameter, 1e-8)
+        assertEquals(0.75, hit.lineParameter, 1e-8)
         assertEquals(0.0, hit.residualCm, 1e-8)
         assertEquals(2.0, hit.point.x, 1e-8)
         assertEquals(5.0, hit.point.y, 1e-8)
