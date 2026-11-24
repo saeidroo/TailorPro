@@ -31,6 +31,17 @@ class CustomerPatternDraftAdapterTest {
     )
 
     @Test
+    fun measurementParserAcceptsDecimalSeparatorsButRejectsGroupingAndInternalSpaces() {
+        assertEquals(92.5, parseMeasurementCentimeters("۹۲٫۵")!!, 0.001)
+        assertEquals(92.5, parseMeasurementCentimeters("92,5")!!, 0.001)
+        assertEquals(92.5, parseMeasurementCentimeters(" 92.5 ")!!, 0.001)
+        assertEquals(null, parseMeasurementCentimeters("9 2"))
+        assertEquals(null, parseMeasurementCentimeters("۹٬۲"))
+        assertEquals(null, parseMeasurementCentimeters("92٬500"))
+        assertEquals(null, parseMeasurementCentimeters("92٫5٬0"))
+    }
+
+    @Test
     fun waistToHipIsVisibleAsARequiredBodyMeasurementForNativeBlouseModels() {
         val blouse = GarmentCatalog.garments.single { it.id == "w_blouse" }
         val shirt = GarmentCatalog.garments.single { it.id == "w_shirt" }

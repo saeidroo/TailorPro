@@ -9,9 +9,9 @@ import org.json.JSONObject
 internal fun parseMeasurementCentimeters(raw: String?): Double? {
     if (raw.isNullOrBlank()) return null
     val trimmed = raw.trim()
-    if (trimmed.any { char ->
-            !char.isDigit() && char !in setOf('.', '٫', ',') && char != '٬' && !char.isWhitespace()
-        }) return null
+    // جداکننده هزارگان و فاصله داخلی پذیرفته نمی‌شود؛ حذف بی‌صدای آن‌ها
+    // می‌تواند اندازه‌ای مثل «۹٬۲» را به عدد اشتباه ۹۲ تبدیل کند.
+    if (trimmed.any { char -> !char.isDigit() && char !in setOf('.', '٫', ',') }) return null
 
     val normalized = buildString {
         trimmed.forEach { char ->
@@ -19,7 +19,6 @@ internal fun parseMeasurementCentimeters(raw: String?): Double? {
                 in '۰'..'۹' -> append(('0'.code + (char.code - '۰'.code)).toChar())
                 in '٠'..'٩' -> append(('0'.code + (char.code - '٠'.code)).toChar())
                 '٫', ',' -> append('.')
-                '٬' -> Unit
                 else -> if (char.isDigit() || char == '.') append(char)
             }
         }
