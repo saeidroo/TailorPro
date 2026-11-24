@@ -297,6 +297,30 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun onlyEditedValidBodyMeasurementsAreAddedToCustomerHistory() {
+        val edited = setOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.DRESS_LENGTH,
+            GarmentMeasurementKey.FRONT_CROSS_BACK,
+            GarmentMeasurementKey.HIP
+        )
+        val values = mapOf(
+            GarmentMeasurementKey.BUST to 92.0,
+            GarmentMeasurementKey.WAIST to 74.0,
+            GarmentMeasurementKey.DRESS_LENGTH to 65.0,
+            GarmentMeasurementKey.FRONT_CROSS_BACK to 38.0,
+            GarmentMeasurementKey.HIP to Double.NaN,
+            GarmentMeasurementKey.NECK to 36.0
+        )
+
+        assertEquals(
+            mapOf(GarmentMeasurementKey.BUST to 92.0, GarmentMeasurementKey.WAIST to 74.0),
+            MeasurementCatalog.bodyValuesChangedForSave(edited, values)
+        )
+    }
+
+    @Test
     fun invalidDetailedJsonValuesFallBackToValidLegacyColumns() {
         val legacy = savedMeasurement(
             """{"BUST":null,"WAIST":"not-a-number","HIP":600,"SHOULDER":21.5}"""
