@@ -477,6 +477,71 @@ object PatternCurveSampler {
                 (parts.second as PatternSegment.CubicBezier)
         }
 
+        fun derivative(curve: PatternSegment.CubicBezier, t: Double): Pair<Double, Double> {
+            val u = 1.0 - t
+            return (
+                3.0 * u * u * (curve.control1.x - curve.start.x) +
+                    6.0 * u * t * (curve.control2.x - curve.control1.x) +
+                    3.0 * t * t * (curve.end.x - curve.control2.x)
+                ) to (
+                3.0 * u * u * (curve.control1.y - curve.start.y) +
+                    6.0 * u * t * (curve.control2.y - curve.control1.y) +
+                    3.0 * t * t * (curve.end.y - curve.control2.y)
+                )
+        }
+        fun refineCandidate(
+            initialA: Double,
+            initialB: Double,
+            node: Node
+        ): Pair<Double, Double> {
+            var ta = initialA
+            var tb = initialB
+            repeat(16) {
+                val pa = cubicPoint(first, ta)
+                val pb = cubicPoint(second, tb)
+                val fx = pa.x - pb.x
+                val fy = pa.y - pb.y
+                val da = derivative(first, ta)
+                val db = derivative(second, tb)
+                val determinant = da.second * db.first - da.first * db.second
+                val derivativeProduct = hypot(da.first, da.second) *
+                    hypot(db.first, db.second)
+                // Near-parallel tangents make the 2x2 Newton system singular.
+                // Keep the subdivision estimate rather than amplify round-off.
+                if (!determinant.isFinite() ||
+                    kotlin.math.abs(determinant) <= derivativeProduct * 1e-12
+                ) return@repeat
+                val deltaA = (fx * db.second - fy * db.first) / determinant
+                val deltaB = (da.second * fx - da.first * fy) / determinant
+                if (!deltaA.isFinite() || !deltaB.isFinite()) return@repeat
+                val nextA = (ta + deltaA).coerceIn(node.a0, node.a1)
+                val nextB = (tb + deltaB).coerceIn(node.b0, node.b1)
+                if (nextA == ta && nextB == tb) return@repeat
+                val oldResidual = hypot(fx, fy)
+                val newResidual = cubicPoint(first, nextA)
+                    .distanceTo(cubicPoint(second, nextB))
+                if (newResidual > oldResidual) return@repeat
+                ta = nextA
+                tb = nextB
+                if (newResidual <= toleranceCm * 1e-3) return@repeat
+            }
+            return ta to tb
+        }
+        val firstScale = maxOf(
+            hypot(first.control1.x - first.start.x, first.control1.y - first.start.y),
+            hypot(first.control2.x - first.control1.x, first.control2.y - first.control1.y),
+            hypot(first.end.x - first.control2.x, first.end.y - first.control2.y),
+            toleranceCm
+        )
+        val secondScale = maxOf(
+            hypot(second.control1.x - second.start.x, second.control1.y - second.start.y),
+            hypot(second.control2.x - second.control1.x, second.control2.y - second.control1.y),
+            hypot(second.end.x - second.control2.x, second.end.y - second.control2.y),
+            toleranceCm
+        )
+        val parameterMergeA = (2.0 * toleranceCm / firstScale).coerceIn(1e-12, 1e-5)
+        val parameterMergeB = (2.0 * toleranceCm / secondScale).coerceIn(1e-12, 1e-5)
+
         val pending = ArrayDeque<Node>()
         pending.add(Node(first, second, 0.0, 1.0, 0.0, 1.0, 0))
         val hits = mutableListOf<CurveIntersection>()
@@ -493,16 +558,17 @@ object PatternCurveSampler {
             if (!boxA.overlaps(boxB, toleranceCm)) continue
 
             if (boxA.diagonal <= toleranceCm && boxB.diagonal <= toleranceCm) {
-                val ta = (node.a0 + node.a1) / 2.0
-                val tb = (node.b0 + node.b1) / 2.0
+                val initialA = (node.a0 + node.a1) / 2.0
+                val initialB = (node.b0 + node.b1) / 2.0
+                val (ta, tb) = refineCandidate(initialA, initialB, node)
                 val pa = cubicPoint(first, ta)
                 val pb = cubicPoint(second, tb)
                 val residual = pa.distanceTo(pb)
                 if (residual <= toleranceCm * 2.0) {
                     val point = PatternPointCm((pa.x + pb.x) / 2.0, (pa.y + pb.y) / 2.0)
                     if (hits.none {
-                        kotlin.math.abs(it.lineParameter - ta) <= 1e-5 &&
-                            kotlin.math.abs(it.curveParameter - tb) <= 1e-5
+                        kotlin.math.abs(it.firstParameter - ta) <= parameterMergeA &&
+                            kotlin.math.abs(it.secondParameter - tb) <= parameterMergeB
                     }) {
                         hits.add(CurveIntersection(ta, tb, point, residual))
                     }
