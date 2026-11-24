@@ -297,6 +297,26 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun invalidDetailedJsonValuesFallBackToValidLegacyColumns() {
+        val legacy = savedMeasurement(
+            """{"BUST":null,"WAIST":"not-a-number","HIP":600,"SHOULDER":21.5}"""
+        ).copy(
+            bust = "92",
+            waist = "74",
+            hip = "98",
+            shoulder = "38"
+        )
+
+        val values = legacy.detailedValues()
+
+        assertEquals(92.0, values[GarmentMeasurementKey.BUST]!!, 0.001)
+        assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(98.0, values[GarmentMeasurementKey.HIP]!!, 0.001)
+        // مقدار JSON معتبر همچنان بر مقدار قدیمی اولویت دارد.
+        assertEquals(21.5, values[GarmentMeasurementKey.SHOULDER]!!, 0.001)
+    }
+
+    @Test
     fun activeMeasurementMapCanBeDraftedWithoutFabricatingCustomerHistory() {
         val document = CustomerPatternDraftAdapter.draft(
             "w_blouse", savedMeasurement().detailedValues(), garmentLengthCm = 65.0
