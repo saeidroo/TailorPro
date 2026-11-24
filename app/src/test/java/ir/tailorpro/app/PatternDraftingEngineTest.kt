@@ -1943,4 +1943,39 @@ class PatternDraftingEngineTest {
         )
     }
 
+
+
+    @Test
+    fun nativeFrontDraftExposesWaistArcAllocationLandmarksAndKeepsFigureThreeSidePoint() {
+        val firstValues = blouseMeasurements().toMutableMap()
+        val secondValues = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_WAIST_ARC] = 18.78
+        }
+        val first = PatternDraftingEngine.draftBasicBlouse("w_blouse", firstValues)
+            .pieces.single { it.id == "front" }
+        val second = PatternDraftingEngine.draftBasicBlouse("w_blouse", secondValues)
+            .pieces.single { it.id == "front" }
+
+        fun line(piece: PatternPieceGeometry, id: String) =
+            piece.internalLines.single { it.id == id }.points
+
+        val firstPq = line(first, "front-waist-allocation-p-q")
+        val secondPq = line(second, "front-waist-allocation-p-q")
+        val firstPf = line(first, "front-waistline-p-f")
+        val secondPf = line(second, "front-waistline-p-f")
+
+        assertEquals(firstPf.first(), secondPf.first())
+        assertEquals(firstPf.last(), secondPf.last())
+        assertEquals(2, firstPq.size)
+        assertEquals(2, secondPq.size)
+        assertTrue(firstPq.last().distanceTo(secondPq.last()) > 0.1)
+        val firstLeg = line(first, "front-dart-equal-leg-k-f")
+        val secondLeg = line(first, "front-dart-equal-leg-k-r")
+        assertEquals(
+            firstLeg.first().distanceTo(firstLeg.last()),
+            secondLeg.first().distanceTo(secondLeg.last()),
+            0.000001
+        )
+    }
+
 }

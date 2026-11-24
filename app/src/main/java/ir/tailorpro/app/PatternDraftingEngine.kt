@@ -249,6 +249,7 @@ object PatternDraftingEngine {
             val frontSideConstruction: List<PatternPointCm>?
             val frontOffsetConstruction: List<PatternPointCm>?
             val frontWaistConstruction: List<PatternPointCm>?
+            var frontWaistDartConstruction: FrontWaistDartConstruction? = null
             val backSquareConstruction: List<PatternPointCm>?
             if (front) {
                 // Armstrong Fig. 3: N is the measured #8 + 1/8 in intersection
@@ -274,6 +275,17 @@ object PatternDraftingEngine {
                 )
                 val waistPointF = PatternPointCm(
                     frontDartPlacement, waistY + 0.47625
+                )
+                // Figure 4: B–F is #20; P–Q is #19 + 1/4 inch less B–F.
+                // Keep the equal K–F / K–R construction explicit. The final
+                // dart remains preliminary until its bust-point offset and
+                // folded waist curves are source-verified.
+                frontWaistDartConstruction = FrontWaistDartConstruction.calculate(
+                    pointB = PatternPointCm(0.0, waistY),
+                    pointF = waistPointF,
+                    pointP = pointP,
+                    bustPointK = frontBustPointK,
+                    frontWaistArcCm = frontWaistArc
                 )
                 underarm = pointO
                 waistSide = pointP
@@ -495,7 +507,19 @@ object PatternDraftingEngine {
                         add(PatternInternalLine("front-side-length-construction-11", frontSideConstruction!!))
                         add(PatternInternalLine("front-side-offset-1-25", frontOffsetConstruction!!))
                         add(PatternInternalLine("front-waistline-p-f", frontWaistConstruction!!))
-                    } else {
+                        val waistDart = requireNotNull(frontWaistDartConstruction)
+                        add(PatternInternalLine("front-waist-allocation-p-q", listOf(
+                            waistSide, waistDart.pointQ
+                        )))
+                        add(PatternInternalLine("front-dart-equal-leg-k-f", listOf(
+                            frontBustPointK, PatternPointCm(
+                                frontDartPlacement, waistY + 0.47625
+                            )
+                        )))
+                        add(PatternInternalLine("front-dart-equal-leg-k-r", listOf(
+                            frontBustPointK, waistDart.pointR
+                        )))
+                    }
                         add(PatternInternalLine("back-side-square-down-3-16", backSquareConstruction!!))
                     }
                     add(PatternInternalLine("$id-hipline", listOf(
