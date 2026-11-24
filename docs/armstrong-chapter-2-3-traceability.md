@@ -291,3 +291,44 @@ drafting until those relationships and cut quantities are represented and
 tested. Capturing right/left body values can be delivered first, but the UI
 must clearly state that the preliminary block still uses its legacy symmetric
 inputs until the asymmetric engine is complete.
+
+## Sparse measurement history and future session identity
+
+The live save path has now been checked end-to-end:
+
+- Each call to `addDetailedMeasurement` inserts a new row; it does not replace
+  the previous measurement row.
+- The form sends only edited, valid BODY keys to that new row.
+- When the form is reopened, rows are read newest-first and merged per key.
+  A newer value replaces an older value for the same key; keys absent from a
+  newer sparse row remain available from older rows.
+- This merge is now a pure, unit-testable adapter operation rather than logic
+  embedded in the Compose screen.
+
+This is intentionally a **latest-value-per-key profile**, not a guarantee that
+all values belong to one coherent measurement appointment. For example, bust
+may come from today's appointment while waist remains from an older one.
+
+### Backward-compatible session model proposal (not yet migrated)
+
+The current `measurements.id` and `measured_at` already provide a local row
+identity and timestamp, so existing rows can be treated as legacy sessions.
+They do not, however, record the measurement protocol/schema version or a
+structured measurement method. Before relying on sessions for asymmetric
+drafting, add explicit metadata in a separate migration:
+
+- `session_uuid`: stable external/session identity; backfill deterministically
+  from the existing row identity, and generate a UUID for new sessions.
+- `measurement_schema_version`: integer; backfill legacy rows as version 1.
+- `measurement_method`: nullable controlled value (for example,
+  `manual_tape`, `imported`, `corrected`); unknown legacy values stay null.
+- `recorded_by`: optional only if multi-operator support is introduced; do not
+  infer an operator from the device owner.
+
+Keep the current JSON and scalar columns readable during migration. Do not
+rewrite old measurements into invented sessions or claim that sparse values
+were collected together. Pattern drafting should eventually accept an explicit
+session/profile selection, validate that all required keys are present in the
+selected session (or require a deliberate merge action), and report mixed-age
+profiles before producing a draft. Until then, the existing per-key merge is
+compatibility behavior only.
