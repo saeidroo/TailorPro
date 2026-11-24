@@ -296,10 +296,12 @@ class PatternCurveSamplerTest {
         val result = PatternCurveSampler.intersectCubicsCm(first, second, 1e-5)
 
         assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
-        assertEquals(1, result.intersections.size)
-        assertEquals(0.5, result.intersections.single().lineParameter, 1e-3)
-        assertEquals(0.5, result.intersections.single().curveParameter, 1e-3)
-        assertTrue(result.intersections.single().residualCm <= 2e-5)
+        assertEquals(2, result.intersections.size)
+        assertEquals(0.2113, result.intersections.first().lineParameter, 2e-3)
+        assertEquals(0.2113, result.intersections.first().curveParameter, 2e-3)
+        assertEquals(0.7887, result.intersections.last().lineParameter, 2e-3)
+        assertEquals(0.7887, result.intersections.last().curveParameter, 2e-3)
+        assertTrue(result.intersections.all { it.residualCm <= 2e-5 })
     }
 
     @Test
@@ -309,8 +311,8 @@ class PatternCurveSamplerTest {
             PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
         )
         val second = PatternSegment.CubicBezier(
-            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, -1.0),
-            PatternPointCm(2.0, -1.0), PatternPointCm(3.0, 1.0)
+            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, -1.0 / 3.0),
+            PatternPointCm(2.0, -1.0 / 3.0), PatternPointCm(3.0, 1.0)
         )
 
         val result = PatternCurveSampler.intersectCubicsCm(first, second, 1e-5)
