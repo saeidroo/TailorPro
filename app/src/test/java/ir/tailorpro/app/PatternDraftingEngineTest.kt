@@ -1387,8 +1387,8 @@ class PatternDraftingEngineTest {
 
         assertEquals(15, frontIntersectionCount.size)
         assertEquals(15, backIntersectionCount.size)
-        assertTrue(frontIntersectionCount.all { it >= 1 })
-        assertTrue(backIntersectionCount.all { it >= 1 })
+        assertTrue("Front armhole should meet its square guide only at M", frontIntersectionCount.all { it == 1 })
+        assertTrue("Back armhole should touch its square guide only at T", backIntersectionCount.all { it == 1 })
         assertTrue(frontIntersectionToM.all { it.isFinite() && it < 0.01 })
         assertTrue(backIntersectionToT.all { it.isFinite() && it < 0.01 })
     }
