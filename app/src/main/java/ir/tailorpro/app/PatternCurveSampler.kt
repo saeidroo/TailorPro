@@ -126,12 +126,22 @@ object PatternCurveSampler {
     }
 
 
+    /** نتیجه نمونه‌برداری دقیق‌تر همراه با تخمین عدم‌قطعیت طولی. */
+    data class ArcLengthSample(
+        val point: PatternPointCm,
+        val tangentX: Double,
+        val tangentY: Double,
+        val offsetCm: Double,
+        val totalLengthCm: Double,
+        val estimatedOffsetErrorCm: Double,
+        val estimatedTotalLengthErrorCm: Double,
+        val converged: Boolean,
+        val functionEvaluations: Int
+    )
+
     /**
-     * نمونه‌برداری در فاصله واقعیِ طول قوس از ابتدای لبه، بر حسب سانتی‌متر.
-     *
-     * طول قطعات منحنی با انتگرال‌گیری تطبیقی سنجیده می‌شود و پارامتر منحنی
-     * با جست‌وجوی دودویی وارون می‌شود. اگر اندازه‌گیری یا وارون‌سازی همگرا
-     * نشود، به‌جای تحویل نقطه تقریبی، خطا داده می‌شود.
+     * نمونه‌برداری در فاصله واقعیِ طول قوس از ابتدای لبه.
+     * تخمین خطا همراه خروجی است و کران ریاضی تضمین‌شده محسوب نمی‌شود.
      */
     fun sampleAtArcLengthOffset(
         edge: PatternEdge,
@@ -175,31 +185,42 @@ object PatternCurveSampler {
 
         val segmentLengths = edge.segments.map { segment ->
             when (segment) {
-                is PatternSegment.Line -> segment.start.distanceTo(segment.end).also {
-                    require(it.isFinite()) { "line length exceeds numeric range" }
+                is PatternSegment.Line -> {
+                    val length = segment.start.distanceTo(segment.end)
+                    require(length.isFinite()) { "line length exceeds numeric range" }
+                    length to 0.0
                 }
-                is PatternSegment.CubicBezier ->
-                    measureCurve(segment, absoluteToleranceCm / (2.0 * edge.segments.size)).value
+                is PatternSegment.CubicBezier -> {
+                    val measured = measureCurve(segment, absoluteToleranceCm / (2.0 * edge.segments.size))
+                    measured.value to measured.estimatedError
+                }
             }
         }
-        val totalLength = segmentLengths.sum()
-        require(totalLength.isFinite() && totalLength > 0.0) {
+        val totalLength = segmentLengths.sumOf { it.first }
+        val totalLengthError = segmentLengths.sumOf { it.second }
+        require(totalLength.isFinite() && totalLengthError.isFinite() && totalLength > 0.0) {
             "edge length must be finite and greater than zero"
         }
-        require(offsetCm <= totalLength + absoluteToleranceCm) {
+        check(totalLengthError <= absoluteToleranceCm) {
+            "total edge length uncertainty exceeds the requested tolerance"
+        }
+        require(offsetCm <= totalLength + totalLengthError) {
             "offsetCm must not exceed the measured edge length"
         }
 
         val target = offsetCm.coerceIn(0.0, totalLength)
         var remainingOffset = target
+        var precedingLengthError = 0.0
+        var selectedOffsetError = 0.0
         var selectedIndex = edge.segments.lastIndex
         for (index in edge.segments.indices) {
-            val length = segmentLengths[index]
+            val length = segmentLengths[index].first
             if (length > 0.0 && remainingOffset <= length + absoluteToleranceCm / 2.0) {
                 selectedIndex = index
                 break
             }
             remainingOffset -= length
+            precedingLengthError += segmentLengths[index].second
         }
 
         val selected = edge.segments[selectedIndex]
@@ -208,7 +229,8 @@ object PatternCurveSampler {
         val tangent: Pair<Double, Double>
         when (selected) {
             is PatternSegment.Line -> {
-                val length = segmentLengths[selectedIndex]
+                val length = segmentLengths[selectedIndex].first
+                selectedOffsetError = precedingLengthError
                 require(length > 0.0) { "selected line segment has zero length" }
                 parameter = (remainingOffset / length).coerceIn(0.0, 1.0)
                 point = PatternPointCm(
@@ -221,11 +243,13 @@ object PatternCurveSampler {
                 )
             }
             is PatternSegment.CubicBezier -> {
-                val segmentLength = segmentLengths[selectedIndex]
+                val segmentLength = segmentLengths[selectedIndex].first
                 if (remainingOffset <= absoluteToleranceCm / 2.0) {
                     parameter = 0.0
+                    selectedOffsetError = precedingLengthError
                 } else if (segmentLength - remainingOffset <= absoluteToleranceCm / 2.0) {
                     parameter = 1.0
+                    selectedOffsetError = precedingLengthError + segmentLengths[selectedIndex].second
                 } else {
                     var low = 0.0
                     var high = 1.0
@@ -240,8 +264,10 @@ object PatternCurveSampler {
                         )
                         best = middle
                         val difference = prefixResult.value - remainingOffset
-                        if (kotlin.math.abs(difference) <= absoluteToleranceCm / 2.0) {
+                        if (kotlin.math.abs(difference) + prefixResult.estimatedError <= absoluteToleranceCm / 2.0) {
                             found = true
+                            selectedOffsetError = precedingLengthError +
+                                prefixResult.estimatedError + kotlin.math.abs(difference)
                             break
                         }
                         if (difference < 0.0) low = middle else high = middle
@@ -256,12 +282,19 @@ object PatternCurveSampler {
             }
         }
 
-        return Sample(
+        check(selectedOffsetError.isFinite() && selectedOffsetError <= absoluteToleranceCm) {
+            "sample offset uncertainty exceeds the requested tolerance"
+        }
+        return ArcLengthSample(
             point = point,
             tangentX = tangent.first,
             tangentY = tangent.second,
             offsetCm = target,
-            totalLengthCm = totalLength
+            totalLengthCm = totalLength,
+            estimatedOffsetErrorCm = selectedOffsetError,
+            estimatedTotalLengthErrorCm = totalLengthError,
+            converged = true,
+            functionEvaluations = evaluations
         )
     }
 
