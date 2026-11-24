@@ -122,19 +122,17 @@ object PatternCurveSampler {
 
 
     /**
-     * محل برخورد تقریبی لبه با خط راهنمای عمودی x = guideX را در ترتیب پیمایش برمی‌گرداند.
+     * نقاط برخورد لبه با خط عمودی x = guideX را به ترتیب پیمایش برمی‌گرداند.
      *
-     * قطعات Bezier با curveSteps نمونه‌برداری می‌شوند؛ بنابراین عبورهای عرضی
-     * تخمین زده می‌شوند و تماس مماسی ممکن است بین دو نمونه از دست برود.
-     * اگر یک پاره‌خط دقیقاً روی خط راهنما قرار بگیرد، دو سر آن گزارش می‌شوند.
+     * برای Bezier، ریشه‌های چندجمله‌ای مختصات x حل می‌شوند؛ بنابراین تماس
+     * مماسی نیز برخلاف نمونه‌برداری ساده قابل تشخیص است. اگر قطعه‌ای کاملاً
+     * روی خط راهنما باشد، دو سر آن به‌عنوان مرز هم‌پوشانی گزارش می‌شوند.
      */
-    fun approximateIntersectionsWithVerticalGuideCm(
+    fun intersectionsWithVerticalGuideCm(
         edge: PatternEdge,
-        guideX: Double,
-        curveSteps: Int = DEFAULT_CURVE_STEPS
+        guideX: Double
     ): List<PatternPointCm> {
         require(guideX.isFinite()) { "guideX must be finite" }
-        require(curveSteps >= 2) { "curveSteps must be at least 2" }
         require(edge.segments.isNotEmpty()) { "edge must contain at least one segment" }
         require(edge.segments.all { segment ->
             when (segment) {
@@ -148,30 +146,34 @@ object PatternCurveSampler {
 
         val intersections = mutableListOf<PatternPointCm>()
         edge.segments.forEach { segment ->
-            val points = when (segment) {
-                is PatternSegment.Line -> listOf(segment.start, segment.end)
-                is PatternSegment.CubicBezier -> (0..curveSteps).map { index ->
-                    cubicPoint(segment, index.toDouble() / curveSteps)
-                }
-            }
-            points.zipWithNext().forEach { (start, end) ->
-                val startDelta = start.x - guideX
-                val endDelta = end.x - guideX
-                val startOnGuide = kotlin.math.abs(startDelta) <= GUIDE_EPSILON_CM
-                val endOnGuide = kotlin.math.abs(endDelta) <= GUIDE_EPSILON_CM
-                when {
-                    startOnGuide && endOnGuide -> {
-                        intersections.add(start)
-                        intersections.add(end)
+            when (segment) {
+                is PatternSegment.Line -> {
+                    val startDelta = segment.start.x - guideX
+                    val endDelta = segment.end.x - guideX
+                    val startOnGuide = kotlin.math.abs(startDelta) <= GUIDE_EPSILON_CM
+                    val endOnGuide = kotlin.math.abs(endDelta) <= GUIDE_EPSILON_CM
+                    when {
+                        startOnGuide && endOnGuide -> {
+                            intersections.add(segment.start)
+                            intersections.add(segment.end)
+                        }
+                        startOnGuide -> intersections.add(segment.start)
+                        endOnGuide -> intersections.add(segment.end)
+                        (startDelta < 0.0 && endDelta > 0.0) ||
+                            (startDelta > 0.0 && endDelta < 0.0) -> {
+                            val fraction = -startDelta / (endDelta - startDelta)
+                            intersections.add(PatternPointCm(
+                                guideX,
+                                segment.start.y + (segment.end.y - segment.start.y) * fraction
+                            ))
+                        }
                     }
-                    startOnGuide -> intersections.add(start)
-                    endOnGuide -> intersections.add(end)
-                    (startDelta < 0.0 && endDelta > 0.0) ||
-                        (startDelta > 0.0 && endDelta < 0.0) -> {
-                        val fraction = -startDelta / (endDelta - startDelta)
-                        intersections.add(
-                            PatternPointCm(guideX, start.y + (end.y - start.y) * fraction)
-                        )
+                }
+                is PatternSegment.CubicBezier -> {
+                    val roots = cubicXRoots(segment, guideX)
+                    roots.forEach { t ->
+                        val point = cubicPoint(segment, t)
+                        intersections.add(PatternPointCm(guideX, point.y))
                     }
                 }
             }
@@ -182,6 +184,72 @@ object PatternCurveSampler {
             if (unique.none { it.distanceTo(point) <= GUIDE_EPSILON_CM }) unique.add(point)
         }
         return unique
+    }
+
+    private fun cubicXRoots(
+        curve: PatternSegment.CubicBezier,
+        guideX: Double
+    ): List<Double> {
+        val p0 = curve.start.x
+        val p1 = curve.control1.x
+        val p2 = curve.control2.x
+        val p3 = curve.end.x
+        if (listOf(p0, p1, p2, p3).all {
+                kotlin.math.abs(it - guideX) <= GUIDE_EPSILON_CM
+            }) return listOf(0.0, 1.0)
+
+        val a = -p0 + 3.0 * p1 - 3.0 * p2 + p3
+        val b = 3.0 * p0 - 6.0 * p1 + 3.0 * p2
+        val c = -3.0 * p0 + 3.0 * p1
+        val d = p0 - guideX
+        val valueTolerance = ROOT_EPSILON * maxOf(1.0,
+            kotlin.math.abs(a) + kotlin.math.abs(b) + kotlin.math.abs(c) + kotlin.math.abs(d))
+        fun value(t: Double): Double = ((a * t + b) * t + c) * t + d
+
+        val boundaries = (listOf(0.0, 1.0) +
+            quadraticRoots(3.0 * a, 2.0 * b, c).filter { it > 0.0 && it < 1.0 })
+            .distinct().sorted()
+        val roots = mutableListOf<Double>()
+        boundaries.forEach { t ->
+            if (kotlin.math.abs(value(t)) <= valueTolerance) roots.add(t)
+        }
+        boundaries.zipWithNext().forEach { (leftBoundary, rightBoundary) ->
+            var left = leftBoundary
+            var right = rightBoundary
+            var leftValue = value(left)
+            val rightValue = value(right)
+            if (leftValue * rightValue < 0.0) {
+                repeat(80) {
+                    val middle = (left + right) / 2.0
+                    val middleValue = value(middle)
+                    if (leftValue * middleValue <= 0.0) {
+                        right = middle
+                    } else {
+                        left = middle
+                        leftValue = middleValue
+                    }
+                }
+                roots.add((left + right) / 2.0)
+            }
+        }
+        return roots.sorted().fold(mutableListOf()) { result, root ->
+            if (result.none { kotlin.math.abs(it - root) <= ROOT_PARAMETER_EPSILON }) {
+                result.add(root)
+            }
+            result
+        }
+    }
+
+    private fun quadraticRoots(a: Double, b: Double, c: Double): List<Double> {
+        if (kotlin.math.abs(a) <= ROOT_EPSILON) {
+            return if (kotlin.math.abs(b) <= ROOT_EPSILON) emptyList()
+            else listOf(-c / b)
+        }
+        val discriminant = b * b - 4.0 * a * c
+        if (discriminant < 0.0) return emptyList()
+        val root = kotlin.math.sqrt(discriminant)
+        return if (root == 0.0) listOf(-b / (2.0 * a))
+        else listOf((-b - root) / (2.0 * a), (-b + root) / (2.0 * a))
     }
 
     /**
@@ -263,4 +331,6 @@ object PatternCurveSampler {
     private const val LENGTH_EPSILON_CM = 1e-8
     private const val JOIN_EPSILON_CM = 1e-8
     private const val GUIDE_EPSILON_CM = 1e-8
+    private const val ROOT_EPSILON = 1e-12
+    private const val ROOT_PARAMETER_EPSILON = 1e-9
 }
