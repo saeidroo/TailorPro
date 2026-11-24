@@ -204,11 +204,12 @@ object PatternCurveSampler {
         check(totalLengthError <= absoluteToleranceCm) {
             "total edge length uncertainty exceeds the requested tolerance"
         }
-        require(offsetCm <= totalLength) {
+        require(offsetCm <= totalLength + totalLengthError) {
             "offsetCm must not exceed the measured edge length"
         }
 
         val target = offsetCm.coerceIn(0.0, totalLength)
+        val endpointClampError = (offsetCm - totalLength).coerceAtLeast(0.0)
         var remainingOffset = target
         var precedingLengthError = 0.0
         var selectedOffsetError = 0.0
@@ -282,6 +283,7 @@ object PatternCurveSampler {
             }
         }
 
+        selectedOffsetError += endpointClampError
         check(selectedOffsetError.isFinite() && selectedOffsetError <= absoluteToleranceCm) {
             "sample offset uncertainty exceeds the requested tolerance"
         }
