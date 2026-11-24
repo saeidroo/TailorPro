@@ -351,11 +351,14 @@ object PatternCurveSampler {
         if (t < 1.0 && hypot(secondX, secondY) > TANGENT_EPSILON) {
             return unitTangent(secondX, secondY)
         }
-        if (hypot(thirdX, thirdY) > TANGENT_EPSILON) {
-            return unitTangent(thirdX, thirdY)
-        }
+        // At the final endpoint, the incoming derivative is governed by
+        // -B''(1) before the third-order term. Keep this ahead of the
+        // third-derivative fallback when both terms are non-zero.
         if (t == 1.0 && hypot(secondX, secondY) > TANGENT_EPSILON) {
             return unitTangent(-secondX, -secondY)
+        }
+        if (hypot(thirdX, thirdY) > TANGENT_EPSILON) {
+            return unitTangent(thirdX, thirdY)
         }
         throw IllegalArgumentException("could not determine a forward tangent at a stationary point")
     }
