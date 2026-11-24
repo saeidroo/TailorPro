@@ -132,6 +132,19 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun duplicateNotchIdsWithinPieceAreRejected() {
+        val document = rectangleDocument().copy(
+            pieces = rectangleDocument().pieces.map { piece ->
+                piece.copy(notches = listOf(
+                    PatternNotch("same-notch", "edge-1", 20.0),
+                    PatternNotch("same-notch", "edge-2", 30.0)
+                ))
+            }
+        )
+        assertTrue(document.validate().any { it.contains("شناسه علامت‌های تطبیق") })
+    }
+
+    @Test
     fun zeroLengthGrainlineIsRejected() {
         val document = rectangleDocument().copy(
             pieces = rectangleDocument().pieces.map { piece ->
