@@ -1355,21 +1355,25 @@ class PatternDraftingEngineTest {
                     backEdge, backGuide.first().x
                 )
 
-                assertTrue(frontHits.all {
+                // The sampler intersects the infinite vertical line. Restrict
+                // characterization to the actual A–B guide segment here.
+                val frontGuideHits = frontHits.filter {
                     kotlin.math.abs(it.x - frontGuide.first().x) <= 1e-7 &&
                         it.y in minOf(frontGuide.first().y, frontGuide.last().y) - 1e-7..
                             maxOf(frontGuide.first().y, frontGuide.last().y) + 1e-7
-                })
-                assertTrue(backHits.all {
+                }
+                val backGuideHits = backHits.filter {
                     kotlin.math.abs(it.x - backGuide.first().x) <= 1e-7 &&
                         it.y in minOf(backGuide.first().y, backGuide.last().y) - 1e-7..
                             maxOf(backGuide.first().y, backGuide.last().y) + 1e-7
-                })
+                }
+                assertTrue(frontHits.all { it.isFinite() })
+                assertTrue(backHits.all { it.isFinite() })
 
-                frontIntersectionCount += frontHits.size
-                backIntersectionCount += backHits.size
-                frontIntersectionToM += frontHits.map { it.distanceTo(frontM) }
-                backIntersectionToT += backHits.map { it.distanceTo(backT) }
+                frontIntersectionCount += frontGuideHits.size
+                backIntersectionCount += backGuideHits.size
+                frontIntersectionToM += frontGuideHits.map { it.distanceTo(frontM) }
+                backIntersectionToT += backGuideHits.map { it.distanceTo(backT) }
             }
         }
 
