@@ -305,6 +305,26 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun cubicCubicCrossingParametersAreRefinedBeyondSubdivisionMidpoint() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(2.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(0.0, 1.0),
+            PatternPointCm(2.0, 1.0), PatternPointCm(2.0, 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectCubicsCm(first, second, 1e-4)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(2, result.intersections.size)
+        assertEquals(0.2113248654, result.intersections.first().firstParameter, 1e-7)
+        assertEquals(0.7886751346, result.intersections.last().firstParameter, 1e-7)
+        assertTrue(result.intersections.all { it.residualCm <= 1e-10 })
+    }
+
+    @Test
     fun cubicCubicSubdivisionFindsTangentialContact() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
