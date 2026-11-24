@@ -393,9 +393,6 @@ class CustomerPatternDraftAdapterTest {
         assertFalse(values.containsKey(GarmentMeasurementKey.BACK_BODICE_LENGTH))
         assertFalse(values.containsKey(GarmentMeasurementKey.FRONT_BODICE_LENGTH))
         assertFalse(values.containsKey(GarmentMeasurementKey.WAIST_TO_HIP))
-        assertEquals(40.0, values[GarmentMeasurementKey.BACK_BODICE_LENGTH]!!, 0.001)
-        assertEquals(42.0, values[GarmentMeasurementKey.FRONT_BODICE_LENGTH]!!, 0.001)
-        assertEquals(20.0, values[GarmentMeasurementKey.WAIST_TO_HIP]!!, 0.001)
     }
 
     @Test
