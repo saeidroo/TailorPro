@@ -560,7 +560,7 @@ object PatternCurveSampler {
             kotlin.math.abs(second.end.x), kotlin.math.abs(second.end.y)
         ).maxOrNull() ?: 0.0
         val numericResidualTolerance = maxOf(
-            64.0 * Math.ulp(coordinateScale),
+            4.0 * Math.ulp(coordinateScale),
             toleranceCm * 1e-6
         )
         var visited = 0
