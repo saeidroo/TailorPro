@@ -320,6 +320,28 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun invalidNewestHistoryValuesDoNotMaskOlderValidMeasurements() {
+        val older = mapOf(
+            GarmentMeasurementKey.BUST to 90.0,
+            GarmentMeasurementKey.WAIST to 72.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )
+        val newer = mapOf(
+            GarmentMeasurementKey.BUST to Double.NaN,
+            GarmentMeasurementKey.WAIST to 0.0,
+            GarmentMeasurementKey.HIP to 501.0,
+            GarmentMeasurementKey.NECK to Double.POSITIVE_INFINITY
+        )
+
+        val merged = CustomerPatternDraftAdapter.mergeHistory(listOf(newer, older))
+
+        assertEquals(90.0, merged[GarmentMeasurementKey.BUST]!!, 0.001)
+        assertEquals(72.0, merged[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(96.0, merged[GarmentMeasurementKey.HIP]!!, 0.001)
+        assertFalse(merged.containsKey(GarmentMeasurementKey.NECK))
+    }
+
+    @Test
     fun onlyEditedValidBodyMeasurementsAreAddedToCustomerHistory() {
         val edited = setOf(
             GarmentMeasurementKey.BUST,
