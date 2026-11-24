@@ -327,6 +327,158 @@ object PatternCurveSampler {
         return point.distanceTo(closest)
     }
 
+    /**
+     * برآورد طول قوس با انتگرال‌گیری تطبیقی سرعت منحنی.
+     *
+     * برای خط، طول تحلیلی است. برای Bezier مکعبی، برآورد سیمپسون تطبیقی
+     * همراه با تخمین خطای عددی برگردانده می‌شود. مقدار خطا کران ریاضی تضمین‌شده
+     * نیست؛ اگر عمق تقسیم تمام شود و معیار همگرایی برقرار نباشد، converged=false است.
+     */
+    data class ArcLengthMeasurement(
+        val lengthCm: Double,
+        val estimatedAbsoluteErrorCm: Double,
+        val converged: Boolean,
+        val functionEvaluations: Int
+    )
+
+    private data class IntegrationResult(
+        val value: Double,
+        val estimatedError: Double,
+        val converged: Boolean,
+        val evaluations: Int
+    )
+
+    fun measureArcLengthCm(
+        edge: PatternEdge,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): ArcLengthMeasurement {
+        require(absoluteToleranceCm.isFinite() && absoluteToleranceCm > 0.0) {
+            "absoluteToleranceCm must be finite and positive"
+        }
+        require(maxDepth in 0..30) { "maxDepth must be between 0 and 30" }
+        require(edge.segments.isNotEmpty()) { "edge must contain at least one segment" }
+        require(edge.segments.all { segment ->
+            when (segment) {
+                is PatternSegment.Line ->
+                    segment.start.isFinite() && segment.end.isFinite()
+                is PatternSegment.CubicBezier ->
+                    segment.start.isFinite() && segment.control1.isFinite() &&
+                        segment.control2.isFinite() && segment.end.isFinite()
+            }
+        }) { "edge must contain only finite coordinates" }
+        edge.segments.zipWithNext().forEach { (previous, next) ->
+            val previousEnd = previous.end
+            val nextStart = next.start
+            require(previousEnd.distanceTo(nextStart) <= JOIN_EPSILON_CM) {
+                "consecutive edge segments must share a common endpoint"
+            }
+        }
+
+        val segmentTolerance = absoluteToleranceCm / edge.segments.size
+        var totalLength = 0.0
+        var totalError = 0.0
+        var allConverged = true
+        var evaluations = 0
+        edge.segments.forEach { segment ->
+            when (segment) {
+                is PatternSegment.Line -> {
+                    val length = segment.start.distanceTo(segment.end)
+                    require(length.isFinite()) { "line length exceeds numeric range" }
+                    totalLength += length
+                }
+                is PatternSegment.CubicBezier -> {
+                    val result = integrateCubicSpeed(segment, segmentTolerance, maxDepth)
+                    totalLength += result.value
+                    totalError += result.estimatedError
+                    allConverged = allConverged && result.converged
+                    evaluations += result.evaluations
+                }
+            }
+        }
+        require(totalLength.isFinite() && totalError.isFinite()) {
+            "arc length exceeds numeric range"
+        }
+        return ArcLengthMeasurement(totalLength, totalError, allConverged, evaluations)
+    }
+
+    private fun integrateCubicSpeed(
+        curve: PatternSegment.CubicBezier,
+        tolerance: Double,
+        maxDepth: Int
+    ): IntegrationResult {
+        fun speed(t: Double): Double {
+            val u = 1.0 - t
+            val dx = 3.0 * u * u * (curve.control1.x - curve.start.x) +
+                6.0 * u * t * (curve.control2.x - curve.control1.x) +
+                3.0 * t * t * (curve.end.x - curve.control2.x)
+            val dy = 3.0 * u * u * (curve.control1.y - curve.start.y) +
+                6.0 * u * t * (curve.control2.y - curve.control1.y) +
+                3.0 * t * t * (curve.end.y - curve.control2.y)
+            val value = hypot(dx, dy)
+            require(value.isFinite()) { "Bezier speed exceeds numeric range" }
+            return value
+        }
+
+        fun simpson(a: Double, b: Double, fa: Double, fm: Double, fb: Double): Double =
+            (b - a) * (fa + 4.0 * fm + fb) / 6.0
+
+        val a = 0.0
+        val b = 1.0
+        val m = 0.5
+        val fa = speed(a)
+        val fm = speed(m)
+        val fb = speed(b)
+        val initial = simpson(a, b, fa, fm, fb)
+
+        fun refine(
+            left: Double,
+            right: Double,
+            fLeft: Double,
+            fMiddle: Double,
+            fRight: Double,
+            whole: Double,
+            localTolerance: Double,
+            depth: Int
+        ): IntegrationResult {
+            val middle = (left + right) / 2.0
+            val leftMiddle = (left + middle) / 2.0
+            val rightMiddle = (middle + right) / 2.0
+            val fLeftMiddle = speed(leftMiddle)
+            val fRightMiddle = speed(rightMiddle)
+            val leftArea = simpson(left, middle, fLeft, fLeftMiddle, fMiddle)
+            val rightArea = simpson(middle, right, fMiddle, fRightMiddle, fRight)
+            val combined = leftArea + rightArea
+            val delta = combined - whole
+            val error = kotlin.math.abs(delta) / 15.0
+            if (error <= localTolerance) {
+                return IntegrationResult(
+                    combined + delta / 15.0, error, true, 2
+                )
+            }
+            if (depth == 0) {
+                return IntegrationResult(combined, error, false, 2)
+            }
+            val leftResult = refine(
+                left, middle, fLeft, fLeftMiddle, fMiddle,
+                leftArea, localTolerance / 2.0, depth - 1
+            )
+            val rightResult = refine(
+                middle, right, fMiddle, fRightMiddle, fRight,
+                rightArea, localTolerance / 2.0, depth - 1
+            )
+            return IntegrationResult(
+                leftResult.value + rightResult.value,
+                leftResult.estimatedError + rightResult.estimatedError,
+                leftResult.converged && rightResult.converged,
+                2 + leftResult.evaluations + rightResult.evaluations
+            )
+        }
+
+        val result = refine(a, b, fa, fm, fb, initial, tolerance, maxDepth)
+        return result.copy(evaluations = result.evaluations + 3)
+    }
+
     const val DEFAULT_CURVE_STEPS = 256
     private const val LENGTH_EPSILON_CM = 1e-8
     private const val JOIN_EPSILON_CM = 1e-8
