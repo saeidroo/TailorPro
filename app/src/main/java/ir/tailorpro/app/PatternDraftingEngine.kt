@@ -355,18 +355,27 @@ object PatternDraftingEngine {
                         (frontAcrossChestPointM.y - shoulderTip.y) * 0.18
                 )
             } else {
+                require(
+                    (shoulderTip.x - backPointT.x) * (underarm.x - backPointT.x) > 0.0
+                ) {
+                    "نقاط H و N باید در یک سوی خط راهنمای T قرار بگیرند تا منحنی فقط آن را لمس کند."
+                }
                 val targetControlSum = PatternPointCm(
                     (8.0 * backPointT.x - shoulderTip.x - underarm.x) / 3.0,
                     (8.0 * backPointT.y - shoulderTip.y - underarm.y) / 3.0
                 )
+                // شرط B(0.5)=T: مجموع دو کنترل‌پوینت از رابطه بالا به دست می‌آید.
+                // شرط مشتق افقی صفر در T: C2.x-C1.x = H.x-N.x؛
+                // در نتیجه منحنی در T مماس خط عمودی guide می‌شود، نه اینکه از آن عبور کند.
+                val controlDifferenceX = shoulderTip.x - underarm.x
+                val control1X = (targetControlSum.x - controlDifferenceX) / 2.0
+                val control2X = (targetControlSum.x + controlDifferenceX) / 2.0
                 armControl1 = PatternPointCm(
-                    shoulderTip.x + (backPointT.x - shoulderTip.x) * 0.45,
+                    control1X,
                     shoulderTip.y + (backPointT.y - shoulderTip.y) * 0.45
                 )
-                // برای منحنی Bezier مکعبی، قرار دادن T در t=0.5 با این مجموع
-                // کنترل‌پوینت‌ها دقیق است؛ بنابراین T روی منحنی و روی guide قرار دارد.
                 armControl2 = PatternPointCm(
-                    targetControlSum.x - armControl1.x,
+                    control2X,
                     targetControlSum.y - armControl1.y
                 )
             }

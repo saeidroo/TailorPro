@@ -1394,6 +1394,53 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun backArmholeTouchesTheSquareGuideWithoutCrossingItAcrossAllBaseBlocksAndSizes() {
+        val samples = listOf(
+            Triple(78.0, 35.0, 25.0),
+            Triple(92.0, 38.0, 30.0),
+            Triple(105.0, 40.0, 34.0),
+            Triple(120.0, 44.0, 38.0),
+            Triple(130.0, 45.0, 42.0)
+        )
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            samples.forEach { sample ->
+                val values = blouseMeasurements().toMutableMap().apply {
+                    this[GarmentMeasurementKey.BUST] = sample.first
+                    this[GarmentMeasurementKey.SHOULDER] = sample.second
+                    this[GarmentMeasurementKey.UPPER_ARM] = sample.third
+                }
+                val back = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+                    .pieces.single { it.id == "back" }
+                val curve = back.edges.single { it.id == "back-armhole" }
+                    .segments.single() as PatternSegment.CubicBezier
+                val guideX = back.internalLines.single {
+                    it.id == "back-across-square-guide"
+                }.points.first().x
+
+                assertTrue("H and N must remain on the same side of the guide",
+                    (curve.start.x - guideX) * (curve.end.x - guideX) > 0.0)
+                val horizontalDerivativeAtT = 0.75 * (curve.control1.x - curve.start.x) +
+                    1.5 * (curve.control2.x - curve.control1.x) +
+                    0.75 * (curve.end.x - curve.control2.x)
+                assertEquals("The curve must be tangent to the vertical guide at T",
+                    0.0, horizontalDerivativeAtT, 1e-8)
+
+                for (step in 0..100) {
+                    val u = step / 100.0
+                    val v = 1.0 - u
+                    val x = v * v * v * curve.start.x +
+                        3.0 * v * v * u * curve.control1.x +
+                        3.0 * v * u * u * curve.control2.x +
+                        u * u * u * curve.end.x
+                    assertTrue("Back armhole must not cross its square guide",
+                        if (curve.start.x > guideX) x >= guideX - 1e-7
+                        else x <= guideX + 1e-7)
+                }
+            }
+        }
+    }
+
+    @Test
     fun nativeArmholeCurvesHaveFiniteNondegenerateGeometryAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
             Triple(78.0, 35.0, 25.0),
