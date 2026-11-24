@@ -1183,6 +1183,7 @@ class PatternDraftingEngineTest {
         val backCapLength = PatternGeometryMetrics.edgeLengthCm(backCap)
         val frontArmhole = front.edges.single { it.id == "front-armhole" }
         val backArmhole = back.edges.single { it.id == "back-armhole" }
+        // این assertها فقط یکسان‌بودن نسبت‌های طولیِ موقت را می‌سنجند؛ محل چرت‌ها با walking واقعی تأیید نشده است.
         val frontSleeveNotch = sleeve.notches.single { it.id == "sleeve-cap-front-match" }
         val backSleeveNotches = sleeve.notches.filter { it.id.startsWith("sleeve-cap-back-double") }
             .sortedBy { it.offsetCm }
