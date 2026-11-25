@@ -981,6 +981,60 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun backArmscyePassesThroughMeasuredPointTWithVerticalTangentForAllBaseModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val values = blouseMeasurements()
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+            val back = document.pieces.single { it.id == "back" }
+            val curve = back.edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+            val pointT = back.internalLines.single {
+                it.id == "back-across-16-s-t"
+            }.points.last()
+
+            // نقطه بزیه در t=0.5 باید دقیقاً روی T قرار بگیرد.
+            val midpoint = PatternPointCm(
+                (curve.start.x + 3.0 * curve.control1.x +
+                    3.0 * curve.control2.x + curve.end.x) / 8.0,
+                (curve.start.y + 3.0 * curve.control1.y +
+                    3.0 * curve.control2.y + curve.end.y) / 8.0
+            )
+            assertEquals("$garmentId: curve must pass through T (x)", pointT.x, midpoint.x, 0.0001)
+            assertEquals("$garmentId: curve must pass through T (y)", pointT.y, midpoint.y, 0.0001)
+
+            // مشتق افقی در t=0.5 صفر است؛ مماس در T عمودی خواهد بود.
+            val horizontalDerivative = 0.75 * (
+                curve.control1.x - curve.start.x +
+                    2.0 * (curve.control2.x - curve.control1.x) +
+                    curve.end.x - curve.control2.x
+                )
+            assertEquals("$garmentId: tangent at T must be vertical", 0.0,
+                horizontalDerivative, 0.0001)
+
+            // تغییر مستقل عرض پشت باید T و منحنی متناظر را جابه‌جا کند.
+            val changedValues = values.toMutableMap().apply {
+                this[GarmentMeasurementKey.BACK_CROSS] =
+                    values.getValue(GarmentMeasurementKey.BACK_CROSS) + 2.0
+            }
+            val changedBack = PatternDraftingEngine.draftBasicBlouse(garmentId, changedValues)
+                .pieces.single { it.id == "back" }
+            val changedCurve = changedBack.edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+            val changedT = changedBack.internalLines.single {
+                it.id == "back-across-16-s-t"
+            }.points.last()
+            val changedMidpointX = (
+                changedCurve.start.x + 3.0 * changedCurve.control1.x +
+                    3.0 * changedCurve.control2.x + changedCurve.end.x
+                ) / 8.0
+            assertEquals("$garmentId: changed curve must still pass through changed T",
+                changedT.x, changedMidpointX, 0.0001)
+            assertEquals("$garmentId: T must follow independent back width",
+                1.0, changedT.x - pointT.x, 0.0001)
+        }
+    }
+
+    @Test
     fun frontBustSpanDoesNotStandInForAcrossChestArmscyeLandmark() {
         val values = blouseMeasurements()
         val changedBustSpan = values.toMutableMap().apply {
