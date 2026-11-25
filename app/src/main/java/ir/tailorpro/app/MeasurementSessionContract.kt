@@ -64,6 +64,12 @@ data class MeasurementObservation(
     val correctionNote: String? = null
 )
 
+/** جلسه بازیابی‌شده همراه با تمام مشاهده‌های مستقل آن. */
+data class StoredMeasurementSession(
+    val session: MeasurementSession,
+    val observations: List<MeasurementObservation>
+)
+
 data class MeasurementSessionValidation(
     val errors: List<String>,
     val warnings: List<String>
