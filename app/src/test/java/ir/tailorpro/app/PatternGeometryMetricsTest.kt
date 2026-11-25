@@ -746,6 +746,42 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun rigidTransformPreservesDistancesAndRoundTripsPointsAndVectors() {
+        val transform = PatternRigidTransform2D(
+            rotationRadians = Math.PI / 2.0,
+            translateXcm = 12.0,
+            translateYcm = -7.0
+        )
+        val first = PatternPointCm(2.0, 3.0)
+        val second = PatternPointCm(7.0, 3.0)
+        val transformedFirst = transform.transformPoint(first)
+        val transformedSecond = transform.transformPoint(second)
+
+        assertEquals(first.distanceTo(second), transformedFirst.distanceTo(transformedSecond), 1e-9)
+        assertEquals(9.0, transformedFirst.x, 1e-9)
+        assertEquals(-5.0, transformedFirst.y, 1e-9)
+
+        val vector = transform.transformVector(1.0, 0.0)
+        assertEquals(0.0, vector.first, 1e-9)
+        assertEquals(1.0, vector.second, 1e-9)
+
+        val restored = transform.inverse().transformPoint(transformedFirst)
+        assertEquals(first.x, restored.x, 1e-9)
+        assertEquals(first.y, restored.y, 1e-9)
+        val restoredVector = transform.inverse().transformVector(vector.first, vector.second)
+        assertEquals(1.0, restoredVector.first, 1e-9)
+        assertEquals(0.0, restoredVector.second, 1e-9)
+    }
+
+    @Test
+    fun rigidTransformRejectsNonFiniteParameters() {
+        val invalid = runCatching {
+            PatternRigidTransform2D(rotationRadians = Double.NaN)
+        }
+        assertTrue(invalid.isFailure)
+    }
+
+    @Test
     fun seamPathSamplingUsesCumulativeDistanceAndReversedTangent() {
         val piece = PatternPieceGeometry(
             id = "front",
