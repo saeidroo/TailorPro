@@ -306,7 +306,7 @@ object PatternWalkingContactSolver {
         return kotlin.math.hypot(width, height)
     }
 
-    private const val MAX_CUBIC_PAIR_SEARCH_NODES = 250_000
+    private const val MAX_CUBIC_PAIR_SEARCH_NODES = 50_000
     private const val MAX_CUBIC_PAIR_SUBDIVISION_DEPTH = 64
 
     private fun cubicBoundsOverlap(

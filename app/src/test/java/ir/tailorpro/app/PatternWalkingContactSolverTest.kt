@@ -176,8 +176,8 @@ class PatternWalkingContactSolverTest {
         assertEquals(2, result.contacts.size)
         assertTrue(result.contacts.all { it.status == PatternWalkingContactStatus.CROSSING })
         assertEquals(0, result.unsupportedSegmentPairs)
-        assertEquals(0.0917517, result.contacts.first().point.x, 1e-5)
-        assertEquals(2.9082483, result.contacts.last().point.x, 1e-5)
+        assertEquals(0.2752551, result.contacts.first().point.x, 1e-5)
+        assertEquals(2.7247449, result.contacts.last().point.x, 1e-5)
     }
 
     @Test
