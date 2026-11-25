@@ -1,0 +1,81 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternWalkingContactSolverTest {
+    private fun line(x1: Double, y1: Double, x2: Double, y2: Double) =
+        PatternSegment.Line(PatternPointCm(x1, y1), PatternPointCm(x2, y2))
+
+    @Test
+    fun detectsProperCrossingAndReturnsBothSegmentParameters() {
+        val result = PatternWalkingContactSolver.solve(
+            listOf(line(0.0, 0.0, 10.0, 0.0)), PatternRigidTransform2D(),
+            listOf(line(5.0, -5.0, 5.0, 5.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.CROSSING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(5.0, result.contacts.single().point.x, 1e-9)
+        assertEquals(0.5, result.contacts.single().firstParameter, 1e-9)
+        assertEquals(0.5, result.contacts.single().secondParameter, 1e-9)
+    }
+
+    @Test
+    fun distinguishesEndpointTouchFromCrossing() {
+        val result = PatternWalkingContactSolver.solve(
+            listOf(line(0.0, 0.0, 5.0, 0.0)), PatternRigidTransform2D(),
+            listOf(line(5.0, 0.0, 5.0, 4.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(5.0, result.contacts.single().point.x, 1e-9)
+    }
+
+    @Test
+    fun reportsCollinearOverlapInsteadOfInventingSingleContact() {
+        val result = PatternWalkingContactSolver.solve(
+            listOf(line(0.0, 0.0, 10.0, 0.0)), PatternRigidTransform2D(),
+            listOf(line(4.0, 0.0, 8.0, 0.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.OVERLAPPING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(6.0, result.contacts.single().point.x, 1e-9)
+    }
+
+    @Test
+    fun reportsNoContactOnlyWhenAllPairsAreSupported() {
+        val result = PatternWalkingContactSolver.solve(
+            listOf(line(0.0, 0.0, 2.0, 0.0)), PatternRigidTransform2D(),
+            listOf(line(0.0, 2.0, 2.0, 2.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.NO_CONTACT, result.status)
+        assertTrue(result.contacts.isEmpty())
+        assertEquals(0, result.unsupportedSegmentPairs)
+    }
+
+    @Test
+    fun reportsCubicPairAsAmbiguousRatherThanNoContact() {
+        val cubic = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(2.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(cubic), PatternRigidTransform2D(),
+            listOf(line(0.0, 1.0, 2.0, 1.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.status)
+        assertEquals(1, result.unsupportedSegmentPairs)
+    }
+
+    @Test
+    fun appliesRigidTransformsBeforeSolvingContact() {
+        val result = PatternWalkingContactSolver.solve(
+            listOf(line(0.0, 0.0, 2.0, 0.0)),
+            PatternRigidTransform2D(translateYcm = 3.0),
+            listOf(line(1.0, 0.0, 1.0, 4.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.CROSSING, result.status)
+        assertEquals(1.0, result.contacts.single().point.x, 1e-9)
+        assertEquals(3.0, result.contacts.single().point.y, 1e-9)
+    }
+}
