@@ -1230,7 +1230,7 @@ class PatternDraftingEngineTest {
     @Test
     fun heuristicSleeveCapLengthTargetsAndProportionalNotchesRemainConsistent() {
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
-        val checks = PatternGeometryMetrics.checkSeamJoins(document)
+        val checks = PatternGeometryMetrics.checkSeamJoinArcLengths(document)
         assertEquals(2, checks.size)
         checks.forEach { check ->
             assertTrue(check.withinTolerance)
@@ -1249,28 +1249,37 @@ class PatternDraftingEngineTest {
 
         val frontCap = sleeve.edges.single { it.id == "sleeve-cap-front" }
         val backCap = sleeve.edges.single { it.id == "sleeve-cap-back" }
-        val frontCapLength = PatternGeometryMetrics.edgeLengthCm(frontCap)
-        val backCapLength = PatternGeometryMetrics.edgeLengthCm(backCap)
+        fun adaptiveLength(edge: PatternEdge): Double {
+            val result = PatternGeometryMetrics.edgeArcLengthMeasurementCm(edge)
+            assertTrue("Adaptive measurement must converge for ${edge.id}", result.converged)
+            assertTrue("Adaptive measurement error must be finite for ${edge.id}",
+                result.estimatedAbsoluteErrorCm.isFinite())
+            return result.lengthCm
+        }
+        val frontCapLength = adaptiveLength(frontCap)
+        val backCapLength = adaptiveLength(backCap)
         val frontArmhole = front.edges.single { it.id == "front-armhole" }
         val backArmhole = back.edges.single { it.id == "back-armhole" }
+        val frontArmholeLength = adaptiveLength(frontArmhole)
+        val backArmholeLength = adaptiveLength(backArmhole)
         // این assertها فقط یکسان‌بودن نسبت‌های طولیِ موقت را می‌سنجند؛ محل چرت‌ها با walking واقعی تأیید نشده است.
         val frontSleeveNotch = sleeve.notches.single { it.id == "sleeve-cap-front-match" }
         val backSleeveNotches = sleeve.notches.filter { it.id.startsWith("sleeve-cap-back-double") }
             .sortedBy { it.offsetCm }
 
         assertEquals(
-            front.notches.single().offsetCm / PatternGeometryMetrics.edgeLengthCm(frontArmhole),
+            front.notches.single().offsetCm / frontArmholeLength,
             frontSleeveNotch.offsetCm / frontCapLength,
             0.0001
         )
         assertEquals(2, backSleeveNotches.size)
         assertEquals(
-            back.notches.first().offsetCm / PatternGeometryMetrics.edgeLengthCm(backArmhole),
+            back.notches.first().offsetCm / backArmholeLength,
             backSleeveNotches.first().offsetCm / backCapLength,
             0.0001
         )
         assertEquals(
-            back.notches.last().offsetCm / PatternGeometryMetrics.edgeLengthCm(backArmhole),
+            back.notches.last().offsetCm / backArmholeLength,
             backSleeveNotches.last().offsetCm / backCapLength,
             0.0001
         )
@@ -1278,7 +1287,7 @@ class PatternDraftingEngineTest {
         listOf(front, back, sleeve).forEach { piece ->
             piece.notches.forEach { notch ->
                 val edge = piece.edges.single { it.id == notch.edgeId }
-                assertTrue(notch.offsetCm in 0.0..PatternGeometryMetrics.edgeLengthCm(edge))
+                assertTrue(notch.offsetCm in 0.0..adaptiveLength(edge))
             }
         }
 
