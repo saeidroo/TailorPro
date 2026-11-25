@@ -79,4 +79,45 @@ class PatternPitchTransferResolverTest {
         assertEquals(PatternPitchTransferResolver.Status.INVALID_INPUT, result.status)
         assertTrue(result.point == null)
     }
+
+
+    @Test
+    fun distinguishesSourceDistanceBeyondMeasuredEdge() {
+        val edge = PatternEdge(
+            "source",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)))
+        )
+        val result = PatternPitchTransferResolver.resolve(
+            PatternPitchTransferResolver.Request(
+                sourceEdge = edge,
+                sourceDistanceFromTraversalStartCm = 3.1,
+                sourceDirection = PatternPitchTransferResolver.TraversalDirection.FORWARD,
+                targetEdge = edge,
+                targetStartDistanceFromTraversalStartCm = 0.0,
+                targetDirection = PatternPitchTransferResolver.TraversalDirection.FORWARD
+            )
+        )
+        assertEquals(PatternPitchTransferResolver.Status.SOURCE_DISTANCE_OUT_OF_RANGE, result.status)
+        assertNull(result.point)
+    }
+
+    @Test
+    fun distinguishesTargetStartBeyondMeasuredEdge() {
+        val edge = PatternEdge(
+            "target",
+            listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)))
+        )
+        val result = PatternPitchTransferResolver.resolve(
+            PatternPitchTransferResolver.Request(
+                sourceEdge = edge,
+                sourceDistanceFromTraversalStartCm = 1.0,
+                sourceDirection = PatternPitchTransferResolver.TraversalDirection.FORWARD,
+                targetEdge = edge,
+                targetStartDistanceFromTraversalStartCm = 4.1,
+                targetDirection = PatternPitchTransferResolver.TraversalDirection.REVERSE
+            )
+        )
+        assertEquals(PatternPitchTransferResolver.Status.TARGET_START_OUT_OF_RANGE, result.status)
+        assertNull(result.point)
+    }
 }
