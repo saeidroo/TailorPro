@@ -14,3 +14,15 @@ All measurements use centimetres. Broader women's, men's, and children's support
 See [README.fa.md](README.fa.md) for the Persian project overview and [the measurement/geometry acceptance contract](docs/pattern/measurement-and-geometry-acceptance-contract-fa.md) for the current technical decisions and implementation-status boundaries.
 
 A failed GitHub Actions run that stops before runner allocation is not evidence that Kotlin tests or Gradle compilation failed. CI infrastructure status must be reported separately from code/test status.
+
+
+## Photo-based pattern research: SewFormer
+
+SewFormer is tracked as a pinned Git submodule at `external/SewFormer`. It is a research reference, not a ready-to-run Android component. Its Python/PyTorch runtime and model weights are separate dependencies; adding the submodule does not mean offline Android inference has been implemented.
+
+Before redistribution or packaging, review the code, model-weight, and training-data licenses. Image-derived geometry must be validated before it can enter a TailorPro pattern. It must never overwrite a customer's confirmed body measurements.
+
+Persian architecture and integration notes:
+- [SewFormer offline architecture](docs/SEWFORMER_OFFLINE_ARCHITECTURE_FA.md)
+- [Core tailoring workflow](docs/CORE_WORKFLOW_FA.md)
+- [Pattern Studio v14 replacement map](docs/5-map-fa.txt)

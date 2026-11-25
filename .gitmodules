@@ -1,0 +1,3 @@
+[submodule "external/SewFormer"]
+	path = external/SewFormer
+	url = https://github.com/sail-sg/SewFormer.git
