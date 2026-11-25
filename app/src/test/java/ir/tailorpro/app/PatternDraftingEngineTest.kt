@@ -293,6 +293,17 @@ class PatternDraftingEngineTest {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val values = blouseMeasurements()
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+            val front = document.pieces.single { it.id == "front" }
+            val frontCurve = front.edges.single { it.id == "front-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+            val pointM = front.internalLines.single {
+                it.id == "front-across-chest-15-l-m"
+            }.points.last()
+            assertEquals("$garmentId: front armhole must end at M", pointM, frontCurve.end)
+            assertEquals("$garmentId: M must use independent front width",
+                values.getValue(GarmentMeasurementKey.FRONT_CROSS) / 2.0 + 0.635,
+                pointM.x, 0.0001)
+
             val back = document.pieces.single { it.id == "back" }
             val dart = back.darts.single()
             val waistline = back.internalLines.single { it.id == "back-waistline" }.points
