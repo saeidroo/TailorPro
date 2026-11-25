@@ -5,6 +5,25 @@ package ir.tailorpro.app
  * preliminary blouse block. Catalog membership alone does not imply production approval.
  */
 object CustomerPatternDraftAdapter {
+    // The current drafting engine produces a symmetric half-block and cannot
+    // resolve side-specific observations into separate pattern geometry.
+    private val unsupportedSideSpecificKeys = setOf(
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT,
+        GarmentMeasurementKey.FRONT_STRAP_LEFT,
+        GarmentMeasurementKey.FRONT_STRAP_RIGHT,
+        GarmentMeasurementKey.SIDE_LENGTH_LEFT,
+        GarmentMeasurementKey.SIDE_LENGTH_RIGHT,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT,
+        GarmentMeasurementKey.SHOULDER_LENGTH_LEFT,
+        GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT
+    )
+
     private val requiredKeys = setOf(
         GarmentMeasurementKey.BUST,
         GarmentMeasurementKey.WAIST,
@@ -126,6 +145,14 @@ object CustomerPatternDraftAdapter {
         }
         require(garmentLengthCm.isFinite() && garmentLengthCm in 1.0..500.0) {
             "قد نهایی لباس باید جداگانه و بر حسب سانتی‌متر مشخص شود."
+        }
+        val unsupportedSideValues = measurementsCm.keys
+            .filter { it in unsupportedSideSpecificKeys }
+            .sortedBy { it.ordinal }
+        require(unsupportedSideValues.isEmpty()) {
+            "الگوی فعلی هندسه نامتقارن چپ و راست را پشتیبانی نمی‌کند؛ اندازه‌های سمت‌دار " +
+                "نباید نادیده گرفته شوند: " +
+                unsupportedSideValues.joinToString("، ") { it.label }
         }
         val values = measurementsCm + (GarmentMeasurementKey.DRESS_LENGTH to garmentLengthCm)
         val missing = missingMeasurements(values)

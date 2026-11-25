@@ -527,4 +527,17 @@ class CustomerPatternDraftAdapterTest {
         assertTrue(definition.instruction.contains("پرو شود"))
     }
 
+
+    @Test(expected = IllegalArgumentException::class)
+    fun adapterRejectsSideSpecificMeasurementsUntilAsymmetricDraftingIsImplemented() {
+        val values = savedMeasurement().detailedValues() +
+            (GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT to 44.0) +
+            (GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT to 45.0)
+
+        CustomerPatternDraftAdapter.draft(
+            "w_blouse", values, garmentLengthCm = 65.0
+        )
+    }
+
+
 }
