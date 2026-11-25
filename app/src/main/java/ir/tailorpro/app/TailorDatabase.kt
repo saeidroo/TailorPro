@@ -503,6 +503,43 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         return writableDatabase.insertOrThrow("measurements", null, content)
     }
 
+    /**
+     * اصلاح یک سابقهٔ موجود بدون ساخت رکورد تازه و بدون تغییر زمان اندازه‌گیری اولیه.
+     * شناسه مشتری نیز در شرط به‌روزرسانی می‌آید تا سابقهٔ مشتری دیگر قابل دست‌کاری نباشد.
+     */
+    fun updateDetailedMeasurement(
+        customerId: Long,
+        measurementId: Long,
+        values: Map<GarmentMeasurementKey, Double>,
+        notes: String = ""
+    ): Boolean {
+        require(values.isNotEmpty()) { "حداقل یک اندازه باید برای ذخیره ثبت شود." }
+        require(values.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
+            "تمام اندازه‌ها باید عدد معتبر بر حسب سانتی‌متر باشند."
+        }
+        val json = JSONObject().apply {
+            values.forEach { (key, value) -> put(key.name, value) }
+        }
+        val content = ContentValues().apply {
+            put("measurement_values", json.toString())
+            put("bust", values[GarmentMeasurementKey.BUST]?.toString() ?: "")
+            put("waist", values[GarmentMeasurementKey.WAIST]?.toString() ?: "")
+            put("hip", values[GarmentMeasurementKey.HIP]?.toString() ?: "")
+            put("shoulder", values[GarmentMeasurementKey.SHOULDER]?.toString() ?: "")
+            put("sleeve", values[GarmentMeasurementKey.SLEEVE_LENGTH]?.toString() ?: "")
+            put("arm", values[GarmentMeasurementKey.UPPER_ARM]?.toString() ?: "")
+            put("neck", values[GarmentMeasurementKey.NECK]?.toString() ?: "")
+            put("dress_length", values[GarmentMeasurementKey.DRESS_LENGTH]?.toString() ?: "")
+            put("notes", notes.trim())
+        }
+        return writableDatabase.update(
+            "measurements",
+            content,
+            "id = ? AND customer_id = ?",
+            arrayOf(measurementId.toString(), customerId.toString())
+        ) == 1
+    }
+
     private fun legacyMeasurementJson(
         bust: String, waist: String, hip: String, shoulder: String,
         sleeve: String, arm: String, neck: String, dressLength: String
