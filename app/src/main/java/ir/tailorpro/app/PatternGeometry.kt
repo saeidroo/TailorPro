@@ -62,8 +62,8 @@ data class PatternRigidTransform2D(
         val inverseSine = kotlin.math.sin(inverseRotation)
         return PatternRigidTransform2D(
             rotationRadians = inverseRotation,
-            translateXcm = -inverseCosine * translateXcm - inverseSine * translateYcm,
-            translateYcm = inverseSine * translateXcm - inverseCosine * translateYcm
+            translateXcm = -inverseCosine * translateXcm + inverseSine * translateYcm,
+            translateYcm = -inverseSine * translateXcm - inverseCosine * translateYcm
         )
     }
 }
