@@ -1480,4 +1480,46 @@ class PatternCurveSamplerTest {
         assertTrue(outsideResult.intersections.isEmpty())
     }
 
+
+    @Test(expected = IllegalArgumentException::class)
+    fun lineCubicRejectsZeroLengthFiniteSegment() {
+        val point = PatternPointCm(2.0, 3.0)
+        val line = PatternSegment.Line(point, point)
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(2.0, 2.5),
+            PatternPointCm(2.0, 3.5),
+            PatternPointCm(2.0, 4.0)
+        )
+
+        PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+    }
+
+    @Test
+    fun collinearCubicReportsOverlapOnlyWhenItsFiniteTraceOverlapsSegment() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)
+        )
+        val overlapping = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(1.5, 0.0),
+            PatternPointCm(2.5, 0.0),
+            PatternPointCm(3.0, 0.0)
+        )
+        val outside = PatternSegment.CubicBezier(
+            PatternPointCm(5.0, 0.0),
+            PatternPointCm(5.5, 0.0),
+            PatternPointCm(6.5, 0.0),
+            PatternPointCm(7.0, 0.0)
+        )
+
+        val overlapResult = PatternCurveSampler.intersectLineWithCubicCm(line, overlapping)
+        val outsideResult = PatternCurveSampler.intersectLineWithCubicCm(line, outside)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.OVERLAP, overlapResult.status)
+        assertTrue(overlapResult.intersections.isEmpty())
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, outsideResult.status)
+        assertTrue(outsideResult.intersections.isEmpty())
+    }
+
 }
