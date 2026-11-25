@@ -820,8 +820,12 @@ object PatternCurveSampler {
         }.sortedBy { it.curveParameter }
             .fold(mutableListOf<CurveIntersection>()) { unique, hit ->
                 if (unique.none {
+                    val scale = maxOf(
+                        kotlin.math.abs(it.curveParameter),
+                        kotlin.math.abs(hit.curveParameter)
+                    )
                     kotlin.math.abs(it.curveParameter - hit.curveParameter) <=
-                        ROOT_PARAMETER_EPSILON
+                        64.0 * Math.ulp(scale)
                 }) unique.add(hit)
                 unique
             }
@@ -955,7 +959,10 @@ object PatternCurveSampler {
             }
         }
         return roots.sorted().fold(mutableListOf<Double>()) { result, root ->
-            if (result.none { kotlin.math.abs(it - root) <= ROOT_PARAMETER_EPSILON }) {
+            if (result.none {
+                val scale = maxOf(kotlin.math.abs(it), kotlin.math.abs(root))
+                kotlin.math.abs(it - root) <= 64.0 * Math.ulp(scale)
+            }) {
                 result.add(root)
             }
             result
