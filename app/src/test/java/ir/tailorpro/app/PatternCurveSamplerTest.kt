@@ -1038,6 +1038,34 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun lineCubicFindsNonDyadicTangencyAsSingleContact() {
+        val tangentParameter = 0.37
+        val q0 = tangentParameter * tangentParameter
+        val q1 = q0 - tangentParameter
+        val q2 = 1.0 - 2.0 * tangentParameter + q0
+        val y0 = q0
+        val y1 = (q0 + 2.0 * q1) / 3.0
+        val y2 = (2.0 * q1 + q2) / 3.0
+        val y3 = q2
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, y0),
+            PatternPointCm(1.0, y1),
+            PatternPointCm(2.0, y2),
+            PatternPointCm(3.0, y3)
+        )
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
+        assertEquals(1, result.intersections.size)
+        assertEquals(tangentParameter, result.intersections.single().curveParameter, 1e-8)
+        assertTrue(result.intersections.single().residualCm <= 1e-10)
+    }
+
+    @Test
     fun arcLengthSamplingReportsResidualWhenToleranceSelectsPreviousLineEndpoint() {
         val edge = PatternEdge("line-boundary-residual", listOf(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
