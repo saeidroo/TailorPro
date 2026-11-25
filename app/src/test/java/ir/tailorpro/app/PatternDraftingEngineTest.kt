@@ -2087,8 +2087,7 @@ class PatternDraftingEngineTest {
 
     @Test
     fun backArmholePassesThroughIndependentAcrossBackPointTForAllModels() {
-        fun pointAtHalf(curve: PatternSegment.CubicBezier): PatternPointCm {
-            val t = 0.5
+        fun pointAt(curve: PatternSegment.CubicBezier, t: Double): PatternPointCm {
             val u = 1.0 - t
             return PatternPointCm(
                 u * u * u * curve.start.x +
@@ -2101,6 +2100,7 @@ class PatternDraftingEngineTest {
                     t * t * t * curve.end.y
             )
         }
+        fun pointAtHalf(curve: PatternSegment.CubicBezier) = pointAt(curve, 0.5)
 
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val baseline = blouseMeasurements()
@@ -2118,6 +2118,22 @@ class PatternDraftingEngineTest {
                     curve.end.x - curve.start.x
             )
             assertEquals("$garmentId: curve must be vertical-tangent at T", 0.0, tangentXAtT, 1e-9)
+
+            // The guide is touched, not crossed: both armscye endpoints must
+            // remain on the same side of T throughout the cubic.
+            val sideOfGuide = kotlin.math.sign(curve.start.x - expectedT.x)
+            val verticalDirection = kotlin.math.sign(curve.end.y - curve.start.y)
+            assertTrue("$garmentId: guide must lie strictly inside the endpoint span",
+                sideOfGuide != 0.0 && verticalDirection != 0.0)
+            var previous = curve.start
+            for (step in 1..200) {
+                val current = pointAt(curve, step / 200.0)
+                assertTrue("$garmentId: armscye must not cross its T guide",
+                    (current.x - expectedT.x) * sideOfGuide >= -1e-8)
+                assertTrue("$garmentId: armscye must not reverse vertically",
+                    (current.y - previous.y) * verticalDirection >= -1e-8)
+                previous = current
+            }
 
             val widerBackCross = baseline.toMutableMap().apply {
                 this[GarmentMeasurementKey.BACK_CROSS] =
