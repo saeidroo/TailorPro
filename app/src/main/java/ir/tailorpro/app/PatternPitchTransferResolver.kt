@@ -19,10 +19,10 @@ object PatternPitchTransferResolver {
 
     data class Request(
         val sourceEdge: PatternEdge,
-        val sourceDistanceFromStartCm: Double,
+        val sourceDistanceFromTraversalStartCm: Double,
         val sourceDirection: TraversalDirection,
         val targetEdge: PatternEdge,
-        val targetStartOffsetFromBeginningCm: Double,
+        val targetStartDistanceFromTraversalStartCm: Double,
         val targetDirection: TraversalDirection,
         val absoluteToleranceCm: Double = 1e-6,
         val maxDepth: Int = 20
@@ -44,10 +44,10 @@ object PatternPitchTransferResolver {
     )
 
     fun resolve(request: Request): Result {
-        if (!request.sourceDistanceFromStartCm.isFinite() ||
-            request.sourceDistanceFromStartCm < 0.0 ||
-            !request.targetStartOffsetFromBeginningCm.isFinite() ||
-            request.targetStartOffsetFromBeginningCm < 0.0 ||
+        if (!request.sourceDistanceFromTraversalStartCm.isFinite() ||
+            request.sourceDistanceFromTraversalStartCm < 0.0 ||
+            !request.targetStartDistanceFromTraversalStartCm.isFinite() ||
+            request.targetStartDistanceFromTraversalStartCm < 0.0 ||
             !request.absoluteToleranceCm.isFinite() ||
             request.absoluteToleranceCm <= 0.0 ||
             request.maxDepth !in 0..30 ||
@@ -58,7 +58,7 @@ object PatternPitchTransferResolver {
         val source = try {
             sample(
                 request.sourceEdge,
-                request.sourceDistanceFromStartCm,
+                request.sourceDistanceFromTraversalStartCm,
                 request.sourceDirection,
                 request.absoluteToleranceCm,
                 request.maxDepth
@@ -72,7 +72,7 @@ object PatternPitchTransferResolver {
         val targetStart = try {
             sample(
                 request.targetEdge,
-                request.targetStartOffsetFromBeginningCm,
+                request.targetStartDistanceFromTraversalStartCm,
                 request.targetDirection,
                 request.absoluteToleranceCm,
                 request.maxDepth
@@ -89,8 +89,8 @@ object PatternPitchTransferResolver {
             )
         }
 
-        val targetDistance = request.sourceDistanceFromStartCm
-        val remaining = targetStart.totalLengthCm - request.targetStartOffsetFromBeginningCm
+        val targetDistance = request.sourceDistanceFromTraversalStartCm
+        val remaining = targetStart.totalLengthCm - request.targetStartDistanceFromTraversalStartCm
         if (targetDistance > remaining + request.absoluteToleranceCm) {
             return Result(
                 status = Status.TARGET_DISTANCE_OUT_OF_RANGE,
@@ -100,7 +100,7 @@ object PatternPitchTransferResolver {
             )
         }
 
-        val targetTraversalOffset = request.targetStartOffsetFromBeginningCm + targetDistance
+        val targetTraversalOffset = request.targetStartDistanceFromTraversalStartCm + targetDistance
         val targetSample = try {
             sample(
                 request.targetEdge,
