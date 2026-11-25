@@ -105,6 +105,21 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun collinearCubicAndLineRemainAmbiguousInsteadOfBeingCalledTouching() {
+        val cubic = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(cubic), PatternRigidTransform2D(),
+            listOf(line(-1.0, 0.0, 4.0, 0.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.status)
+        assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.contacts.single().status)
+        assertEquals(0.5, result.contacts.single().secondParameter, 1e-9)
+    }
+
+    @Test
     fun cubicCubicPairRemainsAmbiguous() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
