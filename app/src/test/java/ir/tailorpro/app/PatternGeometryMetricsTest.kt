@@ -746,6 +746,49 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun seamPathSamplingUsesCumulativeDistanceAndReversedTangent() {
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge(
+                    "horizontal",
+                    listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+                ),
+                PatternEdge(
+                    "vertical",
+                    listOf(PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(10.0, 0.0)))
+                )
+            ),
+            label = PatternLabel("جلو", 1)
+        )
+        val document = TailorPatternDocument(
+            id = "path-sampling",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+        val path = PatternSeamPath(
+            listOf(
+                PatternSeamEdgeRef("front", "horizontal"),
+                PatternSeamEdgeRef("front", "vertical", reversed = true)
+            )
+        )
+
+        val sample = PatternGeometryMetrics.sampleSeamPathAtDistance(
+            document, path, distanceCm = 15.0
+        )
+
+        assertEquals("vertical", sample.edgeId)
+        assertEquals(10.0, sample.point.x, 1e-9)
+        assertEquals(5.0, sample.point.y, 1e-9)
+        assertEquals(0.0, sample.tangentX, 1e-9)
+        assertEquals(1.0, sample.tangentY, 1e-9)
+        assertEquals(5.0, sample.distanceFromEdgeStartCm, 1e-9)
+    }
+
+    @Test
     fun adaptiveSeamJoinRejectsUnconvergedCurveMeasurement() {
         val curved = PatternPieceGeometry(
             id = "sleeve",
