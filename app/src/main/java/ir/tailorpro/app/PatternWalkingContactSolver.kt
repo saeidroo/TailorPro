@@ -72,9 +72,11 @@ object PatternWalkingContactSolver {
                                 secondParameter = it.firstParameter
                             ) }
                     first is PatternSegment.CubicBezier && second is PatternSegment.CubicBezier -> {
-                        // جعبه کنترل بزیه پوشِ محافظه‌کارانه منحنی است؛
-                        // جعبه‌های جدا، نبود تقاطع را ثابت می‌کنند.
-                        if (cubicBoundsOverlap(first, second, toleranceCm)) unsupported++
+                        val curveResult = intersectCubics(
+                            first, second, movingIndex, fixedIndex, toleranceCm
+                        )
+                        contacts += curveResult.contacts
+                        if (curveResult.ambiguous) unsupported++
                     }
                     else -> unsupported++
                 }
@@ -121,6 +123,191 @@ object PatternWalkingContactSolver {
         }
         return PatternWalkingContactResult(status, distinct, unsupported)
     }
+
+    private data class CubicContactSearchResult(
+        val contacts: List<PatternWalkingContact>,
+        val ambiguous: Boolean
+    )
+
+    private data class CubicSearchNode(
+        val curve: PatternSegment.CubicBezier,
+        val startParameter: Double,
+        val endParameter: Double
+    )
+
+    /**
+     * تقاطع دو بزیه با تقسیم تطبیقی جعبه‌های محدب کنترل.
+     * جعبه‌های جدا نبود تماس را اثبات می‌کنند؛ ناحیه حل‌نشده هرگز
+     * به‌عنوان نبود تماس یا یک نقطه قطعی گزارش نمی‌شود.
+     */
+    private fun intersectCubics(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        firstIndex: Int,
+        secondIndex: Int,
+        tolerance: Double
+    ): CubicContactSearchResult {
+        val contacts = mutableListOf<PatternWalkingContact>()
+        val spatialLimit = maxOf(tolerance * 4.0, 1e-9)
+        var visited = 0
+        var ambiguous = false
+
+        fun search(a: CubicSearchNode, b: CubicSearchNode, depth: Int) {
+            if (ambiguous) return
+            visited++
+            if (visited > MAX_CUBIC_PAIR_SEARCH_NODES) {
+                ambiguous = true
+                return
+            }
+            if (!cubicBoundsOverlap(a.curve, b.curve, tolerance)) return
+
+            val aSize = cubicBoundsDiagonal(a.curve)
+            val bSize = cubicBoundsDiagonal(b.curve)
+            if (aSize <= spatialLimit && bSize <= spatialLimit) {
+                val refined = refineCubicContact(
+                    first, second,
+                    (a.startParameter + a.endParameter) / 2.0,
+                    (b.startParameter + b.endParameter) / 2.0,
+                    a.startParameter, a.endParameter,
+                    b.startParameter, b.endParameter,
+                    tolerance
+                )
+                if (refined == null) {
+                    ambiguous = true
+                } else {
+                    val (t, u, point) = refined
+                    val endpoint = t <= 1e-8 || t >= 1.0 - 1e-8 ||
+                        u <= 1e-8 || u >= 1.0 - 1e-8
+                    val tangentA = cubicDerivative(first, t)
+                    val tangentB = cubicDerivative(second, u)
+                    val speedProduct = kotlin.math.hypot(tangentA.x, tangentA.y) *
+                        kotlin.math.hypot(tangentB.x, tangentB.y)
+                    val transverse = speedProduct > 0.0 &&
+                        kotlin.math.abs(cross(
+                            tangentA.x, tangentA.y, tangentB.x, tangentB.y
+                        )) > speedProduct * 1e-8
+                    contacts += PatternWalkingContact(
+                        point, firstIndex, secondIndex, t, u,
+                        if (endpoint || !transverse) PatternWalkingContactStatus.TOUCHING
+                        else PatternWalkingContactStatus.CROSSING
+                    )
+                }
+                return
+            }
+            if (depth >= MAX_CUBIC_PAIR_SUBDIVISION_DEPTH) {
+                ambiguous = true
+                return
+            }
+
+            if (aSize >= bSize) {
+                val halves = splitCubic(a.curve)
+                val middle = (a.startParameter + a.endParameter) / 2.0
+                search(
+                    CubicSearchNode(halves.first, a.startParameter, middle), b, depth + 1
+                )
+                search(
+                    CubicSearchNode(halves.second, middle, a.endParameter), b, depth + 1
+                )
+            } else {
+                val halves = splitCubic(b.curve)
+                val middle = (b.startParameter + b.endParameter) / 2.0
+                search(
+                    a, CubicSearchNode(halves.first, b.startParameter, middle), depth + 1
+                )
+                search(
+                    a, CubicSearchNode(halves.second, middle, b.endParameter), depth + 1
+                )
+            }
+        }
+
+        search(CubicSearchNode(first, 0.0, 1.0), CubicSearchNode(second, 0.0, 1.0), 0)
+        return CubicContactSearchResult(contacts, ambiguous)
+    }
+
+    private fun refineCubicContact(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        initialT: Double,
+        initialU: Double,
+        minT: Double,
+        maxT: Double,
+        minU: Double,
+        maxU: Double,
+        tolerance: Double
+    ): Triple<Double, Double, PatternPointCm>? {
+        var t = initialT
+        var u = initialU
+        repeat(20) {
+            val p = cubicPoint(first, t)
+            val q = cubicPoint(second, u)
+            val dx = p.x - q.x
+            val dy = p.y - q.y
+            if (kotlin.math.hypot(dx, dy) <= tolerance) {
+                return Triple(
+                    t, u,
+                    PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0)
+                )
+            }
+            val a = cubicDerivative(first, t)
+            val b = cubicDerivative(second, u)
+            val determinant = cross(a.x, a.y, b.x, b.y)
+            val scale = kotlin.math.hypot(a.x, a.y) * kotlin.math.hypot(b.x, b.y)
+            if (scale == 0.0 || kotlin.math.abs(determinant) <= scale * 1e-12) {
+                return null
+            }
+            val deltaT = cross(dx, dy, b.x, b.y) / determinant
+            val deltaU = cross(dx, dy, a.x, a.y) / determinant
+            val nextT = t - deltaT
+            val nextU = u - deltaU
+            if (nextT !in minT..maxT || nextU !in minU..maxU) return null
+            t = nextT
+            u = nextU
+        }
+        val p = cubicPoint(first, t)
+        val q = cubicPoint(second, u)
+        if (p.distanceTo(q) > tolerance) return null
+        return Triple(t, u, PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0))
+    }
+
+    private fun cubicDerivative(
+        curve: PatternSegment.CubicBezier,
+        t: Double
+    ): PatternPointCm {
+        val oneMinus = 1.0 - t
+        return PatternPointCm(
+            3.0 * oneMinus * oneMinus * (curve.control1.x - curve.start.x) +
+                6.0 * oneMinus * t * (curve.control2.x - curve.control1.x) +
+                3.0 * t * t * (curve.end.x - curve.control2.x),
+            3.0 * oneMinus * oneMinus * (curve.control1.y - curve.start.y) +
+                6.0 * oneMinus * t * (curve.control2.y - curve.control1.y) +
+                3.0 * t * t * (curve.end.y - curve.control2.y)
+        )
+    }
+
+    private fun splitCubic(
+        curve: PatternSegment.CubicBezier
+    ): Pair<PatternSegment.CubicBezier, PatternSegment.CubicBezier> {
+        fun midpoint(a: PatternPointCm, b: PatternPointCm) =
+            PatternPointCm((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+        val p01 = midpoint(curve.start, curve.control1)
+        val p12 = midpoint(curve.control1, curve.control2)
+        val p23 = midpoint(curve.control2, curve.end)
+        val p012 = midpoint(p01, p12)
+        val p123 = midpoint(p12, p23)
+        val center = midpoint(p012, p123)
+        return PatternSegment.CubicBezier(curve.start, p01, p012, center) to
+            PatternSegment.CubicBezier(center, p123, p23, curve.end)
+    }
+
+    private fun cubicBoundsDiagonal(curve: PatternSegment.CubicBezier): Double {
+        val points = listOf(curve.start, curve.control1, curve.control2, curve.end)
+        val width = points.maxOf { it.x } - points.minOf { it.x }
+        val height = points.maxOf { it.y } - points.minOf { it.y }
+        return kotlin.math.hypot(width, height)
+    }
+
+    private const val MAX_CUBIC_PAIR_SEARCH_NODES = 250_000
+    private const val MAX_CUBIC_PAIR_SUBDIVISION_DEPTH = 64
 
     private fun cubicBoundsOverlap(
         first: PatternSegment.CubicBezier,
