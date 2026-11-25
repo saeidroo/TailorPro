@@ -1100,6 +1100,25 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun lineCubicRejectsSupportingLineCrossingJustOutsideSegment() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val outsideX = -5e-11
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(outsideX, -1.0),
+            PatternPointCm(outsideX, -1.0 / 3.0),
+            PatternPointCm(outsideX, 1.0 / 3.0),
+            PatternPointCm(outsideX, 1.0)
+        )
+
+        val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, result.status)
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    @Test
     fun lineCubicFindsNonDyadicTangencyAsSingleContact() {
         val tangentParameter = 0.37
         val q0 = tangentParameter * tangentParameter
