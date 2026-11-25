@@ -732,6 +732,45 @@ class CatalogValidationTest {
 
 
     @Test
+    fun blouseAdapterKeepsItsExplicitTwentyNineRequiredInputs() {
+        val expected = setOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.HIP,
+            GarmentMeasurementKey.BACK_NECK_WIDTH,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
+            GarmentMeasurementKey.SHOULDER_LENGTH,
+            GarmentMeasurementKey.FRONT_BUST_ARC,
+            GarmentMeasurementKey.BACK_ARC,
+            GarmentMeasurementKey.FRONT_BUST_DEPTH,
+            GarmentMeasurementKey.FRONT_BUST_SPAN,
+            GarmentMeasurementKey.FRONT_WAIST_ARC,
+            GarmentMeasurementKey.BACK_WAIST_ARC,
+            GarmentMeasurementKey.FRONT_DART_PLACEMENT,
+            GarmentMeasurementKey.BACK_DART_PLACEMENT,
+            GarmentMeasurementKey.FRONT_STRAP,
+            GarmentMeasurementKey.SIDE_LENGTH,
+            GarmentMeasurementKey.FRONT_CROSS,
+            GarmentMeasurementKey.BACK_CROSS,
+            GarmentMeasurementKey.BACK_BODICE_LENGTH,
+            GarmentMeasurementKey.FRONT_BODICE_LENGTH,
+            GarmentMeasurementKey.FRONT_FULL_LENGTH,
+            GarmentMeasurementKey.BACK_FULL_LENGTH,
+            GarmentMeasurementKey.WAIST_TO_HIP,
+            GarmentMeasurementKey.SLEEVE_LENGTH,
+            GarmentMeasurementKey.UPPER_ARM,
+            GarmentMeasurementKey.WRIST
+        )
+        val reportedMissing = CustomerPatternDraftAdapter.missingMeasurements(emptyMap())
+        assertEquals(expected.size, reportedMissing.size)
+        assertEquals(expected, reportedMissing.toSet())
+        assertFalse(GarmentMeasurementKey.DRESS_LENGTH in expected)
+    }
+
+    @Test
     fun pairedLeftAndRightMeasurementsAreIndependentActiveBodyFields() {
         val pairedKeys = listOf(
             GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
