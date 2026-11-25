@@ -176,6 +176,23 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun rejectsBlankLandmarksAndBlankTechniqueIds() {
+        val blankLandmarks = observation(GarmentMeasurementKey.BUST).copy(
+            startLandmarkId = " ",
+            endLandmarkId = " "
+        )
+        val blankTechnique = observation(GarmentMeasurementKey.WAIST).copy(
+            techniqueId = "  "
+        )
+        val result = MeasurementSessionValidator.validate(
+            session(), listOf(blankLandmarks, blankTechnique)
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("شناسه نقاط ابتدا و انتها") })
+        assertTrue(result.errors.any { it.contains("شناسه روش اندازه‌گیری") })
+    }
+
+    @Test
     fun rejectsMismatchedSideMetadataAndIncompleteLandmarkPair() {
         val wrongSide = observation(
             GarmentMeasurementKey.SIDE_LENGTH_LEFT, 20.0, MeasurementSide.RIGHT

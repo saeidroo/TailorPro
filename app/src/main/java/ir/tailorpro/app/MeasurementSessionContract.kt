@@ -121,12 +121,18 @@ object MeasurementSessionValidator {
             if (MeasurementCatalog.definition(observation.measurementKey).kind != MeasurementValueKind.BODY) {
                 errors += "ابعاد لباس و کلیدهای قدیمی نمی‌توانند مشاهده اندازه بدن باشند."
             }
-            if ((observation.startLandmarkId == null) != (observation.endLandmarkId == null)) {
+            val startLandmark = observation.startLandmarkId
+            val endLandmark = observation.endLandmarkId
+            if ((startLandmark == null) != (endLandmark == null)) {
                 errors += "نقاط ابتدا و انتها باید با هم ثبت شوند."
-            }
-            if (observation.startLandmarkId.isNullOrBlank().not() &&
-                observation.startLandmarkId == observation.endLandmarkId) {
+            } else if (startLandmark != null &&
+                (startLandmark.isBlank() || endLandmark.isNullOrBlank())) {
+                errors += "شناسه نقاط ابتدا و انتها نباید خالی باشد."
+            } else if (startLandmark != null && startLandmark == endLandmark) {
                 errors += "نقطه ابتدا و انتها نمی‌توانند یکسان باشند."
+            }
+            if (observation.techniqueId != null && observation.techniqueId.isBlank()) {
+                errors += "شناسه روش اندازه‌گیری در صورت ثبت نباید خالی باشد."
             }
             if (observation.origin == MeasurementObservationOrigin.CORRECTED &&
                 observation.correctionNote.isNullOrBlank()) {
