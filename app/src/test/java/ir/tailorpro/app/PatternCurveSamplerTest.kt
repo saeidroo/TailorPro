@@ -222,6 +222,36 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun smallCubicNearGuideDoesNotFabricateEndpointIntersections() {
+        val edge = PatternEdge("sub-tolerance-offset", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(2e-9, 0.0),
+                PatternPointCm(3e-9, 1.0),
+                PatternPointCm(4e-9, 2.0),
+                PatternPointCm(5e-9, 3.0)
+            )
+        ))
+        assertTrue(
+            PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 0.0).isEmpty()
+        )
+    }
+
+    @Test
+    fun tinyCubicStillFindsItsExactGuideCrossing() {
+        val edge = PatternEdge("tiny-crossing", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(-2e-9, 0.0),
+                PatternPointCm(-1e-9, 1.0),
+                PatternPointCm(1e-9, 2.0),
+                PatternPointCm(2e-9, 3.0)
+            )
+        ))
+        val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 0.0)
+        assertEquals(1, hits.size)
+        assertEquals(1.5, hits.single().y, 1e-8)
+    }
+
+    @Test
     fun findsThreeCubicGuideCrossingsWithLargeCoordinateOffset() {
         val base = 1_000_000_000.0
         val scale = 1e-4
