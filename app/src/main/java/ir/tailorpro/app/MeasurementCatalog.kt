@@ -76,7 +76,22 @@ object MeasurementCatalog {
         MeasurementFieldDefinition(GarmentMeasurementKey.TRAIN_LENGTH, MeasurementSection.SPECIAL, "طول دنباله از انتهای لباس تا نقطه نهایی روی زمین.", MeasurementValueKind.GARMENT),
         MeasurementFieldDefinition(GarmentMeasurementKey.HEAD_CIRCUMFERENCE, MeasurementSection.CHILD, "دور سر از پیشانی و برجسته‌ترین قسمت پشت سر."),
         MeasurementFieldDefinition(GarmentMeasurementKey.PALM_CIRCUMFERENCE, MeasurementSection.CHILD, "دور پهن‌ترین قسمت کف دست، بدون انگشت شست؛ بر حسب سانتی‌متر."),
-        MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش.")
+        MeasurementFieldDefinition(GarmentMeasurementKey.CHILD_HEIGHT, MeasurementSection.CHILD, "قد کودک بدون کفش."),
+        // ثبت دو سمت مستقل است؛ این مقادیر با هم میانگین‌گیری یا جایگزین کلیدهای قدیمی نمی‌شوند.
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT, MeasurementSection.UPPER_BODY, "شیب سرشانه جلو در سمت چپ بدن؛ همان نقاط مرجع دستورالعمل شیب جلو را در این سمت اندازه بگیرید."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT, MeasurementSection.UPPER_BODY, "شیب سرشانه جلو در سمت راست بدن؛ با مقدار سمت چپ مقایسه شود، اما دو مقدار با هم ادغام نشوند."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT, MeasurementSection.UPPER_BODY, "شیب سرشانه پشت در سمت چپ بدن؛ همان نقاط مرجع دستورالعمل شیب پشت را در این سمت اندازه بگیرید."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT, MeasurementSection.UPPER_BODY, "شیب سرشانه پشت در سمت راست بدن؛ با مقدار سمت چپ مقایسه شود، اما دو مقدار با هم ادغام نشوند."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_STRAP_LEFT, MeasurementSection.UPPER_BODY, "طول مسیر بند جلو در سمت چپ؛ از نقطه اتصال گردن و سرشانه تا پایین نوار کمر در درز پهلو، روی سطح بدن و بدون کشش."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_STRAP_RIGHT, MeasurementSection.UPPER_BODY, "طول مسیر بند جلو در سمت راست؛ نقاط ابتدا و انتها باید دقیقاً با سمت چپ یکسان باشند."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SIDE_LENGTH_LEFT, MeasurementSection.UPPER_BODY, "طول پهلو در سمت چپ؛ از علامت زیر صفحه بازو تا نقطه کمر پهلو روی خط پهلو اندازه بگیرید."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SIDE_LENGTH_RIGHT, MeasurementSection.UPPER_BODY, "طول پهلو در سمت راست؛ با همان نقاط مرجع سمت چپ اندازه بگیرید."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT, MeasurementSection.UPPER_BODY, "عرض سرشانه جلو در سمت چپ؛ از نقطه گردن جلو تا نوک سرشانه چپ، با همان مسیر مرجع اندازه بگیرید."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT, MeasurementSection.UPPER_BODY, "عرض سرشانه جلو در سمت راست؛ از نقطه گردن جلو تا نوک سرشانه راست."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT, MeasurementSection.UPPER_BODY, "عرض سرشانه پشت در سمت چپ؛ از نقطه گردن پشت تا نوک سرشانه چپ."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT, MeasurementSection.UPPER_BODY, "عرض سرشانه پشت در سمت راست؛ از نقطه گردن پشت تا نوک سرشانه راست."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SHOULDER_LENGTH_LEFT, MeasurementSection.UPPER_BODY, "طول سرشانه چپ؛ از محل اتصال گردن و سرشانه تا نوک سرشانه چپ."),
+        MeasurementFieldDefinition(GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT, MeasurementSection.UPPER_BODY, "طول سرشانه راست؛ از محل اتصال گردن و سرشانه تا نوک سرشانه راست.")
     )
 
     /** فقط اندازه‌های بدن در دفتر مشتری ثبت می‌شوند؛ ابعاد لباس و کلیدهای قدیمی جدا هستند. */
