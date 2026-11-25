@@ -2,7 +2,7 @@ package ir.tailorpro.app
 
 /**
  * وضعیت حل تماس هندسی دو مسیر در دستگاه مونتاژ.
- * این نسخه فقط تقاطع خط‌-خط را دقیق حل می‌کند؛ منحنی مکعبی صریحاً مبهم گزارش می‌شود.
+ * تقاطع خط‌-خط و خط‌-بزیه را حل می‌کند؛ جفت بزیه-بزیه محافظه‌کارانه مبهم است.
  */
 enum class PatternWalkingContactStatus {
     NO_CONTACT,
@@ -34,8 +34,8 @@ data class PatternWalkingContactResult(
  * ابتدا هر دو مسیر به دستگاه مونتاژ تبدیل می‌شوند. برخورد خطی با
  * پارامترهای محدود [0,1] محاسبه می‌شود. هم‌پوشانی هم‌خط جداگانه گزارش
  * می‌شود و هیچ‌گاه به یک نقطه تماس ساختگی تقلیل پیدا نمی‌کند.
- * هر جفت شامل منحنی بزیه در این نسخه AMBIGUOUS است؛ نتیجه NO_CONTACT
- * فقط وقتی صادر می‌شود که تمام جفت‌ها قابل حل و بدون برخورد باشند.
+ * ریشه‌های خط-بزیه با جداسازی بازه‌ها در نقاط بحرانی چندجمله‌ای درجه سه
+ * و پالایش دو‌بخشی محاسبه می‌شوند. جفت بزیه-بزیه هنوز AMBIGUOUS است.
  */
 object PatternWalkingContactSolver {
     fun solve(
@@ -56,20 +56,22 @@ object PatternWalkingContactSolver {
 
         movingPath.forEachIndexed { movingIndex, moving ->
             fixedPath.forEachIndexed { fixedIndex, fixed ->
-                if (moving !is PatternSegment.Line || fixed !is PatternSegment.Line) {
-                    unsupported++
-                } else {
-                    val first = PatternSegment.Line(
-                        movingTransform.transformPoint(moving.start),
-                        movingTransform.transformPoint(moving.end)
-                    )
-                    val second = PatternSegment.Line(
-                        fixedTransform.transformPoint(fixed.start),
-                        fixedTransform.transformPoint(fixed.end)
-                    )
-                    contacts += intersectLines(
-                        first, second, movingIndex, fixedIndex, toleranceCm
-                    )
+                val first = transformSegment(moving, movingTransform)
+                val second = transformSegment(fixed, fixedTransform)
+                when {
+                    first is PatternSegment.Line && second is PatternSegment.Line ->
+                        contacts += intersectLines(first, second, movingIndex, fixedIndex, toleranceCm)
+                    first is PatternSegment.Line && second is PatternSegment.CubicBezier ->
+                        contacts += intersectLineCubic(first, second, movingIndex, fixedIndex, toleranceCm)
+                    first is PatternSegment.CubicBezier && second is PatternSegment.Line ->
+                        contacts += intersectLineCubic(second, first, fixedIndex, movingIndex, toleranceCm)
+                            .map { it.copy(
+                                firstSegmentIndex = movingIndex,
+                                secondSegmentIndex = fixedIndex,
+                                firstParameter = it.secondParameter,
+                                secondParameter = it.firstParameter
+                            ) }
+                    else -> unsupported++
                 }
             }
         }
@@ -92,6 +94,146 @@ object PatternWalkingContactSolver {
             else -> PatternWalkingContactStatus.NO_CONTACT
         }
         return PatternWalkingContactResult(status, distinct, unsupported)
+    }
+
+    private fun transformSegment(
+        segment: PatternSegment,
+        transform: PatternRigidTransform2D
+    ): PatternSegment = when (segment) {
+        is PatternSegment.Line -> PatternSegment.Line(
+            transform.transformPoint(segment.start),
+            transform.transformPoint(segment.end)
+        )
+        is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+            transform.transformPoint(segment.start),
+            transform.transformPoint(segment.control1),
+            transform.transformPoint(segment.control2),
+            transform.transformPoint(segment.end)
+        )
+    }
+
+    /**
+     * تقاطع خط محدود با بزیه مکعبی. معادله فاصله علامت‌دار منحنی از خط
+     * یک چندجمله‌ای درجه سه است. نقاط بحرانی آن بازه را به بازه‌های
+     * یکنواخت تقسیم می‌کنند؛ ریشه‌های مماسی در خود نقاط بحرانی نیز بررسی می‌شوند.
+     */
+    private fun intersectLineCubic(
+        line: PatternSegment.Line,
+        cubic: PatternSegment.CubicBezier,
+        lineIndex: Int,
+        cubicIndex: Int,
+        tolerance: Double
+    ): List<PatternWalkingContact> {
+        val dx = line.end.x - line.start.x
+        val dy = line.end.y - line.start.y
+        val lineLength = kotlin.math.hypot(dx, dy)
+        require(lineLength > tolerance) { "قطعه خطی با طول صفر برای حل تماس معتبر نیست." }
+
+        fun signedDistance(point: PatternPointCm): Double =
+            dx * (point.y - line.start.y) - dy * (point.x - line.start.x)
+
+        val values = listOf(
+            signedDistance(cubic.start),
+            signedDistance(cubic.control1),
+            signedDistance(cubic.control2),
+            signedDistance(cubic.end)
+        )
+        val valueTolerance = tolerance * lineLength
+        if (values.all { kotlin.math.abs(it) <= valueTolerance }) {
+            // منحنی روی خط قرار دارد یا در تلرانس عددی از آن قابل تفکیک نیست.
+            return listOf(PatternWalkingContact(
+                cubicPoint(cubic, 0.5), lineIndex, cubicIndex, 0.5,
+                0.5, PatternWalkingContactStatus.AMBIGUOUS
+            ))
+        }
+
+        val d = values[0]
+        val c = 3.0 * (values[1] - values[0])
+        val b = 3.0 * (values[2] - 2.0 * values[1] + values[0])
+        val a = values[3] - 3.0 * values[2] + 3.0 * values[1] - values[0]
+        fun polynomial(t: Double) = ((a * t + b) * t + c) * t + d
+        fun derivative(t: Double) = (3.0 * a * t + 2.0 * b) * t + c
+
+        val breaks = mutableListOf(0.0, 1.0)
+        val qa = 3.0 * a
+        val qb = 2.0 * b
+        val qc = c
+        if (kotlin.math.abs(qa) <= 1e-15 * maxOf(1.0, kotlin.math.abs(qb), kotlin.math.abs(qc))) {
+            if (kotlin.math.abs(qb) > 1e-15 * maxOf(1.0, kotlin.math.abs(qc))) {
+                val root = -qc / qb
+                if (root > 0.0 && root < 1.0) breaks += root
+            }
+        } else {
+            val discriminant = qb * qb - 4.0 * qa * qc
+            if (discriminant >= 0.0) {
+                val sqrt = kotlin.math.sqrt(discriminant)
+                val q = -0.5 * (qb + kotlin.math.sign(qb).let { if (it == 0.0) 1.0 else it } * sqrt)
+                val r1 = q / qa
+                val r2 = if (q == 0.0) -qb / (2.0 * qa) else qc / q
+                if (r1 > 0.0 && r1 < 1.0) breaks += r1
+                if (r2 > 0.0 && r2 < 1.0) breaks += r2
+            }
+        }
+        val ordered = breaks.distinct().sorted()
+        val roots = mutableListOf<Double>()
+        ordered.forEach { t ->
+            if (kotlin.math.abs(polynomial(t)) <= valueTolerance) roots += t
+        }
+        ordered.zipWithNext().forEach { (start, end) ->
+            var low = start
+            var high = end
+            var fLow = polynomial(low)
+            val fHigh = polynomial(high)
+            if (fLow == 0.0 || fHigh == 0.0 || fLow * fHigh > 0.0) return@forEach
+            repeat(80) {
+                val middle = (low + high) / 2.0
+                val fMiddle = polynomial(middle)
+                if (kotlin.math.abs(fMiddle) <= valueTolerance * 0.01) {
+                    low = middle
+                    high = middle
+                } else if ((fLow < 0.0) == (fMiddle < 0.0)) {
+                    low = middle
+                    fLow = fMiddle
+                } else {
+                    high = middle
+                }
+            }
+            roots += (low + high) / 2.0
+        }
+
+        val uniqueRoots = roots.sorted().fold(mutableListOf<Double>()) { acc, root ->
+            if (acc.isEmpty() || kotlin.math.abs(root - acc.last()) > 1e-8) acc += root
+            acc
+        }
+        return uniqueRoots.mapNotNull { t ->
+            val boundedT = t.coerceIn(0.0, 1.0)
+            val point = cubicPoint(cubic, boundedT)
+            val u = ((point.x - line.start.x) * dx + (point.y - line.start.y) * dy) /
+                (lineLength * lineLength)
+            val parameterTolerance = tolerance / lineLength
+            if (u < -parameterTolerance || u > 1.0 + parameterTolerance) return@mapNotNull null
+            val boundedU = u.coerceIn(0.0, 1.0)
+            val endpoint = boundedT <= 1e-8 || boundedT >= 1.0 - 1e-8 ||
+                boundedU <= parameterTolerance || boundedU >= 1.0 - parameterTolerance
+            val tangent = kotlin.math.abs(derivative(boundedT)) <= valueTolerance * 1e-5
+            PatternWalkingContact(
+                point, lineIndex, cubicIndex, boundedU, boundedT,
+                if (endpoint || tangent) PatternWalkingContactStatus.TOUCHING
+                else PatternWalkingContactStatus.CROSSING
+            )
+        }
+    }
+
+    private fun cubicPoint(cubic: PatternSegment.CubicBezier, t: Double): PatternPointCm {
+        val oneMinus = 1.0 - t
+        val a = oneMinus * oneMinus * oneMinus
+        val b = 3.0 * oneMinus * oneMinus * t
+        val c = 3.0 * oneMinus * t * t
+        val d = t * t * t
+        return PatternPointCm(
+            a * cubic.start.x + b * cubic.control1.x + c * cubic.control2.x + d * cubic.end.x,
+            a * cubic.start.y + b * cubic.control1.y + c * cubic.control2.y + d * cubic.end.y
+        )
     }
 
     private fun intersectLines(
