@@ -446,7 +446,7 @@ object PatternWalkingContactSolver {
 
         // نقطه تماس فقط وقتی پذیرفته می‌شود که کمینه درون بازه باشد؛
         // تماس روی مرزِ مصنوعی زیرتقسیم باید توسط برگ همسایه تأیید شود.
-        val parameterMargin = 1e-7
+        val parameterMargin = 64.0 * Math.ulp(1.0)
         if (t <= minT + parameterMargin || t >= maxT - parameterMargin ||
             u <= minU + parameterMargin || u >= maxU - parameterMargin
         ) return null
