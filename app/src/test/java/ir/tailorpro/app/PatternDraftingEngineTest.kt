@@ -2110,7 +2110,14 @@ class PatternDraftingEngineTest {
                 .segments.single() as PatternSegment.CubicBezier
             val constructionST = back.internalLines.single { it.id == "back-across-16-s-t" }.points
             val expectedT = constructionST.last()
-            assertEquals("$garmentId: curve must pass through T", expectedT, pointAtHalf(curve))
+            val actualT = pointAtHalf(curve)
+            assertEquals("$garmentId: curve must pass through T (x)", expectedT.x, actualT.x, 1e-9)
+            assertEquals("$garmentId: curve must pass through T (y)", expectedT.y, actualT.y, 1e-9)
+            val tangentXAtT = 0.75 * (
+                curve.control2.x - curve.control1.x +
+                    curve.end.x - curve.start.x
+            )
+            assertEquals("$garmentId: curve must be vertical-tangent at T", 0.0, tangentXAtT, 1e-9)
 
             val widerBackCross = baseline.toMutableMap().apply {
                 this[GarmentMeasurementKey.BACK_CROSS] =
