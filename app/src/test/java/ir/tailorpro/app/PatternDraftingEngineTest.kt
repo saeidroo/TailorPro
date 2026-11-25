@@ -2056,7 +2056,6 @@ class PatternDraftingEngineTest {
         assertTrue(apexVectorX * towardWaistX + apexVectorY * towardWaistY > 0.0)
     }
 
-}
 
     @Test
     fun frontArmholePointMTracksFrontCrossButNotFrontBustArc() {
@@ -2085,3 +2084,68 @@ class PatternDraftingEngineTest {
         val widerBustArcM = armholeEnd(widerBustArcOnly)
         assertEquals(baselineM, widerBustArcM)
     }
+
+    @Test
+    fun backArmholePassesThroughIndependentAcrossBackPointTForAllModels() {
+        fun cubic(values: Map<GarmentMeasurementKey, Double>): PatternSegment.CubicBezier {
+            val back = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+                .pieces.single { it.id == "back" }
+            return back.edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+        }
+
+        fun pointAtHalf(curve: PatternSegment.CubicBezier): PatternPointCm {
+            val t = 0.5
+            val u = 1.0 - t
+            return PatternPointCm(
+                u * u * u * curve.start.x +
+                    3.0 * u * u * t * curve.control1.x +
+                    3.0 * u * t * t * curve.control2.x +
+                    t * t * t * curve.end.x,
+                u * u * u * curve.start.y +
+                    3.0 * u * u * t * curve.control1.y +
+                    3.0 * u * t * t * curve.control2.y +
+                    t * t * t * curve.end.y
+            )
+        }
+
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val baseline = blouseMeasurements()
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, baseline)
+            val back = document.pieces.single { it.id == "back" }
+            val curve = back.edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+            val guide = back.internalLines.single { it.id == "back-across-back-square-guide" }.points
+            val expectedT = PatternPointCm(
+                guide.first().x,
+                guide.first().y + (guide.last().y - guide.first().y) *
+                    ((guide.first().y + guide.last().y) / 2.0 - guide.first().y) /
+                    (guide.last().y - guide.first().y)
+            )
+            assertEquals("$garmentId: curve must pass through T", expectedT, pointAtHalf(curve))
+
+            val widerBackCross = baseline.toMutableMap().apply {
+                this[GarmentMeasurementKey.BACK_CROSS] =
+                    getValue(GarmentMeasurementKey.BACK_CROSS) + 2.0
+            }
+            val changedCurve = PatternDraftingEngine.draftBasicBlouse(garmentId, widerBackCross)
+                .pieces.single { it.id == "back" }
+                .edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+            assertEquals(1.0,
+                pointAtHalf(changedCurve).x - pointAtHalf(curve).x, 0.0001)
+            assertEquals(pointAtHalf(curve).y, pointAtHalf(changedCurve).y, 0.0001)
+
+            val changedBackArc = baseline.toMutableMap().apply {
+                this[GarmentMeasurementKey.BACK_ARC] =
+                    getValue(GarmentMeasurementKey.BACK_ARC) + 2.0
+            }
+            val arcOnlyCurve = PatternDraftingEngine.draftBasicBlouse(garmentId, changedBackArc)
+                .pieces.single { it.id == "back" }
+                .edges.single { it.id == "back-armhole" }
+                .segments.single() as PatternSegment.CubicBezier
+            assertEquals(pointAtHalf(curve), pointAtHalf(arcOnlyCurve))
+        }
+    }
+
+}
