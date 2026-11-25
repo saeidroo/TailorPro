@@ -859,8 +859,11 @@ object PatternCurveSampler {
                 is PatternSegment.Line -> {
                     val startDelta = segment.start.x - guideX
                     val endDelta = segment.end.x - guideX
-                    val startOnGuide = kotlin.math.abs(startDelta) <= GUIDE_EPSILON_CM
-                    val endOnGuide = kotlin.math.abs(endDelta) <= GUIDE_EPSILON_CM
+                    // A line endpoint is on the guide only when its stored
+                    // coordinate is exactly the guide coordinate. A display-sized
+                    // epsilon here fabricates hits for segments wholly beside the guide.
+                    val startOnGuide = startDelta == 0.0
+                    val endOnGuide = endDelta == 0.0
                     when {
                         startOnGuide && endOnGuide -> {
                             intersections.add(segment.start)
@@ -1252,6 +1255,5 @@ object PatternCurveSampler {
     private const val LENGTH_EPSILON_CM = 1e-8
     private const val TANGENT_RELATIVE_EPSILON = 1e-12
     private const val JOIN_EPSILON_CM = 1e-8
-    private const val GUIDE_EPSILON_CM = 1e-8
     private const val ROOT_EPSILON = 1e-12
 }
