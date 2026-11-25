@@ -254,7 +254,7 @@ class PatternCurveSamplerTest {
     @Test
     fun verticalGuidePreservesSpatiallyCloseDistinctCubicCrossings() {
         val firstRoot = 0.45
-        val secondRoot = 0.4500000005
+        val secondRoot = 0.4500001
         val thirdRoot = 0.8
         val sum = firstRoot + secondRoot + thirdRoot
         val pairSum = firstRoot * secondRoot + firstRoot * thirdRoot +
@@ -271,18 +271,18 @@ class PatternCurveSamplerTest {
         val edge = PatternEdge("close-guide-crossings", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(x0, 0.0),
-                PatternPointCm(x1, 1.0),
-                PatternPointCm(x2, 2.0),
-                PatternPointCm(x3, 3.0)
+                PatternPointCm(x1, 0.05),
+                PatternPointCm(x2, 0.10),
+                PatternPointCm(x3, 0.15)
             )
         ))
 
         val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 0.0)
 
         assertEquals(3, hits.size)
-        assertEquals(firstRoot * 3.0, hits[0].y, 2e-8)
-        assertEquals(secondRoot * 3.0, hits[1].y, 2e-8)
-        assertEquals(thirdRoot * 3.0, hits[2].y, 2e-8)
+        assertEquals(firstRoot * 0.15, hits[0].y, 1e-10)
+        assertEquals(secondRoot * 0.15, hits[1].y, 1e-10)
+        assertEquals(thirdRoot * 0.15, hits[2].y, 1e-10)
     }
 
     @Test
