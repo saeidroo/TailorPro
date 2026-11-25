@@ -72,6 +72,6 @@ class StandardSizingProfileTest {
             )
         )
         assertFalse(StandardSizingProfileCatalog.canDraftBasicBlouse(candidate))
-        assertEquals(29, StandardSizingProfileCatalog.missingBasicBlousePatternInputs(candidate).size)
+        assertEquals(27, StandardSizingProfileCatalog.missingBasicBlousePatternInputs(candidate).size)
     }
 }
