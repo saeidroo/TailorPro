@@ -141,8 +141,13 @@ object PatternWalkingContactSolver {
         val valueTolerance = tolerance * lineLength
         if (values.all { kotlin.math.abs(it) <= valueTolerance }) {
             // منحنی روی خط قرار دارد یا در تلرانس عددی از آن قابل تفکیک نیست.
+            val representative = cubicPoint(cubic, 0.5)
+            val lineParameter = (
+                (representative.x - line.start.x) * dx +
+                    (representative.y - line.start.y) * dy
+                ) / (lineLength * lineLength)
             return listOf(PatternWalkingContact(
-                cubicPoint(cubic, 0.5), lineIndex, cubicIndex, 0.5,
+                representative, lineIndex, cubicIndex, lineParameter.coerceIn(0.0, 1.0),
                 0.5, PatternWalkingContactStatus.AMBIGUOUS
             ))
         }
