@@ -1254,5 +1254,4 @@ object PatternCurveSampler {
     private const val JOIN_EPSILON_CM = 1e-8
     private const val GUIDE_EPSILON_CM = 1e-8
     private const val ROOT_EPSILON = 1e-12
-    private const val ROOT_PARAMETER_EPSILON = 1e-9
 }
