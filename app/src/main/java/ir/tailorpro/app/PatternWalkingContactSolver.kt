@@ -444,13 +444,8 @@ object PatternWalkingContactSolver {
         ) / (speedA * speedB)
         if (!parallelError.isFinite() || parallelError > 1e-6) return null
 
-        // نقطه تماس فقط وقتی پذیرفته می‌شود که کمینه درون بازه باشد؛
-        // تماس روی مرزِ مصنوعی زیرتقسیم باید توسط برگ همسایه تأیید شود.
-        val parameterMargin = 64.0 * Math.ulp(1.0)
-        if (t <= minT + parameterMargin || t >= maxT - parameterMargin ||
-            u <= minU + parameterMargin || u >= maxU - parameterMargin
-        ) return null
-
+        // کمینه می‌تواند دقیقاً روی مرز زیرتقسیم قرار گیرد؛
+        // ادغام نهایی بر اساس هر دو پارامتر مسیر، تکرار برگ همسایه را حذف می‌کند.
         return Triple(
             t, u,
             PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0)
