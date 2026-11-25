@@ -722,4 +722,56 @@ class CatalogValidationTest {
             ChildFabricReferenceCatalog.seamAllowanceCm.keys)
     }
 
+
+    @Test
+    fun pairedLeftAndRightMeasurementsAreIndependentActiveBodyFields() {
+        val pairedKeys = listOf(
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT,
+            GarmentMeasurementKey.FRONT_STRAP_LEFT,
+            GarmentMeasurementKey.FRONT_STRAP_RIGHT,
+            GarmentMeasurementKey.SIDE_LENGTH_LEFT,
+            GarmentMeasurementKey.SIDE_LENGTH_RIGHT,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT,
+            GarmentMeasurementKey.SHOULDER_LENGTH_LEFT,
+            GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT
+        )
+        assertEquals(pairedKeys.size, pairedKeys.toSet().size)
+        pairedKeys.forEach { key ->
+            assertTrue("$key must have a catalog definition", MeasurementCatalog.fields.any { it.key == key })
+            assertTrue("$key must be available for new body records", MeasurementCatalog.entryFields.any { it.key == key })
+            assertEquals(MeasurementValueKind.BODY, MeasurementCatalog.definition(key).kind)
+        }
+    }
+
+    @Test
+    fun pairedSideMeasurementsKeepDifferentValuesInHistoryJson() {
+        val left = GarmentMeasurementKey.SIDE_LENGTH_LEFT
+        val right = GarmentMeasurementKey.SIDE_LENGTH_RIGHT
+        val measurement = TailorMeasurement(
+            id = 10L,
+            customerId = 20L,
+            measuredAt = 30L,
+            bust = "",
+            waist = "",
+            hip = "",
+            shoulder = "",
+            sleeve = "",
+            arm = "",
+            neck = "",
+            dressLength = "",
+            notes = "",
+            measurementValuesJson = """{"$left":41.2,"$right":43.8}"""
+        )
+        val values = measurement.detailedValues()
+        assertEquals(41.2, values[left]!!, 0.0001)
+        assertEquals(43.8, values[right]!!, 0.0001)
+        assertFalse(values[left] == values[right])
+    }
+
 }
