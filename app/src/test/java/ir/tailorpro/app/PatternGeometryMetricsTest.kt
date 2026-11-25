@@ -603,7 +603,7 @@ class PatternGeometryMetricsTest {
             "back",
             PatternEdge(
                 "back-armhole",
-                listOf(PatternSegment.Line(PatternPointCm(50.0, 0.0), PatternPointCm(100.0, 0.0)))
+                listOf(PatternSegment.Line(PatternPointCm(-50.0, 20.0), PatternPointCm(0.0, 20.0)))
             )
         )
         val sleeve = piece(
