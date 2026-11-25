@@ -47,8 +47,9 @@ object StandardSizingPatternInputMapper {
     /** ورودی‌های مستقیم را به پروفایل برمی‌گرداند؛ هیچ تبدیل یا تکمیل خودکاری انجام نمی‌شود. */
     fun attachExactMappings(profile: StandardSizingProfile): StandardSizingProfile {
         val mapping = map(profile)
+        val preservedInputs = profile.patternInputs?.valuesCm.orEmpty()
         return profile.copy(
-            patternInputs = StandardPatternInputs(mapping.mappedValuesCm)
+            patternInputs = StandardPatternInputs(mapping.mappedValuesCm + preservedInputs)
         )
     }
 }

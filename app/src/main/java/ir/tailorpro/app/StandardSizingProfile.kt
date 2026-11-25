@@ -118,10 +118,13 @@ object StandardSizingProfileValidator {
 
         if ((profile.heightMinCm == null) != (profile.heightMaxCm == null)) {
             errors += "حداقل و حداکثر قد باید با هم تعریف شوند."
-        } else if (profile.heightMinCm != null &&
-            (!profile.heightMinCm.isFinite() || !profile.heightMaxCm!!.isFinite() ||
-                profile.heightMinCm <= 0.0 || profile.heightMaxCm < profile.heightMinCm)) {
-            errors += "بازه قد پروفایل معتبر نیست."
+        } else if (profile.heightMinCm != null && profile.heightMaxCm != null) {
+            val minimumHeight = profile.heightMinCm
+            val maximumHeight = profile.heightMaxCm
+            if (!minimumHeight.isFinite() || !maximumHeight.isFinite() ||
+                minimumHeight <= 0.0 || maximumHeight < minimumHeight) {
+                errors += "بازه قد پروفایل معتبر نیست."
+            }
         }
 
         profile.bodyDimensions.valuesCm.forEach { (key, value) ->
