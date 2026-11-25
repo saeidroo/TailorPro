@@ -252,6 +252,20 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun lineWhollyNearButOutsideVerticalGuideDoesNotFabricateIntersections() {
+        val edge = PatternEdge("near-guide-line-no-hit", listOf(
+            PatternSegment.Line(
+                PatternPointCm(2e-9, 0.0),
+                PatternPointCm(5e-9, 3.0)
+            )
+        ))
+
+        assertTrue(
+            PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 0.0).isEmpty()
+        )
+    }
+
+    @Test
     fun verticalGuideDeduplicatesAnExactSharedEndpointAcrossAdjacentSegments() {
         val shared = PatternPointCm(2.0, 3.0)
         val edge = PatternEdge("shared-guide-vertex", listOf(
