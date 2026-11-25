@@ -120,6 +120,26 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun mergesSameContactReportedByAdjacentCubicSegments() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.3, 0.0),
+            PatternPointCm(0.7, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0), PatternPointCm(1.3, 0.0),
+            PatternPointCm(1.7, 0.0), PatternPointCm(2.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first, second), PatternRigidTransform2D(),
+            listOf(line(1.0, -1.0, 1.0, 1.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(1.0, result.contacts.single().point.x, 1e-8)
+        assertEquals(0.0, result.contacts.single().point.y, 1e-8)
+    }
+
+    @Test
     fun cubicCubicPairRemainsAmbiguous() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
