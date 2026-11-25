@@ -135,6 +135,14 @@ class CatalogValidationTest {
     }
 
     @Test
+    fun measurementCatalogKeepsBodyGarmentAndLegacyKindsExplicitlySeparated() {
+        assertEquals(67, MeasurementCatalog.fields.size)
+        assertEquals(62, MeasurementCatalog.fields.count { it.kind == MeasurementValueKind.BODY })
+        assertEquals(4, MeasurementCatalog.fields.count { it.kind == MeasurementValueKind.GARMENT })
+        assertEquals(1, MeasurementCatalog.fields.count { it.kind == MeasurementValueKind.LEGACY })
+    }
+
+    @Test
     fun activeMeasurementEntryCatalogExcludesLegacyOnlyCombinedField() {
         assertTrue(MeasurementCatalog.entryFields.all { it.kind == MeasurementValueKind.BODY })
         assertFalse(MeasurementCatalog.entryFields.any {
