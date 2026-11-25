@@ -46,7 +46,10 @@ object CustomerPatternDraftAdapter {
         buildMap {
             newestFirst.asReversed().forEach { sessionValues ->
                 sessionValues
-                    .filterValues { it.isFinite() && it > 0.0 && it <= 500.0 }
+                    .filter { (key, value) ->
+                        MeasurementCatalog.definition(key).kind == MeasurementValueKind.BODY &&
+                            value.isFinite() && value > 0.0 && value <= 500.0
+                    }
                     .forEach { (key, value) -> put(key, value) }
             }
         }

@@ -334,6 +334,23 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun garmentDimensionsNeverEnterMergedBodyMeasurementHistory() {
+        val sessions = listOf(
+            mapOf(
+                GarmentMeasurementKey.BUST to 92.0,
+                GarmentMeasurementKey.DRESS_LENGTH to 65.0,
+                GarmentMeasurementKey.HEM to 120.0
+            )
+        )
+
+        val merged = CustomerPatternDraftAdapter.mergeHistory(sessions)
+
+        assertEquals(mapOf(GarmentMeasurementKey.BUST to 92.0), merged)
+        assertFalse(merged.containsKey(GarmentMeasurementKey.DRESS_LENGTH))
+        assertFalse(merged.containsKey(GarmentMeasurementKey.HEM))
+    }
+
+    @Test
     fun invalidNewestHistoryValuesDoNotMaskOlderValidMeasurements() {
         val older = mapOf(
             GarmentMeasurementKey.BUST to 90.0,
