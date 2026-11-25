@@ -39,8 +39,10 @@ https://store.astm.org/products-services/standards-and-publications/standards/te
 صفحه‌های رسمی منتخب:
 - زنانه Misses: https://store.astm.org/d5585-21.html
 - مردانه: https://store.astm.org/d6240_d6240m-24a.html
+- پسران Regular/Slim: https://store.astm.org/d6458_d6458m-19.html
+- دختران Regular/Slim/Plus: https://store.astm.org/d6192_d6192m-19r23.html
 - خردسال: https://store.astm.org/d8521-23.html
-- نوزاد: https://store.astm.org/d4910-08.html
+- نوزاد (ویرایش جاری): https://store.astm.org/d4910_d4910m-23e01.html
 
 ## ۳. هشدار درباره استانداردهای قدیمی یا منسوخ
 
