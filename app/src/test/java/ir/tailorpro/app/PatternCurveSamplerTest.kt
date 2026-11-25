@@ -1436,4 +1436,48 @@ class PatternCurveSamplerTest {
         )
     }
 
+
+    @Test
+    fun lineCubicPreservesExactContactsAndRejectsOutsideStartOnReversedLine() {
+        val line = PatternSegment.Line(
+            PatternPointCm(1.0, 0.0), PatternPointCm(0.0, 0.0)
+        )
+        val atStart = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, -1.0),
+            PatternPointCm(1.0, -1.0 / 3.0),
+            PatternPointCm(1.0, 1.0 / 3.0),
+            PatternPointCm(1.0, 1.0)
+        )
+        val atEnd = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -1.0),
+            PatternPointCm(0.0, -1.0 / 3.0),
+            PatternPointCm(0.0, 1.0 / 3.0),
+            PatternPointCm(0.0, 1.0)
+        )
+        val justOutsideStartX = 1.0 + 1e-15
+        val outsideStart = PatternSegment.CubicBezier(
+            PatternPointCm(justOutsideStartX, -1.0),
+            PatternPointCm(justOutsideStartX, -1.0 / 3.0),
+            PatternPointCm(justOutsideStartX, 1.0 / 3.0),
+            PatternPointCm(justOutsideStartX, 1.0)
+        )
+
+        val startResult = PatternCurveSampler.intersectLineWithCubicCm(line, atStart)
+        val endResult = PatternCurveSampler.intersectLineWithCubicCm(line, atEnd)
+        val outsideResult = PatternCurveSampler.intersectLineWithCubicCm(line, outsideStart)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, startResult.status)
+        assertEquals(1, startResult.intersections.size)
+        assertEquals(0.0, startResult.intersections.single().lineParameter, 0.0)
+        assertEquals(1.0, startResult.intersections.single().point.x, 0.0)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, endResult.status)
+        assertEquals(1, endResult.intersections.size)
+        assertEquals(1.0, endResult.intersections.single().lineParameter, 0.0)
+        assertEquals(0.0, endResult.intersections.single().point.x, 0.0)
+
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, outsideResult.status)
+        assertTrue(outsideResult.intersections.isEmpty())
+    }
+
 }
