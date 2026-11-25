@@ -287,14 +287,32 @@ object PatternWalkingContactSolver {
             val deltaU = -cross(dx, dy, a.x, a.y) / determinant
             val nextT = t + deltaT
             val nextU = u + deltaU
-            if (nextT !in minT..maxT || nextU !in minU..maxU) return null
-            t = nextT
-            u = nextU
+            // ریشه‌ای که دقیقاً روی مرز دو زیر‌بازه است ممکن است به‌علت
+            // گردکردن IEEE-754 چند ULP بیرون بازه دیده شود. فقط همین
+            // خطای بسیار کوچک مجاز به اصلاح است؛ گام واقعیِ خارج از بازه
+            // همچنان رد می‌شود تا نیوتن از شاخه‌ای دیگر ریشه نگیرد.
+            val boundedT = clampWithinParameterRoundoff(nextT, minT, maxT) ?: return null
+            val boundedU = clampWithinParameterRoundoff(nextU, minU, maxU) ?: return null
+            t = boundedT
+            u = boundedU
         }
         val p = cubicPoint(first, t)
         val q = cubicPoint(second, u)
         if (p.distanceTo(q) > tolerance) return null
         return Triple(t, u, PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0))
+    }
+
+    private fun clampWithinParameterRoundoff(
+        value: Double,
+        minimum: Double,
+        maximum: Double
+    ): Double? {
+        if (!value.isFinite()) return null
+        val roundoffWindow = 64.0 * Math.ulp(1.0)
+        if (value < minimum - roundoffWindow || value > maximum + roundoffWindow) {
+            return null
+        }
+        return value.coerceIn(minimum, maximum)
     }
 
     private fun cubicDerivative(
