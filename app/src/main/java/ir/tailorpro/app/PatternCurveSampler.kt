@@ -1162,6 +1162,31 @@ object PatternCurveSampler {
         return ArcLengthMeasurement(totalLength, totalError, allConverged, evaluations)
     }
 
+    /**
+     * نمونه‌برداری طول قوس از انتهای لبه؛ جهت مماس نیز در جهت پیمایش معکوس است.
+     * هندسه اصلی تغییر نمی‌کند و عدم همگرایی/خروج از محدوده را همانند API اصلی رد می‌کند.
+     */
+    fun sampleAtArcLengthOffsetFromEnd(
+        edge: PatternEdge,
+        offsetCm: Double,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): ArcLengthSample {
+        val reversed = edge.copy(
+            segments = edge.segments.asReversed().map { segment ->
+                when (segment) {
+                    is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
+                    is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                        segment.end, segment.control2, segment.control1, segment.start
+                    )
+                }
+            }
+        )
+        return sampleAtArcLengthOffset(
+            reversed, offsetCm, absoluteToleranceCm, maxDepth
+        )
+    }
+
     private fun integrateCubicSpeed(
         curve: PatternSegment.CubicBezier,
         tolerance: Double,
