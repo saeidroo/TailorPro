@@ -1574,3 +1574,22 @@ class PatternCurveSamplerTest {
         assertEquals(1.0, halfway.tangentX, 1e-9)
     }
 }
+
+
+    @Test
+    fun arcLengthSamplingFromEndReversesPathAndTangentWithoutChangingLength() {
+        val edge = PatternEdge("reversed-walking-path", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)),
+            PatternSegment.Line(PatternPointCm(3.0, 0.0), PatternPointCm(3.0, 4.0))
+        ))
+
+        val forward = PatternCurveSampler.sampleAtArcLengthOffset(edge, 5.0)
+        val backward = PatternCurveSampler.sampleAtArcLengthOffsetFromEnd(edge, 2.0)
+
+        assertTrue(backward.converged)
+        assertEquals(7.0, backward.totalLengthCm, 1e-9)
+        assertEquals(forward.point.x, backward.point.x, 1e-9)
+        assertEquals(forward.point.y, backward.point.y, 1e-9)
+        assertEquals(0.0, backward.tangentX, 1e-9)
+        assertEquals(-1.0, backward.tangentY, 1e-9)
+    }
