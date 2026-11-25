@@ -140,6 +140,24 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun doesNotMergeDistinctContactsCloserThanSpatialTolerance() {
+        val result = PatternWalkingContactSolver.solve(
+            listOf(
+                line(0.0, 0.0, 2.0, 0.0),
+                line(0.0, 5e-8, 2.0, 5e-8)
+            ),
+            PatternRigidTransform2D(),
+            listOf(line(1.0, -1.0, 1.0, 1.0)),
+            PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.MULTIPLE_CONTACTS, result.status)
+        assertEquals(2, result.contacts.size)
+        assertEquals(0, result.contacts[0].firstSegmentIndex)
+        assertEquals(1, result.contacts[1].firstSegmentIndex)
+        assertTrue(result.contacts[0].point.distanceTo(result.contacts[1].point) < 1e-7)
+    }
+
+    @Test
     fun provesNoContactWhenCubicControlBoundsAreDisjoint() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),

@@ -84,13 +84,24 @@ object PatternWalkingContactSolver {
             }
         }
 
-        // ادغام بر اساس فاصله واقعی، نه bucket؛ bucket بندی می‌توانست
-        // دو نقطه نزدیک در دو سوی مرز خانه را جدا نگه دارد.
+        // نزدیکی هندسی به‌تنهایی برای ادغام کافی نیست: دو تماس مجزا
+        // ممکن است از تلرانس به هم نزدیک‌تر باشند. هر دو پارامتر مسیر باید
+        // نیز یک موقعیت واحد را نشان دهند (همان قطعه یا دو سرِ قطعات مجاور).
         val distinct = mutableListOf<PatternWalkingContact>()
         contacts.sortedWith(compareBy<PatternWalkingContact> { it.point.x }.thenBy { it.point.y })
             .forEach { candidate ->
-                val existingIndex = distinct.indexOfFirst {
-                    it.point.distanceTo(candidate.point) <= toleranceCm
+                val existingIndex = distinct.indexOfFirst { existing ->
+                    existing.point.distanceTo(candidate.point) <= toleranceCm &&
+                        samePathLocation(
+                            existing.firstSegmentIndex, existing.firstParameter,
+                            candidate.firstSegmentIndex, candidate.firstParameter,
+                            movingPath.size
+                        ) &&
+                        samePathLocation(
+                            existing.secondSegmentIndex, existing.secondParameter,
+                            candidate.secondSegmentIndex, candidate.secondParameter,
+                            fixedPath.size
+                        )
                 }
                 if (existingIndex < 0) {
                     distinct += candidate
@@ -123,6 +134,28 @@ object PatternWalkingContactSolver {
             else -> PatternWalkingContactStatus.NO_CONTACT
         }
         return PatternWalkingContactResult(status, distinct, unsupported)
+    }
+
+    private fun samePathLocation(
+        firstSegmentIndex: Int,
+        firstParameter: Double,
+        secondSegmentIndex: Int,
+        secondParameter: Double,
+        segmentCount: Int
+    ): Boolean {
+        val parameterTolerance = 1e-8
+        if (firstSegmentIndex == secondSegmentIndex) {
+            return kotlin.math.abs(firstParameter - secondParameter) <= parameterTolerance
+        }
+        return when {
+            secondSegmentIndex == firstSegmentIndex + 1 ->
+                firstParameter >= 1.0 - parameterTolerance &&
+                    secondParameter <= parameterTolerance
+            firstSegmentIndex == secondSegmentIndex + 1 ->
+                secondParameter >= 1.0 - parameterTolerance &&
+                    firstParameter <= parameterTolerance
+            else -> false
+        }
     }
 
     private data class CubicContactSearchResult(
