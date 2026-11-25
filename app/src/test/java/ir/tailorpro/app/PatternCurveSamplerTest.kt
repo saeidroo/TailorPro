@@ -1522,4 +1522,26 @@ class PatternCurveSamplerTest {
         assertTrue(outsideResult.intersections.isEmpty())
     }
 
+
+    @Test
+    fun arcLengthMeasuresStitchPathWithoutAddingSeamAllowance() {
+        val edge = PatternEdge(
+            "seam-allowance-metadata",
+            listOf(
+                PatternSegment.Line(
+                    PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0)
+                ),
+                PatternSegment.Line(
+                    PatternPointCm(3.0, 0.0), PatternPointCm(3.0, 4.0)
+                )
+            ),
+            seamAllowanceCm = 1.5
+        )
+
+        val measured = PatternCurveSampler.measureArcLengthCm(edge)
+
+        assertEquals(7.0, measured.lengthCm, 1e-12)
+        assertTrue(measured.converged)
+    }
+
 }
