@@ -218,6 +218,50 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun cubicCubicEndpointTouchIsReportedOnce() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 1.0), PatternPointCm(3.0, 1.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 1.0), PatternPointCm(4.0, 1.0),
+            PatternPointCm(5.0, 0.0), PatternPointCm(6.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first), PatternRigidTransform2D(),
+            listOf(second), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(3.0, result.contacts.single().point.x, 1e-7)
+        assertEquals(1.0, result.contacts.single().point.y, 1e-7)
+        assertEquals(1.0, result.contacts.single().firstParameter, 1e-7)
+        assertEquals(0.0, result.contacts.single().secondParameter, 1e-7)
+    }
+
+    @Test
+    fun cubicCubicCrossingsAreFoundAfterRigidTransforms() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, -1.0),
+            PatternPointCm(2.0, -1.0), PatternPointCm(3.0, 1.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first), PatternRigidTransform2D(translateXcm = 7.0, translateYcm = -2.0),
+            listOf(second), PatternRigidTransform2D(translateXcm = 7.0, translateYcm = -2.0)
+        )
+        assertEquals(PatternWalkingContactStatus.MULTIPLE_CONTACTS, result.status)
+        assertEquals(2, result.contacts.size)
+        assertEquals(7.2752551, result.contacts.first().point.x, 1e-5)
+        assertEquals(-1.0, result.contacts.first().point.y, 1e-5)
+        assertEquals(9.7247449, result.contacts.last().point.x, 1e-5)
+        assertEquals(-1.0, result.contacts.last().point.y, 1e-5)
+    }
+
+    @Test
     fun coincidentCubicCurvesRemainAmbiguous() {
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
