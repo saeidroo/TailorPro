@@ -491,6 +491,64 @@ object PatternGeometryMetrics {
         }
     }
 
+    /**
+     * مسیرهای چندلبه‌ای درز را با طول قوس تطبیقی می‌سنجد و آزادی طراحی‌شده را
+     * به‌صورت صریح حفظ می‌کند. در صورت عدم همگرایی هر لبه، نتیجه صادر نمی‌شود.
+     */
+    fun checkSeamJoinArcLengths(
+        document: TailorPatternDocument,
+        toleranceCm: Double = DEFAULT_SEAM_LENGTH_TOLERANCE_CM,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): List<SeamJoinCheck> {
+        require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
+            "toleranceCm must be finite and non-negative"
+        }
+        require(absoluteToleranceCm.isFinite() && absoluteToleranceCm > 0.0) {
+            "absoluteToleranceCm must be finite and positive"
+        }
+        require(maxDepth in 0..30) { "maxDepth must be between 0 and 30" }
+
+        val pieces = document.pieces.groupBy { it.id }
+        fun pathLength(path: PatternSeamPath, joinId: String): Double {
+            require(path.edges.isNotEmpty()) { "مسیر درز $joinId خالی است." }
+            return path.edges.sumOf { ref ->
+                val piece = pieces[ref.pieceId]?.singleOrNull()
+                    ?: throw IllegalArgumentException("قطعه مرجع در مسیر درز پیدا نشد یا یکتا نیست: ${ref.pieceId}")
+                val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
+                    ?: throw IllegalArgumentException(
+                        "لبه مرجع در مسیر درز پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}"
+                    )
+                val measurement = edgeArcLengthMeasurementCm(
+                    edge, absoluteToleranceCm, maxDepth
+                )
+                require(measurement.converged && measurement.estimatedAbsoluteErrorCm.isFinite()) {
+                    "اندازه‌گیری طول قوس در مسیر درز $joinId همگرا نشد: ${ref.pieceId}/${ref.edgeId}"
+                }
+                measurement.lengthCm
+            }
+        }
+
+        return document.seamJoins.map { join ->
+            require(join.expectedEaseCm.isFinite()) {
+                "مقدار آزادی درز معتبر نیست: ${join.id}"
+            }
+            val firstLength = pathLength(join.firstPath, join.id)
+            val secondLength = pathLength(join.secondPath, join.id)
+            val actualEase = secondLength - firstLength
+            val easeDifference = abs(actualEase - join.expectedEaseCm)
+            SeamJoinCheck(
+                seamJoinId = join.id,
+                firstPathLengthCm = firstLength,
+                secondPathLengthCm = secondLength,
+                actualEaseCm = actualEase,
+                expectedEaseCm = join.expectedEaseCm,
+                easeDifferenceCm = easeDifference,
+                withinTolerance = easeDifference <= toleranceCm
+            )
+        }
+    }
+
     private fun flatten(curve: PatternSegment.CubicBezier, steps: Int): List<PatternPointCm> =
         (0..steps).map { step ->
             val t = step.toDouble() / steps
