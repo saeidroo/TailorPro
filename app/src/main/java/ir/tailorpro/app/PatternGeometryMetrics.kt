@@ -517,6 +517,7 @@ object PatternGeometryMetrics {
         fun pathLength(path: PatternSeamPath, joinId: String): Double {
             require(path.edges.isNotEmpty()) { "مسیر درز $joinId خالی است." }
             var previousEnd: PatternPointCm? = null
+            var previousPieceId: String? = null
             var totalLength = 0.0
             path.edges.forEach { ref ->
                 val piece = pieces[ref.pieceId]?.singleOrNull()
@@ -528,11 +529,13 @@ object PatternGeometryMetrics {
                 require(edge.segments.isNotEmpty()) {
                     "لبه مسیر درز خالی است: ${ref.pieceId}/${ref.edgeId}"
                 }
-                val edgeStart = edge.segments.first().start
-                val edgeEnd = edge.segments.last().end
-                previousEnd?.let { endpoint ->
-                    require(endpoint.distanceTo(edgeStart) <= pathJoinToleranceCm) {
-                        "لبه‌های متوالی مسیر درز $joinId به هم متصل نیستند؛ جهت و ترتیب لبه‌ها را بررسی کنید."
+                val edgeStart = if (ref.reversed) edge.segments.last().end else edge.segments.first().start
+                val edgeEnd = if (ref.reversed) edge.segments.first().start else edge.segments.last().end
+                // هر قطعه الگو مختصات محلی خودش را دارد؛ اتصال بین قطعات مستقل
+                // تا زمان تعریف تبدیل مختصات، قابل بررسی مستقیم نیست.
+                if (previousEnd != null && previousPieceId == ref.pieceId) {
+                    require(previousEnd!!.distanceTo(edgeStart) <= pathJoinToleranceCm) {
+                        "لبه‌های متوالی مسیر درز $joinId در قطعه ${ref.pieceId} متصل نیستند؛ جهت پیمایش را بررسی کنید."
                     }
                 }
                 val measurement = edgeArcLengthMeasurementCm(
@@ -544,6 +547,7 @@ object PatternGeometryMetrics {
                 totalLength += measurement.lengthCm
                 require(totalLength.isFinite()) { "طول مسیر درز $joinId از محدوده عددی خارج شد." }
                 previousEnd = edgeEnd
+                previousPieceId = ref.pieceId
             }
             return totalLength
         }
