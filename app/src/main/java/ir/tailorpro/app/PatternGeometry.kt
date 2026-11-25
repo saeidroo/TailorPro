@@ -513,7 +513,15 @@ data class PatternSeamPair(
     val secondEdgeId: String
 )
 
-data class PatternSeamEdgeRef(val pieceId: String, val edgeId: String)
+/**
+ * ارجاع به یک لبه در مسیر درز. در صورت reversed=true لبه از انتها به ابتدا پیمایش می‌شود.
+ * مختصات هر قطعه مستقل است؛ اتصال بین دو قطعه متفاوت بدون تبدیل مختصات قابل اثبات نیست.
+ */
+data class PatternSeamEdgeRef(
+    val pieceId: String,
+    val edgeId: String,
+    val reversed: Boolean = false
+)
 
 /** A seam path may span multiple pieces, e.g. front + back armholes. */
 data class PatternSeamPath(val edges: List<PatternSeamEdgeRef>)
