@@ -394,6 +394,59 @@ object PatternGeometryMetrics {
     }
 
     /**
+     * جفت‌درزها را با طول قوس تطبیقی می‌سنجد؛ برخلاف گزارش چندپاره‌خطی،
+     * برای منحنی‌ها دقت انتگرال‌گیری و وضعیت همگرایی را کنترل می‌کند.
+     */
+    fun checkPairedSeamArcLengths(
+        document: TailorPatternDocument,
+        toleranceCm: Double = DEFAULT_SEAM_LENGTH_TOLERANCE_CM,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): List<SeamLengthCheck> {
+        require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
+            "toleranceCm must be finite and non-negative"
+        }
+        require(absoluteToleranceCm.isFinite() && absoluteToleranceCm > 0.0) {
+            "absoluteToleranceCm must be finite and positive"
+        }
+        require(maxDepth in 0..30) { "maxDepth must be between 0 and 30" }
+
+        val pieces = document.pieces.groupBy { it.id }
+        fun referencedEdge(pieceId: String, edgeId: String): PatternEdge {
+            val piece = pieces[pieceId]?.singleOrNull()
+                ?: throw IllegalArgumentException("قطعه مرجع در جفت درز پیدا نشد یا یکتا نیست: $pieceId")
+            return piece.edges.singleOrNull { it.id == edgeId }
+                ?: throw IllegalArgumentException("لبه مرجع در جفت درز پیدا نشد یا یکتا نیست: $pieceId/$edgeId")
+        }
+        fun measuredLength(edge: PatternEdge, pairId: String): Double {
+            val measurement = edgeArcLengthMeasurementCm(
+                edge, absoluteToleranceCm, maxDepth
+            )
+            require(measurement.converged && measurement.estimatedErrorCm.isFinite()) {
+                "اندازه‌گیری طول قوس در جفت درز $pairId همگرا نشد."
+            }
+            return measurement.lengthCm
+        }
+
+        return document.seamPairs.map { pair ->
+            val firstLength = measuredLength(
+                referencedEdge(pair.firstPieceId, pair.firstEdgeId), pair.id
+            )
+            val secondLength = measuredLength(
+                referencedEdge(pair.secondPieceId, pair.secondEdgeId), pair.id
+            )
+            val difference = abs(firstLength - secondLength)
+            SeamLengthCheck(
+                seamPairId = pair.id,
+                firstLengthCm = firstLength,
+                secondLengthCm = secondLength,
+                differenceCm = difference,
+                withinTolerance = difference <= toleranceCm
+            )
+        }
+    }
+
+    /**
      * Measures multi-edge joins, with secondPath expected to exceed firstPath
      * by expectedEaseCm. This supports sleeve-cap versus combined front/back armhole.
      */
