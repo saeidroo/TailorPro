@@ -251,7 +251,10 @@ object PatternWalkingContactSolver {
         }
 
         val uniqueRoots = roots.sorted().fold(mutableListOf<Double>()) { acc, root ->
-            if (acc.isEmpty() || kotlin.math.abs(root - acc.last()) > 1e-8) acc += root
+            val previous = acc.lastOrNull()
+            val ulpWindow = if (previous == null) 0.0 else
+                64.0 * maxOf(Math.ulp(previous), Math.ulp(root))
+            if (previous == null || kotlin.math.abs(root - previous) > ulpWindow) acc += root
             acc
         }
         return uniqueRoots.mapNotNull { t ->
