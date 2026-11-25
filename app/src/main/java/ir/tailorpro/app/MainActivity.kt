@@ -397,9 +397,27 @@ private fun FabricCalculatorPage(
     val editedMeasurementKeys = remember(selectedCustomerId) {
         mutableSetOf<GarmentMeasurementKey>()
     }
-    val parsedMeasurementValues = measurementValues.mapNotNull { (key, raw) ->
+    val garmentDimensionProfile = GarmentDimensionPolicy.profileFor(selectedGarment)
+    val dimensionModes = remember(selectedGarment.id) {
+        mutableStateMapOf<GarmentMeasurementKey, GarmentDimensionMode>()
+    }
+    val rawMeasurementValues = measurementValues.mapNotNull { (key, raw) ->
         raw.toDoubleOrNull()?.let { key to it }
     }.toMap()
+    val parsedMeasurementValues = buildMap {
+        putAll(rawMeasurementValues)
+        garmentDimensionProfile.rules.forEach { (key, rule) ->
+            val mode = dimensionModes[key] ?: GarmentDimensionMode.NORMAL
+            if (mode == GarmentDimensionMode.NORMAL) {
+                remove(key)
+                val resolved = GarmentDimensionPolicy.resolve(rule, mode)
+                if (resolved.isValid) put(key, requireNotNull(resolved.valueCm))
+            } else {
+                val resolved = GarmentDimensionPolicy.resolve(rule, mode, rawMeasurementValues[key])
+                if (resolved.isValid) put(key, requireNotNull(resolved.valueCm)) else remove(key)
+            }
+        }
+    }
     val patternProfile = PatternEngineCatalog.profileFor(selectedGarment)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),
@@ -591,16 +609,55 @@ private fun FabricCalculatorPage(
                         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(section.title, color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             sectionFields.forEach { field ->
+                                val dimensionRule = garmentDimensionProfile.rules[field.key]
+                                val selectedMode = dimensionModes[field.key] ?: GarmentDimensionMode.NORMAL
+                                if (dimensionRule != null) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilterChip(
+                                            selected = selectedMode == GarmentDimensionMode.NORMAL,
+                                            onClick = {
+                                                dimensionModes[field.key] = GarmentDimensionMode.NORMAL
+                                                patternMessage = ""
+                                                validationMessages = emptyList()
+                                                validationPassed = false
+                                            },
+                                            label = { Text("اندازه نرمال") }
+                                        )
+                                        FilterChip(
+                                            selected = selectedMode == GarmentDimensionMode.CUSTOM,
+                                            onClick = {
+                                                dimensionModes[field.key] = GarmentDimensionMode.CUSTOM
+                                                patternMessage = ""
+                                                validationMessages = emptyList()
+                                                validationPassed = false
+                                            },
+                                            label = { Text("اندازه دلخواه") }
+                                        )
+                                    }
+                                }
                                 OutlinedTextField(
-                                    value = measurementValues[field.key] ?: "",
-                                    onValueChange = { raw ->
-                                        measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
-                                        patternMessage = ""
-                                        validationMessages = emptyList()
-                                        validationPassed = false
+                                    value = if (dimensionRule != null && selectedMode == GarmentDimensionMode.NORMAL) {
+                                        dimensionRule.normalValueCm?.toString().orEmpty()
+                                    } else {
+                                        measurementValues[field.key] ?: ""
                                     },
+                                    onValueChange = { raw ->
+                                        if (dimensionRule == null || selectedMode == GarmentDimensionMode.CUSTOM) {
+                                            measurementValues[field.key] = normalizeMeasurementInput(raw).take(7)
+                                            patternMessage = ""
+                                            validationMessages = emptyList()
+                                            validationPassed = false
+                                        }
+                                    },
+                                    enabled = dimensionRule == null || selectedMode == GarmentDimensionMode.CUSTOM,
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text(field.key.label) },
+                                    label = {
+                                        Text(
+                                            if (dimensionRule != null && selectedMode == GarmentDimensionMode.CUSTOM) {
+                                                "${field.key.label} (سانتی‌متر)"
+                                            } else field.key.label
+                                        )
+                                    },
                                     supportingText = { Text(field.instruction, fontSize = 9.sp) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

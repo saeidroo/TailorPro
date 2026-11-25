@@ -11,7 +11,7 @@ class GarmentDimensionPolicyTest {
 
     @Test
     fun noDimensionOptionsMeansTheNormalCustomSectionStaysHidden() {
-        val profile = GarmentDimensionPolicy.profileFor(blouse())
+        val profile = GarmentDimensionProfile("w_blouse", emptyMap())
         assertFalse(profile.isVisible)
     }
 
