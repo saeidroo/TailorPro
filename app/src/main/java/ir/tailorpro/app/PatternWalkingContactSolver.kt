@@ -76,13 +76,33 @@ object PatternWalkingContactSolver {
             }
         }
 
-        val distinct = contacts.distinctBy {
-            Triple(
-                (it.point.x / toleranceCm).toLong(),
-                (it.point.y / toleranceCm).toLong(),
-                it.status
-            )
-        }
+        // ادغام بر اساس فاصله واقعی، نه bucket؛ bucket بندی می‌توانست
+        // دو نقطه نزدیک در دو سوی مرز خانه را جدا نگه دارد.
+        val distinct = mutableListOf<PatternWalkingContact>()
+        contacts.sortedWith(compareBy<PatternWalkingContact> { it.point.x }.thenBy { it.point.y })
+            .forEach { candidate ->
+                val existingIndex = distinct.indexOfFirst {
+                    it.point.distanceTo(candidate.point) <= toleranceCm
+                }
+                if (existingIndex < 0) {
+                    distinct += candidate
+                } else {
+                    val existing = distinct[existingIndex]
+                    val conservativeStatus = when {
+                        existing.status == PatternWalkingContactStatus.AMBIGUOUS ||
+                            candidate.status == PatternWalkingContactStatus.AMBIGUOUS ->
+                            PatternWalkingContactStatus.AMBIGUOUS
+                        existing.status == PatternWalkingContactStatus.OVERLAPPING ||
+                            candidate.status == PatternWalkingContactStatus.OVERLAPPING ->
+                            PatternWalkingContactStatus.OVERLAPPING
+                        existing.status == PatternWalkingContactStatus.TOUCHING ||
+                            candidate.status == PatternWalkingContactStatus.TOUCHING ->
+                            PatternWalkingContactStatus.TOUCHING
+                        else -> PatternWalkingContactStatus.CROSSING
+                    }
+                    distinct[existingIndex] = existing.copy(status = conservativeStatus)
+                }
+            }
         val status = when {
             unsupported > 0 || distinct.any { it.status == PatternWalkingContactStatus.AMBIGUOUS } ->
                 PatternWalkingContactStatus.AMBIGUOUS
