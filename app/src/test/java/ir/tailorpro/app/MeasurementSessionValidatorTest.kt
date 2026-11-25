@@ -1,0 +1,182 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MeasurementSessionValidatorTest {
+    private fun session(
+        status: MeasurementSessionStatus = MeasurementSessionStatus.IN_PROGRESS
+    ) = MeasurementSession(
+        sessionId = "session-1",
+        customerId = 12L,
+        capturedAt = 1_800_000_000_000L,
+        schemaVersion = 1,
+        method = MeasurementCaptureMethod.BODY_TAPE,
+        posture = MeasurementPosture.STANDING,
+        status = status
+    )
+
+    private fun observation(
+        key: GarmentMeasurementKey,
+        value: Double = 20.0,
+        side: MeasurementSide? = null,
+        origin: MeasurementObservationOrigin = MeasurementObservationOrigin.DIRECT,
+        correctionNote: String? = null,
+        sessionId: String = "session-1",
+        id: String = key.name
+    ) = MeasurementObservation(
+        observationId = id,
+        sessionId = sessionId,
+        measurementKey = key,
+        valueCm = value,
+        side = side,
+        origin = origin,
+        correctionNote = correctionNote
+    )
+
+    @Test
+    fun acceptsAValidScalarBodyObservation() {
+        val result = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.BUST, 92.5))
+        )
+        assertTrue(result.isValid)
+        assertTrue(result.warnings.isEmpty())
+    }
+
+    @Test
+    fun rejectsObservationsFromAnotherSession() {
+        val result = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.BUST, sessionId = "other"))
+        )
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun rejectsInvalidValuesAndNonBodyFields() {
+        val result = MeasurementSessionValidator.validate(
+            session(),
+            listOf(
+                observation(GarmentMeasurementKey.BUST, Double.NaN),
+                observation(GarmentMeasurementKey.DRESS_LENGTH, 65.0, id = "garment-length")
+            )
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("عدد مثبت") })
+        assertTrue(result.errors.any { it.contains("ابعاد لباس") })
+    }
+
+    @Test
+    fun leftAndRightValuesRemainIndependentAndWarnWhenCounterpartIsMissing() {
+        val left = observation(
+            GarmentMeasurementKey.SIDE_LENGTH_LEFT, 19.5, MeasurementSide.LEFT
+        )
+        val result = MeasurementSessionValidator.validate(session(), listOf(left))
+        assertTrue(result.isValid)
+        assertTrue(result.warnings.any { it.contains("سمت مقابل") })
+
+        val both = MeasurementSessionValidator.validate(
+            session(),
+            listOf(
+                left,
+                observation(GarmentMeasurementKey.SIDE_LENGTH_RIGHT, 21.0, MeasurementSide.RIGHT)
+            )
+        )
+        assertTrue(both.isValid)
+        assertTrue(both.warnings.isEmpty())
+    }
+
+    @Test
+    fun completeSessionCannotContainUnpairedSideMeasurement() {
+        val result = MeasurementSessionValidator.validate(
+            session(MeasurementSessionStatus.COMPLETE),
+            listOf(observation(
+                GarmentMeasurementKey.SIDE_LENGTH_LEFT, 19.5, MeasurementSide.LEFT
+            ))
+        )
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun completeSessionCannotPromoteUnclassifiedLegacyData() {
+        val result = MeasurementSessionValidator.validate(
+            session(MeasurementSessionStatus.COMPLETE),
+            listOf(observation(
+                GarmentMeasurementKey.BUST, 92.0,
+                origin = MeasurementObservationOrigin.LEGACY_UNCLASSIFIED
+            ))
+        )
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun correctionRequiresAnExplanation() {
+        val invalid = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(
+                GarmentMeasurementKey.BUST, 92.0,
+                origin = MeasurementObservationOrigin.CORRECTED
+            ))
+        )
+        assertFalse(invalid.isValid)
+
+        val valid = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(
+                GarmentMeasurementKey.BUST, 92.0,
+                origin = MeasurementObservationOrigin.CORRECTED,
+                correctionNote = "اندازه‌گیری مجدد و اصلاح ثبت"
+            ))
+        )
+        assertTrue(valid.isValid)
+    }
+
+    @Test
+    fun rejectsDuplicateMeasurementKeysAndObservationIds() {
+        val result = MeasurementSessionValidator.validate(
+            session(),
+            listOf(
+                observation(GarmentMeasurementKey.BUST, 92.0, id = "same"),
+                observation(GarmentMeasurementKey.BUST, 93.0, id = "same")
+            )
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("بیش از یک بار") })
+        assertTrue(result.errors.any { it.contains("شناسه مشاهده‌ها") })
+    }
+
+    @Test
+    fun requiredKeysAreEvaluatedWithoutInventingMissingValues() {
+        val required = setOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.HIP
+        )
+        val missing = MeasurementSessionValidator.missingRequiredKeys(
+            required,
+            listOf(observation(GarmentMeasurementKey.BUST, 92.0))
+        )
+        assertEquals(setOf(GarmentMeasurementKey.WAIST, GarmentMeasurementKey.HIP), missing)
+    }
+
+    @Test
+    fun rejectsMismatchedSideMetadataAndIncompleteLandmarkPair() {
+        val wrongSide = observation(
+            GarmentMeasurementKey.SIDE_LENGTH_LEFT, 20.0, MeasurementSide.RIGHT
+        )
+        val partialLandmarks = wrongSide.copy(
+            measurementKey = GarmentMeasurementKey.BUST,
+            side = null,
+            startLandmarkId = "neck"
+        )
+        val result = MeasurementSessionValidator.validate(
+            session(), listOf(wrongSide, partialLandmarks)
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("سمت مشاهده") })
+        assertTrue(result.errors.any { it.contains("نقاط ابتدا و انتها") })
+    }
+}

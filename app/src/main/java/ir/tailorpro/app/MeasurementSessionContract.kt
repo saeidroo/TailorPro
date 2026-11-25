@@ -1,0 +1,189 @@
+package ir.tailorpro.app
+
+/**
+ * مدل دامنه‌ای جلسه و مشاهده اندازه‌گیری.
+ *
+ * این مدل مستقل از دیتابیس است تا قرارداد داده پیش از مهاجرت نسخه ۶
+ * قابل آزمون باشد. سوابق قدیمی نباید بدون منشأ به این مدل تبدیل شوند.
+ */
+enum class MeasurementSessionStatus {
+    IN_PROGRESS,
+    COMPLETE,
+    REVIEW_REQUIRED,
+    ARCHIVED
+}
+
+enum class MeasurementCaptureMethod {
+    BODY_TAPE,
+    BODY_SCAN,
+    IMPORTED,
+    UNKNOWN
+}
+
+enum class MeasurementPosture {
+    STANDING,
+    SEATED,
+    OTHER,
+    UNKNOWN
+}
+
+enum class MeasurementSide {
+    LEFT,
+    RIGHT
+}
+
+enum class MeasurementObservationOrigin {
+    DIRECT,
+    CORRECTED,
+    IMPORTED,
+    LEGACY_UNCLASSIFIED
+}
+
+data class MeasurementSession(
+    val sessionId: String,
+    val customerId: Long,
+    val capturedAt: Long,
+    val schemaVersion: Int,
+    val method: MeasurementCaptureMethod,
+    val conditions: String = "",
+    val operatorId: String? = null,
+    val posture: MeasurementPosture = MeasurementPosture.UNKNOWN,
+    val status: MeasurementSessionStatus = MeasurementSessionStatus.IN_PROGRESS
+)
+
+data class MeasurementObservation(
+    val observationId: String,
+    val sessionId: String,
+    val measurementKey: GarmentMeasurementKey,
+    val valueCm: Double,
+    val side: MeasurementSide? = null,
+    val startLandmarkId: String? = null,
+    val endLandmarkId: String? = null,
+    val techniqueId: String? = null,
+    val origin: MeasurementObservationOrigin = MeasurementObservationOrigin.DIRECT,
+    val correctionNote: String? = null
+)
+
+data class MeasurementSessionValidation(
+    val errors: List<String>,
+    val warnings: List<String>
+) {
+    val isValid: Boolean get() = errors.isEmpty()
+}
+
+/**
+ * اعتبارسنجی ساختاری جلسه؛ کامل‌بودن خیاطی فقط با پروفایل نسخه‌دار لباس
+ * قابل سنجش است و این کلاس عمداً آن را حدس نمی‌زند.
+ */
+object MeasurementSessionValidator {
+    private val pairedKeys = mapOf(
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT to GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT to GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT to GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT to GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT,
+        GarmentMeasurementKey.FRONT_STRAP_LEFT to GarmentMeasurementKey.FRONT_STRAP_RIGHT,
+        GarmentMeasurementKey.FRONT_STRAP_RIGHT to GarmentMeasurementKey.FRONT_STRAP_LEFT,
+        GarmentMeasurementKey.SIDE_LENGTH_LEFT to GarmentMeasurementKey.SIDE_LENGTH_RIGHT,
+        GarmentMeasurementKey.SIDE_LENGTH_RIGHT to GarmentMeasurementKey.SIDE_LENGTH_LEFT,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT to GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT to GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT to GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT to GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT,
+        GarmentMeasurementKey.SHOULDER_LENGTH_LEFT to GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT,
+        GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT to GarmentMeasurementKey.SHOULDER_LENGTH_LEFT
+    )
+
+    private val leftKeys = pairedKeys.keys.filter { it.name.endsWith("_LEFT") }.toSet()
+    private val rightKeys = pairedKeys.keys.filter { it.name.endsWith("_RIGHT") }.toSet()
+
+    fun validate(
+        session: MeasurementSession,
+        observations: List<MeasurementObservation>
+    ): MeasurementSessionValidation {
+        val errors = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+
+        if (session.sessionId.isBlank()) errors += "شناسه جلسه نباید خالی باشد."
+        if (session.customerId <= 0L) errors += "شناسه مشتری معتبر نیست."
+        if (session.capturedAt <= 0L) errors += "زمان ثبت جلسه معتبر نیست."
+        if (session.schemaVersion <= 0) errors += "نسخه قرارداد اندازه‌گیری معتبر نیست."
+
+        observations.forEach { observation ->
+            if (observation.sessionId != session.sessionId) {
+                errors += "تمام مشاهده‌ها باید متعلق به همین جلسه باشند."
+            }
+            if (observation.observationId.isBlank()) {
+                errors += "شناسه مشاهده نباید خالی باشد."
+            }
+            if (!observation.valueCm.isFinite() || observation.valueCm <= 0.0 || observation.valueCm > 500.0) {
+                errors += "مقدار هر اندازه باید عدد مثبت و معتبر بر حسب سانتی‌متر باشد."
+            }
+            if (MeasurementCatalog.definition(observation.measurementKey).kind != MeasurementValueKind.BODY) {
+                errors += "ابعاد لباس و کلیدهای قدیمی نمی‌توانند مشاهده اندازه بدن باشند."
+            }
+            if ((observation.startLandmarkId == null) != (observation.endLandmarkId == null)) {
+                errors += "نقاط ابتدا و انتها باید با هم ثبت شوند."
+            }
+            if (observation.startLandmarkId.isNullOrBlank().not() &&
+                observation.startLandmarkId == observation.endLandmarkId) {
+                errors += "نقطه ابتدا و انتها نمی‌توانند یکسان باشند."
+            }
+            if (observation.origin == MeasurementObservationOrigin.CORRECTED &&
+                observation.correctionNote.isNullOrBlank()) {
+                errors += "برای مقدار اصلاح‌شده، علت اصلاح الزامی است."
+            }
+            if (observation.origin != MeasurementObservationOrigin.CORRECTED &&
+                !observation.correctionNote.isNullOrBlank()) {
+                warnings += "علت اصلاح برای مشاهده‌ای ثبت شده که منشأ آن اصلاح‌شده نیست."
+            }
+            val expectedSide = when (observation.measurementKey) {
+                in leftKeys -> MeasurementSide.LEFT
+                in rightKeys -> MeasurementSide.RIGHT
+                else -> null
+            }
+            if (observation.side != expectedSide) {
+                errors += "سمت مشاهده با کلید اندازه‌گیری سازگار نیست."
+            }
+        }
+
+        val duplicateGroups = observations.groupBy { it.measurementKey }
+        duplicateGroups.filterValues { it.size > 1 }.keys.forEach { key ->
+            errors += "اندازه «${key.label}» در یک جلسه بیش از یک بار ثبت شده است."
+        }
+
+        if (observations.map { it.observationId }.toSet().size != observations.size) {
+            errors += "شناسه مشاهده‌ها باید یکتا باشند."
+        }
+
+        val presentKeys = observations.map { it.measurementKey }.toSet()
+        pairedKeys.forEach { (key, counterpart) ->
+            if (key in presentKeys && counterpart !in presentKeys) {
+                warnings += "اندازه سمت مقابل «${counterpart.label}» در این جلسه ثبت نشده است."
+            }
+        }
+
+        if (session.status == MeasurementSessionStatus.COMPLETE &&
+            observations.any { it.origin == MeasurementObservationOrigin.LEGACY_UNCLASSIFIED }) {
+            errors += "سابقه فاقد منشأ مشخص نمی‌تواند جلسه کامل تأییدشده باشد."
+        }
+        if (session.status == MeasurementSessionStatus.COMPLETE && observations.isEmpty()) {
+            errors += "جلسه بدون مشاهده اندازه نمی‌تواند کامل باشد."
+        }
+        if (session.status == MeasurementSessionStatus.COMPLETE &&
+            observations.any { it.measurementKey in pairedKeys } &&
+            pairedKeys.any { (key, counterpart) ->
+                key in presentKeys && counterpart !in presentKeys
+            }) {
+            errors += "برای تأیید جلسه کامل، هر اندازه سمت‌دار باید جفت متناظر خود را داشته باشد."
+        }
+
+        return MeasurementSessionValidation(errors.distinct(), warnings.distinct())
+    }
+
+    /** کلیدهای لازم را فقط از پروفایل معتبر فراخواننده می‌گیرد؛ هیچ پروفایلی حدس زده نمی‌شود. */
+    fun missingRequiredKeys(
+        requiredKeys: Set<GarmentMeasurementKey>,
+        observations: List<MeasurementObservation>
+    ): Set<GarmentMeasurementKey> =
+        requiredKeys - observations.map { it.measurementKey }.toSet()
+}
