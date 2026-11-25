@@ -336,4 +336,27 @@ class PatternWalkingContactSolverTest {
         assertEquals(1.0, result.contacts.single().point.x, 1e-9)
         assertEquals(3.0, result.contacts.single().point.y, 1e-9)
     }
+
+    @Test
+    fun detectsCubicCrossingExactlyOnSubdivisionBoundaryWithoutDuplicates() {
+        val horizontal = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val vertical = PatternSegment.CubicBezier(
+            PatternPointCm(0.5, -1.0), PatternPointCm(0.5, -1.0 / 3.0),
+            PatternPointCm(0.5, 1.0 / 3.0), PatternPointCm(0.5, 1.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(horizontal), PatternRigidTransform2D(),
+            listOf(vertical), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.CROSSING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(0.5, result.contacts.single().point.x, 1e-7)
+        assertEquals(0.0, result.contacts.single().point.y, 1e-7)
+        assertEquals(0.5, result.contacts.single().firstParameter, 1e-7)
+        assertEquals(0.5, result.contacts.single().secondParameter, 1e-7)
+        assertEquals(0, result.unsupportedSegmentPairs)
+    }
 }
