@@ -263,7 +263,38 @@ private fun TailorProApp() {
                             customer = customer,
                             measurements = if (measurementRefresh >= 0) database.getMeasurements(customer.id) else emptyList(),
                             onSave = { values, notes ->
-                                database.addDetailedMeasurement(customer.id, values, notes)
+                                val capturedAt = System.currentTimeMillis()
+                                val sessionId = UUID.randomUUID().toString()
+                                val bodyObservations = values
+                                    .filterKeys { MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY }
+                                    .map { (key, value) ->
+                                        MeasurementObservation(
+                                            observationId = UUID.randomUUID().toString(),
+                                            sessionId = sessionId,
+                                            measurementKey = key,
+                                            valueCm = value,
+                                            side = when {
+                                                key.name.endsWith("_LEFT") -> MeasurementSide.LEFT
+                                                key.name.endsWith("_RIGHT") -> MeasurementSide.RIGHT
+                                                else -> null
+                                            },
+                                            origin = MeasurementObservationOrigin.DIRECT
+                                        )
+                                    }
+                                database.addMeasurementSession(
+                                    session = MeasurementSession(
+                                        sessionId = sessionId,
+                                        customerId = customer.id,
+                                        capturedAt = capturedAt,
+                                        schemaVersion = 1,
+                                        method = MeasurementCaptureMethod.BODY_TAPE,
+                                        posture = MeasurementPosture.UNKNOWN,
+                                        status = MeasurementSessionStatus.IN_PROGRESS
+                                    ),
+                                    observations = bodyObservations,
+                                    legacyValues = values,
+                                    notes = notes
+                                )
                                 measurementRefresh++
                                 page = AppPage.MEASUREMENTS
                             },
