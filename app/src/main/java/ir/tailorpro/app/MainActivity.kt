@@ -267,6 +267,12 @@ private fun TailorProApp() {
                                 measurementRefresh++
                                 page = AppPage.MEASUREMENTS
                             },
+                            onUpdate = { measurementId, values, notes ->
+                                if (database.updateDetailedMeasurement(customer.id, measurementId, values, notes)) {
+                                    measurementRefresh++
+                                }
+                                page = AppPage.MEASUREMENTS
+                            },
                             onBack = { page = AppPage.CUSTOMER_PROFILE }
                         )
                     }
@@ -1720,12 +1726,14 @@ private fun MeasurementsPage(
     customer: TailorCustomer,
     measurements: List<TailorMeasurement>,
     onSave: (Map<GarmentMeasurementKey, Double>, String) -> Unit,
+    onUpdate: (Long, Map<GarmentMeasurementKey, Double>, String) -> Unit,
     onBack: () -> Unit
 ) {
     val activeFields = remember { MeasurementCatalog.entryFields }
     val values = remember(customer.id) { mutableStateMapOf<GarmentMeasurementKey, String>() }
-    var notes by remember { mutableStateOf("") }
-    var measurementError by remember { mutableStateOf("") }
+    var notes by remember(customer.id) { mutableStateOf("") }
+    var measurementError by remember(customer.id) { mutableStateOf("") }
+    var editingMeasurementId by remember(customer.id) { mutableStateOf<Long?>(null) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
@@ -1748,7 +1756,10 @@ private fun MeasurementsPage(
                 Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("ثبت اندازه‌های جدید", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (editingMeasurementId == null) "ثبت اندازه‌های جدید" else "ویرایش سابقه اندازه‌گیری",
+                    color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                )
                 Text(
                     "فقط اندازه‌های لازم را وارد کن؛ خانه‌های خالی ذخیره نمی‌شوند. هر ثبت، سابقه‌ای جداگانه است.",
                     color = MutedBrown,
@@ -1797,9 +1808,12 @@ private fun MeasurementsPage(
                             invalid.isNotEmpty() ->
                                 measurementError = "این اندازه‌ها عدد معتبر بر حسب سانتی‌متر نیستند: ${invalid.joinToString("، ")}"
                             else -> {
-                                onSave(parsed, notes)
+                                val editingId = editingMeasurementId
+                                if (editingId == null) onSave(parsed, notes)
+                                else onUpdate(editingId, parsed, notes)
                                 values.clear()
                                 notes = ""
+                                editingMeasurementId = null
                                 measurementError = ""
                             }
                         }
@@ -1808,7 +1822,7 @@ private fun MeasurementsPage(
                     colors = ButtonDefaults.buttonColors(containerColor = Brown),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("ذخیره اندازه‌گیری")
+                    Text(if (editingMeasurementId == null) "ذخیره اندازه‌گیری جدید" else "ثبت اصلاحات")
                 }
             }
         }
@@ -1830,7 +1844,20 @@ private fun MeasurementsPage(
                     Modifier.fillMaxWidth().padding(13.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(persianDate(item.measuredAt), color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(persianDate(item.measuredAt), color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = {
+                            editingMeasurementId = item.id
+                            values.clear()
+                            item.detailedValues().forEach { (key, value) -> values[key] = value.toString() }
+                            notes = item.notes
+                            measurementError = ""
+                        }) { Text("ویرایش") }
+                    }
                     val savedValues = item.detailedValues()
                     val displayValues = MeasurementCatalog.fields
                         .filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK }
