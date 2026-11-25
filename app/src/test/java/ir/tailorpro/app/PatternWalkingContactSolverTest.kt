@@ -181,6 +181,43 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun cubicCubicTangencyIsKeptAmbiguousRatherThanMisclassified() {
+        val arch = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val tangent = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.5), PatternPointCm(1.0, 1.5),
+            PatternPointCm(2.0, 1.5), PatternPointCm(3.0, 1.5)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(arch), PatternRigidTransform2D(),
+            listOf(tangent), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.status)
+        assertEquals(1, result.unsupportedSegmentPairs)
+    }
+
+    @Test
+    fun overlappingControlBoundsDoNotCreateFalseCubicContact() {
+        val upper = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, 10.0),
+            PatternPointCm(2.0, 10.0), PatternPointCm(3.0, 1.0)
+        )
+        val lower = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, -10.0),
+            PatternPointCm(2.0, -10.0), PatternPointCm(3.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(upper), PatternRigidTransform2D(),
+            listOf(lower), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.NO_CONTACT, result.status)
+        assertTrue(result.contacts.isEmpty())
+        assertEquals(0, result.unsupportedSegmentPairs)
+    }
+
+    @Test
     fun coincidentCubicCurvesRemainAmbiguous() {
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
