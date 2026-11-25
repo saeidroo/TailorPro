@@ -133,23 +133,35 @@ circumference is not back-neck width; bust height is not bust depth; bust-point
 distance is not half bust span; and full waist/bust circumferences are not the
 front/back arcs. Do not add duplicate keys for measurements that already exist.
 
-The remaining measurement-contract gaps identified by this audit are:
+The repository has since added explicit side-specific keys to
+`GarmentMeasurementKey` and `MeasurementCatalog.fields` for front/back
+shoulder slope, front strap, side length, front/back across-shoulder, and
+shoulder length (wearer's LEFT/RIGHT). These definitions are also included in
+`MeasurementCatalog.entryFields`, so they are available to the shared body
+measurement catalog. The existing scalar keys remain for compatibility.
 
-- Front and back shoulder slope are each stored as one scalar. The source
-  compares right and left sides; separate side values and an explicit
-  asymmetry policy are not represented in the current model.
-- Front new strap and side length are each recorded for one selected side.
-  Their instructions ask the operator to note the opposite-side difference,
-  but notes do not provide structured, reproducible asymmetric drafting.
-- Back waist-dart placement exists, but a distinct measured back shoulder-dart
-  placement/shape input is not present in the current engine contract.
-- The current measurement catalog documents across-chest/across-back entry as
-  a bilateral full width that the engine halves. This assumes a centered,
-  symmetric body; the half-width source convention should be captured
-  explicitly if asymmetric drafting is supported later.
-- Catalog presence does not prove that every value is collected, persisted,
-  versioned, or used by a source-faithful construction step. Those paths need
-  separate verification before geometry is rewritten.
+This closes the earlier *missing-key/catalog-definition* gap for those
+observations, but it does not close the asymmetric drafting gap:
+
+- `GarmentCatalog.nativeBlouseMeasurements` still requires the legacy scalar
+  `FRONT_SHOULDER_SLOPE`, `BACK_SHOULDER_SLOPE`, `FRONT_STRAP`, and
+  `SIDE_LENGTH`; it does not yet require the side-specific counterparts.
+- `PatternDraftingEngine` still reads those scalar keys when constructing
+  the three preliminary blocks. The new side-specific values are not consumed
+  to generate separate right/left geometry.
+- The current half-pattern/fold and cut-quantity model cannot preserve four
+  independent bodice halves and their distinct armholes/seams.
+- The catalog's bilateral `FRONT_CROSS`/`BACK_CROSS` entry convention still
+  assumes a centered symmetric width before the engine halves it. It is not
+  a side-specific across-chest/across-back measurement model.
+- `BACK_DART_PLACEMENT` remains waist-dart placement (#20), not a verified
+  shoulder-dart placement/shape input.
+
+The JSON measurement-history path can retain arbitrary enum-keyed values, but
+this source audit does not establish that a specific UI session collected
+every side-specific value together, nor that the values have schema/session
+metadata. Catalog presence and storage compatibility are not proof of
+source-faithful geometry or complete form/persistence behavior.
 
 Do not silently map:
 - FRONT_CROSS / BACK_CROSS to bust arc / back arc;
@@ -212,14 +224,14 @@ remain unverified by an executed test.
 
 ## Confirmed asymmetry gaps — do not infer missing values
 
-The current enum contains one scalar each for
+The current enum retains legacy scalar keys for
 `FRONT_SHOULDER_SLOPE`, `BACK_SHOULDER_SLOPE`, `FRONT_STRAP`, and
-`SIDE_LENGTH`. These represent front/back or garment-location distinctions,
-not right/left body sides. The catalog therefore cannot preserve measured
-right/left differences. Additive side-specific fields require explicit
-measurement landmarks, a defined side convention (wearer's right/left), and a
-migration/compatibility policy before implementation. Do not duplicate these
-values into both sides or silently treat one side as symmetric.
+`SIDE_LENGTH`, and now also defines side-specific LEFT/RIGHT keys for these
+observations. The catalog has corresponding field definitions and explicitly
+labels each side as the wearer's side. Do not copy a legacy scalar into both
+new side keys: that would manufacture symmetry. The remaining gap is that the
+native three-model drafting contract and geometry still consume the legacy
+scalars rather than independently constructing right/left pieces.
 
 `BACK_DART_PLACEMENT` is already a distinct key. Its presence does not prove
 that it represents a shoulder dart: it is currently labelled as the back dart
@@ -248,19 +260,17 @@ duplication as two left-side values.
 Implementation implications:
 
 1. Preserve the existing scalar keys as legacy inputs. Never copy a legacy
-   scalar automatically into both new sides; that would manufacture symmetry.
-2. Add explicit side-specific keys only after defining a stable convention:
-   right/left always means the wearer's right/left, not the observer's view.
-3. Keep #7, #8 and #11 distinct. They have different landmarks and cannot be
-   substituted for one another.
-4. The current native block engine accepts one front slope, one back slope,
-   one strap and one side length. Adding storage fields alone will not make
-   asymmetric drafting work. A later engine revision must explicitly consume
-   all required side values and produce independently traceable right/left
-   geometry, or clearly mark the asymmetry as captured-but-not-applied.
+   scalar automatically into both side-specific values.
+2. The LEFT/RIGHT keys already use the wearer's side convention. Keep #7, #8
+   and #11 distinct; their landmarks and paths are not interchangeable.
+3. The current native block engine still accepts one front slope, one back
+   slope, one strap and one side length. Until it is revised, report the
+   side-specific values as captured but not applied to the generated geometry.
+4. A later asymmetric engine must generate independently traceable front and
+   back halves for both wearer sides and reconcile side seams, shoulder seams,
+   armholes, sleeve joins, darts, notches, grainlines and cut quantities.
 5. The source's 1/8-inch threshold is a figure-analysis flag, not a rule to
-   average the two sides. Do not average or flatten side values when building
-   a pattern.
+   average the two sides. Never average or flatten measured asymmetry.
 
 Sources:
 - Pearson-hosted *Patternmaking for Fashion Design*, Fifth Edition sample,
