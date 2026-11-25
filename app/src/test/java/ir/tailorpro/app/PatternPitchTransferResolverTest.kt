@@ -21,7 +21,7 @@ class PatternPitchTransferResolverTest {
             PatternPitchTransferResolver.Request(
                 sourceEdge = source,
                 sourceDistanceFromTraversalStartCm = 2.0,
-                sourceDirection = PatternPitchTransferResolver.TraversalDirection.FORWARD,
+                sourceDirection = PatternPitchTransferResolver.TraversalDirection.REVERSE,
                 targetEdge = target,
                 targetStartDistanceFromTraversalStartCm = 1.0,
                 targetDirection = PatternPitchTransferResolver.TraversalDirection.REVERSE
@@ -29,6 +29,10 @@ class PatternPitchTransferResolverTest {
         )
 
         assertEquals(PatternPitchTransferResolver.Status.TRANSFERRED, result.status)
+        assertEquals(1.0, result.sourcePoint!!.x, 1e-9)
+        assertEquals(0.0, result.sourcePoint!!.y, 1e-9)
+        assertEquals(-1.0, result.sourceTangentX!!, 1e-9)
+        assertEquals(0.0, result.sourceTangentY!!, 1e-9)
         assertEquals(7.0, result.targetOffsetFromBeginningCm!!, 1e-9)
         assertEquals(0.0, result.point!!.x, 1e-9)
         assertEquals(7.0, result.point!!.y, 1e-9)
