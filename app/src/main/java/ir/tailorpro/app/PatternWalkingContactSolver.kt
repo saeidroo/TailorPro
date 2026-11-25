@@ -84,7 +84,8 @@ object PatternWalkingContactSolver {
             )
         }
         val status = when {
-            unsupported > 0 -> PatternWalkingContactStatus.AMBIGUOUS
+            unsupported > 0 || distinct.any { it.status == PatternWalkingContactStatus.AMBIGUOUS } ->
+                PatternWalkingContactStatus.AMBIGUOUS
             distinct.any { it.status == PatternWalkingContactStatus.OVERLAPPING } ->
                 PatternWalkingContactStatus.OVERLAPPING
             distinct.size > 1 -> PatternWalkingContactStatus.MULTIPLE_CONTACTS
