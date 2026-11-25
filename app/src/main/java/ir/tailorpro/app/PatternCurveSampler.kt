@@ -890,7 +890,12 @@ object PatternCurveSampler {
 
         val unique = mutableListOf<PatternPointCm>()
         intersections.forEach { point ->
-            if (unique.none { it.distanceTo(point) <= GUIDE_EPSILON_CM }) unique.add(point)
+            if (unique.none { existing ->
+                val xScale = maxOf(kotlin.math.abs(existing.x), kotlin.math.abs(point.x))
+                val yScale = maxOf(kotlin.math.abs(existing.y), kotlin.math.abs(point.y))
+                kotlin.math.abs(existing.x - point.x) <= 64.0 * Math.ulp(xScale) &&
+                    kotlin.math.abs(existing.y - point.y) <= 64.0 * Math.ulp(yScale)
+            }) unique.add(point)
         }
         return unique
     }
