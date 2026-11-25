@@ -765,13 +765,18 @@ object PatternDraftingEngine {
                 )
             }
 
-        fun length(verticalShapeFactor: Double, crownHandleFraction: Double): Double =
-            PatternGeometryMetrics.edgeLengthCm(
+        fun length(verticalShapeFactor: Double, crownHandleFraction: Double): Double {
+            val measurement = PatternGeometryMetrics.edgeArcLengthMeasurementCm(
                 PatternEdge(
                     "sleeve-cap-fit",
                     listOf(curve(verticalShapeFactor, crownHandleFraction))
                 )
             )
+            require(measurement.converged && measurement.lengthCm.isFinite()) {
+                "Adaptive sleeve-cap arc-length measurement did not converge"
+            }
+            return measurement.lengthCm
+        }
 
         val shortestWithLevelUnderarm = length(
             MAX_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
