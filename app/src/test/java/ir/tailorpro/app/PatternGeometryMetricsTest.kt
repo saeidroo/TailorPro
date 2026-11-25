@@ -746,6 +746,80 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun assembledSeamPathTransformsPointsAndChecksCrossPieceContinuity() {
+        val first = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(PatternEdge(
+                "armhole",
+                listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+            )),
+            label = PatternLabel("جلو")
+        )
+        val second = PatternPieceGeometry(
+            id = "back",
+            title = "پشت",
+            edges = listOf(PatternEdge(
+                "armhole",
+                listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 10.0)))
+            )),
+            label = PatternLabel("پشت")
+        )
+        val document = TailorPatternDocument(
+            id = "assembled-path", garmentId = "test", designVersion = "1", revision = 1,
+            pieces = listOf(first, second)
+        )
+        val path = PatternSeamPath(listOf(
+            PatternSeamEdgeRef("front", "armhole"),
+            PatternSeamEdgeRef("back", "armhole")
+        ))
+        val transforms = mapOf(
+            "front" to PatternRigidTransform2D(),
+            "back" to PatternRigidTransform2D(
+                rotationRadians = Math.PI / 2.0,
+                translateXcm = 10.0,
+                translateYcm = 0.0
+            )
+        )
+
+        val sample = PatternGeometryMetrics.sampleSeamPathInAssembly(
+            document, path, transforms, distanceCm = 15.0
+        )
+
+        assertEquals("back", sample.localSample.pieceId)
+        assertEquals(10.0, sample.point.x, 1e-9)
+        assertEquals(5.0, sample.point.y, 1e-9)
+        assertEquals(-1.0, sample.tangentX, 1e-9)
+        assertEquals(0.0, sample.tangentY, 1e-9)
+
+        val disconnected = transforms + ("back" to PatternRigidTransform2D(translateXcm = 20.0))
+        val failure = runCatching {
+            PatternGeometryMetrics.sampleSeamPathInAssembly(document, path, disconnected, 15.0)
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("پیوسته نیست"))
+    }
+
+    @Test
+    fun assembledSeamPathRequiresPlacementForEveryPiece() {
+        val piece = rectanglePiece("piece", 10.0, 10.0)
+        val document = TailorPatternDocument(
+            id = "missing-placement", garmentId = "test", designVersion = "1", revision = 1,
+            pieces = listOf(piece)
+        )
+        val failure = runCatching {
+            PatternGeometryMetrics.sampleSeamPathInAssembly(
+                document,
+                PatternSeamPath(listOf(PatternSeamEdgeRef("piece", "e1"))),
+                emptyMap(),
+                distanceCm = 2.0
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("تبدیل مونتاژ"))
+    }
+
+    @Test
     fun rigidTransformPreservesDistancesAndRoundTripsPointsAndVectors() {
         val transform = PatternRigidTransform2D(
             rotationRadians = Math.PI / 2.0,
