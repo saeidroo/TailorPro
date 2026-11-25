@@ -256,10 +256,12 @@ object PatternWalkingContactSolver {
             if (scale == 0.0 || kotlin.math.abs(determinant) <= scale * 1e-12) {
                 return null
             }
-            val deltaT = cross(dx, dy, b.x, b.y) / determinant
-            val deltaU = cross(dx, dy, a.x, a.y) / determinant
-            val nextT = t - deltaT
-            val nextU = u - deltaU
+            // حل دستگاه ژاکوبین برای F(t,u)=P(t)-Q(u)=0:
+            // A*dt - B*du = -F؛ هر دو صورت کسر علامت منفی دارند.
+            val deltaT = -cross(dx, dy, b.x, b.y) / determinant
+            val deltaU = -cross(dx, dy, a.x, a.y) / determinant
+            val nextT = t + deltaT
+            val nextU = u + deltaU
             if (nextT !in minT..maxT || nextU !in minU..maxU) return null
             t = nextT
             u = nextU
