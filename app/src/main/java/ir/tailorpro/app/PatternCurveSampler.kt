@@ -902,9 +902,12 @@ object PatternCurveSampler {
         val p1 = curve.control1.x - guideX
         val p2 = curve.control2.x - guideX
         val p3 = curve.end.x - guideX
-        if (listOf(p0, p1, p2, p3).all {
-                kotlin.math.abs(it) <= GUIDE_EPSILON_CM
-            }) return listOf(0.0, 1.0)
+        // Only an exactly guide-coincident cubic has infinitely many roots.
+        // A small non-zero curve must still be solved: treating every control
+        // point inside the display tolerance as coincident fabricates endpoints.
+        if (listOf(p0, p1, p2, p3).all { it == 0.0 }) {
+            return listOf(0.0, 1.0)
+        }
 
         val a = -p0 + 3.0 * p1 - 3.0 * p2 + p3
         val b = 3.0 * p0 - 6.0 * p1 + 3.0 * p2
