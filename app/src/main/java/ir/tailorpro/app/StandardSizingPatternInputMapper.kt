@@ -32,6 +32,8 @@ object StandardSizingPatternInputMapper {
     fun map(profile: StandardSizingProfile): StandardPatternInputMapping {
         val allEngineInputs = CustomerPatternDraftAdapter.missingMeasurements(emptyMap()).toSet()
         val profileIsUsable = profile.isEligibleForSelection &&
+            profile.group == StandardSizingGroup.WOMEN &&
+            StandardSizingGarmentType.BLOUSE in profile.garmentTypes &&
             StandardSizingProfileValidator.validate(profile).isValid
         if (!profileIsUsable) {
             return StandardPatternInputMapping(

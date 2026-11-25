@@ -102,4 +102,30 @@ class StandardSizingPatternInputMapperTest {
         assertEquals(29, result.unresolvedKeys.size)
     }
 
+    @Test
+    fun nonWomenProfileCannotMapToCurrentWomensBlouseEngine() {
+        val profile = profile(mapOf(
+            GarmentMeasurementKey.BUST to 88.0,
+            GarmentMeasurementKey.WAIST to 70.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )).copy(group = StandardSizingGroup.MEN)
+
+        val result = StandardSizingPatternInputMapper.map(profile)
+        assertTrue(result.mappedValuesCm.isEmpty())
+        assertEquals(29, result.unresolvedKeys.size)
+    }
+
+    @Test
+    fun nonBlouseProfileCannotMapToCurrentBlouseEngine() {
+        val profile = profile(mapOf(
+            GarmentMeasurementKey.BUST to 88.0,
+            GarmentMeasurementKey.WAIST to 70.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )).copy(garmentTypes = setOf(StandardSizingGarmentType.DRESS))
+
+        val result = StandardSizingPatternInputMapper.map(profile)
+        assertTrue(result.mappedValuesCm.isEmpty())
+        assertEquals(29, result.unresolvedKeys.size)
+    }
+
 }
