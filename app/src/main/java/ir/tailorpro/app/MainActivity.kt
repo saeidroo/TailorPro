@@ -288,6 +288,7 @@ private fun TailorProApp() {
                                         capturedAt = capturedAt,
                                         schemaVersion = 1,
                                         method = MeasurementCaptureMethod.BODY_TAPE,
+                                        conditions = notes.trim(),
                                         posture = MeasurementPosture.UNKNOWN,
                                         status = MeasurementSessionStatus.IN_PROGRESS
                                     ),
