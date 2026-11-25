@@ -268,10 +268,9 @@ private fun TailorProApp() {
                                 page = AppPage.MEASUREMENTS
                             },
                             onUpdate = { measurementId, values, notes ->
-                                if (database.updateDetailedMeasurement(customer.id, measurementId, values, notes)) {
-                                    measurementRefresh++
-                                }
-                                page = AppPage.MEASUREMENTS
+                                val updated = database.updateDetailedMeasurement(customer.id, measurementId, values, notes)
+                                if (updated) measurementRefresh++
+                                updated
                             },
                             onBack = { page = AppPage.CUSTOMER_PROFILE }
                         )
@@ -1726,7 +1725,7 @@ private fun MeasurementsPage(
     customer: TailorCustomer,
     measurements: List<TailorMeasurement>,
     onSave: (Map<GarmentMeasurementKey, Double>, String) -> Unit,
-    onUpdate: (Long, Map<GarmentMeasurementKey, Double>, String) -> Unit,
+    onUpdate: (Long, Map<GarmentMeasurementKey, Double>, String) -> Boolean,
     onBack: () -> Unit
 ) {
     val activeFields = remember { MeasurementCatalog.entryFields }
@@ -1809,12 +1808,20 @@ private fun MeasurementsPage(
                                 measurementError = "این اندازه‌ها عدد معتبر بر حسب سانتی‌متر نیستند: ${invalid.joinToString("، ")}"
                             else -> {
                                 val editingId = editingMeasurementId
-                                if (editingId == null) onSave(parsed, notes)
-                                else onUpdate(editingId, parsed, notes)
-                                values.clear()
-                                notes = ""
-                                editingMeasurementId = null
-                                measurementError = ""
+                                val saved = if (editingId == null) {
+                                    onSave(parsed, notes)
+                                    true
+                                } else {
+                                    onUpdate(editingId, parsed, notes)
+                                }
+                                if (saved) {
+                                    values.clear()
+                                    notes = ""
+                                    editingMeasurementId = null
+                                    measurementError = ""
+                                } else {
+                                    measurementError = "این سابقه دیگر در پرونده مشتری پیدا نشد؛ اطلاعات واردشده حفظ شد."
+                                }
                             }
                         }
                     },
@@ -1823,6 +1830,14 @@ private fun MeasurementsPage(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(if (editingMeasurementId == null) "ذخیره اندازه‌گیری جدید" else "ثبت اصلاحات")
+                }
+                if (editingMeasurementId != null) {
+                    TextButton(onClick = {
+                        values.clear()
+                        notes = ""
+                        editingMeasurementId = null
+                        measurementError = ""
+                    }) { Text("لغو ویرایش") }
                 }
             }
         }
