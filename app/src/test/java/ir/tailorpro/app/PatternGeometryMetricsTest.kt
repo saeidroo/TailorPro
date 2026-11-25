@@ -848,6 +848,31 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun rigidTransformCanAdvanceAroundAFixedAssemblyPivot() {
+        val initial = PatternRigidTransform2D(
+            rotationRadians = 0.0,
+            translateXcm = 10.0,
+            translateYcm = 0.0
+        )
+        val pivot = PatternPointCm(0.0, 0.0)
+        val localPoint = PatternPointCm(2.0, 0.0)
+        val before = initial.transformPoint(localPoint)
+
+        val advanced = initial.rotatedAround(pivot, Math.PI / 2.0)
+        val after = advanced.transformPoint(localPoint)
+        val fixedPivotBefore = initial.transformPoint(PatternPointCm(-10.0, 0.0))
+        val fixedPivotAfter = advanced.transformPoint(PatternPointCm(-10.0, 0.0))
+
+        assertEquals(0.0, fixedPivotBefore.x, 1e-9)
+        assertEquals(0.0, fixedPivotBefore.y, 1e-9)
+        assertEquals(fixedPivotBefore.x, fixedPivotAfter.x, 1e-9)
+        assertEquals(fixedPivotBefore.y, fixedPivotAfter.y, 1e-9)
+        assertEquals(before.distanceTo(pivot), after.distanceTo(pivot), 1e-9)
+        assertEquals(0.0, after.x, 1e-9)
+        assertEquals(12.0, after.y, 1e-9)
+    }
+
+    @Test
     fun rigidTransformRejectsNonFiniteParameters() {
         val invalid = runCatching {
             PatternRigidTransform2D(rotationRadians = Double.NaN)
