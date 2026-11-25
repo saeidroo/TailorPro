@@ -56,6 +56,27 @@ data class PatternRigidTransform2D(
         return transformedX to transformedY
     }
 
+    /**
+     * کل قطعه مونتاژشده را حول یک نقطه در دستگاه مونتاژ می‌چرخاند.
+     * برای حرکت گام‌به‌گام قطعه حول محور/پین ثابت کاربرد دارد.
+     */
+    fun rotatedAround(
+        pivotInAssembly: PatternPointCm,
+        deltaRadians: Double
+    ): PatternRigidTransform2D {
+        require(pivotInAssembly.isFinite()) { "نقطه محور چرخش معتبر نیست." }
+        require(deltaRadians.isFinite()) { "زاویه چرخش باید محدود باشد." }
+        val nextRotation = rotationRadians + deltaRadians
+        require(nextRotation.isFinite()) { "زاویه نهایی چرخش خارج از محدوده عددی است." }
+        val cosine = kotlin.math.cos(deltaRadians)
+        val sine = kotlin.math.sin(deltaRadians)
+        val offsetX = translateXcm - pivotInAssembly.x
+        val offsetY = translateYcm - pivotInAssembly.y
+        val nextX = pivotInAssembly.x + cosine * offsetX - sine * offsetY
+        val nextY = pivotInAssembly.y + sine * offsetX + cosine * offsetY
+        return PatternRigidTransform2D(nextRotation, nextX, nextY)
+    }
+
     fun inverse(): PatternRigidTransform2D {
         val inverseRotation = -rotationRadians
         val inverseCosine = kotlin.math.cos(inverseRotation)
