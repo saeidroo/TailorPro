@@ -843,6 +843,12 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
                 }
                 val validation = MeasurementSessionValidator.validate(stored.session, observations)
                 require(validation.isValid) { validation.errors.joinToString(" ") }
+                db.update(
+                    "measurement_sessions",
+                    ContentValues().apply { put("conditions", notes.trim()) },
+                    "session_id = ?",
+                    arrayOf(sessionId)
+                )
                 db.delete("measurement_observations", "session_id = ?", arrayOf(sessionId))
                 observations.forEach { insertMeasurementObservation(db, it) }
             }
