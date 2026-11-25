@@ -72,7 +72,22 @@ enum class GarmentMeasurementKey(val label: String) {
     BACK_DART_PLACEMENT("محل پنس پشت (#20)"),
     FRONT_STRAP("بند جلو (#8)"),
     SIDE_LENGTH("طول پهلو (#11)"),
-    BACK_NECK_WIDTH("عرض گردن پشت (#12)")
+    BACK_NECK_WIDTH("عرض گردن پشت (#12)"),
+    // ورودی‌های مستقل چپ/راست؛ کلیدهای قبلی برای سازگاری تاریخی حفظ شده‌اند.
+    FRONT_SHOULDER_SLOPE_LEFT("شیب سرشانه جلو - چپ"),
+    FRONT_SHOULDER_SLOPE_RIGHT("شیب سرشانه جلو - راست"),
+    BACK_SHOULDER_SLOPE_LEFT("شیب سرشانه پشت - چپ"),
+    BACK_SHOULDER_SLOPE_RIGHT("شیب سرشانه پشت - راست"),
+    FRONT_STRAP_LEFT("طول بند جلو - چپ"),
+    FRONT_STRAP_RIGHT("طول بند جلو - راست"),
+    SIDE_LENGTH_LEFT("طول پهلو - چپ"),
+    SIDE_LENGTH_RIGHT("طول پهلو - راست"),
+    FRONT_ACROSS_SHOULDER_LEFT("عرض سرشانه جلو - چپ"),
+    FRONT_ACROSS_SHOULDER_RIGHT("عرض سرشانه جلو - راست"),
+    BACK_ACROSS_SHOULDER_LEFT("عرض سرشانه پشت - چپ"),
+    BACK_ACROSS_SHOULDER_RIGHT("عرض سرشانه پشت - راست"),
+    SHOULDER_LENGTH_LEFT("طول سرشانه - چپ"),
+    SHOULDER_LENGTH_RIGHT("طول سرشانه - راست")
 }
 
 enum class GarmentFeature {
