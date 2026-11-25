@@ -13,7 +13,9 @@ object PatternPitchTransferResolver {
         TRANSFERRED,
         INVALID_INPUT,
         SOURCE_MEASUREMENT_FAILED,
+        SOURCE_DISTANCE_OUT_OF_RANGE,
         TARGET_MEASUREMENT_FAILED,
+        TARGET_START_OUT_OF_RANGE,
         TARGET_DISTANCE_OUT_OF_RANGE
     }
 
@@ -69,6 +71,13 @@ object PatternPitchTransferResolver {
             return Result(Status.SOURCE_MEASUREMENT_FAILED)
         }
 
+        if (request.sourceDistanceFromTraversalStartCm >
+            source.totalLengthCm - source.estimatedTotalLengthErrorCm
+        ) return Result(
+            status = Status.SOURCE_DISTANCE_OUT_OF_RANGE,
+            sourceTotalLengthCm = source.totalLengthCm
+        )
+
         val targetStart = try {
             sample(
                 request.targetEdge,
@@ -89,9 +98,18 @@ object PatternPitchTransferResolver {
             )
         }
 
+        val safeTargetLength = targetStart.totalLengthCm -
+            targetStart.estimatedTotalLengthErrorCm
+        if (request.targetStartDistanceFromTraversalStartCm > safeTargetLength) {
+            return Result(
+                status = Status.TARGET_START_OUT_OF_RANGE,
+                sourceTotalLengthCm = source.totalLengthCm,
+                targetTotalLengthCm = targetStart.totalLengthCm
+            )
+        }
         val targetDistance = request.sourceDistanceFromTraversalStartCm
-        val remaining = targetStart.totalLengthCm - request.targetStartDistanceFromTraversalStartCm
-        if (targetDistance > remaining + request.absoluteToleranceCm) {
+        val remaining = safeTargetLength - request.targetStartDistanceFromTraversalStartCm
+        if (targetDistance > remaining) {
             return Result(
                 status = Status.TARGET_DISTANCE_OUT_OF_RANGE,
                 transferredDistanceCm = targetDistance,
