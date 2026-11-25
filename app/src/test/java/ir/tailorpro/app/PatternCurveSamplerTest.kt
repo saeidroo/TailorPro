@@ -271,18 +271,18 @@ class PatternCurveSamplerTest {
         val edge = PatternEdge("close-guide-crossings", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(x0, 0.0),
-                PatternPointCm(x1, 0.05),
-                PatternPointCm(x2, 0.10),
-                PatternPointCm(x3, 0.15)
+                PatternPointCm(x1, 0.03),
+                PatternPointCm(x2, 0.06),
+                PatternPointCm(x3, 0.09)
             )
         ))
 
         val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 0.0)
 
         assertEquals(3, hits.size)
-        assertEquals(firstRoot * 0.15, hits[0].y, 1e-10)
-        assertEquals(secondRoot * 0.15, hits[1].y, 1e-10)
-        assertEquals(thirdRoot * 0.15, hits[2].y, 1e-10)
+        assertEquals(firstRoot * 0.09, hits[0].y, 1e-10)
+        assertEquals(secondRoot * 0.09, hits[1].y, 1e-10)
+        assertEquals(thirdRoot * 0.09, hits[2].y, 1e-10)
     }
 
     @Test
