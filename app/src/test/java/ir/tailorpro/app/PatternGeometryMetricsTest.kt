@@ -1171,4 +1171,76 @@ class PatternGeometryMetricsTest {
         assertEquals(null, PatternGeometryMetrics.pieceBoundsCm(empty))
         assertEquals(0.0, PatternGeometryMetrics.pieceSignedAreaCm2(empty), 0.0)
     }
+
+    @Test
+    fun assembledSeamSamplingIsInvariantUnderGlobalRigidFrameChange() {
+        val front = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(PatternEdge("armhole", listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0))
+            ))),
+            label = PatternLabel("جلو")
+        )
+        val sleeve = PatternPieceGeometry(
+            id = "sleeve",
+            title = "آستین",
+            edges = listOf(PatternEdge("cap", listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 10.0))
+            ))),
+            label = PatternLabel("آستین")
+        )
+        val document = TailorPatternDocument(
+            id = "assembly-frame-invariance",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(front, sleeve)
+        )
+        val path = PatternSeamPath(listOf(
+            PatternSeamEdgeRef("front", "armhole"),
+            PatternSeamEdgeRef("sleeve", "cap")
+        ))
+        val placements = mapOf(
+            "front" to PatternRigidTransform2D(),
+            "sleeve" to PatternRigidTransform2D(
+                rotationRadians = Math.PI / 2.0,
+                translateXcm = 10.0,
+                translateYcm = 0.0
+            )
+        )
+        val baseline = PatternGeometryMetrics.sampleSeamPathInAssembly(
+            document, path, placements, distanceCm = 15.0
+        )
+
+        // با تغییر دستگاه مونتاژ، جایگاه تمام قطعات باید با همان تبدیل سراسری ترکیب شود.
+        val global = PatternRigidTransform2D(
+            rotationRadians = 0.371,
+            translateXcm = 123.4,
+            translateYcm = -45.6
+        )
+        val globallyMovedPlacements = placements.mapValues { (_, placement) ->
+            val movedOrigin = global.transformPoint(
+                PatternPointCm(placement.translateXcm, placement.translateYcm)
+            )
+            PatternRigidTransform2D(
+                rotationRadians = global.rotationRadians + placement.rotationRadians,
+                translateXcm = movedOrigin.x,
+                translateYcm = movedOrigin.y
+            )
+        }
+        val moved = PatternGeometryMetrics.sampleSeamPathInAssembly(
+            document, path, globallyMovedPlacements, distanceCm = 15.0
+        )
+        val expectedPoint = global.transformPoint(baseline.point)
+        val expectedTangent = global.transformVector(baseline.tangentX, baseline.tangentY)
+
+        assertEquals(expectedPoint.x, moved.point.x, 1e-8)
+        assertEquals(expectedPoint.y, moved.point.y, 1e-8)
+        assertEquals(expectedTangent.first, moved.tangentX, 1e-8)
+        assertEquals(expectedTangent.second, moved.tangentY, 1e-8)
+        assertEquals(baseline.localSample.distanceFromPathStartCm,
+            moved.localSample.distanceFromPathStartCm, 1e-10)
+    }
+
 }
