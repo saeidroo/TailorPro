@@ -925,6 +925,48 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun rigidTransformKeepsLocalSleevePinFixedDuringRotation() {
+        val transform = PatternRigidTransform2D(
+            rotationRadians = 0.0,
+            translateXcm = 10.0,
+            translateYcm = 4.0
+        )
+        val localPin = PatternPointCm(2.0, 3.0)
+        val fixedPin = PatternPointCm(12.0, 7.0)
+        val before = transform.transformPoint(localPin)
+        assertEquals(fixedPin.x, before.x, 1e-9)
+        assertEquals(fixedPin.y, before.y, 1e-9)
+
+        val advanced = transform.rotatedAroundLocalPin(
+            localPin, fixedPin, Math.PI / 2.0
+        )
+        val after = advanced.transformPoint(localPin)
+        assertEquals(fixedPin.x, after.x, 1e-9)
+        assertEquals(fixedPin.y, after.y, 1e-9)
+
+        val otherLocalPoint = PatternPointCm(5.0, 3.0)
+        val beforeOther = transform.transformPoint(otherLocalPoint)
+        val afterOther = advanced.transformPoint(otherLocalPoint)
+        assertEquals(beforeOther.distanceTo(fixedPin), afterOther.distanceTo(fixedPin), 1e-9)
+        assertEquals(5.0, afterOther.x, 1e-9)
+        assertEquals(10.0, afterOther.y, 1e-9)
+    }
+
+    @Test
+    fun rigidTransformRejectsLocalPinThatIsNotAtFixedAssemblyPin() {
+        val transform = PatternRigidTransform2D(translateXcm = 5.0, translateYcm = 0.0)
+        val failure = runCatching {
+            transform.rotatedAroundLocalPin(
+                localPin = PatternPointCm(0.0, 0.0),
+                fixedPinInAssembly = PatternPointCm(6.0, 0.0),
+                deltaRadians = 0.1
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("روی پین ثابت"))
+    }
+
+    @Test
     fun rigidTransformRejectsNonFiniteParameters() {
         val invalid = runCatching {
             PatternRigidTransform2D(rotationRadians = Double.NaN)
