@@ -54,14 +54,69 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
-    fun reportsCubicPairAsAmbiguousRatherThanNoContact() {
+    fun detectsTwoCrossingsBetweenHorizontalLineAndCubicArch() {
         val cubic = PatternSegment.CubicBezier(
-            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 2.0),
-            PatternPointCm(2.0, 2.0), PatternPointCm(2.0, 0.0)
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 4.0),
+            PatternPointCm(4.0, 4.0), PatternPointCm(4.0, 0.0)
         )
         val result = PatternWalkingContactSolver.solve(
             listOf(cubic), PatternRigidTransform2D(),
-            listOf(line(0.0, 1.0, 2.0, 1.0)), PatternRigidTransform2D()
+            listOf(line(-1.0, 2.0, 5.0, 2.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.MULTIPLE_CONTACTS, result.status)
+        assertEquals(2, result.contacts.size)
+        assertTrue(result.contacts.all { it.status == PatternWalkingContactStatus.CROSSING })
+        assertEquals(0, result.unsupportedSegmentPairs)
+        assertEquals(2.0, result.contacts[0].point.y, 1e-7)
+        assertEquals(2.0, result.contacts[1].point.y, 1e-7)
+    }
+
+    @Test
+    fun detectsCubicTangencyAtStationaryPointWithoutDoubleCounting() {
+        val cubic = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 4.0),
+            PatternPointCm(4.0, 4.0), PatternPointCm(4.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(cubic), PatternRigidTransform2D(),
+            listOf(line(-1.0, 3.0, 5.0, 3.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(2.0, result.contacts.single().point.x, 1e-7)
+        assertEquals(3.0, result.contacts.single().point.y, 1e-7)
+        assertEquals(0.5, result.contacts.single().firstParameter, 1e-7)
+    }
+
+    @Test
+    fun detectsCubicEndpointTouch() {
+        val cubic = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 1.0), PatternPointCm(3.0, 1.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(cubic), PatternRigidTransform2D(),
+            listOf(line(-1.0, 0.0, 1.0, 0.0)), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(0.0, result.contacts.single().point.x, 1e-9)
+        assertEquals(0.0, result.contacts.single().point.y, 1e-9)
+    }
+
+    @Test
+    fun cubicCubicPairRemainsAmbiguous() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, -1.0),
+            PatternPointCm(2.0, -1.0), PatternPointCm(3.0, 1.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first), PatternRigidTransform2D(),
+            listOf(second), PatternRigidTransform2D()
         )
         assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.status)
         assertEquals(1, result.unsupportedSegmentPairs)
