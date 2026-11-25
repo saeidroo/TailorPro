@@ -487,7 +487,7 @@ class PatternGeometryMetricsTest {
         val curved = PatternPieceGeometry(
             id = "curved-front",
             title = "جلو",
-            label = PatternPieceLabel("جلو", 1),
+            label = PatternLabel("جلو", 1),
             edges = listOf(
                 PatternEdge(
                     "curve",
@@ -505,7 +505,7 @@ class PatternGeometryMetricsTest {
         val straight = PatternPieceGeometry(
             id = "straight-back",
             title = "پشت",
-            label = PatternPieceLabel("پشت", 1),
+            label = PatternLabel("پشت", 1),
             edges = listOf(
                 PatternEdge(
                     "line",
