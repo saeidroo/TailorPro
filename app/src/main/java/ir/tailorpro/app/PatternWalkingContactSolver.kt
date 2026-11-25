@@ -178,6 +178,37 @@ object PatternWalkingContactSolver {
         secondIndex: Int,
         tolerance: Double
     ): CubicContactSearchResult {
+        // بزیه‌ای که کنترل‌هایش دقیقاً در یک‌سوم و دوسوم وتر باشند،
+        // همان خط با پارامتردهی یکنواخت است. در این حالت حل خط-بزیه
+        // ریشه مماسی را با نقاط بحرانی چندجمله‌ای درجه سه دقیق‌تر می‌یابد.
+        val firstLine = asLinearlyParameterizedLine(first, tolerance)
+        if (firstLine != null) {
+            val found = intersectLineCubic(
+                firstLine, second, firstIndex, secondIndex, tolerance
+            )
+            return CubicContactSearchResult(
+                found,
+                found.any { it.status == PatternWalkingContactStatus.AMBIGUOUS }
+            )
+        }
+        val secondLine = asLinearlyParameterizedLine(second, tolerance)
+        if (secondLine != null) {
+            val found = intersectLineCubic(
+                secondLine, first, secondIndex, firstIndex, tolerance
+            ).map { contact ->
+                contact.copy(
+                    firstSegmentIndex = firstIndex,
+                    secondSegmentIndex = secondIndex,
+                    firstParameter = contact.secondParameter,
+                    secondParameter = contact.firstParameter
+                )
+            }
+            return CubicContactSearchResult(
+                found,
+                found.any { it.status == PatternWalkingContactStatus.AMBIGUOUS }
+            )
+        }
+
         val contacts = mutableListOf<PatternWalkingContact>()
         val spatialLimit = maxOf(tolerance * 4.0, 1e-9)
         var visited = 0
@@ -278,6 +309,29 @@ object PatternWalkingContactSolver {
 
         search(CubicSearchNode(first, 0.0, 1.0), CubicSearchNode(second, 0.0, 1.0), 0)
         return CubicContactSearchResult(contacts, ambiguous)
+    }
+
+    private fun asLinearlyParameterizedLine(
+        curve: PatternSegment.CubicBezier,
+        tolerance: Double
+    ): PatternSegment.Line? {
+        val dx = curve.end.x - curve.start.x
+        val dy = curve.end.y - curve.start.y
+        val length = kotlin.math.hypot(dx, dy)
+        if (length <= tolerance) return null
+        val oneThird = PatternPointCm(
+            curve.start.x + dx / 3.0,
+            curve.start.y + dy / 3.0
+        )
+        val twoThirds = PatternPointCm(
+            curve.start.x + 2.0 * dx / 3.0,
+            curve.start.y + 2.0 * dy / 3.0
+        )
+        val controlTolerance = maxOf(tolerance, length * 1e-12)
+        if (curve.control1.distanceTo(oneThird) > controlTolerance ||
+            curve.control2.distanceTo(twoThirds) > controlTolerance
+        ) return null
+        return PatternSegment.Line(curve.start, curve.end)
     }
 
     private fun refineCubicContact(
