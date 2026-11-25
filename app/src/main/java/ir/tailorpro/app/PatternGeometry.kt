@@ -77,6 +77,37 @@ data class PatternRigidTransform2D(
         return PatternRigidTransform2D(nextRotation, nextX, nextY)
     }
 
+    /**
+     * قطعه را حول یک نقطه محلیِ متصل به پین ثابت می‌چرخاند.
+     * نقطه محلی باید پیش از حرکت روی محل پین در دستگاه مونتاژ قرار داشته باشد؛
+     * در غیر این صورت حرکت رد می‌شود تا قطعه به‌صورت ناخواسته جابه‌جا نشود.
+     */
+    fun rotatedAroundLocalPin(
+        localPin: PatternPointCm,
+        fixedPinInAssembly: PatternPointCm,
+        deltaRadians: Double,
+        pinToleranceCm: Double = 1e-6
+    ): PatternRigidTransform2D {
+        require(localPin.isFinite() && fixedPinInAssembly.isFinite()) {
+            "مختصات پین معتبر نیست."
+        }
+        require(deltaRadians.isFinite()) { "زاویه چرخش باید محدود باشد." }
+        require(pinToleranceCm.isFinite() && pinToleranceCm >= 0.0) {
+            "تلرانس پین معتبر نیست."
+        }
+        val currentPin = transformPoint(localPin)
+        require(currentPin.distanceTo(fixedPinInAssembly) <= pinToleranceCm) {
+            "نقطه محلی قطعه روی پین ثابت قرار ندارد."
+        }
+        val nextRotation = rotationRadians + deltaRadians
+        require(nextRotation.isFinite()) { "زاویه نهایی چرخش خارج از محدوده عددی است." }
+        val cosine = kotlin.math.cos(nextRotation)
+        val sine = kotlin.math.sin(nextRotation)
+        val nextX = fixedPinInAssembly.x - (cosine * localPin.x - sine * localPin.y)
+        val nextY = fixedPinInAssembly.y - (sine * localPin.x + cosine * localPin.y)
+        return PatternRigidTransform2D(nextRotation, nextX, nextY)
+    }
+
     fun inverse(): PatternRigidTransform2D {
         val inverseRotation = -rotationRadians
         val inverseCosine = kotlin.math.cos(inverseRotation)
