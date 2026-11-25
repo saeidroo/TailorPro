@@ -252,6 +252,20 @@ class PatternCurveSamplerTest {
     }
 
     @Test
+    fun verticalGuideDeduplicatesAnExactSharedEndpointAcrossAdjacentSegments() {
+        val shared = PatternPointCm(2.0, 3.0)
+        val edge = PatternEdge("shared-guide-vertex", listOf(
+            PatternSegment.Line(PatternPointCm(1.0, 2.0), shared),
+            PatternSegment.Line(shared, PatternPointCm(3.0, 4.0))
+        ))
+
+        val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 2.0)
+
+        assertEquals(1, hits.size)
+        assertEquals(shared, hits.single())
+    }
+
+    @Test
     fun verticalGuidePreservesSpatiallyCloseDistinctCubicCrossings() {
         val firstRoot = 0.45
         val secondRoot = 0.4500001
