@@ -49,6 +49,75 @@ object PatternGeometryMetrics {
         val estimatedOffsetErrorCm: Double
     )
 
+    /** نمونه مسیر پس از اعمال جایگاه مونتاژ قطعات در یک دستگاه مختصات مشترک. */
+    data class AssembledSeamPathSample(
+        val localSample: SeamPathSample,
+        val point: PatternPointCm,
+        val tangentX: Double,
+        val tangentY: Double
+    )
+
+    /**
+     * نسخه مونتاژشده نمونه‌برداری مسیر. تمام قطعات مسیر باید تبدیل صلب داشته باشند
+     * و انتهای هر لبه باید پس از تبدیل با ابتدای لبه بعدی منطبق شود.
+     * این کنترل، مسیر هندسی پیوسته می‌سازد؛ هنوز شبیه‌سازی حرکت پین/تماس Walking نیست.
+     */
+    fun sampleSeamPathInAssembly(
+        document: TailorPatternDocument,
+        path: PatternSeamPath,
+        pieceTransforms: Map<String, PatternRigidTransform2D>,
+        distanceCm: Double,
+        joinToleranceCm: Double = 0.01,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): AssembledSeamPathSample {
+        require(joinToleranceCm.isFinite() && joinToleranceCm >= 0.0) {
+            "تلرانس اتصال قطعات معتبر نیست."
+        }
+        require(path.edges.isNotEmpty()) { "مسیر درز خالی است." }
+        val pieces = document.pieces.groupBy { it.id }
+        val resolved = path.edges.map { ref ->
+            val piece = pieces[ref.pieceId]?.singleOrNull()
+                ?: throw IllegalArgumentException("قطعه مرجع مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}")
+            val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
+                ?: throw IllegalArgumentException("لبه مرجع مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}")
+            val transform = pieceTransforms[ref.pieceId]
+                ?: throw IllegalArgumentException("تبدیل مونتاژ برای قطعه تعریف نشده است: ${ref.pieceId}")
+            require(edge.segments.isNotEmpty()) { "لبه مسیر خالی است: ${ref.pieceId}/${ref.edgeId}" }
+            Triple(ref, edge, transform)
+        }
+        resolved.zipWithNext().forEach { (current, next) ->
+            val currentLocalEnd = if (current.first.reversed) {
+                current.second.segments.first().start
+            } else {
+                current.second.segments.last().end
+            }
+            val nextLocalStart = if (next.first.reversed) {
+                next.second.segments.last().end
+            } else {
+                next.second.segments.first().start
+            }
+            val currentWorldEnd = current.third.transformPoint(currentLocalEnd)
+            val nextWorldStart = next.third.transformPoint(nextLocalStart)
+            require(currentWorldEnd.distanceTo(nextWorldStart) <= joinToleranceCm) {
+                "اتصال دو لبه در دستگاه مونتاژ پیوسته نیست: ${current.first.pieceId}/${current.first.edgeId} -> ${next.first.pieceId}/${next.first.edgeId}"
+            }
+        }
+        val local = sampleSeamPathAtDistance(
+            document, path, distanceCm, absoluteToleranceCm, maxDepth
+        )
+        val transform = pieceTransforms[local.pieceId]
+            ?: throw IllegalArgumentException("تبدیل مونتاژ برای قطعه تعریف نشده است: ${local.pieceId}")
+        val point = transform.transformPoint(local.point)
+        val tangent = transform.transformVector(local.tangentX, local.tangentY)
+        return AssembledSeamPathSample(
+            localSample = local,
+            point = point,
+            tangentX = tangent.first,
+            tangentY = tangent.second
+        )
+    }
+
     /**
      * نمونه‌برداری روی مسیر چندلبه‌ای با رعایت جهت هر مرجع.
      * مختصات نقطه در دستگاه محلی همان قطعه برگردانده می‌شود؛ این تابع
