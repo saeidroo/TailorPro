@@ -222,6 +222,29 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun cubicCubicTangencyIsDetectedWhenStraightCubicIsFirst() {
+        val straight = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.5), PatternPointCm(1.0, 1.5),
+            PatternPointCm(2.0, 1.5), PatternPointCm(3.0, 1.5)
+        )
+        val arch = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(straight), PatternRigidTransform2D(),
+            listOf(arch), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(1.5, result.contacts.single().point.x, 1e-7)
+        assertEquals(1.5, result.contacts.single().point.y, 1e-7)
+        assertEquals(0.5, result.contacts.single().firstParameter, 1e-7)
+        assertEquals(0.5, result.contacts.single().secondParameter, 1e-7)
+        assertEquals(0, result.unsupportedSegmentPairs)
+    }
+
+    @Test
     fun overlappingControlBoundsDoNotCreateFalseCubicContact() {
         val upper = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 1.0), PatternPointCm(1.0, 10.0),

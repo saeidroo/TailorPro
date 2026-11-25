@@ -327,7 +327,14 @@ object PatternWalkingContactSolver {
             curve.start.x + 2.0 * dx / 3.0,
             curve.start.y + 2.0 * dy / 3.0
         )
-        val controlTolerance = maxOf(tolerance, length * 1e-12)
+        val coordinateScale = maxOf(
+            1.0,
+            kotlin.math.abs(curve.start.x), kotlin.math.abs(curve.start.y),
+            kotlin.math.abs(curve.control1.x), kotlin.math.abs(curve.control1.y),
+            kotlin.math.abs(curve.control2.x), kotlin.math.abs(curve.control2.y),
+            kotlin.math.abs(curve.end.x), kotlin.math.abs(curve.end.y)
+        )
+        val controlTolerance = maxOf(length * 1e-12, 64.0 * Math.ulp(coordinateScale))
         if (curve.control1.distanceTo(oneThird) > controlTolerance ||
             curve.control2.distanceTo(twoThirds) > controlTolerance
         ) return null
