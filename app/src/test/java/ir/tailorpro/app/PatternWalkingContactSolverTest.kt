@@ -223,6 +223,25 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun doesNotInventContactForSeparatedCurvedCubics() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.9501), PatternPointCm(1.0, 1.3501),
+            PatternPointCm(2.0, 1.3501), PatternPointCm(3.0, 1.9501)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first), PatternRigidTransform2D(),
+            listOf(second), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.NO_CONTACT, result.status)
+        assertTrue(result.contacts.isEmpty())
+        assertEquals(0, result.unsupportedSegmentPairs)
+    }
+
+    @Test
     fun cubicCubicTangencyAgainstUniformStraightCubicIsDetectedExactly() {
         val arch = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
