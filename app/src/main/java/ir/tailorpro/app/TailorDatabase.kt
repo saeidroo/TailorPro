@@ -337,6 +337,54 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE INDEX IF NOT EXISTS index_pattern_documents_customer ON pattern_documents(customer_id, updated_at DESC)")
     }
 
+
+    /**
+     * جلسه و مشاهده‌ها جدا از snapshot قدیمی اندازه‌ها ذخیره می‌شوند.
+     * legacy_measurement_id فقط برای سازگاری صفحه‌های قدیمی ویرایش/نمایش است.
+     */
+    private fun createMeasurementSessionTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS measurement_sessions (
+                session_id TEXT PRIMARY KEY NOT NULL,
+                customer_id INTEGER NOT NULL,
+                legacy_measurement_id INTEGER UNIQUE,
+                captured_at INTEGER NOT NULL,
+                schema_version INTEGER NOT NULL,
+                method TEXT NOT NULL,
+                conditions TEXT NOT NULL DEFAULT '',
+                operator_id TEXT,
+                posture TEXT NOT NULL,
+                status TEXT NOT NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE CASCADE,
+                FOREIGN KEY(legacy_measurement_id) REFERENCES measurements(id) ON DELETE SET NULL
+            )"""
+        )
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS measurement_observations (
+                observation_id TEXT PRIMARY KEY NOT NULL,
+                session_id TEXT NOT NULL,
+                measurement_key TEXT NOT NULL,
+                value_cm REAL NOT NULL,
+                side TEXT,
+                start_landmark_id TEXT,
+                end_landmark_id TEXT,
+                technique_id TEXT,
+                origin TEXT NOT NULL,
+                correction_note TEXT,
+                UNIQUE(session_id, measurement_key),
+                FOREIGN KEY(session_id) REFERENCES measurement_sessions(session_id) ON DELETE CASCADE
+            )"""
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS index_measurement_sessions_customer " +
+                "ON measurement_sessions(customer_id, captured_at DESC, session_id)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS index_measurement_observations_session " +
+                "ON measurement_observations(session_id, measurement_key)"
+        )
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createOrdersTable(db)
         if (oldVersion < 3) {
@@ -566,18 +614,21 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
                 db.setTransactionSuccessful()
                 return false
             }
-            val legacyId = db.rawQuery(
-                "SELECT legacy_measurement_id FROM measurement_sessions WHERE session_id = ?",
-                arrayOf(session.sessionId)
+            val legacySnapshot = db.rawQuery(
+                """SELECT m.id, m.measured_at FROM measurements m
+                    INNER JOIN measurement_sessions s ON s.legacy_measurement_id = m.id
+                    WHERE s.session_id = ? AND s.customer_id = ?""",
+                arrayOf(session.sessionId, session.customerId.toString())
             ).use { cursor ->
-                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+                if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getLong(1) else null
             }
+            val legacyId = legacySnapshot?.first
             db.delete("measurement_observations", "session_id = ?", arrayOf(session.sessionId))
             observations.forEach { insertMeasurementObservation(db, it) }
             if (legacyId != null) {
                 db.update(
                     "measurements",
-                    measurementSnapshotValues(session.customerId, legacyValues, notes, null),
+                    measurementSnapshotValues(session.customerId, legacyValues, notes, legacySnapshot?.second),
                     "id = ? AND customer_id = ?",
                     arrayOf(legacyId.toString(), session.customerId.toString())
                 )
@@ -747,9 +798,17 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val measuredAt = db.rawQuery(
+                "SELECT measured_at FROM measurements WHERE id = ? AND customer_id = ?",
+                arrayOf(measurementId.toString(), customerId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+            if (measuredAt == null) {
+                db.setTransactionSuccessful()
+                return false
+            }
             val changed = db.update(
                 "measurements",
-                measurementSnapshotValues(customerId, values, notes, null),
+                measurementSnapshotValues(customerId, values, notes, measuredAt),
                 "id = ? AND customer_id = ?",
                 arrayOf(measurementId.toString(), customerId.toString())
             )
