@@ -94,13 +94,11 @@ object PatternWalkingContactSolver {
                     existing.point.distanceTo(candidate.point) <= toleranceCm &&
                         samePathLocation(
                             existing.firstSegmentIndex, existing.firstParameter,
-                            candidate.firstSegmentIndex, candidate.firstParameter,
-                            movingPath.size
+                            candidate.firstSegmentIndex, candidate.firstParameter
                         ) &&
                         samePathLocation(
                             existing.secondSegmentIndex, existing.secondParameter,
-                            candidate.secondSegmentIndex, candidate.secondParameter,
-                            fixedPath.size
+                            candidate.secondSegmentIndex, candidate.secondParameter
                         )
                 }
                 if (existingIndex < 0) {
@@ -140,8 +138,7 @@ object PatternWalkingContactSolver {
         firstSegmentIndex: Int,
         firstParameter: Double,
         secondSegmentIndex: Int,
-        secondParameter: Double,
-        segmentCount: Int
+        secondParameter: Double
     ): Boolean {
         val parameterTolerance = 1e-8
         if (firstSegmentIndex == secondSegmentIndex) {
