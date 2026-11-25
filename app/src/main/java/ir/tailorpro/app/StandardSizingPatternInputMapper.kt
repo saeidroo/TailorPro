@@ -30,12 +30,22 @@ object StandardSizingPatternInputMapper {
     private val designInputKeys = setOf(GarmentMeasurementKey.DRESS_LENGTH)
 
     fun map(profile: StandardSizingProfile): StandardPatternInputMapping {
+        val allEngineInputs = CustomerPatternDraftAdapter.missingMeasurements(emptyMap()).toSet()
+        val profileIsUsable = profile.isEligibleForSelection &&
+            StandardSizingProfileValidator.validate(profile).isValid
+        if (!profileIsUsable) {
+            return StandardPatternInputMapping(
+                mappedValuesCm = emptyMap(),
+                unresolvedKeys = allEngineInputs,
+                designInputsRequired = designInputKeys
+            )
+        }
+
         val source = profile.bodyDimensions.valuesCm
         val mapped = exactBodyDimensionKeys.mapNotNull { key ->
             source[key]?.takeIf { it.isFinite() && it > 0.0 && it <= 500.0 }?.let { key to it }
         }.toMap()
 
-        val allEngineInputs = CustomerPatternDraftAdapter.missingMeasurements(emptyMap()).toSet()
         val unresolved = allEngineInputs - mapped.keys
         return StandardPatternInputMapping(
             mappedValuesCm = mapped,

@@ -76,4 +76,30 @@ class StandardSizingPatternInputMapperTest {
         assertEquals(original.bodyDimensions, attached.bodyDimensions)
         assertEquals(3, attached.patternInputs?.valuesCm?.size)
     }
+    @Test
+    fun draftProfileCannotProduceAnyPatternInputMapping() {
+        val draft = profile(mapOf(
+            GarmentMeasurementKey.BUST to 88.0,
+            GarmentMeasurementKey.WAIST to 70.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )).copy(status = StandardSizingProfileStatus.DRAFT)
+
+        val result = StandardSizingPatternInputMapper.map(draft)
+        assertTrue(result.mappedValuesCm.isEmpty())
+        assertEquals(29, result.unresolvedKeys.size)
+    }
+
+    @Test
+    fun invalidVerifiedProfileCannotProduceAnyPatternInputMapping() {
+        val invalid = profile(mapOf(
+            GarmentMeasurementKey.BUST to 88.0,
+            GarmentMeasurementKey.WAIST to 70.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )).copy(sourceUrl = "")
+
+        val result = StandardSizingPatternInputMapper.map(invalid)
+        assertTrue(result.mappedValuesCm.isEmpty())
+        assertEquals(29, result.unresolvedKeys.size)
+    }
+
 }
