@@ -42,6 +42,10 @@ object CustomerPatternDraftAdapter {
      * هر کلید از تازه‌ترین جلسه‌ای گرفته می‌شود که آن اندازه را ثبت کرده؛
      * اندازه‌های ثبت‌نشده در جلسه جدید، از جلسات قبلی حفظ می‌شوند.
      */
+    @Deprecated(
+        message = "برای ورودی پیش‌فرض الگوسازی از latestSessionBodyValues استفاده کنید؛ ادغام چند جلسه فقط با انتخاب صریح کاربر مجاز است.",
+        replaceWith = ReplaceWith("latestSessionBodyValues(newestFirst)")
+    )
     fun mergeHistory(newestFirst: List<Map<GarmentMeasurementKey, Double>>): Map<GarmentMeasurementKey, Double> =
         buildMap {
             newestFirst.asReversed().forEach { sessionValues ->
