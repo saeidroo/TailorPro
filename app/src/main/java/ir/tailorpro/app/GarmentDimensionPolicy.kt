@@ -90,6 +90,12 @@ object GarmentDimensionPolicy {
                     errors += "مقدار نرمال «${key.label}» باید بین صفر و ۵۰۰ سانتی‌متر باشد."
                 }
             }
+            val hasValidNormal = rule.normalValueCm?.let {
+                it.isFinite() && it > 0.0 && it <= 500.0
+            } == true
+            if (!hasValidNormal && !rule.customAllowed) {
+                errors += "برای «${key.label}» نه مقدار نرمال معتبر تعریف شده و نه ورود دلخواه مجاز است."
+            }
         }
         return errors
     }

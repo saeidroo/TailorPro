@@ -155,6 +155,22 @@ class GarmentDimensionPolicyTest {
     }
 
     @Test
+    fun profileRejectsDimensionWithNeitherNormalValueNorCustomEntry() {
+        val garment = blouse()
+        val profile = GarmentDimensionProfile(
+            garment.id,
+            mapOf(
+                GarmentMeasurementKey.DRESS_LENGTH to GarmentDimensionRule(
+                    GarmentMeasurementKey.DRESS_LENGTH,
+                    normalValueCm = null,
+                    customAllowed = false
+                )
+            )
+        )
+        assertTrue(GarmentDimensionPolicy.validateProfile(garment, profile).isNotEmpty())
+    }
+
+    @Test
     fun profileMustBelongToTheSelectedGarment() {
         val profile = GarmentDimensionProfile("w_dress_long", emptyMap())
         assertTrue(GarmentDimensionPolicy.validateProfile(blouse(), profile).isNotEmpty())
