@@ -791,16 +791,18 @@ object PatternCurveSampler {
             4.0 * Math.ulp(localScale),
             1e-10 * lineLength
         )
-        val parameterTolerance = 64.0 * Math.ulp(1.0)
         val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
             val localPoint = cubicPoint(localCurve, curveT)
             val lineT = (
                 localPoint.x * dx + localPoint.y * dy
                 ) / (lineLength * lineLength)
-            if (lineT < -parameterTolerance || lineT > 1.0 + parameterTolerance) {
+            // The segment is finite: even a sub-ULP-sized extension beyond an
+            // endpoint is not an intersection. Clamping such a projection and
+            // applying a geometric residual tolerance fabricates endpoint hits.
+            if (lineT < 0.0 || lineT > 1.0) {
                 null
             } else {
-                val boundedLineT = lineT.coerceIn(0.0, 1.0)
+                val boundedLineT = lineT
                 val projected = PatternPointCm(
                     boundedLineT * dx,
                     boundedLineT * dy
