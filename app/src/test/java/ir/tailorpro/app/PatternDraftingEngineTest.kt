@@ -2171,4 +2171,33 @@ class PatternDraftingEngineTest {
         }
     }
 
+
+    @Test
+    fun legacyBustEaseDoesNotChangeHipGeometry() {
+        val measurements = blouseMeasurements()
+        val noLegacyEase = PatternDraftingEngine.draftBasicBlouse(
+            "w_blouse", measurements, bustEaseCm = 0.0
+        )
+        val highLegacyEase = PatternDraftingEngine.draftBasicBlouse(
+            "w_blouse", measurements, bustEaseCm = 12.0
+        )
+        val expectedQuarterHip = measurements.getValue(GarmentMeasurementKey.HIP) / 4.0
+
+        listOf("front", "back").forEach { pieceId ->
+            val noEaseHipline = noLegacyEase.pieces.single { it.id == pieceId }
+                .internalLines.single { it.id == "$pieceId-hipline" }.points
+            val highEaseHipline = highLegacyEase.pieces.single { it.id == pieceId }
+                .internalLines.single { it.id == "$pieceId-hipline" }.points
+
+            assertEquals(
+                "Legacy bust ease must not be silently applied to $pieceId hip width",
+                expectedQuarterHip,
+                noEaseHipline.last().x,
+                0.0001
+            )
+            assertEquals(noEaseHipline, highEaseHipline)
+        }
+    }
+
+
 }

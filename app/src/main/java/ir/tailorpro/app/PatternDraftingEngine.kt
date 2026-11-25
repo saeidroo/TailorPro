@@ -13,6 +13,11 @@ import kotlin.math.sqrt
 object PatternDraftingEngine {
     val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
 
+    /**
+     * Legacy compatibility parameter: bustEaseCm is validated but intentionally
+     * not distributed across bust, waist, or hip. A source-backed, local ease
+     * policy must replace it before any ease is applied to production geometry.
+     */
     fun draftBasicBlouse(
         garmentId: String,
         measurementsCm: Map<GarmentMeasurementKey, Double>,
@@ -125,15 +130,15 @@ object PatternDraftingEngine {
         }
         require(sleeveLength > 10.0 && upperArm > wrist * 0.75) { "Sleeve measurements are inconsistent" }
 
-        val quarterBust = bust / 4.0 + bustEaseCm / 4.0
         // Chapter 3 B–E widths are separate measured arcs plus source allowances.
         val frontBustWidth = frontBustArc + 0.635 // #17 + 1/4 inch
         val backBustWidth = backArc + 1.905 // #18 + 3/4 inch
         require(frontBustSpan + 0.635 < frontBustWidth) {
             "نقطه سینه بر پایه نیم‌فاصله (#10) باید داخل عرض قوس سینه جلو (#17) قرار بگیرد."
         }
-        val quarterWaist = waist / 4.0 + bustEaseCm / 4.0
-        val quarterHip = hip / 4.0 + bustEaseCm / 4.0
+        // The legacy global bust-ease parameter must never alter hip geometry.
+        // Hip ease remains unapplied until a separate, source-backed policy exists.
+        val quarterHip = hip / 4.0
         // قوس کمر (#19) یک اندازه مستقل از خط مرکزی تا پهلو است؛
         // آزادی یک‌چهارم اینچ به هر نیم‌الگو افزوده می‌شود.
         val frontWaistWidth = frontWaistArc + 0.635
@@ -148,7 +153,7 @@ object PatternDraftingEngine {
         require(backDartPlacement + backDartIntake < backWaistWidth) {
             "محل پنس پشت (#20) باید داخل عرض قوس کمر پشت (#19) قرار بگیرد."
         }
-        require(quarterBust > 10.0 && quarterWaist > 8.0 && quarterHip > 10.0)
+        require(bust / 4.0 > 10.0 && waist / 4.0 > 8.0 && quarterHip > 10.0)
 
         // Source-derived shoulder and neckline landmarks. Back Neck (#12) is
         // supplied as its own one-sided measurement; it is not derived from NECK.
