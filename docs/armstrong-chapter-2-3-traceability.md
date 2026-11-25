@@ -158,21 +158,32 @@ observations, but it does not close the asymmetric drafting gap:
   shoulder-dart placement/shape input.
 
 The customer measurement notebook is wired to these definitions:
-`MeasurementsPage` renders `MeasurementCatalog.entryFields`, parses every
-non-empty field, and sends the resulting enum-keyed map to the save/update
-callbacks. `entryFields` includes the side-specific LEFT/RIGHT definitions,
-and `bodyValuesChangedForSave` retains explicitly edited BODY values. The
-history record therefore can capture and persist side-specific values when
-the operator enters them; fields remain optional and an individual save does
-not prove that all sides were measured.
+`MeasurementsPage` renders `MeasurementCatalog.entryFields`, parses each
+non-empty field, and passes the enum-keyed map to the database callbacks.
+`TailorDatabase.addDetailedMeasurement` stores those keys as numeric values
+in the `measurement_values` JSON column, alongside a record ID, customer ID,
+measurement timestamp, and free-text notes. `TailorMeasurement.detailedValues`
+restores the independent enum keys. Existing tests verify that paired
+LEFT/RIGHT values remain different in the JSON-backed history record.
+`bodyValuesChangedForSave` limits order-form history writes to explicitly
+edited BODY fields. The notebook allows partial records; it does not require
+both sides to be present.
+
+Editing a history record replaces its JSON value map while retaining the
+original measurement timestamp. Method/conditions are represented only by
+free-text notes: there are no structured per-measurement method, landmark,
+operator, posture, or schema-version fields in this record contract.
+`CustomerPatternDraftAdapter.mergeHistory` combines sessions by key, taking
+the newest available value for each key; it does not create a single
+synchronously measured bilateral set.
 
 This is distinct from the garment drafting form: `fieldsFor(selectedGarment)`
-and `nativeBlouseMeasurements` still use the legacy scalar requirements, and
-the native drafting engine still reads those scalar keys. Thus asymmetric
-values are available in the customer measurement notebook and history, but
-are not yet a required, validated input set for drafting. The inspected JSON
-history path does not establish an explicit measurement-schema version or a
-complete per-side capture protocol. Persistence availability is not proof
+and `nativeBlouseMeasurements` still use legacy scalar requirements, and
+`CustomerPatternDraftAdapter.requiredKeys` still requires those scalar keys.
+The native drafting engine reads those scalar keys rather than the new
+LEFT/RIGHT counterparts. Thus asymmetric values are captured and retained,
+but are not yet a required, validated input set for drafting and do not
+generate separate left/right geometry. Persistence availability is not proof
 of source-faithful geometry.
 
 Do not silently map:
