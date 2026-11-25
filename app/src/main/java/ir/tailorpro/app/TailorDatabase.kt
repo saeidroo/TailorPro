@@ -133,7 +133,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
     companion object {
         private const val DATABASE_NAME = "tailorpro_secure.db"
         private const val LEGACY_DATABASE_NAME = "tailorpro_local.db"
-        private const val DATABASE_VERSION = 6
+        private const val DATABASE_VERSION = 7
     }
 
     private val appContext = context.applicationContext
@@ -187,6 +187,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             )"""
         )
         db.execSQL("CREATE INDEX index_measurements_customer ON measurements(customer_id, measured_at DESC)")
+        createMeasurementSessionTables(db)
         createOrdersTable(db)
         createFinanceTables(db)
         createPatternDocumentsTable(db)
@@ -354,6 +355,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             migrateLegacyMeasurementValues(db)
         }
         if (oldVersion < 6) createPatternDocumentsTable(db)
+        if (oldVersion < 7) createMeasurementSessionTables(db)
     }
 
     /** انتقال مقادیر قدیمی به ساختار توسعه‌یافته بدون حذف یا تغییر رکوردها. */
@@ -474,6 +476,231 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
      * ذخیره اندازه‌های توسعه‌یافته. ستون‌های قدیمی نیز برای اندازه‌های مشترک
      * پر می‌شوند تا صفحه‌های قبلی همچنان سازگار بمانند.
      */
+
+    /** ذخیره اتمیک یک جلسه ساختاریافته و snapshot سازگار با نسخه‌های قبلی برنامه. */
+    fun addMeasurementSession(
+        session: MeasurementSession,
+        observations: List<MeasurementObservation>,
+        legacyValues: Map<GarmentMeasurementKey, Double> = observations.associate {
+            it.measurementKey to it.valueCm
+        },
+        notes: String = ""
+    ): String {
+        val validation = MeasurementSessionValidator.validate(session, observations)
+        require(validation.isValid) {
+            validation.errors.joinToString(" ")
+        }
+        require(observations.isNotEmpty()) { "جلسه باید دست‌کم یک مشاهده اندازه بدن داشته باشد." }
+        require(legacyValues.isNotEmpty()) { "حداقل یک اندازه برای snapshot سازگار لازم است." }
+        require(legacyValues.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
+            "تمام اندازه‌های snapshot باید عدد معتبر بر حسب سانتی‌متر باشند."
+        }
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val legacyId = db.insertOrThrow(
+                "measurements",
+                null,
+                measurementSnapshotValues(session.customerId, legacyValues, notes, session.capturedAt)
+            )
+            db.insertOrThrow(
+                "measurement_sessions",
+                null,
+                ContentValues().apply {
+                    put("session_id", session.sessionId)
+                    put("customer_id", session.customerId)
+                    put("legacy_measurement_id", legacyId)
+                    put("captured_at", session.capturedAt)
+                    put("schema_version", session.schemaVersion)
+                    put("method", session.method.name)
+                    put("conditions", session.conditions)
+                    if (session.operatorId == null) putNull("operator_id") else put("operator_id", session.operatorId)
+                    put("posture", session.posture.name)
+                    put("status", session.status.name)
+                }
+            )
+            observations.forEach { insertMeasurementObservation(db, it) }
+            db.setTransactionSuccessful()
+            return session.sessionId
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** ویرایش جلسه و جایگزینی مشاهده‌ها در یک تراکنش؛ شناسه مشتری قابل تغییر نیست. */
+    fun updateMeasurementSession(
+        session: MeasurementSession,
+        observations: List<MeasurementObservation>,
+        legacyValues: Map<GarmentMeasurementKey, Double> = observations.associate {
+            it.measurementKey to it.valueCm
+        },
+        notes: String = ""
+    ): Boolean {
+        val validation = MeasurementSessionValidator.validate(session, observations)
+        require(validation.isValid) { validation.errors.joinToString(" ") }
+        require(observations.isNotEmpty()) { "جلسه باید دست‌کم یک مشاهده اندازه بدن داشته باشد." }
+        require(legacyValues.isNotEmpty()) { "حداقل یک اندازه برای snapshot سازگار لازم است." }
+        require(legacyValues.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
+            "تمام اندازه‌های snapshot باید عدد معتبر بر حسب سانتی‌متر باشند."
+        }
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val changed = db.update(
+                "measurement_sessions",
+                ContentValues().apply {
+                    put("captured_at", session.capturedAt)
+                    put("schema_version", session.schemaVersion)
+                    put("method", session.method.name)
+                    put("conditions", session.conditions)
+                    if (session.operatorId == null) putNull("operator_id") else put("operator_id", session.operatorId)
+                    put("posture", session.posture.name)
+                    put("status", session.status.name)
+                },
+                "session_id = ? AND customer_id = ?",
+                arrayOf(session.sessionId, session.customerId.toString())
+            )
+            if (changed != 1) {
+                db.setTransactionSuccessful()
+                return false
+            }
+            val legacyId = db.rawQuery(
+                "SELECT legacy_measurement_id FROM measurement_sessions WHERE session_id = ?",
+                arrayOf(session.sessionId)
+            ).use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+            }
+            db.delete("measurement_observations", "session_id = ?", arrayOf(session.sessionId))
+            observations.forEach { insertMeasurementObservation(db, it) }
+            if (legacyId != null) {
+                db.update(
+                    "measurements",
+                    measurementSnapshotValues(session.customerId, legacyValues, notes, null),
+                    "id = ? AND customer_id = ?",
+                    arrayOf(legacyId.toString(), session.customerId.toString())
+                )
+            }
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun getMeasurementSession(sessionId: String): StoredMeasurementSession? =
+        readMeasurementSession(readableDatabase, sessionId)
+
+    /** جلسات مشتری از جدید به قدیم؛ مشاهده‌ها همراه هر جلسه بازیابی می‌شوند. */
+    fun getMeasurementSessions(customerId: Long): List<StoredMeasurementSession> {
+        val ids = mutableListOf<String>()
+        readableDatabase.rawQuery(
+            "SELECT session_id FROM measurement_sessions WHERE customer_id = ? ORDER BY captured_at DESC, session_id DESC",
+            arrayOf(customerId.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) ids += cursor.getString(0)
+        }
+        return ids.mapNotNull { readMeasurementSession(readableDatabase, it) }
+    }
+
+    fun deleteMeasurementSession(sessionId: String, customerId: Long): Boolean =
+        writableDatabase.delete(
+            "measurement_sessions",
+            "session_id = ? AND customer_id = ?",
+            arrayOf(sessionId, customerId.toString())
+        ) == 1
+
+    private fun readMeasurementSession(
+        db: SQLiteDatabase,
+        sessionId: String
+    ): StoredMeasurementSession? {
+        val session = db.rawQuery(
+            """SELECT session_id, customer_id, captured_at, schema_version, method,
+                conditions, operator_id, posture, status
+                FROM measurement_sessions WHERE session_id = ?""",
+            arrayOf(sessionId)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            MeasurementSession(
+                sessionId = cursor.getString(0),
+                customerId = cursor.getLong(1),
+                capturedAt = cursor.getLong(2),
+                schemaVersion = cursor.getInt(3),
+                method = MeasurementCaptureMethod.valueOf(cursor.getString(4)),
+                conditions = cursor.getString(5),
+                operatorId = if (cursor.isNull(6)) null else cursor.getString(6),
+                posture = MeasurementPosture.valueOf(cursor.getString(7)),
+                status = MeasurementSessionStatus.valueOf(cursor.getString(8))
+            )
+        }
+        val observations = mutableListOf<MeasurementObservation>()
+        db.rawQuery(
+            """SELECT observation_id, session_id, measurement_key, value_cm, side,
+                start_landmark_id, end_landmark_id, technique_id, origin, correction_note
+                FROM measurement_observations WHERE session_id = ? ORDER BY measurement_key""",
+            arrayOf(sessionId)
+        ).use { cursor ->
+            while (cursor.moveToNext()) observations += MeasurementObservation(
+                observationId = cursor.getString(0),
+                sessionId = cursor.getString(1),
+                measurementKey = GarmentMeasurementKey.valueOf(cursor.getString(2)),
+                valueCm = cursor.getDouble(3),
+                side = if (cursor.isNull(4)) null else MeasurementSide.valueOf(cursor.getString(4)),
+                startLandmarkId = if (cursor.isNull(5)) null else cursor.getString(5),
+                endLandmarkId = if (cursor.isNull(6)) null else cursor.getString(6),
+                techniqueId = if (cursor.isNull(7)) null else cursor.getString(7),
+                origin = MeasurementObservationOrigin.valueOf(cursor.getString(8)),
+                correctionNote = if (cursor.isNull(9)) null else cursor.getString(9)
+            )
+        }
+        return StoredMeasurementSession(session, observations)
+    }
+
+    private fun insertMeasurementObservation(db: SQLiteDatabase, observation: MeasurementObservation) {
+        db.insertOrThrow(
+            "measurement_observations",
+            null,
+            ContentValues().apply {
+                put("observation_id", observation.observationId)
+                put("session_id", observation.sessionId)
+                put("measurement_key", observation.measurementKey.name)
+                put("value_cm", observation.valueCm)
+                if (observation.side == null) putNull("side") else put("side", observation.side.name)
+                if (observation.startLandmarkId == null) putNull("start_landmark_id") else put("start_landmark_id", observation.startLandmarkId)
+                if (observation.endLandmarkId == null) putNull("end_landmark_id") else put("end_landmark_id", observation.endLandmarkId)
+                if (observation.techniqueId == null) putNull("technique_id") else put("technique_id", observation.techniqueId)
+                put("origin", observation.origin.name)
+                if (observation.correctionNote == null) putNull("correction_note") else put("correction_note", observation.correctionNote)
+            }
+        )
+    }
+
+    private fun measurementSnapshotValues(
+        customerId: Long,
+        values: Map<GarmentMeasurementKey, Double>,
+        notes: String,
+        measuredAt: Long?
+    ): ContentValues {
+        val json = JSONObject().apply {
+            values.forEach { (key, value) -> put(key.name, value) }
+        }
+        return ContentValues().apply {
+            put("customer_id", customerId)
+            if (measuredAt == null) put("measured_at", System.currentTimeMillis()) else put("measured_at", measuredAt)
+            put("measurement_values", json.toString())
+            put("bust", values[GarmentMeasurementKey.BUST]?.toString() ?: "")
+            put("waist", values[GarmentMeasurementKey.WAIST]?.toString() ?: "")
+            put("hip", values[GarmentMeasurementKey.HIP]?.toString() ?: "")
+            put("shoulder", values[GarmentMeasurementKey.SHOULDER]?.toString() ?: "")
+            put("sleeve", values[GarmentMeasurementKey.SLEEVE_LENGTH]?.toString() ?: "")
+            put("arm", values[GarmentMeasurementKey.UPPER_ARM]?.toString() ?: "")
+            put("neck", values[GarmentMeasurementKey.NECK]?.toString() ?: "")
+            put("dress_length", values[GarmentMeasurementKey.DRESS_LENGTH]?.toString() ?: "")
+            put("notes", notes.trim())
+        }
+    }
+
     fun addDetailedMeasurement(
         customerId: Long,
         values: Map<GarmentMeasurementKey, Double>,
@@ -517,27 +744,54 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         require(values.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
             "تمام اندازه‌ها باید عدد معتبر بر حسب سانتی‌متر باشند."
         }
-        val json = JSONObject().apply {
-            values.forEach { (key, value) -> put(key.name, value) }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val changed = db.update(
+                "measurements",
+                measurementSnapshotValues(customerId, values, notes, null),
+                "id = ? AND customer_id = ?",
+                arrayOf(measurementId.toString(), customerId.toString())
+            )
+            if (changed != 1) {
+                db.setTransactionSuccessful()
+                return false
+            }
+
+            // اگر این snapshot به جلسه ساختاریافته متصل باشد، مشاهده‌ها نیز هم‌زمان به‌روز می‌شوند.
+            val sessionId = db.rawQuery(
+                "SELECT session_id FROM measurement_sessions WHERE legacy_measurement_id = ?",
+                arrayOf(measurementId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            if (sessionId != null) {
+                val stored = readMeasurementSession(db, sessionId)
+                    ?: throw IllegalStateException("جلسه متصل به سابقه اندازه‌گیری پیدا نشد.")
+                val oldByKey = stored.observations.associateBy { it.measurementKey }
+                val observations = values.mapNotNull { (key, value) ->
+                    if (MeasurementCatalog.definition(key).kind != MeasurementValueKind.BODY) return@mapNotNull null
+                    val previous = oldByKey[key]
+                    previous?.copy(valueCm = value) ?: MeasurementObservation(
+                        observationId = java.util.UUID.randomUUID().toString(),
+                        sessionId = sessionId,
+                        measurementKey = key,
+                        valueCm = value,
+                        side = when {
+                            key.name.endsWith("_LEFT") -> MeasurementSide.LEFT
+                            key.name.endsWith("_RIGHT") -> MeasurementSide.RIGHT
+                            else -> null
+                        }
+                    )
+                }
+                val validation = MeasurementSessionValidator.validate(stored.session, observations)
+                require(validation.isValid) { validation.errors.joinToString(" ") }
+                db.delete("measurement_observations", "session_id = ?", arrayOf(sessionId))
+                observations.forEach { insertMeasurementObservation(db, it) }
+            }
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
         }
-        val content = ContentValues().apply {
-            put("measurement_values", json.toString())
-            put("bust", values[GarmentMeasurementKey.BUST]?.toString() ?: "")
-            put("waist", values[GarmentMeasurementKey.WAIST]?.toString() ?: "")
-            put("hip", values[GarmentMeasurementKey.HIP]?.toString() ?: "")
-            put("shoulder", values[GarmentMeasurementKey.SHOULDER]?.toString() ?: "")
-            put("sleeve", values[GarmentMeasurementKey.SLEEVE_LENGTH]?.toString() ?: "")
-            put("arm", values[GarmentMeasurementKey.UPPER_ARM]?.toString() ?: "")
-            put("neck", values[GarmentMeasurementKey.NECK]?.toString() ?: "")
-            put("dress_length", values[GarmentMeasurementKey.DRESS_LENGTH]?.toString() ?: "")
-            put("notes", notes.trim())
-        }
-        return writableDatabase.update(
-            "measurements",
-            content,
-            "id = ? AND customer_id = ?",
-            arrayOf(measurementId.toString(), customerId.toString())
-        ) == 1
     }
 
     private fun legacyMeasurementJson(
