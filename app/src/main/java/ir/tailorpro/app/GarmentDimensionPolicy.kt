@@ -79,6 +79,25 @@ object GarmentDimensionPolicy {
         return errors
     }
 
+    /**
+     * مقادیر نهایی فرم را می‌سازد؛ اندازه‌های بدنِ خام دست‌نخورده می‌مانند
+     * و فقط کلیدهای صریحاً موجود در پروفایل لباس جایگزین می‌شوند.
+     */
+    fun resolveValues(
+        rules: Map<GarmentMeasurementKey, GarmentDimensionRule>,
+        modes: Map<GarmentMeasurementKey, GarmentDimensionMode>,
+        enteredValuesCm: Map<GarmentMeasurementKey, Double>
+    ): Map<GarmentMeasurementKey, Double> {
+        val resolvedValues = enteredValuesCm.toMutableMap()
+        rules.forEach { (key, rule) ->
+            resolvedValues.remove(key)
+            val mode = modes[key] ?: GarmentDimensionMode.NORMAL
+            val result = resolve(rule, mode, enteredValuesCm[key])
+            if (result.isValid) resolvedValues[key] = requireNotNull(result.valueCm)
+        }
+        return resolvedValues
+    }
+
     fun resolve(
         rule: GarmentDimensionRule,
         mode: GarmentDimensionMode,

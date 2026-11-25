@@ -404,20 +404,11 @@ private fun FabricCalculatorPage(
     val rawMeasurementValues = measurementValues.mapNotNull { (key, raw) ->
         raw.toDoubleOrNull()?.let { key to it }
     }.toMap()
-    val parsedMeasurementValues = buildMap {
-        putAll(rawMeasurementValues)
-        garmentDimensionProfile.rules.forEach { (key, rule) ->
-            val mode = dimensionModes[key] ?: GarmentDimensionMode.NORMAL
-            if (mode == GarmentDimensionMode.NORMAL) {
-                remove(key)
-                val resolved = GarmentDimensionPolicy.resolve(rule, mode)
-                if (resolved.isValid) put(key, requireNotNull(resolved.valueCm))
-            } else {
-                val resolved = GarmentDimensionPolicy.resolve(rule, mode, rawMeasurementValues[key])
-                if (resolved.isValid) put(key, requireNotNull(resolved.valueCm)) else remove(key)
-            }
-        }
-    }
+    val parsedMeasurementValues = GarmentDimensionPolicy.resolveValues(
+        rules = garmentDimensionProfile.rules,
+        modes = dimensionModes,
+        enteredValuesCm = rawMeasurementValues
+    )
     val patternProfile = PatternEngineCatalog.profileFor(selectedGarment)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp),

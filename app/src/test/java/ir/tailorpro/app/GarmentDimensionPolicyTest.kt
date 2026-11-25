@@ -93,6 +93,48 @@ class GarmentDimensionPolicyTest {
     }
 
     @Test
+    fun resolvingNormalDimensionsOverridesEnteredValuesWithoutChangingBodyValues() {
+        val bodyValue = GarmentMeasurementKey.WAIST to 78.0
+        val lengthValue = GarmentMeasurementKey.DRESS_LENGTH to 81.0
+        val result = GarmentDimensionPolicy.resolveValues(
+            rules = mapOf(
+                GarmentMeasurementKey.DRESS_LENGTH to
+                    GarmentDimensionRule(GarmentMeasurementKey.DRESS_LENGTH, 65.0)
+            ),
+            modes = emptyMap(),
+            enteredValuesCm = mapOf(bodyValue, lengthValue)
+        )
+        assertEquals(78.0, result[GarmentMeasurementKey.WAIST]!!, 0.0001)
+        assertEquals(65.0, result[GarmentMeasurementKey.DRESS_LENGTH]!!, 0.0001)
+    }
+
+    @Test
+    fun resolvingCustomDimensionsUsesTheEnteredValue() {
+        val result = GarmentDimensionPolicy.resolveValues(
+            rules = mapOf(
+                GarmentMeasurementKey.DRESS_LENGTH to
+                    GarmentDimensionRule(GarmentMeasurementKey.DRESS_LENGTH, 65.0)
+            ),
+            modes = mapOf(GarmentMeasurementKey.DRESS_LENGTH to GarmentDimensionMode.CUSTOM),
+            enteredValuesCm = mapOf(GarmentMeasurementKey.DRESS_LENGTH to 72.5)
+        )
+        assertEquals(72.5, result[GarmentMeasurementKey.DRESS_LENGTH]!!, 0.0001)
+    }
+
+    @Test
+    fun invalidCustomDimensionIsOmittedForValidationToCatch() {
+        val result = GarmentDimensionPolicy.resolveValues(
+            rules = mapOf(
+                GarmentMeasurementKey.DRESS_LENGTH to
+                    GarmentDimensionRule(GarmentMeasurementKey.DRESS_LENGTH, 65.0)
+            ),
+            modes = mapOf(GarmentMeasurementKey.DRESS_LENGTH to GarmentDimensionMode.CUSTOM),
+            enteredValuesCm = emptyMap()
+        )
+        assertFalse(result.containsKey(GarmentMeasurementKey.DRESS_LENGTH))
+    }
+
+    @Test
     fun profileMustBelongToTheSelectedGarment() {
         val profile = GarmentDimensionProfile("w_dress_long", emptyMap())
         assertTrue(GarmentDimensionPolicy.validateProfile(blouse(), profile).isNotEmpty())
