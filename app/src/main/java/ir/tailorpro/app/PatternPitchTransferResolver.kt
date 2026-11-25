@@ -58,33 +58,27 @@ object PatternPitchTransferResolver {
         ) return Result(Status.INVALID_INPUT)
 
         val source = try {
-            sample(
-                request.sourceEdge,
-                request.sourceDistanceFromTraversalStartCm,
-                request.sourceDirection,
-                request.absoluteToleranceCm,
-                request.maxDepth
+            PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+                request.sourceEdge, request.absoluteToleranceCm, request.maxDepth
             )
         } catch (_: IllegalArgumentException) {
             return Result(Status.SOURCE_MEASUREMENT_FAILED)
         } catch (_: IllegalStateException) {
             return Result(Status.SOURCE_MEASUREMENT_FAILED)
         }
-
+        if (!source.converged || !source.totalLengthCm.isFinite() ||
+            !source.estimatedErrorCm.isFinite()
+        ) return Result(Status.SOURCE_MEASUREMENT_FAILED)
         if (request.sourceDistanceFromTraversalStartCm >
-            source.totalLengthCm - source.estimatedTotalLengthErrorCm
+            source.totalLengthCm - source.estimatedErrorCm
         ) return Result(
             status = Status.SOURCE_DISTANCE_OUT_OF_RANGE,
             sourceTotalLengthCm = source.totalLengthCm
         )
 
-        val targetStart = try {
-            sample(
-                request.targetEdge,
-                request.targetStartDistanceFromTraversalStartCm,
-                request.targetDirection,
-                request.absoluteToleranceCm,
-                request.maxDepth
+        val targetMeasurement = try {
+            PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+                request.targetEdge, request.absoluteToleranceCm, request.maxDepth
             )
         } catch (_: IllegalArgumentException) {
             return Result(
@@ -97,14 +91,20 @@ object PatternPitchTransferResolver {
                 sourceTotalLengthCm = source.totalLengthCm
             )
         }
+        if (!targetMeasurement.converged || !targetMeasurement.totalLengthCm.isFinite() ||
+            !targetMeasurement.estimatedErrorCm.isFinite()
+        ) return Result(
+            status = Status.TARGET_MEASUREMENT_FAILED,
+            sourceTotalLengthCm = source.totalLengthCm
+        )
 
-        val safeTargetLength = targetStart.totalLengthCm -
-            targetStart.estimatedTotalLengthErrorCm
+        val safeTargetLength = targetMeasurement.totalLengthCm -
+            targetMeasurement.estimatedErrorCm
         if (request.targetStartDistanceFromTraversalStartCm > safeTargetLength) {
             return Result(
                 status = Status.TARGET_START_OUT_OF_RANGE,
                 sourceTotalLengthCm = source.totalLengthCm,
-                targetTotalLengthCm = targetStart.totalLengthCm
+                targetTotalLengthCm = targetMeasurement.totalLengthCm
             )
         }
         val targetDistance = request.sourceDistanceFromTraversalStartCm
@@ -114,7 +114,7 @@ object PatternPitchTransferResolver {
                 status = Status.TARGET_DISTANCE_OUT_OF_RANGE,
                 transferredDistanceCm = targetDistance,
                 sourceTotalLengthCm = source.totalLengthCm,
-                targetTotalLengthCm = targetStart.totalLengthCm
+                targetTotalLengthCm = targetMeasurement.totalLengthCm
             )
         }
 
@@ -143,7 +143,7 @@ object PatternPitchTransferResolver {
 
         val canonicalOffset = when (request.targetDirection) {
             TraversalDirection.FORWARD -> targetTraversalOffset
-            TraversalDirection.REVERSE -> targetSample.totalLengthCm - targetTraversalOffset
+            TraversalDirection.REVERSE -> targetMeasurement.totalLengthCm - targetTraversalOffset
         }
         return Result(
             status = Status.TRANSFERRED,
@@ -153,7 +153,7 @@ object PatternPitchTransferResolver {
             tangentY = targetSample.tangentY,
             transferredDistanceCm = targetDistance,
             sourceTotalLengthCm = source.totalLengthCm,
-            targetTotalLengthCm = targetSample.totalLengthCm,
+            targetTotalLengthCm = targetMeasurement.totalLengthCm,
             estimatedOffsetErrorCm = targetSample.estimatedOffsetErrorCm,
             estimatedTotalLengthErrorCm = targetSample.estimatedTotalLengthErrorCm
         )
