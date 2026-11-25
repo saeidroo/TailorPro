@@ -159,7 +159,7 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
-    fun cubicCubicPairRemainsAmbiguous() {
+    fun cubicCubicPairFindsTwoTransverseCrossings() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
             PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
@@ -171,6 +171,24 @@ class PatternWalkingContactSolverTest {
         val result = PatternWalkingContactSolver.solve(
             listOf(first), PatternRigidTransform2D(),
             listOf(second), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.MULTIPLE_CONTACTS, result.status)
+        assertEquals(2, result.contacts.size)
+        assertTrue(result.contacts.all { it.status == PatternWalkingContactStatus.CROSSING })
+        assertEquals(0, result.unsupportedSegmentPairs)
+        assertEquals(0.0917517, result.contacts.first().point.x, 1e-5)
+        assertEquals(2.9082483, result.contacts.last().point.x, 1e-5)
+    }
+
+    @Test
+    fun coincidentCubicCurvesRemainAmbiguous() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(curve), PatternRigidTransform2D(),
+            listOf(curve), PatternRigidTransform2D()
         )
         assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.status)
         assertEquals(1, result.unsupportedSegmentPairs)
