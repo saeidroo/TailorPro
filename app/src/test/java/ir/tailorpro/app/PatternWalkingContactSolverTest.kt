@@ -199,6 +199,30 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun detectsTangencyBetweenTwoCurvedCubics() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 0.0)
+        )
+        // منحنی دوم در t=0.5 با اول مماس است، اما انحنای متفاوتی دارد.
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.95), PatternPointCm(1.0, 1.35),
+            PatternPointCm(2.0, 1.35), PatternPointCm(3.0, 1.95)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first), PatternRigidTransform2D(),
+            listOf(second), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.TOUCHING, result.status)
+        assertEquals(1, result.contacts.size)
+        assertEquals(1.5, result.contacts.single().point.x, 1e-6)
+        assertEquals(1.5, result.contacts.single().point.y, 1e-6)
+        assertEquals(0.5, result.contacts.single().firstParameter, 1e-5)
+        assertEquals(0.5, result.contacts.single().secondParameter, 1e-5)
+        assertEquals(0, result.unsupportedSegmentPairs)
+    }
+
+    @Test
     fun cubicCubicTangencyAgainstUniformStraightCubicIsDetectedExactly() {
         val arch = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),

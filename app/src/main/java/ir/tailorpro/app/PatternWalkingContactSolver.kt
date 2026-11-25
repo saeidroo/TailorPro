@@ -251,13 +251,20 @@ object PatternWalkingContactSolver {
                         } else null
                     }
                 }
-                val refined = exactEndpoint ?: refineCubicContact(
-                    first, second,
-                    (a.startParameter + a.endParameter) / 2.0,
-                    (b.startParameter + b.endParameter) / 2.0,
-                    a.startParameter, a.endParameter,
-                    b.startParameter, b.endParameter,
-                    tolerance
+                val refined = exactEndpoint ?: (
+                    refineCubicContact(
+                        first, second,
+                        (a.startParameter + a.endParameter) / 2.0,
+                        (b.startParameter + b.endParameter) / 2.0,
+                        a.startParameter, a.endParameter,
+                        b.startParameter, b.endParameter,
+                        tolerance
+                    ) ?: refineCubicTangency(
+                        first, second,
+                        a.startParameter, a.endParameter,
+                        b.startParameter, b.endParameter,
+                        tolerance
+                    )
                 )
                 if (refined == null) {
                     ambiguous = true
@@ -391,6 +398,93 @@ object PatternWalkingContactSolver {
         val q = cubicPoint(second, u)
         if (p.distanceTo(q) > tolerance) return null
         return Triple(t, u, PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0))
+    }
+
+    /**
+     * پالایش جایگزین برای تماس مماسی که ژاکوبین تقاطع در آن تکین است.
+     * در برگ کوچک، کمینه فاصله روی مستطیل پارامترها با جست‌وجوی
+     * یک‌بعدی متناوب پیدا می‌شود؛ سپس فاصله و موازی‌بودن مماس‌ها
+     * مستقل از خود کمینه بررسی می‌شود.
+     */
+    private fun refineCubicTangency(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        minT: Double,
+        maxT: Double,
+        minU: Double,
+        maxU: Double,
+        tolerance: Double
+    ): Triple<Double, Double, PatternPointCm>? {
+        if (maxT <= minT || maxU <= minU) return null
+        var t = (minT + maxT) / 2.0
+        var u = (minU + maxU) / 2.0
+
+        repeat(12) {
+            u = minimizeParameter(minU, maxU) { candidate ->
+                cubicPoint(first, t).distanceTo(cubicPoint(second, candidate))
+            }
+            t = minimizeParameter(minT, maxT) { candidate ->
+                cubicPoint(first, candidate).distanceTo(cubicPoint(second, u))
+            }
+        }
+
+        val p = cubicPoint(first, t)
+        val q = cubicPoint(second, u)
+        val distance = p.distanceTo(q)
+        if (!distance.isFinite() || distance > tolerance) return null
+
+        val tangentA = cubicDerivative(first, t)
+        val tangentB = cubicDerivative(second, u)
+        val speedA = kotlin.math.hypot(tangentA.x, tangentA.y)
+        val speedB = kotlin.math.hypot(tangentB.x, tangentB.y)
+        if (speedA <= 1e-14 || speedB <= 1e-14) return null
+
+        val parallelError = kotlin.math.abs(
+            cross(tangentA.x, tangentA.y, tangentB.x, tangentB.y)
+        ) / (speedA * speedB)
+        if (!parallelError.isFinite() || parallelError > 1e-6) return null
+
+        // نقطه تماس فقط وقتی پذیرفته می‌شود که کمینه درون بازه باشد؛
+        // تماس روی مرزِ مصنوعی زیرتقسیم باید توسط برگ همسایه تأیید شود.
+        val parameterMargin = 1e-7
+        if (t <= minT + parameterMargin || t >= maxT - parameterMargin ||
+            u <= minU + parameterMargin || u >= maxU - parameterMargin
+        ) return null
+
+        return Triple(
+            t, u,
+            PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0)
+        )
+    }
+
+    private fun minimizeParameter(
+        minimum: Double,
+        maximum: Double,
+        objective: (Double) -> Double
+    ): Double {
+        val ratio = (kotlin.math.sqrt(5.0) - 1.0) / 2.0
+        var low = minimum
+        var high = maximum
+        var left = high - ratio * (high - low)
+        var right = low + ratio * (high - low)
+        var leftValue = objective(left)
+        var rightValue = objective(right)
+        repeat(48) {
+            if (leftValue <= rightValue) {
+                high = right
+                right = left
+                rightValue = leftValue
+                left = high - ratio * (high - low)
+                leftValue = objective(left)
+            } else {
+                low = left
+                left = right
+                leftValue = rightValue
+                right = low + ratio * (high - low)
+                rightValue = objective(right)
+            }
+        }
+        return (low + high) / 2.0
     }
 
     private fun clampWithinParameterRoundoff(
