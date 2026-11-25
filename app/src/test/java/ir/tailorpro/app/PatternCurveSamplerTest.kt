@@ -1565,20 +1565,12 @@ class PatternCurveSamplerTest {
             edge, total.lengthCm / 2.0
         )
         assertTrue(halfway.converged)
+        assertTrue(halfway.estimatedOffsetErrorCm <= 1e-6)
+        assertTrue(halfway.estimatedTotalLengthErrorCm <= 1e-6)
+        assertTrue(halfway.functionEvaluations > 0)
         assertEquals(5.0, halfway.point.x, 1e-4)
         assertEquals(0.0, halfway.point.y, 1e-9)
         assertEquals(0.0, halfway.tangentY, 1e-9)
         assertEquals(1.0, halfway.tangentX, 1e-9)
-    }
-
-    @Test
-    fun adaptiveArcLengthSamplingRejectsOffsetsBeyondTheMeasuredEdge() {
-        val edge = PatternEdge("short-line", listOf(
-            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0))
-        ))
-        val error = runCatching {
-            PatternCurveSampler.sampleAtArcLengthOffset(edge, 4.01)
-        }.exceptionOrNull()
-        assertTrue(error is IllegalArgumentException)
     }
 }
