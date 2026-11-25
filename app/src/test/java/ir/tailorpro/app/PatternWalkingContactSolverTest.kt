@@ -272,7 +272,7 @@ class PatternWalkingContactSolverTest {
         val second = PatternSegment.CubicBezier(
             PatternPointCm(0.0, -0.046875),
             PatternPointCm(1.0, 0.09895833333333333),
-            PatternPointCm(2.0, -0.013020833333333334),
+            PatternPointCm(2.0, -0.171875),
             PatternPointCm(3.0, 0.140625)
         )
         val result = PatternWalkingContactSolver.solve(
