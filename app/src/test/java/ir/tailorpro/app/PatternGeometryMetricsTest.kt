@@ -873,6 +873,58 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun rigidTransformRotatesAroundNonOriginAssemblyPivot() {
+        val initial = PatternRigidTransform2D(
+            rotationRadians = 0.0,
+            translateXcm = 8.0,
+            translateYcm = 5.0
+        )
+        val pivot = PatternPointCm(3.0, 5.0)
+        val localPoint = PatternPointCm(2.0, 0.0)
+        val before = initial.transformPoint(localPoint)
+        val advanced = initial.rotatedAround(pivot, Math.PI / 2.0)
+        val after = advanced.transformPoint(localPoint)
+
+        assertEquals(3.0, after.x, 1e-9)
+        assertEquals(12.0, after.y, 1e-9)
+        assertEquals(before.distanceTo(pivot), after.distanceTo(pivot), 1e-9)
+        assertEquals(Math.PI / 2.0, advanced.rotationRadians, 1e-9)
+    }
+
+    @Test
+    fun assembledSeamPathPreservesReversedTraversalTangent() {
+        val piece = PatternPieceGeometry(
+            id = "body",
+            title = "بالاتنه",
+            edges = listOf(
+                PatternEdge("front", listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)
+                ))),
+                PatternEdge("back", listOf(PatternSegment.Line(
+                    PatternPointCm(10.0, 10.0), PatternPointCm(10.0, 0.0)
+                )))
+            ),
+            label = PatternLabel("بالاتنه")
+        )
+        val document = TailorPatternDocument(
+            id = "reversed-assembly-path", garmentId = "test", designVersion = "1", revision = 1,
+            pieces = listOf(piece)
+        )
+        val path = PatternSeamPath(listOf(
+            PatternSeamEdgeRef("body", "front"),
+            PatternSeamEdgeRef("body", "back", reversed = true)
+        ))
+        val sample = PatternGeometryMetrics.sampleSeamPathInAssembly(
+            document, path, mapOf("body" to PatternRigidTransform2D()), distanceCm = 15.0
+        )
+
+        assertEquals(10.0, sample.point.x, 1e-9)
+        assertEquals(5.0, sample.point.y, 1e-9)
+        assertEquals(0.0, sample.tangentX, 1e-9)
+        assertEquals(1.0, sample.tangentY, 1e-9)
+    }
+
+    @Test
     fun rigidTransformRejectsNonFiniteParameters() {
         val invalid = runCatching {
             PatternRigidTransform2D(rotationRadians = Double.NaN)
