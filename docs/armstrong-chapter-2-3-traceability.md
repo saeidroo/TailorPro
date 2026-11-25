@@ -157,11 +157,23 @@ observations, but it does not close the asymmetric drafting gap:
 - `BACK_DART_PLACEMENT` remains waist-dart placement (#20), not a verified
   shoulder-dart placement/shape input.
 
-The JSON measurement-history path can retain arbitrary enum-keyed values, but
-this source audit does not establish that a specific UI session collected
-every side-specific value together, nor that the values have schema/session
-metadata. Catalog presence and storage compatibility are not proof of
-source-faithful geometry or complete form/persistence behavior.
+The customer measurement notebook is wired to these definitions:
+`MeasurementsPage` renders `MeasurementCatalog.entryFields`, parses every
+non-empty field, and sends the resulting enum-keyed map to the save/update
+callbacks. `entryFields` includes the side-specific LEFT/RIGHT definitions,
+and `bodyValuesChangedForSave` retains explicitly edited BODY values. The
+history record therefore can capture and persist side-specific values when
+the operator enters them; fields remain optional and an individual save does
+not prove that all sides were measured.
+
+This is distinct from the garment drafting form: `fieldsFor(selectedGarment)`
+and `nativeBlouseMeasurements` still use the legacy scalar requirements, and
+the native drafting engine still reads those scalar keys. Thus asymmetric
+values are available in the customer measurement notebook and history, but
+are not yet a required, validated input set for drafting. The inspected JSON
+history path does not establish an explicit measurement-schema version or a
+complete per-side capture protocol. Persistence availability is not proof
+of source-faithful geometry.
 
 Do not silently map:
 - FRONT_CROSS / BACK_CROSS to bust arc / back arc;
