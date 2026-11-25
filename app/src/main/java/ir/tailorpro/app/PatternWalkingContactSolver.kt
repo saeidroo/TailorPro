@@ -152,12 +152,17 @@ object PatternWalkingContactSolver {
         val spatialLimit = maxOf(tolerance * 4.0, 1e-9)
         var visited = 0
         var ambiguous = false
+        var searchBudgetExceeded = false
 
         fun search(a: CubicSearchNode, b: CubicSearchNode, depth: Int) {
-            if (ambiguous) return
+            // ابهام یک برگ فقط نتیجه همان جفت منحنی را نامطمئن می‌کند؛
+            // شاخه‌های مستقل باید بررسی شوند تا تماس‌های قطعی دیگر از دست نروند.
+            // فقط عبور از سقف محاسبات اجازه توقف زودهنگام کل جست‌وجو را می‌دهد.
+            if (searchBudgetExceeded) return
             visited++
             if (visited > MAX_CUBIC_PAIR_SEARCH_NODES) {
                 ambiguous = true
+                searchBudgetExceeded = true
                 return
             }
             if (!cubicBoundsOverlap(a.curve, b.curve, tolerance)) return

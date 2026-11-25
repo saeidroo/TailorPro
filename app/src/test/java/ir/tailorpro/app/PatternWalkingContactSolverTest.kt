@@ -262,6 +262,33 @@ class PatternWalkingContactSolverTest {
     }
 
     @Test
+    fun retainsTransverseCrossingWhenAnotherRootIsTangential() {
+        // اختلاف عمودی دو منحنی برابر (t - 0.25)^2 * (t - 0.75) است:
+        // یک تماس مماسی در t=0.25 و یک تقاطع عرضی در t=0.75.
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -0.046875),
+            PatternPointCm(1.0, 0.09895833333333333),
+            PatternPointCm(2.0, -0.013020833333333334),
+            PatternPointCm(3.0, 0.140625)
+        )
+        val result = PatternWalkingContactSolver.solve(
+            listOf(first), PatternRigidTransform2D(),
+            listOf(second), PatternRigidTransform2D()
+        )
+        assertEquals(PatternWalkingContactStatus.AMBIGUOUS, result.status)
+        assertTrue(result.contacts.any {
+            kotlin.math.abs(it.firstParameter - 0.75) < 1e-5 &&
+                kotlin.math.abs(it.secondParameter - 0.75) < 1e-5 &&
+                it.status == PatternWalkingContactStatus.CROSSING
+        })
+        assertTrue(result.unsupportedSegmentPairs > 0)
+    }
+
+    @Test
     fun coincidentCubicCurvesRemainAmbiguous() {
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 2.0),
