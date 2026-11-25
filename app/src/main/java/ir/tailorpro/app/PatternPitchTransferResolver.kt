@@ -66,14 +66,14 @@ object PatternPitchTransferResolver {
         } catch (_: IllegalStateException) {
             return Result(Status.SOURCE_MEASUREMENT_FAILED)
         }
-        if (!source.converged || !source.totalLengthCm.isFinite() ||
-            !source.estimatedErrorCm.isFinite()
+        if (!source.converged || !source.lengthCm.isFinite() ||
+            !source.estimatedAbsoluteErrorCm.isFinite()
         ) return Result(Status.SOURCE_MEASUREMENT_FAILED)
         if (request.sourceDistanceFromTraversalStartCm >
-            source.totalLengthCm - source.estimatedErrorCm
+            source.lengthCm - source.estimatedAbsoluteErrorCm
         ) return Result(
             status = Status.SOURCE_DISTANCE_OUT_OF_RANGE,
-            sourceTotalLengthCm = source.totalLengthCm
+            sourceTotalLengthCm = source.lengthCm
         )
 
         val targetMeasurement = try {
@@ -83,28 +83,28 @@ object PatternPitchTransferResolver {
         } catch (_: IllegalArgumentException) {
             return Result(
                 status = Status.TARGET_MEASUREMENT_FAILED,
-                sourceTotalLengthCm = source.totalLengthCm
+                sourceTotalLengthCm = source.lengthCm
             )
         } catch (_: IllegalStateException) {
             return Result(
                 status = Status.TARGET_MEASUREMENT_FAILED,
-                sourceTotalLengthCm = source.totalLengthCm
+                sourceTotalLengthCm = source.lengthCm
             )
         }
-        if (!targetMeasurement.converged || !targetMeasurement.totalLengthCm.isFinite() ||
-            !targetMeasurement.estimatedErrorCm.isFinite()
+        if (!targetMeasurement.converged || !targetMeasurement.lengthCm.isFinite() ||
+            !targetMeasurement.estimatedAbsoluteErrorCm.isFinite()
         ) return Result(
             status = Status.TARGET_MEASUREMENT_FAILED,
-            sourceTotalLengthCm = source.totalLengthCm
+            sourceTotalLengthCm = source.lengthCm
         )
 
-        val safeTargetLength = targetMeasurement.totalLengthCm -
-            targetMeasurement.estimatedErrorCm
+        val safeTargetLength = targetMeasurement.lengthCm -
+            targetMeasurement.estimatedAbsoluteErrorCm
         if (request.targetStartDistanceFromTraversalStartCm > safeTargetLength) {
             return Result(
                 status = Status.TARGET_START_OUT_OF_RANGE,
-                sourceTotalLengthCm = source.totalLengthCm,
-                targetTotalLengthCm = targetMeasurement.totalLengthCm
+                sourceTotalLengthCm = source.lengthCm,
+                targetTotalLengthCm = targetMeasurement.lengthCm
             )
         }
         val targetDistance = request.sourceDistanceFromTraversalStartCm
@@ -113,8 +113,8 @@ object PatternPitchTransferResolver {
             return Result(
                 status = Status.TARGET_DISTANCE_OUT_OF_RANGE,
                 transferredDistanceCm = targetDistance,
-                sourceTotalLengthCm = source.totalLengthCm,
-                targetTotalLengthCm = targetMeasurement.totalLengthCm
+                sourceTotalLengthCm = source.lengthCm,
+                targetTotalLengthCm = targetMeasurement.lengthCm
             )
         }
 
@@ -130,20 +130,20 @@ object PatternPitchTransferResolver {
         } catch (_: IllegalArgumentException) {
             return Result(
                 status = Status.TARGET_MEASUREMENT_FAILED,
-                sourceTotalLengthCm = source.totalLengthCm,
-                targetTotalLengthCm = targetStart.totalLengthCm
+                sourceTotalLengthCm = source.lengthCm,
+                targetTotalLengthCm = targetMeasurement.lengthCm
             )
         } catch (_: IllegalStateException) {
             return Result(
                 status = Status.TARGET_MEASUREMENT_FAILED,
-                sourceTotalLengthCm = source.totalLengthCm,
-                targetTotalLengthCm = targetStart.totalLengthCm
+                sourceTotalLengthCm = source.lengthCm,
+                targetTotalLengthCm = targetMeasurement.lengthCm
             )
         }
 
         val canonicalOffset = when (request.targetDirection) {
             TraversalDirection.FORWARD -> targetTraversalOffset
-            TraversalDirection.REVERSE -> targetMeasurement.totalLengthCm - targetTraversalOffset
+            TraversalDirection.REVERSE -> targetMeasurement.lengthCm - targetTraversalOffset
         }
         return Result(
             status = Status.TRANSFERRED,
@@ -152,8 +152,8 @@ object PatternPitchTransferResolver {
             tangentX = targetSample.tangentX,
             tangentY = targetSample.tangentY,
             transferredDistanceCm = targetDistance,
-            sourceTotalLengthCm = source.totalLengthCm,
-            targetTotalLengthCm = targetMeasurement.totalLengthCm,
+            sourceTotalLengthCm = source.lengthCm,
+            targetTotalLengthCm = targetMeasurement.lengthCm,
             estimatedOffsetErrorCm = targetSample.estimatedOffsetErrorCm,
             estimatedTotalLengthErrorCm = targetSample.estimatedTotalLengthErrorCm
         )
