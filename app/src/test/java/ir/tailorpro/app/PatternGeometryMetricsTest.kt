@@ -483,6 +483,63 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun pairedSeamArcCheckUsesAdaptiveCurveLengthInsteadOfPolylineApproximation() {
+        val curved = PatternPieceGeometry(
+            id = "curved-front",
+            title = "جلو",
+            label = PatternPieceLabel("جلو", 1),
+            edges = listOf(
+                PatternEdge(
+                    "curve",
+                    listOf(
+                        PatternSegment.CubicBezier(
+                            PatternPointCm(0.0, 0.0),
+                            PatternPointCm(0.0, 100.0),
+                            PatternPointCm(100.0, 100.0),
+                            PatternPointCm(100.0, 0.0)
+                        )
+                    )
+                )
+            )
+        )
+        val straight = PatternPieceGeometry(
+            id = "straight-back",
+            title = "پشت",
+            label = PatternPieceLabel("پشت", 1),
+            edges = listOf(
+                PatternEdge(
+                    "line",
+                    listOf(
+                        PatternSegment.Line(
+                            PatternPointCm(0.0, 0.0),
+                            PatternPointCm(100.0, 0.0)
+                        )
+                    )
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "adaptive-seam-check",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(curved, straight),
+            seamPairs = listOf(
+                PatternSeamPair("curve-vs-line", "curved-front", "curve", "straight-back", "line")
+            )
+        )
+
+        val check = PatternGeometryMetrics.checkPairedSeamArcLengths(
+            document, toleranceCm = 0.01
+        ).single()
+
+        assertEquals(200.0, check.firstLengthCm, 1e-5)
+        assertEquals(100.0, check.secondLengthCm, 1e-9)
+        assertEquals(100.0, check.differenceCm, 1e-5)
+        assertFalse(check.withinTolerance)
+    }
+
+    @Test
     fun pairedSeamCheckRejectsMissingPieceAndEdgeReferences() {
         val front = rectanglePiece("front", 100.0, 60.0)
         val back = rectanglePiece("back", 100.0, 60.0)
