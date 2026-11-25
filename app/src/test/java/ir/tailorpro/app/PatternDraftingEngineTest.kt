@@ -2123,8 +2123,11 @@ class PatternDraftingEngineTest {
             // remain on the same side of T throughout the cubic.
             val sideOfGuide = kotlin.math.sign(curve.start.x - expectedT.x)
             val verticalDirection = kotlin.math.sign(curve.end.y - curve.start.y)
-            assertTrue("$garmentId: guide must lie strictly inside the endpoint span",
-                sideOfGuide != 0.0 && verticalDirection != 0.0)
+            assertTrue("$garmentId: both endpoints must be on the same side of T",
+                sideOfGuide != 0.0 &&
+                    sideOfGuide == kotlin.math.sign(curve.end.x - expectedT.x))
+            assertTrue("$garmentId: armhole must have a nonzero vertical direction",
+                verticalDirection != 0.0)
             var previous = curve.start
             for (step in 1..200) {
                 val current = pointAt(curve, step / 200.0)
