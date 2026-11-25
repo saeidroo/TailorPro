@@ -705,9 +705,7 @@ private fun FabricCalculatorPage(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        val parsedValues = measurementValues.mapNotNull { (key, raw) ->
-                            raw.toDoubleOrNull()?.let { key to it }
-                        }.toMap()
+                        val parsedValues = parsedMeasurementValues
                         val errors = MeasurementCatalog.validate(selectedGarment, parsedValues).toMutableList()
                         if (selectedCustomer == null) errors.add("ابتدا مشتری را انتخاب کنید.")
                         val quantity = quantityText.toIntOrNull()
