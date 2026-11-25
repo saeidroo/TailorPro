@@ -585,6 +585,102 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun sleeveCapArcJoinUsesAdaptiveLengthForMultiEdgeArmholePath() {
+        fun piece(id: String, edge: PatternEdge) = PatternPieceGeometry(
+            id = id,
+            title = id,
+            edges = listOf(edge),
+            label = PatternLabel(id, 1)
+        )
+        val front = piece(
+            "front",
+            PatternEdge(
+                "front-armhole",
+                listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(50.0, 0.0)))
+            )
+        )
+        val back = piece(
+            "back",
+            PatternEdge(
+                "back-armhole",
+                listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(50.0, 0.0)))
+            )
+        )
+        val sleeve = piece(
+            "sleeve",
+            PatternEdge(
+                "sleeve-cap",
+                listOf(
+                    PatternSegment.CubicBezier(
+                        PatternPointCm(0.0, 0.0),
+                        PatternPointCm(0.0, 100.0),
+                        PatternPointCm(100.0, 100.0),
+                        PatternPointCm(100.0, 0.0)
+                    )
+                )
+            )
+        )
+        val document = TailorPatternDocument(
+            id = "adaptive-sleeve-join",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(front, back, sleeve),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    id = "cap-to-armhole",
+                    firstPath = PatternSeamPath(
+                        listOf(
+                            PatternSeamEdgeRef("front", "front-armhole"),
+                            PatternSeamEdgeRef("back", "back-armhole")
+                        )
+                    ),
+                    secondPath = PatternSeamPath(
+                        listOf(PatternSeamEdgeRef("sleeve", "sleeve-cap"))
+                    ),
+                    expectedEaseCm = 100.0
+                )
+            )
+        )
+
+        val check = PatternGeometryMetrics.checkSeamJoinArcLengths(
+            document, toleranceCm = 0.01
+        ).single()
+
+        assertEquals(100.0, check.firstPathLengthCm, 1e-9)
+        assertEquals(200.0, check.secondPathLengthCm, 1e-5)
+        assertEquals(100.0, check.actualEaseCm, 1e-5)
+        assertEquals(100.0, check.expectedEaseCm, 1e-9)
+        assertTrue(check.withinTolerance)
+    }
+
+    @Test
+    fun adaptiveSeamJoinRejectsEmptyPath() {
+        val piece = rectanglePiece("piece", 100.0, 60.0)
+        val document = TailorPatternDocument(
+            id = "empty-join-path",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "empty",
+                    PatternSeamPath(emptyList()),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef("piece", "e1")))
+                )
+            )
+        )
+
+        val failure = runCatching {
+            PatternGeometryMetrics.checkSeamJoinArcLengths(document)
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("خالی است"))
+    }
+
+    @Test
     fun sleeveCapJoinChecksExplicitEaseAgainstFrontAndBackArmholes() {
         val front = rectanglePiece("front", 50.0, 60.0)
         val back = rectanglePiece("back", 50.0, 60.0)
