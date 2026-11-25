@@ -38,6 +38,20 @@ data class GarmentDimensionResolution(
  */
 object GarmentDimensionPolicy {
 
+    /**
+     * فقط مدل‌هایی که پس از بررسی، گزینه‌های متغیر و مقدار نرمال معتبر دارند
+     * در این فهرست ثبت می‌شوند. خالی‌بودن فعلی عمدی است و باعث مخفی‌ماندن بخش در UI می‌شود.
+     */
+    private val profiles: Map<String, Map<GarmentMeasurementKey, GarmentDimensionRule>> = emptyMap()
+
+    fun profileFor(garment: GarmentDefinition): GarmentDimensionProfile {
+        val profile = GarmentDimensionProfile(
+            garmentId = garment.id,
+            rules = profiles[garment.id].orEmpty()
+        )
+        return profile
+    }
+
     fun validateProfile(
         garment: GarmentDefinition,
         profile: GarmentDimensionProfile
