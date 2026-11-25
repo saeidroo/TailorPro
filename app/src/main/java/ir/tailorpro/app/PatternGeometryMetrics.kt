@@ -499,7 +499,8 @@ object PatternGeometryMetrics {
         document: TailorPatternDocument,
         toleranceCm: Double = DEFAULT_SEAM_LENGTH_TOLERANCE_CM,
         absoluteToleranceCm: Double = 1e-6,
-        maxDepth: Int = 20
+        maxDepth: Int = 20,
+        pathJoinToleranceCm: Double = 1e-8
     ): List<SeamJoinCheck> {
         require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
             "toleranceCm must be finite and non-negative"
@@ -508,25 +509,43 @@ object PatternGeometryMetrics {
             "absoluteToleranceCm must be finite and positive"
         }
         require(maxDepth in 0..30) { "maxDepth must be between 0 and 30" }
+        require(pathJoinToleranceCm.isFinite() && pathJoinToleranceCm >= 0.0) {
+            "pathJoinToleranceCm must be finite and non-negative"
+        }
 
         val pieces = document.pieces.groupBy { it.id }
         fun pathLength(path: PatternSeamPath, joinId: String): Double {
             require(path.edges.isNotEmpty()) { "مسیر درز $joinId خالی است." }
-            return path.edges.sumOf { ref ->
+            var previousEnd: PatternPointCm? = null
+            var totalLength = 0.0
+            path.edges.forEach { ref ->
                 val piece = pieces[ref.pieceId]?.singleOrNull()
                     ?: throw IllegalArgumentException("قطعه مرجع در مسیر درز پیدا نشد یا یکتا نیست: ${ref.pieceId}")
                 val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
                     ?: throw IllegalArgumentException(
                         "لبه مرجع در مسیر درز پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}"
                     )
+                require(edge.segments.isNotEmpty()) {
+                    "لبه مسیر درز خالی است: ${ref.pieceId}/${ref.edgeId}"
+                }
+                val edgeStart = edge.segments.first().start
+                val edgeEnd = edge.segments.last().end
+                previousEnd?.let { endpoint ->
+                    require(endpoint.distanceTo(edgeStart) <= pathJoinToleranceCm) {
+                        "لبه‌های متوالی مسیر درز $joinId به هم متصل نیستند؛ جهت و ترتیب لبه‌ها را بررسی کنید."
+                    }
+                }
                 val measurement = edgeArcLengthMeasurementCm(
                     edge, absoluteToleranceCm, maxDepth
                 )
                 require(measurement.converged && measurement.estimatedAbsoluteErrorCm.isFinite()) {
                     "اندازه‌گیری طول قوس در مسیر درز $joinId همگرا نشد: ${ref.pieceId}/${ref.edgeId}"
                 }
-                measurement.lengthCm
+                totalLength += measurement.lengthCm
+                require(totalLength.isFinite()) { "طول مسیر درز $joinId از محدوده عددی خارج شد." }
+                previousEnd = edgeEnd
             }
+            return totalLength
         }
 
         return document.seamJoins.map { join ->
