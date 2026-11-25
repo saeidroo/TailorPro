@@ -1544,4 +1544,41 @@ class PatternCurveSamplerTest {
         assertTrue(measured.converged)
     }
 
+
+    @Test
+    fun adaptiveArcLengthSamplingUsesDistanceInsteadOfBezierParameter() {
+        // This cubic lies on a straight line but has strongly non-uniform
+        // parameter speed: t=0.5 is x=1.25, while half the arc length is x=5.
+        val edge = PatternEdge("non-uniform-parameter", listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        ))
+        val total = PatternCurveSampler.measureArcLengthCm(edge)
+        assertTrue(total.converged)
+        assertEquals(10.0, total.lengthCm, 1e-8)
+
+        val halfway = PatternCurveSampler.sampleAtArcLengthOffset(
+            edge, total.lengthCm / 2.0
+        )
+        assertTrue(halfway.converged)
+        assertEquals(5.0, halfway.point.x, 1e-4)
+        assertEquals(0.0, halfway.point.y, 1e-9)
+        assertEquals(0.0, halfway.tangentY, 1e-9)
+        assertEquals(1.0, halfway.tangentX, 1e-9)
+    }
+
+    @Test
+    fun adaptiveArcLengthSamplingRejectsOffsetsBeyondTheMeasuredEdge() {
+        val edge = PatternEdge("short-line", listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0))
+        ))
+        val error = runCatching {
+            PatternCurveSampler.sampleAtArcLengthOffset(edge, 4.01)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
 }
