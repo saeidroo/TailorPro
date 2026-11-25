@@ -37,6 +37,87 @@ object PatternGeometryMetrics {
         val withinTolerance: Boolean
     )
 
+    /** نقطه‌ای روی مسیر درز بر اساس فاصله تجمعی از ابتدای مسیر. */
+    data class SeamPathSample(
+        val pieceId: String,
+        val edgeId: String,
+        val point: PatternPointCm,
+        val tangentX: Double,
+        val tangentY: Double,
+        val distanceFromPathStartCm: Double,
+        val distanceFromEdgeStartCm: Double,
+        val estimatedOffsetErrorCm: Double
+    )
+
+    /**
+     * نمونه‌برداری روی مسیر چندلبه‌ای با رعایت جهت هر مرجع.
+     * مختصات نقطه در دستگاه محلی همان قطعه برگردانده می‌شود؛ این تابع
+     * تبدیل مختصات بین قطعات را حدس نمی‌زند و برای پیمایش طولی/استخراج چرت است.
+     */
+    fun sampleSeamPathAtDistance(
+        document: TailorPatternDocument,
+        path: PatternSeamPath,
+        distanceCm: Double,
+        absoluteToleranceCm: Double = 1e-6,
+        maxDepth: Int = 20
+    ): SeamPathSample {
+        require(distanceCm.isFinite() && distanceCm >= 0.0) {
+            "فاصله روی مسیر باید محدود و نامنفی باشد."
+        }
+        require(absoluteToleranceCm.isFinite() && absoluteToleranceCm > 0.0) {
+            "تلرانس اندازه‌گیری باید محدود و مثبت باشد."
+        }
+        require(maxDepth in 0..30) { "maxDepth must be between 0 and 30" }
+        require(path.edges.isNotEmpty()) { "مسیر درز خالی است." }
+        val pieces = document.pieces.groupBy { it.id }
+        val resolved = path.edges.map { ref ->
+            val piece = pieces[ref.pieceId]?.singleOrNull()
+                ?: throw IllegalArgumentException("قطعه مرجع مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}")
+            val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
+                ?: throw IllegalArgumentException("لبه مرجع مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}")
+            val measured = edgeArcLengthMeasurementCm(edge, absoluteToleranceCm, maxDepth)
+            require(measured.converged && measured.estimatedAbsoluteErrorCm.isFinite()) {
+                "اندازه‌گیری طول لبه مسیر همگرا نشد: ${ref.pieceId}/${ref.edgeId}"
+            }
+            Triple(ref, edge, measured)
+        }
+        val totalLength = resolved.sumOf { it.third.lengthCm }
+        require(totalLength.isFinite() && totalLength > 0.0) {
+            "طول مسیر باید محدود و مثبت باشد."
+        }
+        val totalError = resolved.sumOf { it.third.estimatedAbsoluteErrorCm }
+        require(totalError.isFinite()) { "عدم‌قطعیت طول مسیر معتبر نیست." }
+        require(distanceCm <= totalLength + totalError) {
+            "فاصله درخواستی از انتهای مسیر بیشتر است."
+        }
+        val target = distanceCm.coerceIn(0.0, totalLength)
+        var traversed = 0.0
+        for ((ref, edge, measurement) in resolved) {
+            val edgeLength = measurement.lengthCm
+            if (target <= traversed + edgeLength || ref == resolved.last().first) {
+                val pathOffset = (target - traversed).coerceIn(0.0, edgeLength)
+                val edgeOffset = if (ref.reversed) edgeLength - pathOffset else pathOffset
+                val sample = PatternCurveSampler.sampleAtArcLengthOffset(
+                    edge, edgeOffset, absoluteToleranceCm, maxDepth
+                )
+                val direction = if (ref.reversed) -1.0 else 1.0
+                return SeamPathSample(
+                    pieceId = ref.pieceId,
+                    edgeId = ref.edgeId,
+                    point = sample.point,
+                    tangentX = sample.tangentX * direction,
+                    tangentY = sample.tangentY * direction,
+                    distanceFromPathStartCm = target,
+                    distanceFromEdgeStartCm = edgeOffset,
+                    estimatedOffsetErrorCm = sample.estimatedOffsetErrorCm +
+                        measurement.estimatedAbsoluteErrorCm
+                )
+            }
+            traversed += edgeLength
+        }
+        error("نمونه‌برداری مسیر به نقطه‌ای معتبر نرسید.")
+    }
+
     /** اندازه‌های خام پنس؛ این گزارش تاخوردن یا اصلاح خط دوخت را شبیه‌سازی نمی‌کند. */
     data class DartGeometryCheck(
         val pieceId: String,
