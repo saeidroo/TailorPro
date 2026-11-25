@@ -603,7 +603,7 @@ class PatternGeometryMetricsTest {
             "back",
             PatternEdge(
                 "back-armhole",
-                listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(50.0, 0.0)))
+                listOf(PatternSegment.Line(PatternPointCm(50.0, 0.0), PatternPointCm(100.0, 0.0)))
             )
         )
         val sleeve = piece(
@@ -652,6 +652,53 @@ class PatternGeometryMetricsTest {
         assertEquals(100.0, check.actualEaseCm, 1e-5)
         assertEquals(100.0, check.expectedEaseCm, 1e-9)
         assertTrue(check.withinTolerance)
+    }
+
+    @Test
+    fun adaptiveSeamJoinRejectsDisconnectedConsecutiveEdges() {
+        val first = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge(
+                    "front-edge",
+                    listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+                ),
+                PatternEdge(
+                    "back-edge",
+                    listOf(PatternSegment.Line(PatternPointCm(10.1, 0.0), PatternPointCm(20.0, 0.0)))
+                )
+            ),
+            label = PatternLabel("جلو", 1)
+        )
+        val other = rectanglePiece("other", 10.0, 10.0)
+        val document = TailorPatternDocument(
+            id = "disconnected-seam-path",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(first, other),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "broken-path",
+                    PatternSeamPath(
+                        listOf(
+                            PatternSeamEdgeRef("front", "front-edge"),
+                            PatternSeamEdgeRef("front", "back-edge")
+                        )
+                    ),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef("other", "e1"))),
+                    expectedEaseCm = 0.0
+                )
+            )
+        )
+
+        val failure = runCatching {
+            PatternGeometryMetrics.checkSeamJoinArcLengths(document)
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("متصل نیستند"))
     }
 
     @Test
