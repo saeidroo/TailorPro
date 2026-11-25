@@ -702,6 +702,50 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun adaptiveSeamJoinSupportsReversedEdgeTraversalWithinPiece() {
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge(
+                    "first",
+                    listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+                ),
+                PatternEdge(
+                    "second",
+                    listOf(PatternSegment.Line(PatternPointCm(20.0, 0.0), PatternPointCm(10.0, 0.0)))
+                )
+            ),
+            label = PatternLabel("جلو", 1)
+        )
+        val other = rectanglePiece("other", 10.0, 10.0)
+        val document = TailorPatternDocument(
+            id = "reversed-seam-path",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece, other),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "reversed-path",
+                    PatternSeamPath(
+                        listOf(
+                            PatternSeamEdgeRef("front", "first"),
+                            PatternSeamEdgeRef("front", "second", reversed = true)
+                        )
+                    ),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef("other", "e1"))),
+                    expectedEaseCm = -10.0
+                )
+            )
+        )
+
+        val check = PatternGeometryMetrics.checkSeamJoinArcLengths(document).single()
+        assertEquals(20.0, check.firstPathLengthCm, 1e-9)
+        assertTrue(check.withinTolerance)
+    }
+
+    @Test
     fun adaptiveSeamJoinRejectsUnconvergedCurveMeasurement() {
         val curved = PatternPieceGeometry(
             id = "sleeve",
