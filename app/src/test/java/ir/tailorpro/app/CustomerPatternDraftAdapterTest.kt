@@ -334,6 +334,34 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun patternInputUsesOnlyLatestSessionAndDoesNotBackfillFromOlderSessions() {
+        val newest = mapOf(
+            GarmentMeasurementKey.BUST to 92.0,
+            GarmentMeasurementKey.WAIST to Double.NaN,
+            GarmentMeasurementKey.DRESS_LENGTH to 65.0
+        )
+        val older = mapOf(
+            GarmentMeasurementKey.BUST to 90.0,
+            GarmentMeasurementKey.WAIST to 72.0,
+            GarmentMeasurementKey.HIP to 96.0
+        )
+
+        val latestOnly = CustomerPatternDraftAdapter.latestSessionBodyValues(
+            listOf(newest, older)
+        )
+
+        assertEquals(mapOf(GarmentMeasurementKey.BUST to 92.0), latestOnly)
+        assertFalse(latestOnly.containsKey(GarmentMeasurementKey.WAIST))
+        assertFalse(latestOnly.containsKey(GarmentMeasurementKey.HIP))
+        assertFalse(latestOnly.containsKey(GarmentMeasurementKey.DRESS_LENGTH))
+    }
+
+    @Test
+    fun patternInputFromNoSessionsIsEmpty() {
+        assertTrue(CustomerPatternDraftAdapter.latestSessionBodyValues(emptyList()).isEmpty())
+    }
+
+    @Test
     fun garmentDimensionsNeverEnterMergedBodyMeasurementHistory() {
         val sessions = listOf(
             mapOf(

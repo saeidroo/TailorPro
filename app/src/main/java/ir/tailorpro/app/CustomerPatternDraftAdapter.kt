@@ -54,6 +54,17 @@ object CustomerPatternDraftAdapter {
             }
         }
 
+    /**
+     * فقط آخرین جلسه را برای الگوسازی برمی‌گرداند؛ داده جلسه‌های قدیمی‌تر
+     * نباید بی‌اطلاع کاربر با اندازه‌های جلسه جدید ترکیب شوند.
+     * ورودی از دیتابیس با ترتیب newestFirst دریافت می‌شود.
+     */
+    fun latestSessionBodyValues(newestFirst: List<Map<GarmentMeasurementKey, Double>>): Map<GarmentMeasurementKey, Double> =
+        newestFirst.firstOrNull().orEmpty().filter { (key, value) ->
+            MeasurementCatalog.definition(key).kind == MeasurementValueKind.BODY &&
+                value.isFinite() && value > 0.0 && value <= 500.0
+        }
+
     fun missingMeasurements(valuesCm: Map<GarmentMeasurementKey, Double>): List<GarmentMeasurementKey> =
         requiredKeys.filter { key ->
             val value = valuesCm[key]
