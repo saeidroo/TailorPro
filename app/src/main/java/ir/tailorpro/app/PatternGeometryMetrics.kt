@@ -422,7 +422,7 @@ object PatternGeometryMetrics {
             val measurement = edgeArcLengthMeasurementCm(
                 edge, absoluteToleranceCm, maxDepth
             )
-            require(measurement.converged && measurement.estimatedErrorCm.isFinite()) {
+            require(measurement.converged && measurement.estimatedAbsoluteErrorCm.isFinite()) {
                 "اندازه‌گیری طول قوس در جفت درز $pairId همگرا نشد."
             }
             return measurement.lengthCm
