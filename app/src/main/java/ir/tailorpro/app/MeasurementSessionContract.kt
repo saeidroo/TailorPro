@@ -170,6 +170,10 @@ object MeasurementSessionValidator {
             errors += "جلسه بدون مشاهده اندازه نمی‌تواند کامل باشد."
         }
         if (session.status == MeasurementSessionStatus.COMPLETE &&
+            session.method == MeasurementCaptureMethod.UNKNOWN) {
+            errors += "روش برداشت نامشخص است و جلسه را نمی‌توان کامل تأیید کرد."
+        }
+        if (session.status == MeasurementSessionStatus.COMPLETE &&
             observations.any { it.measurementKey in pairedKeys } &&
             pairedKeys.any { (key, counterpart) ->
                 key in presentKeys && counterpart !in presentKeys

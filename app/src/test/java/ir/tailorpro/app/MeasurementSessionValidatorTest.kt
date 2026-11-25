@@ -101,6 +101,19 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun completeSessionRequiresKnownCaptureMethod() {
+        val unknownMethod = session(MeasurementSessionStatus.COMPLETE).copy(
+            method = MeasurementCaptureMethod.UNKNOWN
+        )
+        val result = MeasurementSessionValidator.validate(
+            unknownMethod,
+            listOf(observation(GarmentMeasurementKey.BUST, 92.0))
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("روش برداشت نامشخص") })
+    }
+
+    @Test
     fun completeSessionCannotPromoteUnclassifiedLegacyData() {
         val result = MeasurementSessionValidator.validate(
             session(MeasurementSessionStatus.COMPLETE),
