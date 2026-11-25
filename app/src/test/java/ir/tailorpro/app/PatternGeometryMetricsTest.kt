@@ -655,6 +655,55 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun adaptiveSeamJoinRejectsUnconvergedCurveMeasurement() {
+        val curved = PatternPieceGeometry(
+            id = "sleeve",
+            title = "آستین",
+            edges = listOf(
+                PatternEdge(
+                    "cap",
+                    listOf(
+                        PatternSegment.CubicBezier(
+                            PatternPointCm(0.0, 0.0),
+                            PatternPointCm(0.0, 100.0),
+                            PatternPointCm(100.0, 100.0),
+                            PatternPointCm(100.0, 0.0)
+                        )
+                    )
+                )
+            ),
+            label = PatternLabel("آستین", 1)
+        )
+        val straight = rectanglePiece("body", 100.0, 60.0)
+        val document = TailorPatternDocument(
+            id = "unconverged-join",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(curved, straight),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "cap-to-body",
+                    PatternSeamPath(listOf(PatternSeamEdgeRef("body", "e1"))),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", "cap"))),
+                    expectedEaseCm = 0.0
+                )
+            )
+        )
+
+        val failure = runCatching {
+            PatternGeometryMetrics.checkSeamJoinArcLengths(
+                document,
+                absoluteToleranceCm = 1e-30,
+                maxDepth = 0
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("همگرا نشد"))
+    }
+
+    @Test
     fun adaptiveSeamJoinRejectsEmptyPath() {
         val piece = rectanglePiece("piece", 100.0, 60.0)
         val document = TailorPatternDocument(
