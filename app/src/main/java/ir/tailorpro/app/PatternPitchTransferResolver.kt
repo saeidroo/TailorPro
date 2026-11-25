@@ -33,6 +33,9 @@ object PatternPitchTransferResolver {
     data class Result(
         val status: Status,
         /** فاصله قوسی نقطه روی لبه مقصد، در ترتیب ذخیره‌شده لبه. */
+        val sourcePoint: PatternPointCm? = null,
+        val sourceTangentX: Double? = null,
+        val sourceTangentY: Double? = null,
         val targetOffsetFromBeginningCm: Double? = null,
         val point: PatternPointCm? = null,
         /** مماس در جهت پیمایش انتخاب‌شده روی مقصد. */
@@ -75,6 +78,26 @@ object PatternPitchTransferResolver {
             status = Status.SOURCE_DISTANCE_OUT_OF_RANGE,
             sourceTotalLengthCm = source.lengthCm
         )
+
+        val sourceSample = try {
+            sample(
+                request.sourceEdge,
+                request.sourceDistanceFromTraversalStartCm,
+                request.sourceDirection,
+                request.absoluteToleranceCm,
+                request.maxDepth
+            )
+        } catch (_: IllegalArgumentException) {
+            return Result(
+                status = Status.SOURCE_MEASUREMENT_FAILED,
+                sourceTotalLengthCm = source.lengthCm
+            )
+        } catch (_: IllegalStateException) {
+            return Result(
+                status = Status.SOURCE_MEASUREMENT_FAILED,
+                sourceTotalLengthCm = source.lengthCm
+            )
+        }
 
         val targetMeasurement = try {
             PatternGeometryMetrics.edgeArcLengthMeasurementCm(
@@ -147,6 +170,9 @@ object PatternPitchTransferResolver {
         }
         return Result(
             status = Status.TRANSFERRED,
+            sourcePoint = sourceSample.point,
+            sourceTangentX = sourceSample.tangentX,
+            sourceTangentY = sourceSample.tangentY,
             targetOffsetFromBeginningCm = canonicalOffset,
             point = targetSample.point,
             tangentX = targetSample.tangentX,
