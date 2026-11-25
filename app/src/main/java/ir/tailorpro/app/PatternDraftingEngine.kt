@@ -622,10 +622,19 @@ object PatternDraftingEngine {
             upperWidthCm = backBustWidth,
             front = false
         )
-        val frontArmholeLength = PatternGeometryMetrics.edgeLengthCm(
+        // All lengths used for sleeve fitting and notch offsets share the
+        // converged adaptive arc-length measurement, not polyline sampling.
+        fun measuredEdgeLengthCm(edge: PatternEdge): Double {
+            val measurement = PatternGeometryMetrics.edgeArcLengthMeasurementCm(edge)
+            require(measurement.converged && measurement.lengthCm.isFinite()) {
+                "Adaptive arc-length measurement did not converge for edge: ${edge.id}"
+            }
+            return measurement.lengthCm
+        }
+        val frontArmholeLength = measuredEdgeLengthCm(
             frontBody.edges.single { it.id == "front-armhole" }
         )
-        val backArmholeLength = PatternGeometryMetrics.edgeLengthCm(
+        val backArmholeLength = measuredEdgeLengthCm(
             backBody.edges.single { it.id == "back-armhole" }
         )
         val sleeveWidth = upperArm + SLEEVE_BICEP_EASE_CM
@@ -675,7 +684,7 @@ object PatternDraftingEngine {
             when (piece.id) {
                 "front" -> {
                     val edge = piece.edges.first { it.id == "front-armhole" }
-                    val length = PatternGeometryMetrics.edgeLengthCm(edge)
+                    val length = measuredEdgeLengthCm(edge)
                     piece.copy(notches = listOf(PatternNotch("front-armhole-single", edge.id, length * 0.5)))
                 }
                 "back" -> {
@@ -689,8 +698,8 @@ object PatternDraftingEngine {
                 "sleeve" -> {
                     val frontEdge = piece.edges.first { it.id == "sleeve-cap-front" }
                     val backEdge = piece.edges.first { it.id == "sleeve-cap-back" }
-                    val frontLength = PatternGeometryMetrics.edgeLengthCm(frontEdge)
-                    val backLength = PatternGeometryMetrics.edgeLengthCm(backEdge)
+                    val frontLength = measuredEdgeLengthCm(frontEdge)
+                    val backLength = measuredEdgeLengthCm(backEdge)
                     piece.copy(notches = listOf(
                         PatternNotch("sleeve-cap-front-match", frontEdge.id, frontLength * 0.5),
                         PatternNotch("sleeve-cap-center", frontEdge.id, frontLength),
