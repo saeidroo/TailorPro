@@ -165,7 +165,27 @@ object PatternWalkingContactSolver {
             val aSize = cubicBoundsDiagonal(a.curve)
             val bSize = cubicBoundsDiagonal(b.curve)
             if (aSize <= spatialLimit && bSize <= spatialLimit) {
-                val refined = refineCubicContact(
+                // اگر دو سرِ اصلی منحنی در همین برگ به هم رسیده باشند،
+                // تماس را مستقیم ثبت می‌کنیم؛ ژاکوبین نیوتن در مماس‌های
+                // هم‌جهتِ endpoint ممکن است تکین باشد، با وجود تماس قطعی.
+                val endpointPairs = listOf(
+                    a.startParameter to b.startParameter,
+                    a.startParameter to b.endParameter,
+                    a.endParameter to b.startParameter,
+                    a.endParameter to b.endParameter
+                )
+                val exactEndpoint = endpointPairs.firstNotNullOfOrNull { (t, u) ->
+                    val isOriginalEndpoint =
+                        (t == 0.0 || t == 1.0) && (u == 0.0 || u == 1.0)
+                    if (!isOriginalEndpoint) null else {
+                        val p = cubicPoint(first, t)
+                        val q = cubicPoint(second, u)
+                        if (p.distanceTo(q) <= tolerance) {
+                            Triple(t, u, PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0))
+                        } else null
+                    }
+                }
+                val refined = exactEndpoint ?: refineCubicContact(
                     first, second,
                     (a.startParameter + a.endParameter) / 2.0,
                     (b.startParameter + b.endParameter) / 2.0,
