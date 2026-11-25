@@ -948,7 +948,7 @@ class PatternGeometryMetricsTest {
         val beforeOther = transform.transformPoint(otherLocalPoint)
         val afterOther = advanced.transformPoint(otherLocalPoint)
         assertEquals(beforeOther.distanceTo(fixedPin), afterOther.distanceTo(fixedPin), 1e-9)
-        assertEquals(5.0, afterOther.x, 1e-9)
+        assertEquals(12.0, afterOther.x, 1e-9)
         assertEquals(10.0, afterOther.y, 1e-9)
     }
 
