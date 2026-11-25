@@ -2087,13 +2087,6 @@ class PatternDraftingEngineTest {
 
     @Test
     fun backArmholePassesThroughIndependentAcrossBackPointTForAllModels() {
-        fun cubic(values: Map<GarmentMeasurementKey, Double>): PatternSegment.CubicBezier {
-            val back = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
-                .pieces.single { it.id == "back" }
-            return back.edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
-        }
-
         fun pointAtHalf(curve: PatternSegment.CubicBezier): PatternPointCm {
             val t = 0.5
             val u = 1.0 - t
@@ -2115,13 +2108,8 @@ class PatternDraftingEngineTest {
             val back = document.pieces.single { it.id == "back" }
             val curve = back.edges.single { it.id == "back-armhole" }
                 .segments.single() as PatternSegment.CubicBezier
-            val guide = back.internalLines.single { it.id == "back-across-back-square-guide" }.points
-            val expectedT = PatternPointCm(
-                guide.first().x,
-                guide.first().y + (guide.last().y - guide.first().y) *
-                    ((guide.first().y + guide.last().y) / 2.0 - guide.first().y) /
-                    (guide.last().y - guide.first().y)
-            )
+            val constructionST = back.internalLines.single { it.id == "back-across-16-s-t" }.points
+            val expectedT = constructionST.last()
             assertEquals("$garmentId: curve must pass through T", expectedT, pointAtHalf(curve))
 
             val widerBackCross = baseline.toMutableMap().apply {
