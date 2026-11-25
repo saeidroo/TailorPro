@@ -791,7 +791,7 @@ object PatternCurveSampler {
             4.0 * Math.ulp(localScale),
             1e-10 * lineLength
         )
-        val parameterTolerance = ROOT_PARAMETER_EPSILON
+        val parameterTolerance = 64.0 * Math.ulp(1.0)
         val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
             val localPoint = cubicPoint(localCurve, curveT)
             val lineT = (
