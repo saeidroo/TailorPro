@@ -71,6 +71,11 @@ object PatternWalkingContactSolver {
                                 firstParameter = it.secondParameter,
                                 secondParameter = it.firstParameter
                             ) }
+                    first is PatternSegment.CubicBezier && second is PatternSegment.CubicBezier -> {
+                        // جعبه کنترل بزیه پوشِ محافظه‌کارانه منحنی است؛
+                        // جعبه‌های جدا، نبود تقاطع را ثابت می‌کنند.
+                        if (cubicBoundsOverlap(first, second, toleranceCm)) unsupported++
+                    }
                     else -> unsupported++
                 }
             }
@@ -115,6 +120,24 @@ object PatternWalkingContactSolver {
             else -> PatternWalkingContactStatus.NO_CONTACT
         }
         return PatternWalkingContactResult(status, distinct, unsupported)
+    }
+
+    private fun cubicBoundsOverlap(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        tolerance: Double
+    ): Boolean {
+        fun bounds(curve: PatternSegment.CubicBezier): DoubleArray {
+            val points = listOf(curve.start, curve.control1, curve.control2, curve.end)
+            return doubleArrayOf(
+                points.minOf { it.x }, points.maxOf { it.x },
+                points.minOf { it.y }, points.maxOf { it.y }
+            )
+        }
+        val a = bounds(first)
+        val b = bounds(second)
+        return a[1] + tolerance >= b[0] && b[1] + tolerance >= a[0] &&
+            a[3] + tolerance >= b[2] && b[3] + tolerance >= a[2]
     }
 
     private fun transformSegment(
