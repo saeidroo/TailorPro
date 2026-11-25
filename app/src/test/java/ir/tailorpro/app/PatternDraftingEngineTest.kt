@@ -2057,3 +2057,31 @@ class PatternDraftingEngineTest {
     }
 
 }
+
+    @Test
+    fun frontArmholePointMTracksFrontCrossButNotFrontBustArc() {
+        fun armholeEnd(values: Map<GarmentMeasurementKey, Double>): PatternPointCm {
+            val front = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+                .pieces.single { it.id == "front" }
+            return (front.edges.single { it.id == "front-armhole" }
+                .segments.single() as PatternSegment.CubicBezier).end
+        }
+
+        val baseline = blouseMeasurements()
+        val baselineM = armholeEnd(baseline)
+
+        val widerAcrossChest = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_CROSS] =
+                baseline.getValue(GarmentMeasurementKey.FRONT_CROSS) + 2.0
+        }
+        val widerAcrossM = armholeEnd(widerAcrossChest)
+        assertEquals(1.0, widerAcrossM.x - baselineM.x, 0.0001)
+        assertEquals(baselineM.y, widerAcrossM.y, 0.0001)
+
+        val widerBustArcOnly = baseline.toMutableMap().apply {
+            this[GarmentMeasurementKey.FRONT_BUST_ARC] =
+                baseline.getValue(GarmentMeasurementKey.FRONT_BUST_ARC) + 2.0
+        }
+        val widerBustArcM = armholeEnd(widerBustArcOnly)
+        assertEquals(baselineM, widerBustArcM)
+    }
