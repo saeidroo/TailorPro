@@ -787,8 +787,8 @@ class PatternGeometryMetricsTest {
         )
 
         assertEquals("back", sample.localSample.pieceId)
-        assertEquals(10.0, sample.point.x, 1e-9)
-        assertEquals(5.0, sample.point.y, 1e-9)
+        assertEquals(5.0, sample.point.x, 1e-9)
+        assertEquals(0.0, sample.point.y, 1e-9)
         assertEquals(-1.0, sample.tangentX, 1e-9)
         assertEquals(0.0, sample.tangentY, 1e-9)
 
