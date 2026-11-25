@@ -16,6 +16,59 @@ data class PatternPointCm(val x: Double, val y: Double) {
 }
 
 /**
+ * تبدیل صلب دوبعدی از دستگاه محلی قطعه به دستگاه مونتاژ.
+ * فقط چرخش و انتقال مجاز است؛ بازتاب و تغییر مقیاس عمداً پشتیبانی نمی‌شوند.
+ * زاویه بر حسب رادیان و مختصات بر حسب سانتی‌متر است.
+ */
+data class PatternRigidTransform2D(
+    val rotationRadians: Double = 0.0,
+    val translateXcm: Double = 0.0,
+    val translateYcm: Double = 0.0
+) {
+    init {
+        require(rotationRadians.isFinite()) { "زاویه تبدیل باید محدود باشد." }
+        require(translateXcm.isFinite() && translateYcm.isFinite()) {
+            "انتقال تبدیل باید محدود باشد."
+        }
+    }
+
+    private val cosine: Double get() = kotlin.math.cos(rotationRadians)
+    private val sine: Double get() = kotlin.math.sin(rotationRadians)
+
+    fun transformPoint(point: PatternPointCm): PatternPointCm {
+        require(point.isFinite()) { "نقطه ورودی تبدیل معتبر نیست." }
+        val result = PatternPointCm(
+            cosine * point.x - sine * point.y + translateXcm,
+            sine * point.x + cosine * point.y + translateYcm
+        )
+        require(result.isFinite()) { "نقطه تبدیل‌شده خارج از محدوده عددی است." }
+        return result
+    }
+
+    /** بردار جهت/مماس تبدیل می‌شود، اما انتقال روی آن اثر ندارد. */
+    fun transformVector(x: Double, y: Double): Pair<Double, Double> {
+        require(x.isFinite() && y.isFinite()) { "بردار ورودی تبدیل معتبر نیست." }
+        val transformedX = cosine * x - sine * y
+        val transformedY = sine * x + cosine * y
+        require(transformedX.isFinite() && transformedY.isFinite()) {
+            "بردار تبدیل‌شده خارج از محدوده عددی است."
+        }
+        return transformedX to transformedY
+    }
+
+    fun inverse(): PatternRigidTransform2D {
+        val inverseRotation = -rotationRadians
+        val inverseCosine = kotlin.math.cos(inverseRotation)
+        val inverseSine = kotlin.math.sin(inverseRotation)
+        return PatternRigidTransform2D(
+            rotationRadians = inverseRotation,
+            translateXcm = -inverseCosine * translateXcm + inverseSine * translateYcm,
+            translateYcm = -inverseSine * translateXcm - inverseCosine * translateYcm
+        )
+    }
+}
+
+/**
  * Source-measured centerline construction landmarks for the Armstrong basic bodice.
  *
  * Coordinates use a local drafting frame: A is the origin, positive Y runs from
