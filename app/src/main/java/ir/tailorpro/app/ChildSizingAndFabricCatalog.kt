@@ -6,6 +6,11 @@ package ir.tailorpro.app
  * مقادیر این کاتالوگ از داده‌های ارسالی کاربر وارد شده‌اند؛
  * تا زمان تطبیق با الگوهای نمونه‌دوزی‌شده، مرجع آموزشی/تخمینی‌اند نه استاندارد قطعی.
  */
+enum class SizingReferenceStatus {
+    USER_SUPPLIED_UNVERIFIED,
+    STANDARD_VERIFIED
+}
+
 data class ChildBodySizeReference(
     val ageYears: Int,
     val bustCm: Double,
@@ -13,8 +18,18 @@ data class ChildBodySizeReference(
     val hipCm: Double,
     val backBodiceLengthCm: Double,
     val armholeDepthCm: Double,
-    val headCircumferenceCm: Double
-)
+    val headCircumferenceCm: Double,
+    val referenceStatus: SizingReferenceStatus = SizingReferenceStatus.USER_SUPPLIED_UNVERIFIED,
+    val sourceStandardId: String? = null
+) {
+    /**
+     * داده فقط وقتی برای سفارش «سایز استاندارد» قابل استفاده است که
+     * وضعیت تأییدشده و شناسه دقیق منبع استاندارد داشته باشد.
+     */
+    val eligibleForStandardSizing: Boolean
+        get() = referenceStatus == SizingReferenceStatus.STANDARD_VERIFIED &&
+            !sourceStandardId.isNullOrBlank()
+}
 
 data class ChildGarmentFabricEstimate(
     val garmentKey: String,
@@ -67,9 +82,20 @@ object ChildSizingCatalog {
         ChildBodySizeReference(12, 78.5, 63.5, 81.0, 35.5, 16.5, 54.0)
     )
 
+    /** بازیابی داده تاریخی/آموزشی؛ به‌تنهایی به معنی سایز استاندارد نیست. */
     fun bodyReferenceForAge(ageYears: Int): ChildBodySizeReference? =
         bodyReferences.firstOrNull { it.ageYears == ageYears }
 
+    /** فقط داده‌های دارای منبع استاندارد مشخص و تأییدشده را برای دوخت استاندارد برمی‌گرداند. */
+    fun standardBodyReferenceForAge(ageYears: Int): ChildBodySizeReference? =
+        bodyReferences.firstOrNull {
+            it.ageYears == ageYears && it.eligibleForStandardSizing
+        }
+
+    /**
+     * دامنه‌های فعلی آزادی، داده پیشنهادی/آموزشی قبلی‌اند و مرجع استاندارد نیستند.
+     * تا زمان تطبیق با منبع روش و نمونه‌دوزی، نباید به‌عنوان آزادی قطعی سایز استاندارد استفاده شوند.
+     */
     val easeByGarmentType: Map<ChildEaseGarmentType, NumericRange> = mapOf(
         ChildEaseGarmentType.FITTED_STRETCH_TOP to NumericRange(2.0, 4.0),
         ChildEaseGarmentType.EVERYDAY_TOP to NumericRange(4.0, 8.0),
