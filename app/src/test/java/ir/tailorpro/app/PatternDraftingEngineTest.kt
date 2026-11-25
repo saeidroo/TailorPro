@@ -2200,4 +2200,39 @@ class PatternDraftingEngineTest {
     }
 
 
+
+    @Test
+    fun engineRejectsEverySideSpecificMeasurementUntilAsymmetricDraftingExists() {
+        val sideSpecificKeys = listOf(
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT,
+            GarmentMeasurementKey.FRONT_STRAP_LEFT,
+            GarmentMeasurementKey.FRONT_STRAP_RIGHT,
+            GarmentMeasurementKey.SIDE_LENGTH_LEFT,
+            GarmentMeasurementKey.SIDE_LENGTH_RIGHT,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT,
+            GarmentMeasurementKey.SHOULDER_LENGTH_LEFT,
+            GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT
+        )
+
+        sideSpecificKeys.forEach { key ->
+            val failure = runCatching {
+                PatternDraftingEngine.draftBasicBlouse(
+                    "w_blouse", blouseMeasurements() + (key to 44.0)
+                )
+            }.exceptionOrNull()
+            assertTrue("$key must not be silently ignored", failure is IllegalArgumentException)
+            assertTrue(
+                "$key must explain the unsupported asymmetric geometry",
+                failure!!.message!!.contains("هندسه نامتقارن")
+            )
+        }
+    }
+
+
 }

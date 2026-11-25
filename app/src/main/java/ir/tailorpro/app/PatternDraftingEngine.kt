@@ -13,6 +13,37 @@ import kotlin.math.sqrt
 object PatternDraftingEngine {
     val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
 
+    private val unsupportedSideSpecificKeys = setOf(
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT,
+        GarmentMeasurementKey.FRONT_STRAP_LEFT,
+        GarmentMeasurementKey.FRONT_STRAP_RIGHT,
+        GarmentMeasurementKey.SIDE_LENGTH_LEFT,
+        GarmentMeasurementKey.SIDE_LENGTH_RIGHT,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT,
+        GarmentMeasurementKey.SHOULDER_LENGTH_LEFT,
+        GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT
+    )
+
+    /** Prevent callers from silently drafting symmetric geometry from side-specific inputs. */
+    internal fun requireSupportedMeasurementShape(
+        measurementsCm: Map<GarmentMeasurementKey, Double>
+    ) {
+        val unsupported = measurementsCm.keys
+            .filter { it in unsupportedSideSpecificKeys }
+            .sortedBy { it.ordinal }
+        require(unsupported.isEmpty()) {
+            "الگوی فعلی هندسه نامتقارن چپ و راست را پشتیبانی نمی‌کند؛ اندازه‌های سمت‌دار " +
+                "نباید نادیده گرفته شوند: " +
+                unsupported.joinToString("، ") { it.label }
+        }
+    }
+
     /**
      * Legacy compatibility parameter: bustEaseCm is validated but intentionally
      * not distributed across bust, waist, or hip. A source-backed, local ease
@@ -25,6 +56,7 @@ object PatternDraftingEngine {
         bustEaseCm: Double = 6.0,
         seamAllowanceCm: Double = 1.0
     ): TailorPatternDocument {
+        requireSupportedMeasurementShape(measurementsCm)
         require(garmentId in SUPPORTED_GARMENT_IDS) {
             "Basic blouse block is currently enabled only for the first women's upper-body models"
         }

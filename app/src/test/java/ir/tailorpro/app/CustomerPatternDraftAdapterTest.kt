@@ -528,15 +528,37 @@ class CustomerPatternDraftAdapterTest {
     }
 
 
-    @Test(expected = IllegalArgumentException::class)
-    fun adapterRejectsSideSpecificMeasurementsUntilAsymmetricDraftingIsImplemented() {
-        val values = savedMeasurement().detailedValues() +
-            (GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT to 44.0) +
-            (GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT to 45.0)
 
-        CustomerPatternDraftAdapter.draft(
-            "w_blouse", values, garmentLengthCm = 65.0
+    @Test
+    fun adapterRejectsEachSideSpecificMeasurementWithoutDiscardingSavedValues() {
+        val sideSpecificKeys = listOf(
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
+            GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE_LEFT,
+            GarmentMeasurementKey.BACK_SHOULDER_SLOPE_RIGHT,
+            GarmentMeasurementKey.FRONT_STRAP_LEFT,
+            GarmentMeasurementKey.FRONT_STRAP_RIGHT,
+            GarmentMeasurementKey.SIDE_LENGTH_LEFT,
+            GarmentMeasurementKey.SIDE_LENGTH_RIGHT,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT,
+            GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT,
+            GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT,
+            GarmentMeasurementKey.SHOULDER_LENGTH_LEFT,
+            GarmentMeasurementKey.SHOULDER_LENGTH_RIGHT
         )
+
+        sideSpecificKeys.forEach { key ->
+            val values = savedMeasurement().detailedValues() + (key to 44.0)
+            val failure = runCatching {
+                CustomerPatternDraftAdapter.draft(
+                    "w_blouse", values, garmentLengthCm = 65.0
+                )
+            }.exceptionOrNull()
+            assertTrue("$key must stop drafting", failure is IllegalArgumentException)
+            assertTrue("$key must be identified in the error", failure!!.message!!.contains(key.label))
+            assertEquals(44.0, values[key]!!, 0.001)
+        }
     }
 
 
