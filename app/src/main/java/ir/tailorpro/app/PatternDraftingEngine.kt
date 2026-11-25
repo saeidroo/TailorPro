@@ -689,7 +689,7 @@ object PatternDraftingEngine {
                 }
                 "back" -> {
                     val edge = piece.edges.first { it.id == "back-armhole" }
-                    val length = PatternGeometryMetrics.edgeLengthCm(edge)
+                    val length = measuredEdgeLengthCm(edge)
                     piece.copy(notches = listOf(
                         PatternNotch("back-armhole-double-1", edge.id, length / 3.0),
                         PatternNotch("back-armhole-double-2", edge.id, length * 2.0 / 3.0)
