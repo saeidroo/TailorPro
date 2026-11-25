@@ -601,10 +601,12 @@ private fun FabricCalculatorPage(
                             Text(section.title, color = Brown, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             sectionFields.forEach { field ->
                                 val dimensionRule = garmentDimensionProfile.rules[field.key]
-                                val selectedMode = dimensionModes[field.key] ?: GarmentDimensionMode.NORMAL
+                                val selectedMode = dimensionModes[field.key]
+                                    ?: dimensionRule?.let(GarmentDimensionPolicy::defaultMode)
+                                    ?: GarmentDimensionMode.NORMAL
                                 if (dimensionRule != null) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        FilterChip(
+                                        if (dimensionRule.normalValueCm != null) FilterChip(
                                             selected = selectedMode == GarmentDimensionMode.NORMAL,
                                             onClick = {
                                                 dimensionModes[field.key] = GarmentDimensionMode.NORMAL
@@ -614,7 +616,7 @@ private fun FabricCalculatorPage(
                                             },
                                             label = { Text("اندازه نرمال") }
                                         )
-                                        FilterChip(
+                                        if (dimensionRule.customAllowed) FilterChip(
                                             selected = selectedMode == GarmentDimensionMode.CUSTOM,
                                             onClick = {
                                                 dimensionModes[field.key] = GarmentDimensionMode.CUSTOM

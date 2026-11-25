@@ -49,8 +49,23 @@ object GarmentDimensionPolicy {
             garmentId = garment.id,
             rules = profiles[garment.id].orEmpty()
         )
-        return profile
+        return if (validateProfile(garment, profile).isEmpty()) {
+            profile
+        } else {
+            GarmentDimensionProfile(garment.id, emptyMap())
+        }
     }
+
+    fun defaultMode(rule: GarmentDimensionRule): GarmentDimensionMode =
+        if (rule.normalValueCm != null && rule.normalValueCm.isFinite() &&
+            rule.normalValueCm > 0.0 && rule.normalValueCm <= 500.0
+        ) {
+            GarmentDimensionMode.NORMAL
+        } else if (rule.customAllowed) {
+            GarmentDimensionMode.CUSTOM
+        } else {
+            GarmentDimensionMode.NORMAL
+        }
 
     fun validateProfile(
         garment: GarmentDefinition,
@@ -91,7 +106,7 @@ object GarmentDimensionPolicy {
         val resolvedValues = enteredValuesCm.toMutableMap()
         rules.forEach { (key, rule) ->
             resolvedValues.remove(key)
-            val mode = modes[key] ?: GarmentDimensionMode.NORMAL
+            val mode = modes[key] ?: defaultMode(rule)
             val result = resolve(rule, mode, enteredValuesCm[key])
             if (result.isValid) resolvedValues[key] = requireNotNull(result.valueCm)
         }

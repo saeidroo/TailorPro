@@ -50,6 +50,26 @@ class GarmentDimensionPolicyTest {
     }
 
     @Test
+    fun customIsTheDefaultWhenNoNormalValueHasBeenConfigured() {
+        assertEquals(
+            GarmentDimensionMode.CUSTOM,
+            GarmentDimensionPolicy.defaultMode(
+                GarmentDimensionRule(GarmentMeasurementKey.DRESS_LENGTH)
+            )
+        )
+    }
+
+    @Test
+    fun normalIsTheDefaultOnlyWhenAValidModelValueExists() {
+        assertEquals(
+            GarmentDimensionMode.NORMAL,
+            GarmentDimensionPolicy.defaultMode(
+                GarmentDimensionRule(GarmentMeasurementKey.DRESS_LENGTH, 65.0)
+            )
+        )
+    }
+
+    @Test
     fun normalChoiceUsesTheModelsConfiguredValue() {
         val result = GarmentDimensionPolicy.resolve(
             GarmentDimensionRule(GarmentMeasurementKey.DRESS_LENGTH, 65.0),
