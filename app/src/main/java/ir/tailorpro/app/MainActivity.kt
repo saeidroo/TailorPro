@@ -602,7 +602,7 @@ private fun FabricCalculatorPage(
                             sectionFields.forEach { field ->
                                 val dimensionRule = garmentDimensionProfile.rules[field.key]
                                 val selectedMode = dimensionModes[field.key]
-                                    ?: dimensionRule?.let(GarmentDimensionPolicy::defaultMode)
+                                    ?: dimensionRule?.let { GarmentDimensionPolicy.defaultMode(it) }
                                     ?: GarmentDimensionMode.NORMAL
                                 if (dimensionRule != null) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
