@@ -134,9 +134,25 @@ object PatternSleeveWalkingAngleSearchResolver {
 
         var localStep = coarseStep
         repeat(request.refinementLevels) {
-            val center = best?.selectedDeltaRadians ?: return@repeat
             localStep /= 2.0
             if (localStep <= 1e-12) return@repeat
+
+            val center = best?.selectedDeltaRadians
+            if (center == null) {
+                // No coarse sample produced a valid contact. Refine every
+                // still-unresolved angular interval instead of stopping:
+                // narrow feasible contact windows can lie between samples.
+                val ordered = testedAngles.sorted()
+                val midpoints = ordered.zipWithNext { left, right ->
+                    left + (right - left) / 2.0
+                }
+                for (midpoint in midpoints) {
+                    if (evaluations >= request.maximumEvaluations) break
+                    evaluate(midpoint)
+                }
+                return@repeat
+            }
+
             val low = max(request.minimumDeltaRadians, center - localStep * 2.0)
             val high = minOf(request.maximumDeltaRadians, center + localStep * 2.0)
             val count = ceil((high - low) / localStep).toInt()
