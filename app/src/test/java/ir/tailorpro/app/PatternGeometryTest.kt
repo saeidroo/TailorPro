@@ -558,4 +558,103 @@ class PatternGeometryTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun dartSeamTracerFoldsMovingBoundaryAndJoinsFixedBoundaryContinuously() {
+        val dart = PatternDart(
+            id = "trace-seam",
+            apex = PatternPointCm(0.0, 0.0),
+            legStart = PatternPointCm(0.0, 10.0),
+            legEnd = PatternPointCm(10.0, 0.0)
+        )
+        val moving = listOf(
+            PatternSegment.Line(PatternPointCm(20.0, 0.0), dart.legEnd)
+        )
+        val fixed = listOf(
+            PatternSegment.Line(dart.legStart, PatternPointCm(-10.0, 10.0))
+        )
+
+        val traced = PatternDartSeamTracer.trace(dart, moving, fixed)
+        val foldedMoving = traced.segments.first() as PatternSegment.Line
+        val fixedPart = traced.segments.last() as PatternSegment.Line
+
+        assertEquals(dart.legStart, foldedMoving.end)
+        assertEquals(fixedPart.start, traced.foldJoin)
+        assertEquals(2, traced.segments.size)
+        assertEquals(10.0, foldedMoving.start.distanceTo(foldedMoving.end), 0.000001)
+    }
+
+    @Test
+    fun dartSeamTracerPreservesBezierControlsUnderRigidFold() {
+        val dart = PatternDart(
+            id = "trace-bezier",
+            apex = PatternPointCm(0.0, 0.0),
+            legStart = PatternPointCm(0.0, 5.0),
+            legEnd = PatternPointCm(5.0, 0.0)
+        )
+        val moving = listOf(
+            PatternSegment.CubicBezier(
+                start = PatternPointCm(10.0, -2.0),
+                control1 = PatternPointCm(8.0, -1.0),
+                control2 = PatternPointCm(7.0, -0.5),
+                end = dart.legEnd
+            )
+        )
+        val fixed = listOf(
+            PatternSegment.Line(dart.legStart, PatternPointCm(-5.0, 5.0))
+        )
+
+        val traced = PatternDartSeamTracer.trace(dart, moving, fixed)
+        val folded = traced.segments.first() as PatternSegment.CubicBezier
+        val restored = PatternDartFoldTransform.from(dart).unfold(folded)
+
+        assertEquals(moving.single().control1.x, restored.control1.x, 0.000001)
+        assertEquals(moving.single().control1.y, restored.control1.y, 0.000001)
+        assertEquals(moving.single().control2.x, restored.control2.x, 0.000001)
+        assertEquals(moving.single().control2.y, restored.control2.y, 0.000001)
+        assertEquals(dart.legStart, folded.end)
+    }
+
+    @Test
+    fun dartSeamTracerRejectsMovingPathThatDoesNotReachDartLeg() {
+        val dart = PatternDart(
+            id = "trace-invalid-end",
+            apex = PatternPointCm(0.0, 0.0),
+            legStart = PatternPointCm(0.0, 5.0),
+            legEnd = PatternPointCm(5.0, 0.0)
+        )
+        val moving = listOf(
+            PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(4.0, 0.0))
+        )
+        val fixed = listOf(
+            PatternSegment.Line(dart.legStart, PatternPointCm(-5.0, 5.0))
+        )
+
+        assertTrue(runCatching {
+            PatternDartSeamTracer.trace(dart, moving, fixed)
+        }.isFailure)
+    }
+
+    @Test
+    fun dartSeamTracerRejectsDiscontinuousInputPath() {
+        val dart = PatternDart(
+            id = "trace-disconnected",
+            apex = PatternPointCm(0.0, 0.0),
+            legStart = PatternPointCm(0.0, 5.0),
+            legEnd = PatternPointCm(5.0, 0.0)
+        )
+        val moving = listOf(
+            PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(8.0, 0.0)),
+            PatternSegment.Line(PatternPointCm(7.0, 0.0), dart.legEnd)
+        )
+        val fixed = listOf(
+            PatternSegment.Line(dart.legStart, PatternPointCm(-5.0, 5.0))
+        )
+
+        assertTrue(runCatching {
+            PatternDartSeamTracer.trace(dart, moving, fixed)
+        }.isFailure)
+    }
+
+
 }
