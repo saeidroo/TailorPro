@@ -1150,6 +1150,12 @@ data class PatternInternalLineAnchor(
     val t: Double
 )
 
+/** جفت اتصال پایدار ساق‌های یک پنس به خط سازنده داخلی مشترک. */
+data class PatternDartInternalLineAnchorPair(
+    val legStart: PatternInternalLineAnchor,
+    val legEnd: PatternInternalLineAnchor
+)
+
 /** نقاط اتصال ساق‌های پنس روی خط سازنده داخلی. */
 data class PatternDartInternalLineAnchors(
     val dartId: String,
@@ -1250,7 +1256,9 @@ data class PatternDart(
     val excessSide: PatternDartExcessSide = PatternDartExcessSide.UNSPECIFIED,
     val foldMethod: PatternDartFoldMethod = PatternDartFoldMethod.UNSPECIFIED,
     /** اتصال دو ساق به مسیرهای داخلی مستقل؛ برای پنس‌های قدیمی اختیاری است. */
-    val internalPathAnchors: PatternDartInternalPathAnchorPair? = null
+    val internalPathAnchors: PatternDartInternalPathAnchorPair? = null,
+    /** اتصال پارامتری دو ساق به خط سازنده مشترک؛ برای اسناد قدیمی اختیاری است. */
+    val internalLineAnchors: PatternDartInternalLineAnchorPair? = null
 )
 
 
@@ -1856,6 +1864,19 @@ data class TailorPatternDocument(
                         )
                     }.onFailure { failure ->
                         add("اتصال مسیر داخلی ساق‌های پنس ${dart.id} در قطعه ${piece.id} معتبر نیست: ${failure.message}")
+                    }
+                }
+                dart.internalLineAnchors?.let { anchors ->
+                    runCatching {
+                        PatternDartInternalLineAnchorResolver.resolve(
+                            piece = piece,
+                            dartId = dart.id,
+                            legStart = anchors.legStart,
+                            legEnd = anchors.legEnd,
+                            toleranceCm = toleranceCm.coerceAtLeast(1e-9)
+                        )
+                    }.onFailure { failure ->
+                        add("اتصال خط داخلی ساق‌های پنس ${dart.id} در قطعه ${piece.id} معتبر نیست: ${failure.message}")
                     }
                 }
             }
