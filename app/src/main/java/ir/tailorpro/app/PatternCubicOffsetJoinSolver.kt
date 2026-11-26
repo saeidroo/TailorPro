@@ -1,7 +1,6 @@
 package ir.tailorpro.app
 
 import kotlin.math.abs
-import kotlin.math.max
 
 /**
  * حل‌گر عددی تقاطع دو منحنی Offset مکعبی در بازه پارامتری محدود.
@@ -75,8 +74,9 @@ internal object PatternCubicOffsetJoinSolver {
             val determinant = da.second * db.first - da.first * db.second
             val determinantScale = kotlin.math.hypot(da.first, da.second) *
                 kotlin.math.hypot(db.first, db.second)
-            require(determinant.isFinite() &&
-                abs(determinant) > singularityTolerance * max(1.0, determinantScale)) {
+            require(determinant.isFinite() && determinantScale.isFinite() &&
+                determinantScale > 0.0 &&
+                abs(determinant) > singularityTolerance * determinantScale) {
                 "مماس‌های دو Offset در محل تقاطع موازی یا ژاکوبین تکین است."
             }
 
