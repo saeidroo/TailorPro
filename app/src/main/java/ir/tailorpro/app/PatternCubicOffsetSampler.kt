@@ -9,7 +9,11 @@ import kotlin.math.hypot
  * انحراف گزارش‌شده نمونه‌ای است و کران ریاضیِ تضمین‌شده محسوب نمی‌شود.
  */
 internal object PatternCubicOffsetSampler {
-    data class Result(val points: List<PatternPointCm>, val maxSampledOffsetDeviationCm: Double)
+    data class Result(
+        val points: List<PatternPointCm>,
+        val parameters: List<Double>,
+        val maxSampledOffsetDeviationCm: Double
+    )
     private data class D(val x: Double, val y: Double, val xx: Double, val yy: Double)
 
     /**
@@ -128,10 +132,12 @@ internal object PatternCubicOffsetSampler {
         }
 
         val output=ArrayList<PatternPointCm>()
+        val outputParameters=ArrayList<Double>()
         var maximumDeviation=0.0
         val first=offsetPoint(0.0)
         offsetTangent(0.0)
         output += first
+        outputParameters += 0.0
 
         fun split(t0: Double, t1: Double, q0: PatternPointCm, q1: PatternPointCm, depth: Int) {
             val span=t1-t0
@@ -145,6 +151,7 @@ internal object PatternCubicOffsetSampler {
             if (deviation <= toleranceCm && maxTurn <= maxTangentTurnDegrees) {
                 require(output.size < maxSegments) { "سقف قطعات Offset تمام شد." }
                 output += q1
+                outputParameters += t1
                 maximumDeviation=maxOf(maximumDeviation,deviation)
                 return
             }
@@ -157,6 +164,8 @@ internal object PatternCubicOffsetSampler {
         val last=offsetPoint(1.0)
         offsetTangent(1.0)
         split(0.0,1.0,first,last,0)
-        return Result(output,maximumDeviation)
+        check(output.size == outputParameters.size && outputParameters.first() == 0.0 &&
+            outputParameters.last() == 1.0 && outputParameters.zipWithNext().all { it.first < it.second })
+        return Result(output,outputParameters,maximumDeviation)
     }
 }
