@@ -828,4 +828,31 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(result.point.distanceTo(PatternPointCm(0.8, 0.0)) <= 1e-7)
     }
 
+
+    @Test
+    fun cubicOffsetJoinSolverRejectsInvalidConfigurationBeforeSearchingSeeds() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0),
+            PatternPointCm(1.0 / 3.0, 1.0),
+            PatternPointCm(2.0 / 3.0, 1.0),
+            PatternPointCm(1.0, 1.0)
+        )
+        val failure = runCatching {
+            PatternCubicOffsetJoinSolver.solve(
+                first, second,
+                allowanceCm = -0.1,
+                firstSide = 1.0,
+                secondSide = 1.0
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertEquals("زاپاس باید محدود و نامنفی باشد.", failure?.message)
+    }
+
 }
