@@ -574,6 +574,9 @@ data class PatternDartFoldTransform private constructor(
             require(endLength > toleranceCm && startLength > toleranceCm) {
                 "هر دو ساق پنس باید از رأس فاصله داشته باشند."
             }
+            require(kotlin.math.abs(endLength - startLength) <= toleranceCm) {
+                "برای بستن صلب پنس، فاصله دو انتهای ساق از رأس باید برابر باشد."
+            }
             val cross = endX * startY - endY * startX
             val dot = endX * startX + endY * startY
             return PatternDartFoldTransform(dart.apex, kotlin.math.atan2(cross, dot))
