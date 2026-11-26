@@ -43,9 +43,9 @@ object PatternDocumentJsonCodec {
 
     fun fromJson(source: String): TailorPatternDocument {
         val root = JSONObject(source)
-        require(root.optString("format") == FORMAT) { "Unsupported pattern document format" }
-        require(root.optInt("version", -1) == VERSION) { "Unsupported pattern document version" }
-        require(root.optString("units") == "cm") { "Pattern document units must be cm" }
+        require(root.requiredString("format") == FORMAT) { "Unsupported pattern document format" }
+        require(root.requiredInt("version") == VERSION) { "Unsupported pattern document version" }
+        require(root.requiredString("units") == "cm") { "Pattern document units must be cm" }
 
         val piecesJson = root.optJSONArray("pieces")
             ?: throw IllegalArgumentException("Pattern document has no pieces")
@@ -283,9 +283,11 @@ object PatternDocumentJsonCodec {
     private fun readPoints(points: JSONArray) =
         (0 until points.length()).map { readPoint(points.getJSONObject(it)) }
 
-    private fun JSONObject.requiredString(key: String): String =
-        optString(key).takeIf { it.isNotBlank() }
-            ?: throw IllegalArgumentException("Missing or blank field: $key")
+    private fun JSONObject.requiredString(key: String): String {
+        val value = opt(key)
+        require(value is String && value.isNotBlank()) { "Missing, non-string, or blank field: $key" }
+        return value
+    }
 
     private fun JSONObject.requiredFiniteDouble(key: String): Double {
         val value = optDouble(key, Double.NaN)
