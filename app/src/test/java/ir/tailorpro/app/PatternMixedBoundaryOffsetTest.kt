@@ -1095,7 +1095,7 @@ class PatternMixedBoundaryOffsetTest {
     fun nestedCandidateSearchesShareOneGlobalEvaluationBudget() {
         var evaluations = 0
         val visited = mutableListOf<String>()
-        val outer = PatternOffsetCandidateSearch.firstValid(
+        val outer = PatternOffsetCandidateSearch.firstValid<String, String>(
             candidates = listOf("outer-1", "outer-2"),
             evaluationLimit = 2,
             currentEvaluations = { evaluations },
@@ -1103,7 +1103,7 @@ class PatternMixedBoundaryOffsetTest {
         ) { candidate ->
             visited += candidate
             if (candidate == "outer-1") {
-                PatternOffsetCandidateSearch.firstValid(
+                PatternOffsetCandidateSearch.firstValid<String, String>(
                     candidates = listOf("nested"),
                     evaluationLimit = 2,
                     currentEvaluations = { evaluations },
