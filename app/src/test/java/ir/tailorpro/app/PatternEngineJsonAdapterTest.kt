@@ -49,6 +49,18 @@ class PatternEngineJsonAdapterTest {
     }
 
     @Test
+    fun warnsWhenLegacyNotchMustBeProjectedFarFromBoundary() {
+        val offBoundary = source.replace("\"notches\":[[10,10]]", "\"notches\":[[30,30]]")
+        val imported = PatternEngineJsonAdapter.fromJson(offBoundary, "draft-notch", "garment")
+
+        assertTrue(imported.warnings.any { warning ->
+            warning.contains("draft-notch") || warning.contains("front-notch-1")
+        })
+        assertTrue(imported.warnings.any { it.contains("فاصله تصویر") && it.contains("بازبینی شود") })
+        assertTrue(imported.document.validate().isEmpty())
+    }
+
+    @Test
     fun importedLegacyDartsKeepUnspecifiedFoldSemantics() {
         val imported = PatternEngineJsonAdapter.fromJson(source, "draft", "garment")
         val dart = imported.document.pieces.single().darts.single()
