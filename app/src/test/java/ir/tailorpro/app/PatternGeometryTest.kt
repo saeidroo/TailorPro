@@ -1787,4 +1787,53 @@ class PatternGeometryTest {
         assertEquals(PatternBoundaryChainFailure.INVALID_ANCHOR, result.failure)
     }
 
+
+
+    @Test
+    fun movingBoundaryChainAcceptsSameEdgeDirectReverseInterval() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            listOf(PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.REVERSE))
+        )
+        val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
+        assertTrue(result.isValid, result.message ?: "بازه مستقیم معکوس باید معتبر باشد.")
+    }
+
+    @Test
+    fun movingBoundaryChainAcceptsExplicitSameEdgeContourWrap() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("left", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+        val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
+        assertTrue(result.isValid, result.message ?: "دور کامل contour باید با انتخاب صریح پذیرفته شود.")
+    }
+
+    @Test
+    fun movingBoundaryChainRejectsIncompleteSameEdgeWrap() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+        val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
+        assertTrue(!result.isValid)
+        assertEquals(PatternBoundaryChainFailure.INVALID_SAME_EDGE_ROUTE, result.failure)
+    }
+
 }
