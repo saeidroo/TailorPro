@@ -1726,3 +1726,94 @@ data class FrontWaistDartConstruction(
     }
 }
 
+
+/**
+ * گزارش توپولوژی مسیر مرزی قطعه؛ این بررسی صرفاً پیوستگی و بسته‌بودن
+ * ترتیب صریح edgeها را می‌سنجد و درباره خودتقاطع یا آماده‌بودن برش ادعایی ندارد.
+ */
+data class PatternBoundaryTopologyAnalysis(
+    val errors: List<String>,
+    val edgeCount: Int,
+    val segmentCount: Int
+) {
+    val isValid: Boolean get() = errors.isEmpty()
+}
+
+/**
+ * پیش‌نیاز ایمن برای عملیات تغییر توپولوژی مانند بستن پنس.
+ * ترتیب edges همان ترتیب پیمایش مرز است؛ هیچ مرتب‌سازی یا snap خودکاری انجام نمی‌شود.
+ */
+object PatternBoundaryTopologyAnalyzer {
+    fun analyze(
+        edges: List<PatternEdge>,
+        toleranceCm: Double = TailorPatternDocument.DEFAULT_GEOMETRY_TOLERANCE_CM
+    ): PatternBoundaryTopologyAnalysis {
+        require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
+            "تلرانس توپولوژی مرز معتبر نیست."
+        }
+        val errors = mutableListOf<String>()
+        if (edges.isEmpty()) {
+            return PatternBoundaryTopologyAnalysis(
+                listOf("مسیر مرزی قطعه خالی است."), 0, 0
+            )
+        }
+        if (edges.any { it.id.isBlank() }) errors += "شناسه لبه مرزی نباید خالی باشد."
+        if (edges.map { it.id }.distinct().size != edges.size) {
+            errors += "شناسه لبه‌های مرزی باید یکتا باشند."
+        }
+
+        var segmentCount = 0
+        edges.forEachIndexed { edgeIndex, edge ->
+            if (!edge.seamAllowanceCm.isFinite() || edge.seamAllowanceCm < 0.0) {
+                errors += "زاپاس دوخت لبه ${edge.id} معتبر نیست."
+            }
+            if (edge.segments.isEmpty()) {
+                errors += "لبه ${edge.id} هیچ segment مرزی ندارد."
+                return@forEachIndexed
+            }
+            segmentCount += edge.segments.size
+            edge.segments.forEachIndexed { segmentIndex, segment ->
+                val points = when (segment) {
+                    is PatternSegment.Line -> listOf(segment.start, segment.end)
+                    is PatternSegment.CubicBezier -> listOf(
+                        segment.start, segment.control1, segment.control2, segment.end
+                    )
+                }
+                if (points.any { !it.isFinite() }) {
+                    errors += "مختصات segment شماره ${segmentIndex + 1} از لبه ${edge.id} معتبر نیست."
+                }
+                if (segment.start.isFinite() && segment.end.isFinite() &&
+                    segment.start.distanceTo(segment.end) <= toleranceCm) {
+                    errors += "ابتدا و انتهای segment شماره ${segmentIndex + 1} از لبه ${edge.id} متمایز نیست."
+                }
+                if (segmentIndex > 0) {
+                    val previousEnd = edge.segments[segmentIndex - 1].end
+                    if (previousEnd.isFinite() && segment.start.isFinite() &&
+                        previousEnd.distanceTo(segment.start) > toleranceCm) {
+                        errors += "segmentهای لبه ${edge.id} در ترتیب ثبت‌شده پیوسته نیستند."
+                    }
+                }
+            }
+            if (edgeIndex > 0) {
+                val previousEdge = edges[edgeIndex - 1]
+                val previousEnd = previousEdge.segments.lastOrNull()?.end
+                val currentStart = edge.segments.firstOrNull()?.start
+                if (previousEnd != null && currentStart != null &&
+                    previousEnd.isFinite() && currentStart.isFinite() &&
+                    previousEnd.distanceTo(currentStart) > toleranceCm) {
+                    errors += "لبه‌های ${previousEdge.id} و ${edge.id} در ترتیب مرز به هم متصل نیستند."
+                }
+            }
+        }
+
+        val firstPoint = edges.first().segments.firstOrNull()?.start
+        val lastPoint = edges.last().segments.lastOrNull()?.end
+        if (firstPoint == null || lastPoint == null) {
+            errors += "ابتدا یا انتهای مسیر مرزی قابل تعیین نیست."
+        } else if (firstPoint.isFinite() && lastPoint.isFinite() &&
+            firstPoint.distanceTo(lastPoint) > toleranceCm) {
+            errors += "مسیر مرزی قطعه بسته نیست."
+        }
+        return PatternBoundaryTopologyAnalysis(errors.distinct(), edges.size, segmentCount)
+    }
+}
