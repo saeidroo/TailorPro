@@ -193,6 +193,31 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun documentValidationRejectsDegenerateDartLegsAndZeroIntake() {
+        val valid = PatternDart(
+            id = "valid-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(4.0, 0.0),
+            legEnd = PatternPointCm(6.0, 0.0)
+        )
+        val basePiece = rectangleDocument().pieces.single()
+
+        val zeroFirstLeg = valid.copy(legStart = valid.apex)
+        val zeroSecondLeg = valid.copy(legEnd = valid.apex)
+        val zeroIntake = valid.copy(legEnd = valid.legStart)
+
+        listOf(zeroFirstLeg, zeroSecondLeg, zeroIntake).forEach { invalidDart ->
+            val document = rectangleDocument().copy(
+                pieces = listOf(basePiece.copy(darts = listOf(invalidDart)))
+            )
+            assertTrue(
+                "Degenerate dart ${invalidDart.id} must be rejected",
+                document.validate().any { it.contains("پنس") && it.contains(invalidDart.id) }
+            )
+        }
+    }
+
+    @Test
     fun legacyDartsWithoutAttachmentReferenceRemainValid() {
         val piece = rectangleDocument().pieces.single().copy(
             darts = listOf(
