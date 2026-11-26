@@ -409,8 +409,9 @@ class PatternDraftingEngineTest {
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val back = document.pieces.single { it.id == "back" }
         val dart = back.darts.single()
-        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back).copy(
-            guides = PatternSubdivisionGraphFactory.fromPieceContour(back).guides.filterNot {
+        val completeGraph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val graph = completeGraph.copy(
+            guides = completeGraph.guides.filterNot {
                 it.id == "internal-line:back-waistline"
             }
         )
