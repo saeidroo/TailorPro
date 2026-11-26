@@ -92,12 +92,12 @@ object PatternSleeveWalkingDraftingIntegrator {
                 initialFrontState = front.state,
                 initialBackState = back.state,
                 maximumSteps = maximumSteps
-            ) { frontState, backState, stepIndex ->
+            ) buildStep@{ frontState, backState, stepIndex ->
                 val plan = planStep(
                     frontContext.copy(state = frontState),
                     backContext.copy(state = backState),
                     stepIndex
-                ) ?: return@Request null
+                ) ?: return@buildStep null
 
                 fun valid(p: HalfStepPlan): Boolean =
                     p.minimumDeltaRadians.isFinite() &&
