@@ -212,11 +212,17 @@ object PatternVariableEdgeOffset {
     private fun dot(a: Vec, b: Vec) = a.x * b.x + a.y * b.y
 
     private fun area(points: List<PatternPointCm>): Double {
+        // انتقال مبدأ مختصات به رأس اول، برای کاهش حذف عددی در مختصات بزرگ CAD.
+        val origin = points.first()
         var twice = 0.0
         points.indices.forEach { i ->
             val a = points[i]
             val b = points[(i + 1) % points.size]
-            twice += a.x * b.y - b.x * a.y
+            val ax = a.x - origin.x
+            val ay = a.y - origin.y
+            val bx = b.x - origin.x
+            val by = b.y - origin.y
+            twice += ax * by - bx * ay
         }
         return twice / 2.0
     }
