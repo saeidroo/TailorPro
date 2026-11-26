@@ -379,7 +379,8 @@ class PatternDraftingEngineTest {
             val resolved = PatternDartInternalLineAnchorResolver.resolve(
                 back, dart.id, anchors.legStart, anchors.legEnd
             )
-            assertEquals(dart.legStart, resolved.let { back.darts.single().legStart })
+            assertEquals(anchors.legStart, resolved.legStart)
+            assertEquals(anchors.legEnd, resolved.legEnd)
             assertEquals("back-waistline", resolved.lineId)
         }
     }
