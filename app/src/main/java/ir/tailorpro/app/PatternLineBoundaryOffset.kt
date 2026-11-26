@@ -257,7 +257,7 @@ object PatternLineBoundaryOffset {
                     require(segment.control1.isFinite() && segment.control2.isFinite()) {
                         "نقاط کنترل منحنی معتبر نیستند."
                     }
-                    require(hasRegularTangent(segment, curveToleranceCm)) {
+                    require(hasRegularTangent(segment, toleranceCm)) {
                         "منحنی در نقطه‌ای مشتق صفر دارد؛ Offset در نزدیکی cusp ایمن نیست."
                     }
                     split(segment, 0)
