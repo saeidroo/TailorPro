@@ -648,8 +648,10 @@ object PatternSubdivisionMetadataOwnershipPreflight {
         document: TailorPatternDocument,
         piece: PatternPieceGeometry
     ): PatternSubdivisionMetadataInventory {
-        require(document.pieces.count { it.id == piece.id } == 1) {
-            "قطعه باید دقیقاً یک‌بار در سند الگو وجود داشته باشد."
+        val documentPiece = document.pieces.singleOrNull { it.id == piece.id }
+            ?: throw IllegalArgumentException("قطعه باید دقیقاً یک‌بار در سند الگو وجود داشته باشد.")
+        require(documentPiece == piece) {
+            "نسخه قطعه با سند الگو یکسان نیست؛ موجودی metadata از snapshot متفاوت ساخته نمی‌شود."
         }
         val ids = mutableListOf<String>()
         piece.notches.forEach { ids += "notch:${it.id}" }
