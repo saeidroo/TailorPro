@@ -192,6 +192,8 @@ class PatternDraftingEngineTest {
             val kToR = front.internalLines.single { it.id == "front-dart-equal-leg-k-r" }.points
             val kToQ = front.internalLines.single { it.id == "front-waist-dart-k-q" }.points
             val apexOffset = front.internalLines.single { it.id == "front-dart-apex-offset-5-8" }.points
+            val pToF = front.internalLines.single { it.id == "front-waistline-p-f" }.points
+            val pToQ = front.internalLines.single { it.id == "front-waist-allocation-p-q" }.points
             val dart = front.darts.single()
 
             val pointH = depthGuide.last()
@@ -220,6 +222,26 @@ class PatternDraftingEngineTest {
             assertEquals(pointK, kToQ.first())
             val q = kToQ.last()
             val r = kToR.last()
+            // Figure 3 establishes P–F as the construction line for Q in Figure 4.
+            assertEquals(2, pToF.size)
+            assertEquals(2, pToQ.size)
+            assertEquals(pToF.first(), pToQ.first())
+            assertEquals(q, pToQ.last())
+            val pToFx = pToF.last().x - pToF.first().x
+            val pToFy = pToF.last().y - pToF.first().y
+            val pToQx = q.x - pToF.first().x
+            val pToQy = q.y - pToF.first().y
+            assertEquals(0.0, pToFx * pToQy - pToFy * pToQx, 0.000001)
+            val qOnPf = (pToQx * pToFx + pToQy * pToFy) /
+                (pToFx * pToFx + pToFy * pToFy)
+            assertTrue(qOnPf > 0.0 && qOnPf < 1.0)
+            assertEquals(
+                values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) +
+                    FrontWaistDartConstruction.WAIST_EASE_CM -
+                    pToF.first().distanceTo(pToF.last()),
+                pToQ.first().distanceTo(pToQ.last()),
+                0.0001
+            )
             val kToQx = q.x - pointK.x
             val kToQy = q.y - pointK.y
             val kToRx = r.x - pointK.x
