@@ -60,6 +60,28 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun analyticCubicLineOffsetIsOrientationInvariant() {
+        val counterClockwise = PatternMixedBoundaryOffset.offset(
+            roundedCornerPiece(), allowanceCm = 0.5
+        )
+        val clockwise = PatternMixedBoundaryOffset.offset(
+            roundedCornerPiece(reverse = true), allowanceCm = 0.5
+        )
+
+        fun bounds(points: List<PatternPointCm>): List<Double> = listOf(
+            points.minOf { it.x }, points.minOf { it.y },
+            points.maxOf { it.x }, points.maxOf { it.y }
+        )
+        val ccwBounds = bounds(counterClockwise.boundary)
+        val cwBounds = bounds(clockwise.boundary)
+        ccwBounds.zip(cwBounds).forEach { (a, b) ->
+            assertTrue("حدود Offset با معکوس‌کردن جهت مرز تغییر نکند.", kotlin.math.abs(a - b) <= 0.01)
+        }
+        assertTrue(counterClockwise.signedAreaCm2 > 0.0)
+        assertTrue(clockwise.signedAreaCm2 < 0.0)
+    }
+
+    @Test
     fun mixedBoundaryPreservesClockwiseWinding() {
         val result = PatternMixedBoundaryOffset.offset(
             roundedCornerPiece(reverse = true), allowanceCm = 0.5
