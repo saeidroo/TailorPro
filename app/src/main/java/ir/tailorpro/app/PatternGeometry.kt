@@ -1782,9 +1782,16 @@ object PatternBoundaryTopologyAnalyzer {
                 if (points.any { !it.isFinite() }) {
                     errors += "مختصات segment شماره ${segmentIndex + 1} از لبه ${edge.id} معتبر نیست."
                 }
-                if (segment.start.isFinite() && segment.end.isFinite() &&
-                    segment.start.distanceTo(segment.end) <= toleranceCm) {
-                    errors += "ابتدا و انتهای segment شماره ${segmentIndex + 1} از لبه ${edge.id} متمایز نیست."
+                val degenerate = when (segment) {
+                    is PatternSegment.Line ->
+                        segment.start.isFinite() && segment.end.isFinite() &&
+                            segment.start.distanceTo(segment.end) <= toleranceCm
+                    is PatternSegment.CubicBezier ->
+                        points.all { it.isFinite() } &&
+                            points.all { it.distanceTo(points.first()) <= toleranceCm }
+                }
+                if (degenerate) {
+                    errors += "segment شماره ${segmentIndex + 1} از لبه ${edge.id} طول هندسی ندارد."
                 }
                 if (segmentIndex > 0) {
                     val previousEnd = edge.segments[segmentIndex - 1].end
