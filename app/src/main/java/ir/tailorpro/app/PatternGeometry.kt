@@ -590,7 +590,20 @@ data class PatternDartBoundaryInterval(
     /** اگر true باشد مسیر بازه در جهت لبه از ساق ثابت به متحرک می‌رود. */
     val intervalRunsFixedToMoving: Boolean,
     val split: PatternEdgeIntervalSplit
-)
+) {
+    /**
+     * دهانه استخراج‌شده را بدون توجه به ترتیب پارامتری ساق‌ها، در جهت ثابت به متحرک برمی‌گرداند.
+     * نقاط کنترل Bézier و ترتیب قطعات هنگام معکوس‌سازی دقیقاً حفظ می‌شوند.
+     */
+    fun openingSegmentsFixedToMoving(): List<PatternSegment> =
+        if (intervalRunsFixedToMoving) split.interval.segments
+        else PatternSegmentOperations.reversed(split.interval.segments)
+
+    /** همان دهانه در جهت معکوس، از ساق متحرک به ثابت. */
+    fun openingSegmentsMovingToFixed(): List<PatternSegment> =
+        if (intervalRunsFixedToMoving) PatternSegmentOperations.reversed(split.interval.segments)
+        else split.interval.segments
+}
 
 /**
  * جداسازی بازه مرزی متناظر با دهانه یک پنس.
