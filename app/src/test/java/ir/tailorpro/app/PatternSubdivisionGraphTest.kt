@@ -357,7 +357,6 @@ class PatternSubdivisionGraphTest {
     @Test
     fun rejectsFaceWhoseHoleCancelsItsOuterBoundaryArea() {
         val graph = squareGraph()
-        val outer = graph.faces.single().boundary
         val holeEdges = graph.edges.mapIndexed { index, edge ->
             edge.copy(
                 id = "hole-$index",
