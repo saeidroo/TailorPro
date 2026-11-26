@@ -1667,6 +1667,48 @@ class PatternDraftingEngineTest {
         assertTrue(sleeve.edges.none { it.id == "sleeve-cap" })
     }
 
+
+    @Test
+    fun nativeBlouseDraftRunsThroughAutomaticSleeveWalkingAndPublishesValidatedNotches() {
+        val source = PatternDraftingEngine.draftBasicBlouse(
+            garmentId = "w_blouse",
+            measurementsCm = blouseMeasurements()
+        )
+        val result = PatternSleeveWalkingDraftingIntegrator.applyAutomatically(
+            document = source,
+            maximumSteps = 128
+        )
+
+        assertEquals(
+            "Real native blouse geometry must complete sleeve walking: ${result.message}",
+            PatternSleeveWalkingDraftingIntegrator.Status.APPLIED,
+            result.status
+        )
+        val updated = result.document ?: error("Successful walking must return an updated document")
+        assertTrue(updated.validate().isEmpty())
+        assertEquals(source.pieces.map { it.id }, updated.pieces.map { it.id })
+        assertTrue(result.walking != null)
+        assertEquals(
+            PatternSleeveWalkingNotchResolver.Status.RESOLVED,
+            result.notches?.status
+        )
+        assertEquals(
+            PatternSleeveWalkingPatternIntegrator.Status.APPLIED,
+            result.integration?.status
+        )
+        assertTrue(result.integration!!.seamChecks.all { it.withinTolerance })
+
+        val front = updated.pieces.single { it.id == "front" }
+        val back = updated.pieces.single { it.id == "back" }
+        val sleeve = updated.pieces.single { it.id == "sleeve" }
+        assertTrue(front.notches.any { it.id.startsWith("front-armhole-walk-") })
+        assertTrue(back.notches.any { it.id.startsWith("back-armhole-walk-") })
+        assertTrue(sleeve.notches.any { it.id.startsWith("front-sleeve-cap-walk-") })
+        assertTrue(sleeve.notches.any { it.id.startsWith("back-sleeve-cap-walk-") })
+        assertFalse(front.notches.any { it.id == "front-armhole-single" })
+        assertFalse(back.notches.any { it.id == "back-armhole-double-1" })
+    }
+
     @Test
     fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
         val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
