@@ -442,4 +442,57 @@ class PatternMixedBoundaryOffsetTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun offsetDerivativeRemainsStableAcrossPatternScales() {
+        listOf(1e-6, 1.0, 1e6).forEach { scale ->
+            val curve = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale / 3.0, 0.0),
+                PatternPointCm(2.0 * scale / 3.0, scale / 3.0),
+                PatternPointCm(scale, scale)
+            )
+            val derivative = PatternCubicOffsetSampler.offsetDerivativeAt(
+                curve,
+                allowanceCm = scale * 0.1,
+                side = 1.0,
+                t = 0.0,
+                singularityTolerance = scale * 1e-12
+            )
+            assertTrue(derivative.first.isFinite() && derivative.second.isFinite())
+            assertTrue(kotlin.math.hypot(derivative.first, derivative.second) > 0.0)
+        }
+    }
+
+    @Test
+    fun rejectsNearCuspOnlyWhenDerivativeFallsBelowConfiguredTolerance() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 1.0 / 3.0),
+            PatternPointCm(1.0, 1.0)
+        )
+        val justBeforeCusp = PatternCubicOffsetSampler.offsetDerivativeAt(
+            curve,
+            allowanceCm = 0.5 * (1.0 - 1e-8),
+            side = 1.0,
+            t = 0.0
+        )
+        assertTrue(kotlin.math.hypot(justBeforeCusp.first, justBeforeCusp.second) > 1e-10)
+
+        assertTrue(runCatching {
+            PatternCubicOffsetSampler.offsetDerivativeAt(
+                curve,
+                allowanceCm = 0.5 * (1.0 - 1e-12),
+                side = 1.0,
+                t = 0.0
+            )
+        }.isFailure)
+
+        val oppositeSide = PatternCubicOffsetSampler.offsetDerivativeAt(
+            curve, allowanceCm = 0.5, side = -1.0, t = 0.0
+        )
+        assertTrue(kotlin.math.hypot(oppositeSide.first, oppositeSide.second) > 0.0)
+    }
+
 }
