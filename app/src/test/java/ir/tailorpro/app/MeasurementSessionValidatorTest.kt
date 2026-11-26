@@ -391,14 +391,14 @@ class MeasurementSessionValidatorTest {
             GarmentMeasurementKey.entries.toSet(),
             MeasurementProtocolCatalog.allDefinitions.map { it.key }.toSet()
         )
-        assertEquals(19, MeasurementProtocolCatalog.documentedEndpointDefinitions.size)
+        assertEquals(21, MeasurementProtocolCatalog.documentedEndpointDefinitions.size)
         assertEquals(
-            25,
+            26,
             MeasurementProtocolCatalog.allDefinitions.count {
                 it.status == MeasurementProtocolStatus.DOCUMENTED_GEOMETRY_ONLY
             }
         )
-        assertEquals(18, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
+        assertEquals(16, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
         assertEquals(
             5,
             MeasurementProtocolCatalog.allDefinitions.count {
