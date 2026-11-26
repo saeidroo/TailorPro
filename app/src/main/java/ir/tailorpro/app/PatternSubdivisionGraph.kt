@@ -83,6 +83,147 @@ data class PatternSubdivisionGraphValidation(
 }
 
 /**
+ * انتگرال دقیق مساحت علامت‌دار برای قطعات خطی و بزیه مکعبی.
+ * مشتق حاصل‌ضرب چندجمله‌ای تا درجه پنج است؛ گاوس سه‌نقطه‌ای آن را دقیق انتگرال می‌گیرد.
+ */
+object PatternSubdivisionGeometryMetrics {
+    private val nodes = doubleArrayOf(
+        0.1127016653792583,
+        0.5,
+        0.8872983346207417
+    )
+    private val weights = doubleArrayOf(5.0 / 18.0, 8.0 / 18.0, 5.0 / 18.0)
+
+    fun signedAreaContribution(segment: PatternSegment): Double {
+        fun value(t: Double): Double {
+            return when (segment) {
+                is PatternSegment.Line -> {
+                    val dx = segment.end.x - segment.start.x
+                    val dy = segment.end.y - segment.start.y
+                    val x = segment.start.x + dx * t
+                    val y = segment.start.y + dy * t
+                    x * dy - y * dx
+                }
+                is PatternSegment.CubicBezier -> {
+                    val u = 1.0 - t
+                    val x = u * u * u * segment.start.x +
+                        3.0 * u * u * t * segment.control1.x +
+                        3.0 * u * t * t * segment.control2.x +
+                        t * t * t * segment.end.x
+                    val y = u * u * u * segment.start.y +
+                        3.0 * u * u * t * segment.control1.y +
+                        3.0 * u * t * t * segment.control2.y +
+                        t * t * t * segment.end.y
+                    val dx = 3.0 * u * u * (segment.control1.x - segment.start.x) +
+                        6.0 * u * t * (segment.control2.x - segment.control1.x) +
+                        3.0 * t * t * (segment.end.x - segment.control2.x)
+                    val dy = 3.0 * u * u * (segment.control1.y - segment.start.y) +
+                        6.0 * u * t * (segment.control2.y - segment.control1.y) +
+                        3.0 * t * t * (segment.end.y - segment.control2.y)
+                    x * dy - y * dx
+                }
+            }
+        }
+        return 0.5 * nodes.indices.sumOf { weights[it] * value(nodes[it]) }
+    }
+
+    fun signedArea(segments: List<PatternSegment>): Double =
+        segments.sumOf(::signedAreaContribution)
+}
+
+/**
+ * ساخت گراف پایه از contour موجود قطعه.
+ * اتصال رأس‌ها فقط با برابری دقیق مختصات پذیرفته می‌شود؛ هیچ snapping یا projection انجام نمی‌شود.
+ * خطوط داخلی عمداً وارد face مرزی نمی‌شوند؛ افزودن برش داخلی مرحلهٔ جداگانه‌ای است.
+ */
+object PatternSubdivisionGraphFactory {
+    fun fromPieceContour(piece: PatternPieceGeometry): PatternSubdivisionGraph {
+        require(piece.id.isNotBlank())
+        require(piece.edges.isNotEmpty()) { "قطعه برای ساخت subdivision باید حداقل یک edge داشته باشد." }
+        val sourceSegments = piece.edges.flatMap { edge ->
+            require(edge.id.isNotBlank() && edge.segments.isNotEmpty()) {
+                "هر edge باید شناسه و حداقل یک segment داشته باشد."
+            }
+            require(edge.seamAllowanceCm.isFinite() && edge.seamAllowanceCm >= 0.0) {
+                "زاپاس دوخت edge باید محدود و نامنفی باشد."
+            }
+            edge.segments.mapIndexed { index, segment ->
+                require(segment.start.isFinite() && segment.end.isFinite()) {
+                    "مختصات ابتدا و انتهای segment باید محدود باشد."
+                }
+                if (segment is PatternSegment.CubicBezier) {
+                    require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                        "کنترل‌پوینت‌های منحنی باید محدود باشند."
+                    }
+                }
+                Triple(edge, index, segment)
+            }
+        }
+        require(sourceSegments.size >= 3) { "Contour برای تشکیل face حداقل به سه segment نیاز دارد." }
+
+        val firstPoint = sourceSegments.first().third.start
+        require(firstPoint.isFinite())
+        val vertices = mutableListOf<PatternSubdivisionVertex>()
+        val edges = mutableListOf<PatternSubdivisionEdge>()
+        val boundary = mutableListOf<PatternSubdivisionBoundaryUse>()
+        var currentPoint = firstPoint
+        var currentVertexId = "${piece.id}:vertex:0"
+        vertices += PatternSubdivisionVertex(currentVertexId, firstPoint)
+
+        sourceSegments.forEachIndexed { index, (sourceEdge, segmentIndex, segment) ->
+            require(segment.start == currentPoint) {
+                "Contour بین segmentهای متوالی اتصال دقیق ندارد؛ اتصال حدسی مجاز نیست."
+            }
+            val isClosingSegment = index == sourceSegments.lastIndex
+            val endVertexId = if (isClosingSegment) {
+                require(segment.end == firstPoint) {
+                    "Contour قطعه بسته نیست؛ آخرین نقطه باید دقیقاً با اولین نقطه برابر باشد."
+                }
+                vertices.first().id
+            } else {
+                "${piece.id}:vertex:${index + 1}".also {
+                    vertices += PatternSubdivisionVertex(it, segment.end)
+                }
+            }
+            val graphEdgeId = "${piece.id}:${sourceEdge.id}:segment:$segmentIndex"
+            edges += PatternSubdivisionEdge(
+                id = graphEdgeId,
+                startVertexId = currentVertexId,
+                endVertexId = endVertexId,
+                geometry = segment,
+                source = PatternSubdivisionSourceRef(
+                    kind = PatternSubdivisionSourceKind.CONTOUR_EDGE,
+                    sourceId = sourceEdge.id,
+                    segmentIndex = segmentIndex,
+                    startT = 0.0,
+                    endT = 1.0
+                )
+            )
+            boundary += PatternSubdivisionBoundaryUse(graphEdgeId, forward = true)
+            currentPoint = segment.end
+            currentVertexId = endVertexId
+        }
+
+        val faceId = "${piece.id}:fabric-face"
+        val signedArea = PatternSubdivisionGeometryMetrics.signedArea(
+            sourceSegments.map { it.third }
+        )
+        require(signedArea.isFinite() && kotlin.math.abs(signedArea) > 1e-10) {
+            "Contour قطعه مساحت معتبر و غیرصفر ندارد."
+        }
+        val edgesWithOwnership = edges.map { edge ->
+            if (signedArea > 0.0) edge.copy(leftFaceId = faceId)
+            else edge.copy(rightFaceId = faceId)
+        }
+        return PatternSubdivisionGraph(
+            vertices = vertices,
+            edges = edgesWithOwnership,
+            faces = listOf(PatternSubdivisionFace(faceId, boundary))
+        )
+    }
+}
+
+/**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
  */
@@ -174,22 +315,19 @@ object PatternSubdivisionGraphValidator {
                 }
                 directedVertices += from
             }
-            val faceEdges = face.boundary.mapNotNull { edges[it.edgeId] }
-            // Endpoint shoelace area is exact only when every boundary segment is linear.
-            // Curved-face area needs a curve-aware integral and is deliberately not guessed here.
-            if (faceEdges.size == face.boundary.size &&
-                faceEdges.all { it.geometry is PatternSegment.Line }) {
-                val polygon = directedVertices.mapNotNull { vertices[it]?.point }
-                if (polygon.size == directedVertices.size && polygon.size >= 3) {
-                    var twiceArea = 0.0
-                    polygon.indices.forEach { i ->
-                        val a = polygon[i]
-                        val b = polygon[(i + 1) % polygon.size]
-                        twiceArea += a.x * b.y - b.x * a.y
-                    }
-                    if (!twiceArea.isFinite() || abs(twiceArea) * 0.5 <= minimumFaceAreaCm2) {
-                        errors += "Face ${face.id} has zero or negligible signed area."
-                    }
+            val directedSegments = face.boundary.mapNotNull { use ->
+                val edge = edges[use.edgeId] ?: return@mapNotNull null
+                if (use.forward) edge.geometry else when (val segment = edge.geometry) {
+                    is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
+                    is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                        segment.end, segment.control2, segment.control1, segment.start
+                    )
+                }
+            }
+            if (directedSegments.size == face.boundary.size) {
+                val area = PatternSubdivisionGeometryMetrics.signedArea(directedSegments)
+                if (!area.isFinite() || abs(area) <= minimumFaceAreaCm2) {
+                    errors += "Face ${face.id} has zero or negligible signed area."
                 }
             }
         }
