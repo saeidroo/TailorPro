@@ -405,6 +405,26 @@ class PatternDraftingEngineTest {
 
 
     @Test
+    fun dartGuideAnchorResolverRejectsGraphWithoutTheReferencedWaistGuide() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back).copy(
+            guides = PatternSubdivisionGraphFactory.fromPieceContour(back).guides.filterNot {
+                it.id == "internal-line:back-waistline"
+            }
+        )
+
+        val error = runCatching {
+            PatternSubdivisionDartGuideAnchorResolver.resolve(back, graph, dart.id)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("در subdivision پیدا نشد") == true)
+    }
+
+
+
+    @Test
     fun backWaistDartApexUsesArmstrongFigureEightSideLengthConstructionForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val values = blouseMeasurements()
