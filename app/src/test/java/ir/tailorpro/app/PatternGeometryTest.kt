@@ -291,6 +291,116 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun batchNotchOwnershipTransfersEverySourceNotchAndLeavesOtherEdgesOut() {
+        val source = PatternEdge(
+            "batch-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val unrelated = PatternEdge(
+            "unrelated",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 10.0), PatternPointCm(100.0, 10.0)
+            ))
+        )
+        val piece = PatternPieceGeometry(
+            id = "batch-piece",
+            title = "آزمایش انتقال گروهی",
+            edges = listOf(source, unrelated),
+            notches = listOf(
+                PatternNotch("n-before", "batch-source", 10.0),
+                PatternNotch("n-middle", "batch-source", 50.0),
+                PatternNotch("n-after", "batch-source", 90.0),
+                PatternNotch("n-unrelated", "unrelated", 40.0)
+            ),
+            label = PatternLabel("قطعه آزمایشی")
+        )
+        val first = PatternEdgeAnchor("batch-source", 0, 0.2)
+        val second = PatternEdgeAnchor("batch-source", 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "batch-before", "batch-middle", "batch-after"
+        )
+
+        val result = PatternNotchBatchOwnershipResolver.resolve(
+            piece, "batch-source", first, second, split
+        )
+
+        assertEquals("batch-piece", result.pieceId)
+        assertEquals("batch-source", result.sourceEdgeId)
+        assertEquals(
+            listOf("n-before", "n-middle", "n-after"),
+            result.entries.map { it.notchId }
+        )
+        assertEquals(
+            listOf(
+                PatternNotchOwnership.OnEdge("batch-before", 0, 0.5),
+                PatternNotchOwnership.OnEdge("batch-middle", 0, 0.5),
+                PatternNotchOwnership.OnEdge("batch-after", 0, 0.5)
+            ),
+            result.entries.map { it.ownership }
+        )
+        assertEquals(
+            listOf(10.0, 50.0, 90.0),
+            result.entries.map { it.sourceOffsetCm }
+        )
+    }
+
+    @Test
+    fun batchNotchOwnershipRejectsWholeBatchWhenOneNotchIsAmbiguousOrOutputIdCollides() {
+        val source = PatternEdge(
+            "batch-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val first = PatternEdgeAnchor("batch-source", 0, 0.2)
+        val second = PatternEdgeAnchor("batch-source", 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "batch-before", "batch-middle", "batch-after"
+        )
+        val ambiguousPiece = PatternPieceGeometry(
+            id = "ambiguous-piece",
+            title = "قطعه آزمایشی",
+            edges = listOf(source),
+            notches = listOf(
+                PatternNotch("safe", "batch-source", 10.0),
+                PatternNotch("ambiguous", "batch-source", 20.0 + 1e-11)
+            ),
+            label = PatternLabel("قطعه")
+        )
+        var ambiguityRejected = false
+        try {
+            PatternNotchBatchOwnershipResolver.resolve(
+                ambiguousPiece, "batch-source", first, second, split,
+                ambiguityToleranceT = 1e-12
+            )
+        } catch (_: IllegalArgumentException) {
+            ambiguityRejected = true
+        }
+        assertTrue(ambiguityRejected)
+
+        val collisionPiece = ambiguousPiece.copy(
+            notches = listOf(PatternNotch("safe", "batch-source", 10.0)),
+            edges = listOf(
+                source,
+                PatternEdge("batch-middle", listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 5.0), PatternPointCm(1.0, 5.0)
+                )))
+            )
+        )
+        var collisionRejected = false
+        try {
+            PatternNotchBatchOwnershipResolver.resolve(
+                collisionPiece, "batch-source", first, second, split
+            )
+        } catch (_: IllegalArgumentException) {
+            collisionRejected = true
+        }
+        assertTrue(collisionRejected)
+    }
+
+    @Test
     fun seamPathResolverAppliesReverseDirectionAndExplicitRigidTransform() {
         val document = rectangleDocument()
         val path = PatternSeamPath(
