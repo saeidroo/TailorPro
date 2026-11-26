@@ -31,7 +31,7 @@ object PatternSleeveWalkingDraftingIntegrator {
         val angularStepRadians: Double,
         val targetSleeveAdvanceCm: Double,
         val targetArmholeAdvanceCm: Double,
-        val expectedEaseAdvanceCm: Double,
+        val expectedEaseAdvanceCm: Double?,
         val sleeveAdvanceToleranceCm: Double = 0.05,
         val armholeAdvanceToleranceCm: Double = 0.05,
         val easeToleranceCm: Double = 0.05,
@@ -59,6 +59,31 @@ object PatternSleeveWalkingDraftingIntegrator {
         val integration: PatternSleeveWalkingPatternIntegrator.Result? = null,
         val message: String? = null
     )
+
+    /**
+     * Runs the native sleeve-walking pipeline with automatically derived
+     * per-step path targets. The caller chooses only the bounded angular search
+     * domain and numeric budgets; no incremental ease distribution is assumed.
+     */
+    fun applyAutomatically(
+        document: TailorPatternDocument,
+        policy: PatternSleeveWalkingAutoStepPlanner.Policy,
+        maximumSteps: Int = 128,
+        easeToleranceCm: Double = 0.05
+    ): Result = apply(
+        document = document,
+        maximumSteps = maximumSteps,
+        easeToleranceCm = easeToleranceCm
+    ) { front, back, stepIndex ->
+        PatternSleeveWalkingAutoStepPlanner.createStepPlan(
+            front = front,
+            back = back,
+            stepIndex = stepIndex,
+            maximumSteps = maximumSteps,
+            endpointToleranceCm = easeToleranceCm,
+            policy = policy
+        )
+    }
 
     fun apply(
         document: TailorPatternDocument,
@@ -154,7 +179,7 @@ object PatternSleeveWalkingDraftingIntegrator {
                         p.angularStepRadians.isFinite() && p.angularStepRadians > 0.0 &&
                         p.targetSleeveAdvanceCm.isFinite() && p.targetSleeveAdvanceCm > 0.0 &&
                         p.targetArmholeAdvanceCm.isFinite() && p.targetArmholeAdvanceCm > 0.0 &&
-                        p.expectedEaseAdvanceCm.isFinite() &&
+                        (p.expectedEaseAdvanceCm == null || p.expectedEaseAdvanceCm.isFinite()) &&
                         p.sleeveAdvanceToleranceCm.isFinite() && p.sleeveAdvanceToleranceCm > 0.0 &&
                         p.armholeAdvanceToleranceCm.isFinite() && p.armholeAdvanceToleranceCm > 0.0 &&
                         p.easeToleranceCm.isFinite() && p.easeToleranceCm > 0.0 &&
