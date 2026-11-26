@@ -174,16 +174,22 @@ object PatternSubdivisionGraphValidator {
                 }
                 directedVertices += from
             }
-            val polygon = directedVertices.mapNotNull { vertices[it]?.point }
-            if (polygon.size == directedVertices.size && polygon.size >= 3) {
-                var twiceArea = 0.0
-                polygon.indices.forEach { i ->
-                    val a = polygon[i]
-                    val b = polygon[(i + 1) % polygon.size]
-                    twiceArea += a.x * b.y - b.x * a.y
-                }
-                if (!twiceArea.isFinite() || abs(twiceArea) * 0.5 <= minimumFaceAreaCm2) {
-                    errors += "Face ${face.id} has zero or negligible signed area."
+            val faceEdges = face.boundary.mapNotNull { edges[it.edgeId] }
+            // Endpoint shoelace area is exact only when every boundary segment is linear.
+            // Curved-face area needs a curve-aware integral and is deliberately not guessed here.
+            if (faceEdges.size == face.boundary.size &&
+                faceEdges.all { it.geometry is PatternSegment.Line }) {
+                val polygon = directedVertices.mapNotNull { vertices[it]?.point }
+                if (polygon.size == directedVertices.size && polygon.size >= 3) {
+                    var twiceArea = 0.0
+                    polygon.indices.forEach { i ->
+                        val a = polygon[i]
+                        val b = polygon[(i + 1) % polygon.size]
+                        twiceArea += a.x * b.y - b.x * a.y
+                    }
+                    if (!twiceArea.isFinite() || abs(twiceArea) * 0.5 <= minimumFaceAreaCm2) {
+                        errors += "Face ${face.id} has zero or negligible signed area."
+                    }
                 }
             }
         }
