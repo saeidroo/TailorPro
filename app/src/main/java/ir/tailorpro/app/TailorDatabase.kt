@@ -596,6 +596,19 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         db.beginTransaction()
         try {
+            val currentStatus = db.rawQuery(
+                "SELECT status FROM measurement_sessions WHERE session_id = ? AND customer_id = ?",
+                arrayOf(session.sessionId, session.customerId.toString())
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    runCatching { MeasurementSessionStatus.valueOf(cursor.getString(0)) }.getOrNull()
+                } else null
+            } ?: throw IllegalStateException("وضعیت فعلی جلسه قابل بازیابی نیست.")
+            require(
+                MeasurementSessionValidator.isAllowedStatusTransition(currentStatus, session.status)
+            ) {
+                "تغییر وضعیت جلسه مجاز نیست."
+            }
             val changed = db.update(
                 "measurement_sessions",
                 ContentValues().apply {
