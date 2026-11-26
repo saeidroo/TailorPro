@@ -2389,16 +2389,28 @@ class PatternDraftingEngineTest {
         )
         val firstPoint = PatternSegmentOperations.splitAt(firstCurve, 0.5).splitPoint
         val secondPoint = PatternSegmentOperations.splitAt(secondCurve, 0.5).splitPoint
+        val anchors = PatternDartInternalPathAnchorPair(
+            legStart = PatternInternalPathAnchor("waist-left-curve", 0, 0.5),
+            legEnd = PatternInternalPathAnchor("waist-right-curve", 0, 0.5)
+        )
         val dart = PatternDart(
             id = "front-waist-dart",
             apex = PatternPointCm(5.0, 5.0),
             legStart = firstPoint,
-            legEnd = secondPoint
+            legEnd = secondPoint,
+            internalPathAnchors = anchors
         )
+        val edgeA = PatternPointCm(0.0, 0.0)
+        val edgeB = PatternPointCm(10.0, 0.0)
+        val edgeC = PatternPointCm(10.0, 10.0)
         val piece = PatternPieceGeometry(
             id = "front",
             title = "پیش",
-            edges = emptyList(),
+            edges = listOf(
+                PatternEdge("e1", listOf(PatternSegment.Line(edgeA, edgeB))),
+                PatternEdge("e2", listOf(PatternSegment.Line(edgeB, edgeC))),
+                PatternEdge("e3", listOf(PatternSegment.Line(edgeC, edgeA)))
+            ),
             darts = listOf(dart),
             label = PatternLabel("آزمون"),
             internalPaths = listOf(
@@ -2410,8 +2422,8 @@ class PatternDraftingEngineTest {
         val resolved = PatternDartInternalPathAnchorResolver.resolve(
             piece = piece,
             dartId = dart.id,
-            legStart = PatternInternalPathAnchor("waist-left-curve", 0, 0.5),
-            legEnd = PatternInternalPathAnchor("waist-right-curve", 0, 0.5),
+            legStart = anchors.legStart,
+            legEnd = anchors.legEnd,
             toleranceCm = 1e-9
         )
 
@@ -2421,6 +2433,15 @@ class PatternDraftingEngineTest {
         assertEquals(firstPoint.y, resolved.legStartPoint.y, 1e-12)
         assertEquals(secondPoint.x, resolved.legEndPoint.x, 1e-12)
         assertEquals(secondPoint.y, resolved.legEndPoint.y, 1e-12)
+        assertTrue(
+            TailorPatternDocument(
+                id = "curved-dart",
+                garmentId = "test",
+                designVersion = "1",
+                revision = 1,
+                pieces = listOf(piece)
+            ).validate().isEmpty()
+        )
 
         assertTrue(runCatching {
             PatternDartInternalPathAnchorResolver.resolve(
