@@ -8,7 +8,7 @@ import kotlin.math.hypot
  *
  * منحنی‌ها با تقسیم تطبیقی de Casteljau به چندخطی تقریب زده می‌شوند؛
  * کران تختی هر قطعه باید از curveToleranceCm کمتر باشد. زاپاس متغیر
- * لبه‌ای و گوشه‌های دارای miter بیش از حد هنوز پشتیبانی نمی‌شوند.
+ * زاپاس متغیر لبه‌ای پشتیبانی نمی‌شود؛ گوشه محدب در صورت عبور از حد miter به bevel تبدیل می‌شود.
  */
 object PatternLineBoundaryOffset {
     data class Result(
@@ -127,10 +127,19 @@ object PatternLineBoundaryOffset {
                     previousPoint.y + parameter * previousDirection.y
                 )
                 require(intersection.isFinite()) { "گوشه Offset خارج از محدوده عددی است." }
-                require(intersection.distanceTo(vertex) <= allowanceCm * miterLimit + toleranceCm) {
-                    "گوشه به حد miter مجاز نمی‌رسد؛ خروجی bevel لازم دارد."
+                val exceedsMiterLimit =
+                    intersection.distanceTo(vertex) > allowanceCm * miterLimit + toleranceCm
+                val orientationSign = if (area > 0.0) 1.0 else -1.0
+                if (exceedsMiterLimit && cross * orientationSign > 0.0) {
+                    // گوشه محدب: به‌جای نوک بسیار بلند، دو سر Offset شده را وصل می‌کنیم.
+                    result += previousPoint
+                    result += currentPoint
+                } else {
+                    require(!exceedsMiterLimit) {
+                        "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
+                    }
+                    result += intersection
                 }
-                result += intersection
             }
         }
 
