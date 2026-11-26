@@ -155,11 +155,16 @@ object PatternMixedBoundaryOffset {
             }
         }
 
-        fun tangent(segment: PatternSegment, atStart: Boolean): V = when (segment) {
-            is PatternSegment.Line -> vector(segment.start, segment.end)
-            is PatternSegment.CubicBezier -> if (atStart) {
-                vector(segment.start, segment.control1)
-            } else vector(segment.control2, segment.end)
+        // جهت مماس در اتصال از خود مسیر Offset شده گرفته می‌شود؛
+        // بنابراین برای منحنی از مماس تحلیلی خام یا نقاطی که دوباره Offset شوند استفاده نمی‌کنیم.
+        fun endpointDirection(path: List<PatternPointCm>, atEnd: Boolean): V {
+            require(path.size >= 2) { "مسیر Offset برای تعیین مماس کافی نیست." }
+            val direction = if (atEnd) vector(path[path.lastIndex - 1], path.last())
+                else vector(path[0], path[1])
+            require(direction.length().isFinite() && direction.length() > toleranceCm) {
+                "مماس مسیر Offset در گوشه معتبر نیست."
+            }
+            return direction
         }
         val joins = ArrayList<List<PatternPointCm>>(segments.size)
         for (i in segments.indices) {
@@ -170,53 +175,38 @@ object PatternMixedBoundaryOffset {
             val bPath = offsetPaths[next]
             val end = aPath.last()
             val start = bPath.first()
-            if (a is PatternSegment.CubicBezier || b is PatternSegment.CubicBezier) {
-                val ta = tangent(a, false)
-                val tb = tangent(b, true)
-                val la = ta.length(); val lb = tb.length()
-                require(la > toleranceCm && lb > toleranceCm &&
-                    abs(ta.cross(tb)) <= 1e-8 * la * lb && ta.dot(tb) > 0.0) {
-                    "اتصال منحنی و خط باید مماس و هم‌جهت باشد."
-                }
-                require(end.distanceTo(start) <= toleranceCm) {
-                    "نقاط Offset در اتصال مماسی منحنی و خط منطبق نیستند."
-                }
-                joins += listOf(PatternPointCm((end.x + start.x) / 2.0, (end.y + start.y) / 2.0))
-            } else {
-                val da = vector(aPath.first(), aPath.last())
-                val db = vector(bPath.first(), bPath.last())
-                val denominator = da.cross(db)
-                require(abs(denominator) > 1e-12 * da.length() * db.length()) {
-                    "دو خط مجاور موازی یا تقریباً موازی‌اند؛ اتصال ایمن ممکن نیست."
-                }
-                val t = vector(end, start).cross(db) / denominator
-                val intersection = point(end, da * t)
-                require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
-                val turn = da.cross(db)
-                val convex = turn * side > 0.0
-                val previousNormal = V(side * da.y / da.length(), -side * da.x / da.length())
-                val currentNormal = V(side * db.y / db.length(), -side * db.x / db.length())
-                val previousPoint = point(a.end, currentNormal * 0.0 + previousNormal * allowanceCm)
-                val currentPoint = point(b.start, currentNormal * allowanceCm)
-                val exceedsMiterLimit =
-                    intersection.distanceTo(a.end) > allowanceCm * miterLimit + toleranceCm
-                val joinPoints = if (!convex) {
-                    require(!exceedsMiterLimit) {
-                        "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
-                    }
-                    listOf(intersection)
-                } else when (joinStyle) {
-                    PatternLineBoundaryOffset.JoinStyle.MITER -> {
-                        require(!exceedsMiterLimit) { "اتصال miter از حد مجاز عبور می‌کند." }
-                        listOf(intersection)
-                    }
-                    PatternLineBoundaryOffset.JoinStyle.BEVEL ->
-                        listOf(previousPoint, currentPoint)
-                    PatternLineBoundaryOffset.JoinStyle.ROUND ->
-                        roundJoin(a.end, previousNormal, currentNormal, allowanceCm, side, maxRoundStepDegrees)
-                }
-                joins += joinPoints
+            val originalVertex = a.end
+            val da = endpointDirection(aPath, atEnd = true)
+            val db = endpointDirection(bPath, atEnd = false)
+            val denominator = da.cross(db)
+            require(abs(denominator) > 1e-12 * da.length() * db.length()) {
+                "مماس‌های مجاور موازی یا تقریباً موازی‌اند؛ اتصال ایمن ممکن نیست."
             }
+            val t = vector(end, start).cross(db) / denominator
+            val intersection = point(end, da * t)
+            require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
+            val turn = da.cross(db)
+            val convex = turn * side > 0.0
+            val previousNormal = V(side * da.y / da.length(), -side * da.x / da.length())
+            val currentNormal = V(side * db.y / db.length(), -side * db.x / db.length())
+            val exceedsMiterLimit =
+                intersection.distanceTo(originalVertex) > allowanceCm * miterLimit + toleranceCm
+            val joinPoints = if (!convex) {
+                require(!exceedsMiterLimit) {
+                    "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
+                }
+                listOf(intersection)
+            } else when (joinStyle) {
+                PatternLineBoundaryOffset.JoinStyle.MITER -> {
+                    require(!exceedsMiterLimit) { "اتصال miter از حد مجاز عبور می‌کند." }
+                    listOf(intersection)
+                }
+                PatternLineBoundaryOffset.JoinStyle.BEVEL -> listOf(end, start)
+                PatternLineBoundaryOffset.JoinStyle.ROUND ->
+                    roundJoin(originalVertex, previousNormal, currentNormal, allowanceCm,
+                        side, maxRoundStepDegrees, end, start)
+            }
+            joins += joinPoints
         }
 
         val output = ArrayList<PatternPointCm>()
@@ -247,7 +237,9 @@ object PatternMixedBoundaryOffset {
         currentNormal: V,
         radius: Double,
         orientationSign: Double,
-        maxStepDegrees: Double
+        maxStepDegrees: Double,
+        exactStart: PatternPointCm,
+        exactEnd: PatternPointCm
     ): List<PatternPointCm> {
         val start = kotlin.math.atan2(previousNormal.y, previousNormal.x)
         val end = kotlin.math.atan2(currentNormal.y, currentNormal.x)
@@ -261,11 +253,17 @@ object PatternMixedBoundaryOffset {
             abs(sweep) / Math.toRadians(maxStepDegrees)
         ).toInt())
         return (0..steps).map { step ->
-            val angle = start + sweep * step / steps
-            PatternPointCm(
-                vertex.x + radius * kotlin.math.cos(angle),
-                vertex.y + radius * kotlin.math.sin(angle)
-            )
+            when (step) {
+                0 -> exactStart
+                steps -> exactEnd
+                else -> {
+                    val angle = start + sweep * step / steps
+                    PatternPointCm(
+                        vertex.x + radius * kotlin.math.cos(angle),
+                        vertex.y + radius * kotlin.math.sin(angle)
+                    )
+                }
+            }
         }
     }
 
