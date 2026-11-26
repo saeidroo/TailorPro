@@ -54,6 +54,9 @@ class MeasurementSessionValidatorTest {
             MeasurementSessionStatus.ARCHIVED, MeasurementSessionStatus.COMPLETE
         ))
         assertFalse(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.ARCHIVED, MeasurementSessionStatus.ARCHIVED
+        ))
+        assertFalse(MeasurementSessionValidator.isAllowedStatusTransition(
             MeasurementSessionStatus.COMPLETE, MeasurementSessionStatus.IN_PROGRESS
         ))
     }
