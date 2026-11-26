@@ -1614,4 +1614,68 @@ class PatternGeometryTest {
         assertTrue(result.errors.any { it.contains("طول هندسی") })
     }
 
+
+
+    @Test
+    fun dartClosurePreflightAcceptsClosedPieceAndExplicitMatchingBoundaryAnchors() {
+        val base = rectangleDocument().pieces.single()
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 12.0),
+            legStart = PatternPointCm(2.0, 0.0),
+            legEnd = PatternPointCm(8.0, 0.0)
+        )
+        val piece = base.copy(darts = listOf(dart))
+
+        val result = PatternDartClosurePreflight.analyze(
+            piece = piece,
+            edgeId = "edge-1",
+            dartId = dart.id,
+            movingAnchor = PatternEdgeAnchor("edge-1", 0, 0.08),
+            fixedAnchor = PatternEdgeAnchor("edge-1", 0, 0.02),
+            beforeEdgeId = "edge-1-before",
+            openingEdgeId = "edge-1-opening",
+            afterEdgeId = "edge-1-after"
+        )
+
+        assertTrue(result.isValid)
+        assertTrue(result.topology.isValid)
+        assertEquals(dart.legEnd, result.boundaryInterval!!.movingPoint)
+        assertEquals(dart.legStart, result.boundaryInterval.fixedPoint)
+    }
+
+    @Test
+    fun dartClosurePreflightRejectsOpenPieceBeforeResolvingDartAnchors() {
+        val base = rectangleDocument().pieces.single()
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 12.0),
+            legStart = PatternPointCm(2.0, 0.0),
+            legEnd = PatternPointCm(8.0, 0.0)
+        )
+        val lastEdge = base.edges.last()
+        val lastSegment = lastEdge.segments.single() as PatternSegment.Line
+        val openPiece = base.copy(
+            darts = listOf(dart),
+            edges = base.edges.dropLast(1) + lastEdge.copy(
+                segments = listOf(lastSegment.copy(end = PatternPointCm(1.0, 0.0)))
+            )
+        )
+
+        val result = PatternDartClosurePreflight.analyze(
+            piece = openPiece,
+            edgeId = "edge-1",
+            dartId = dart.id,
+            movingAnchor = PatternEdgeAnchor("edge-1", 0, 0.08),
+            fixedAnchor = PatternEdgeAnchor("edge-1", 0, 0.02),
+            beforeEdgeId = "before",
+            openingEdgeId = "opening",
+            afterEdgeId = "after"
+        )
+
+        assertTrue(!result.isValid)
+        assertTrue(result.boundaryInterval == null)
+        assertTrue(result.errors.any { it.contains("بسته نیست") })
+    }
+
 }
