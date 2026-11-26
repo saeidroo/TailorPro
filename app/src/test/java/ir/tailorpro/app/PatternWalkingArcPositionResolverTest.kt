@@ -2,6 +2,7 @@ package ir.tailorpro.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PatternWalkingArcPositionResolverTest {
@@ -63,7 +64,7 @@ class PatternWalkingArcPositionResolverTest {
 
         assertEquals(PatternWalkingArcPositionResolver.Status.RESOLVED, result.status)
         assertEquals(result.totalLengthCm!! / 2.0, result.distanceFromPathStartCm!!, 0.05)
-        assertEquals(true, result.estimatedAbsoluteErrorCm!! <= 1e-5)
+        assertTrue(result.estimatedAbsoluteErrorCm!! <= 1e-5)
     }
 
     @Test
