@@ -16,13 +16,15 @@ object PatternSleeveWalkingPatternIntegrator {
         MISSING_EDGE,
         INVALID_EDGE_GEOMETRY,
         NOTCH_OUTSIDE_EDGE,
+        SEAM_EASE_MISMATCH,
         INVALID_DOCUMENT
     }
 
     data class Result(
         val status: Status,
         val document: TailorPatternDocument? = null,
-        val message: String? = null
+        val message: String? = null,
+        val seamChecks: List<PatternGeometryMetrics.SeamJoinCheck> = emptyList()
     )
 
     fun apply(
@@ -120,6 +122,21 @@ object PatternSleeveWalkingPatternIntegrator {
         if (errors.isNotEmpty()) {
             return Result(Status.INVALID_DOCUMENT, message = errors.joinToString("؛ "))
         }
-        return Result(Status.APPLIED, updated)
+        val seamChecks = try {
+            PatternGeometryMetrics.checkSeamJoinArcLengths(
+                document = updated,
+                toleranceCm = toleranceCm
+            )
+        } catch (error: IllegalArgumentException) {
+            return Result(Status.INVALID_DOCUMENT, message = error.message)
+        }
+        if (seamChecks.any { !it.withinTolerance }) {
+            return Result(
+                status = Status.SEAM_EASE_MISMATCH,
+                message = "طول واقعی درز آستین با آزادی طراحی‌شده مطابقت ندارد.",
+                seamChecks = seamChecks
+            )
+        }
+        return Result(Status.APPLIED, updated, seamChecks = seamChecks)
     }
 }
