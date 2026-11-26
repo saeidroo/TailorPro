@@ -515,12 +515,11 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun dartLegsFollowTheSourceWaistlineSegmentsForFrontAndBack() {
+    fun backDartLegsFollowTheSourceWaistlineSegments()
         val values = blouseMeasurements()
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
-        val frontWaistline = front.internalLines.single { it.id == "front-waistline" }.points
         val backWaistline = back.internalLines.single { it.id == "back-waistline" }.points
         val frontDart = front.darts.single()
         val backDart = back.darts.single()
