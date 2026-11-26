@@ -1836,4 +1836,114 @@ class PatternGeometryTest {
         assertEquals(PatternBoundaryChainFailure.INVALID_SAME_EDGE_ROUTE, result.failure)
     }
 
+
+    @Test
+    fun boundaryChainExtractorPreservesForwardPartialAndFullEdges() {
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+        )))
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("top", 0, 0.8),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+
+        val extracted = PatternBoundaryChainGeometryExtractor.extract(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(8.0, 0.0), extracted.start)
+        assertEquals(PatternPointCm(2.0, 10.0), extracted.end)
+        assertEquals(3, extracted.segments.size)
+        assertEquals(PatternPointCm(10.0, 0.0), extracted.segments[0].end)
+        assertEquals(PatternPointCm(10.0, 10.0), extracted.segments[1].end)
+        assertEquals(PatternPointCm(2.0, 10.0), extracted.segments[2].end)
+    }
+
+    @Test
+    fun boundaryChainExtractorPreservesReverseTraversalOrientation() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            PatternEdgeAnchor("left", 0, 0.2),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.REVERSE),
+                PatternBoundaryTraversal("left", PatternBoundaryTraversalDirection.REVERSE)
+            )
+        )
+
+        val extracted = PatternBoundaryChainGeometryExtractor.extract(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(2.0, 0.0), extracted.start)
+        assertEquals(PatternPointCm(0.0, 8.0), extracted.end)
+        assertEquals(2, extracted.segments.size)
+        assertEquals(PatternPointCm(0.0, 0.0), extracted.segments[0].end)
+        assertEquals(PatternPointCm(0.0, 8.0), extracted.segments[1].end)
+    }
+
+    @Test
+    fun boundaryChainExtractorSupportsExplicitSameEdgeContourWrap() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("left", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+
+        val extracted = PatternBoundaryChainGeometryExtractor.extract(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(8.0, 0.0), extracted.start)
+        assertEquals(PatternPointCm(2.0, 0.0), extracted.end)
+        assertEquals(5, extracted.segments.size)
+        assertEquals(PatternPointCm(10.0, 0.0), extracted.segments[0].end)
+        assertEquals(PatternPointCm(10.0, 10.0), extracted.segments[1].end)
+        assertEquals(PatternPointCm(0.0, 10.0), extracted.segments[2].end)
+        assertEquals(PatternPointCm(0.0, 0.0), extracted.segments[3].end)
+    }
+
+    @Test
+    fun boundaryChainExtractorUsesExactDeCasteljauSubcurve() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val curve = PatternSegment.CubicBezier(
+            p0, PatternPointCm(2.0, 8.0), PatternPointCm(8.0, 8.0), p1
+        )
+        val splitAtThreeQuarters = PatternSegmentOperations.splitAt(curve, 0.75).first
+        val expected = PatternSegmentOperations.splitAt(
+            splitAtThreeQuarters, 1.0 / 3.0
+        ).second
+        val firstPoint = PatternSegmentOperations.splitAt(curve, 0.25).splitPoint
+        val lastPoint = PatternSegmentOperations.splitAt(curve, 0.75).splitPoint
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(
+            edges = listOf(
+                PatternEdge("bottom", listOf(curve)),
+                base.edges[1], base.edges[2], base.edges[3]
+            ),
+            darts = listOf(base.darts.single().copy(
+                legStart = lastPoint, legEnd = firstPoint
+            ))
+        )
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.25),
+            PatternEdgeAnchor("bottom", 0, 0.75),
+            listOf(PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD))
+        )
+
+        val extracted = PatternBoundaryChainGeometryExtractor.extract(piece, "chain-dart", chain)
+
+        assertEquals(listOf(expected), extracted.segments)
+        assertEquals(firstPoint, extracted.start)
+        assertEquals(lastPoint, extracted.end)
+    }
+
 }
