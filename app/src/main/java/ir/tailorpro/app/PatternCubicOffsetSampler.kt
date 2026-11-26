@@ -17,6 +17,43 @@ internal object PatternCubicOffsetSampler {
     private data class D(val x: Double, val y: Double, val xx: Double, val yy: Double)
 
     /**
+     * نقطه دقیق Offset در پارامتر مشخص؛ برای درج نقطه برش بدون اتصال
+     * مستقیمِ تقریبی از نزدیک‌ترین نمونه تطبیقی.
+     */
+    internal fun offsetPointAt(
+        curve: PatternSegment.CubicBezier,
+        allowanceCm: Double,
+        side: Double,
+        t: Double,
+        singularityTolerance: Double = 1e-10
+    ): PatternPointCm {
+        require(allowanceCm.isFinite() && allowanceCm >= 0.0)
+        require(side.isFinite() && abs(side) == 1.0)
+        require(t.isFinite() && t in 0.0..1.0)
+        require(singularityTolerance.isFinite() && singularityTolerance > 0.0)
+        val p0 = curve.start
+        val p1 = curve.control1
+        val p2 = curve.control2
+        val p3 = curve.end
+        require(listOf(p0, p1, p2, p3).all { it.isFinite() }) {
+            "مختصات منحنی باید محدود باشند."
+        }
+        val u = 1.0 - t
+        val x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
+        val y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
+        val dx = 3*u*u*(p1.x-p0.x) + 6*u*t*(p2.x-p1.x) + 3*t*t*(p3.x-p2.x)
+        val dy = 3*u*u*(p1.y-p0.y) + 6*u*t*(p2.y-p1.y) + 3*t*t*(p3.y-p2.y)
+        val speed = hypot(dx, dy)
+        require(speed.isFinite() && speed > singularityTolerance) {
+            "مماس منحنی صفر یا نامعتبر است."
+        }
+        return PatternPointCm(
+            x + allowanceCm * side * dy / speed,
+            y - allowanceCm * side * dx / speed
+        ).also { require(it.isFinite()) { "مختصات Offset معتبر نیست." } }
+    }
+
+    /**
      * مشتق تحلیلی مسیر Offset در پارامتر t؛ برای اتصال دقیق منحنی به قطعه مجاور.
      * مقدار خروجی بردار مشتق است، نه بردار نرمال‌شده.
      */
@@ -100,20 +137,8 @@ internal object PatternCubicOffsetSampler {
             )
         }
 
-        fun offsetPoint(t: Double): PatternPointCm {
-            val u = 1.0 - t
-            val x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
-            val y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
-            val d = derivatives(t)
-            val speed = hypot(d.x, d.y)
-            require(speed.isFinite() && speed > singularityTolerance) {
-                "مماس منحنی صفر یا نامعتبر است."
-            }
-            return PatternPointCm(
-                x + allowanceCm * side * d.y / speed,
-                y - allowanceCm * side * d.x / speed
-            ).also { require(it.isFinite()) { "مختصات Offset معتبر نیست." } }
-        }
+        fun offsetPoint(t: Double): PatternPointCm =
+            offsetPointAt(curve, allowanceCm, side, t, singularityTolerance)
 
         // مشتق تحلیلی Offset؛ همان پیاده‌سازی در نقاط داخلی و endpointها استفاده می‌شود.
         fun offsetTangent(t: Double): Pair<Double, Double> =
