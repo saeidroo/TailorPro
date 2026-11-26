@@ -2,19 +2,21 @@ package ir.tailorpro.app
 
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /**
- * تولید زاپاس یکنواخت برای مرزهای چندضلعیِ تماماً خطی.
+ * تولید زاپاس یکنواخت برای مرزهای خطی و Bézier مکعبی.
  *
- * این پیاده‌سازی عمداً منحنی Bézier، زاپاس متغیر لبه‌ای و گوشه‌های
- * دارای miter بیش از حد را رد می‌کند؛ خروجی تقریبی یا ناقص را بی‌صدا نمی‌پذیرد.
- * مختصات خروجی یک مسیر بسته با ترتیب پیمایش مرز ورودی است.
+ * منحنی‌ها با تقسیم تطبیقی de Casteljau به چندخطی تقریب زده می‌شوند؛
+ * کران تختی هر قطعه باید از curveToleranceCm کمتر باشد. زاپاس متغیر
+ * لبه‌ای و گوشه‌های دارای miter بیش از حد هنوز پشتیبانی نمی‌شوند.
  */
 object PatternLineBoundaryOffset {
     data class Result(
         val boundary: List<PatternPointCm>,
         val signedAreaCm2: Double,
-        val allowanceCm: Double
+        val allowanceCm: Double,
+        val maxCurveApproximationErrorCm: Double = 0.0
     )
 
     private data class Vector(val x: Double, val y: Double)
@@ -23,7 +25,9 @@ object PatternLineBoundaryOffset {
         piece: PatternPieceGeometry,
         allowanceCm: Double,
         miterLimit: Double = 8.0,
-        toleranceCm: Double = 1e-8
+        toleranceCm: Double = 1e-8,
+        curveToleranceCm: Double = 0.02,
+        maxSubdivisionDepth: Int = 18
     ): Result {
         require(allowanceCm.isFinite() && allowanceCm > 0.0) {
             "مقدار زاپاس باید محدود و مثبت باشد."
@@ -34,15 +38,16 @@ object PatternLineBoundaryOffset {
         require(toleranceCm.isFinite() && toleranceCm > 0.0) {
             "تلرانس هندسی باید محدود و مثبت باشد."
         }
+        require(curveToleranceCm.isFinite() && curveToleranceCm > 0.0) {
+            "تلرانس تقریب منحنی باید محدود و مثبت باشد."
+        }
+        require(maxSubdivisionDepth in 1..30) { "عمق تقسیم منحنی باید بین ۱ و ۳۰ باشد." }
         require(piece.edges.isNotEmpty() && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه خالی است."
         }
 
-        val segments = piece.edges.flatMap { it.segments }
-        require(segments.all { it is PatternSegment.Line }) {
-            "فعلاً زاپاس این مرحله فقط برای مرزهای تماماً خطی پشتیبانی می‌شود."
-        }
-        val lines = segments.map { it as PatternSegment.Line }
+        val flattened = flattenBoundary(piece, curveToleranceCm, maxSubdivisionDepth)
+        val lines = flattened.first
         lines.zipWithNext().forEach { (a, b) ->
             require(a.end.distanceTo(b.start) <= toleranceCm) {
                 "مرز قطعه پیوسته نیست."
@@ -58,7 +63,7 @@ object PatternLineBoundaryOffset {
         }
         // ورودی نیز باید ساده باشد؛ مساحت غیرصفر به‌تنهایی خودتقاطع را رد نمی‌کند.
         validateSimpleBoundary(vertices, toleranceCm)
-        val area = PatternBoundaryMetrics.signedAreaCm2(piece, toleranceCm)
+        val area = signedPolygonArea(vertices)
         require(abs(area) > toleranceCm * toleranceCm) {
             "مساحت مرز برای تعیین سمت بیرونی کافی نیست."
         }
@@ -134,7 +139,87 @@ object PatternLineBoundaryOffset {
         require(outputArea.isFinite() && abs(outputArea) > toleranceCm * toleranceCm) {
             "مساحت مرز Offset شده معتبر نیست."
         }
-        return Result(closed, outputArea, allowanceCm)
+        return Result(
+            boundary = closed,
+            signedAreaCm2 = outputArea,
+            allowanceCm = allowanceCm,
+            maxCurveApproximationErrorCm = flattened.second
+        )
+    }
+
+    /**
+     * تقریب تطبیقی منحنی با تقسیم de Casteljau.
+     * بیشینه فاصله نقاط کنترل از پاره‌خط وتر، کران محافظه‌کارانه‌ای
+     * برای انحراف منحنی در هر قطعه است؛ در صورت نرسیدن به تلرانس، شکست می‌خوریم.
+     */
+    private fun flattenBoundary(
+        piece: PatternPieceGeometry,
+        curveToleranceCm: Double,
+        maxDepth: Int
+    ): Pair<List<PatternSegment.Line>, Double> {
+        val output = ArrayList<PatternSegment.Line>()
+        var maximumError = 0.0
+
+        fun appendLine(line: PatternSegment.Line) {
+            require(line.start.isFinite() && line.end.isFinite()) { "مختصات خط مرزی معتبر نیست." }
+            output += line
+        }
+
+        fun split(curve: PatternSegment.CubicBezier, depth: Int) {
+            val flatness = maxOf(
+                distanceToSegment(curve.control1, curve.start, curve.end),
+                distanceToSegment(curve.control2, curve.start, curve.end)
+            )
+            require(flatness.isFinite()) { "خطای تقریب منحنی معتبر نیست." }
+            if (flatness <= curveToleranceCm) {
+                appendLine(PatternSegment.Line(curve.start, curve.end))
+                maximumError = maxOf(maximumError, flatness)
+                return
+            }
+            require(depth < maxDepth) {
+                "تقریب منحنی در عمق مجاز به تلرانس نرسید."
+            }
+
+            val p01 = midpoint(curve.start, curve.control1)
+            val p12 = midpoint(curve.control1, curve.control2)
+            val p23 = midpoint(curve.control2, curve.end)
+            val p012 = midpoint(p01, p12)
+            val p123 = midpoint(p12, p23)
+            val center = midpoint(p012, p123)
+            split(PatternSegment.CubicBezier(curve.start, p01, p012, center), depth + 1)
+            split(PatternSegment.CubicBezier(center, p123, p23, curve.end), depth + 1)
+        }
+
+        piece.edges.flatMap { it.segments }.forEach { segment ->
+            when (segment) {
+                is PatternSegment.Line -> appendLine(segment)
+                is PatternSegment.CubicBezier -> {
+                    require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                        "نقاط کنترل منحنی معتبر نیستند."
+                    }
+                    split(segment, 0)
+                }
+            }
+        }
+        return output to maximumError
+    }
+
+    private fun midpoint(a: PatternPointCm, b: PatternPointCm) =
+        PatternPointCm((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+
+    private fun distanceToSegment(
+        point: PatternPointCm,
+        start: PatternPointCm,
+        end: PatternPointCm
+    ): Double {
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val lengthSquared = dx * dx + dy * dy
+        if (lengthSquared == 0.0) return point.distanceTo(start)
+        val t = (((point.x - start.x) * dx + (point.y - start.y) * dy) /
+            lengthSquared).coerceIn(0.0, 1.0)
+        val projection = PatternPointCm(start.x + t * dx, start.y + t * dy)
+        return point.distanceTo(projection)
     }
 
     private fun validateSimpleBoundary(points: List<PatternPointCm>, tolerance: Double) {
