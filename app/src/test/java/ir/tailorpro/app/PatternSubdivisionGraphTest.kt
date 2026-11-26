@@ -389,6 +389,52 @@ class PatternSubdivisionGraphTest {
     }
 
 
+
+    @Test
+    fun rejectsDuplicateSourceEdgeIdsDuringContourExtraction() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val p2 = PatternPointCm(10.0, 10.0)
+        val p3 = PatternPointCm(0.0, 10.0)
+        val piece = PatternPieceGeometry(
+            id = "duplicate-edge-block",
+            title = "Duplicate edge ids",
+            edges = listOf(
+                PatternEdge("edge", listOf(PatternSegment.Line(p0, p1))),
+                PatternEdge("edge", listOf(PatternSegment.Line(p1, p2))),
+                PatternEdge("bottom", listOf(PatternSegment.Line(p2, p3))),
+                PatternEdge("left", listOf(PatternSegment.Line(p3, p0)))
+            ),
+            label = PatternLabel("Duplicate")
+        )
+
+        val error = runCatching {
+            PatternSubdivisionGraphFactory.fromPieceContour(piece)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("یونی") == true)
+    }
+
+    @Test
+    fun rejectsNonFiniteBezierControlPointsInSubdivisionGraph() {
+        val graph = squareGraph()
+        val first = graph.edges.first()
+        val invalid = first.copy(
+            geometry = PatternSegment.CubicBezier(
+                first.geometry.start,
+                PatternPointCm(Double.NaN, 1.0),
+                PatternPointCm(2.0, 1.0),
+                first.geometry.end
+            )
+        )
+        val result = PatternSubdivisionGraphValidator.validate(
+            graph.copy(edges = listOf(invalid) + graph.edges.drop(1))
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("non-finite curve control points") })
+    }
+
+
     @Test
     fun rejectsZeroAreaFace() {
         val graph = squareGraph()
