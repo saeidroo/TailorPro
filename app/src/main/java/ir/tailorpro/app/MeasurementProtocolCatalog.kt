@@ -298,6 +298,21 @@ object MeasurementProtocolCatalog {
             GarmentMeasurementKey.CHILD_HEIGHT, MeasurementGeometryKind.LINEAR,
             "head_top", "floor", "vertical_standing",
             "قد کودک بدون کفش از بالاترین نقطه سر تا سطح زمین."
+        ),
+        endpoints(
+            GarmentMeasurementKey.FRONT_STRAP_LEFT, MeasurementGeometryKind.CONTOUR,
+            "left_front_neck_shoulder_junction", "left_waist_side", "front_strap_contour_left",
+            "مسیر بند جلو در سمت چپ از گوشه اتصال گردن و سرشانه تا پایین نوار کمر در درز پهلو؛ متر روی سطح بدن و بدون کشش."
+        ),
+        endpoints(
+            GarmentMeasurementKey.FRONT_STRAP_RIGHT, MeasurementGeometryKind.CONTOUR,
+            "right_front_neck_shoulder_junction", "right_waist_side", "front_strap_contour_right",
+            "مسیر بند جلو در سمت راست از گوشه اتصال گردن و سرشانه تا پایین نوار کمر در درز پهلو؛ متر روی سطح بدن و بدون کشش."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.SHOULDER, MeasurementGeometryKind.WIDTH,
+            "back_shoulder_tip_to_tip_full_width",
+            "عرض کامل دو سرشانه از نوک تا نوک در نمای پشت؛ این مقدار با Across Shoulder یک‌طرفه جلو یا پشت متفاوت است."
         )
     ).associateBy { it.key }
 
