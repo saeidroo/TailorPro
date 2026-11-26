@@ -1588,4 +1588,30 @@ class PatternGeometryTest {
         assertTrue(result.errors.any { it.contains("زاپاس") })
     }
 
+
+    @Test
+    fun boundaryTopologyAnalyzerAllowsClosedCubicLoopWithDistinctControlPoints() {
+        val loop = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(4.0, 0.0),
+            PatternPointCm(4.0, 4.0),
+            PatternPointCm(0.0, 0.0)
+        )
+        val edges = listOf(
+            PatternEdge("loop", listOf(loop))
+        )
+        assertTrue(PatternBoundaryTopologyAnalyzer.analyze(edges).isValid)
+    }
+
+    @Test
+    fun boundaryTopologyAnalyzerRejectsFullyCollapsedCubicSegment() {
+        val point = PatternPointCm(2.0, 3.0)
+        val collapsed = PatternSegment.CubicBezier(point, point, point, point)
+        val result = PatternBoundaryTopologyAnalyzer.analyze(
+            listOf(PatternEdge("collapsed", listOf(collapsed)))
+        )
+        assertTrue(!result.isValid)
+        assertTrue(result.errors.any { it.contains("طول هندسی") })
+    }
+
 }
