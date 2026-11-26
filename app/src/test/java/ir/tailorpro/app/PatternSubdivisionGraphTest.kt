@@ -216,6 +216,16 @@ class PatternSubdivisionGraphTest {
                 PatternEdge("bottom", listOf(PatternSegment.Line(p2, p3))),
                 PatternEdge("left", listOf(PatternSegment.Line(p3, p0)))
             ),
+            internalPaths = listOf(
+                PatternInternalPath("curve-guide", listOf(
+                    PatternSegment.CubicBezier(
+                        PatternPointCm(1.0, 1.0),
+                        PatternPointCm(2.0, 4.0),
+                        PatternPointCm(8.0, 4.0),
+                        PatternPointCm(9.0, 1.0)
+                    )
+                ))
+            ),
             label = PatternLabel("Curved")
         )
 
@@ -223,6 +233,9 @@ class PatternSubdivisionGraphTest {
         val result = PatternSubdivisionGraphValidator.validate(graph)
         assertTrue(result.errors.joinToString(), result.isValid)
         assertTrue(graph.edges.any { it.geometry is PatternSegment.CubicBezier })
+        val curveGuide = graph.guides.single { it.id == "internal-path:curve-guide" }
+        assertTrue(curveGuide.segments.single().geometry is PatternSegment.CubicBezier)
+        assertTrue(curveGuide.segments.single().source.kind == PatternSubdivisionSourceKind.INTERNAL_PATH)
     }
 
     @Test
