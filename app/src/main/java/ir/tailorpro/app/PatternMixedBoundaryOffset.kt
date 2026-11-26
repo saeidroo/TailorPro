@@ -4,6 +4,44 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
+ * Keeps adaptive samples paired with their original curve parameters while
+ * trimming opposite ends at successive cubic-cubic joins.
+ */
+internal object PatternOffsetPathTrimming {
+    fun before(
+        points: List<PatternPointCm>,
+        parameters: List<Double>,
+        joinT: Double,
+        joinPoint: PatternPointCm
+    ): Pair<List<PatternPointCm>, List<Double>> {
+        require(points.size == parameters.size && parameters.zipWithNext().all {
+            it.first < it.second
+        }) { "نقاط نمونه‌برداری و پارامترهای منحنی هم‌تراز نیستند." }
+        require(joinT.isFinite() && joinT in 0.0..1.0 && joinPoint.isFinite())
+        val retained = points.zip(parameters).filter { it.second < joinT }
+        require(retained.isNotEmpty()) { "برش انتهایی هیچ نمونه‌ای باقی نگذاشت." }
+        return (retained.map { it.first } + joinPoint) to
+            (retained.map { it.second } + joinT)
+    }
+
+    fun after(
+        points: List<PatternPointCm>,
+        parameters: List<Double>,
+        joinT: Double,
+        joinPoint: PatternPointCm
+    ): Pair<List<PatternPointCm>, List<Double>> {
+        require(points.size == parameters.size && parameters.zipWithNext().all {
+            it.first < it.second
+        }) { "نقاط نمونه‌برداری و پارامترهای منحنی هم‌تراز نیستند." }
+        require(joinT.isFinite() && joinT in 0.0..1.0 && joinPoint.isFinite())
+        val retained = points.zip(parameters).filter { it.second > joinT }
+        require(retained.isNotEmpty()) { "برش ابتدایی هیچ نمونه‌ای باقی نگذاشت." }
+        return (listOf(joinPoint) + retained.map { it.first }) to
+            (listOf(joinT) + retained.map { it.second })
+    }
+}
+
+/**
  * Offset مرز ترکیبی با یک یا چند منحنی مکعبی و حداقل سه قطعه خطی.
  *
  * منحنی مستقیماً با sampler هندسی Offset می‌شود؛ نقاط آن هرگز دوباره
@@ -234,21 +272,19 @@ object PatternMixedBoundaryOffset {
                 ) {
                     "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است."
                 }
-                val firstRetained = aPath.zip(offsetParameters[i])
-                    .filter { it.second < intersection.firstT }
-                val secondRetained = bPath.zip(offsetParameters[next])
-                    .filter { it.second > intersection.secondT }
-                val firstPrefix = firstRetained.map { it.first }.toMutableList()
-                val secondSuffix = secondRetained.map { it.first }.toMutableList()
-                firstPrefix += sharedJoin
-                secondSuffix.add(0, sharedJoin)
-                require(firstPrefix.size >= 2 && secondSuffix.size >= 2) {
+                val firstTrimmed = PatternOffsetPathTrimming.before(
+                    aPath, offsetParameters[i], intersection.firstT, sharedJoin
+                )
+                val secondTrimmed = PatternOffsetPathTrimming.after(
+                    bPath, offsetParameters[next], intersection.secondT, sharedJoin
+                )
+                require(firstTrimmed.first.size >= 2 && secondTrimmed.first.size >= 2) {
                     "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
                 }
-                offsetPaths[i] = firstPrefix
-                offsetParameters[i] = firstRetained.map { it.second } + intersection.firstT
-                offsetPaths[next] = secondSuffix
-                offsetParameters[next] = listOf(intersection.secondT) + secondRetained.map { it.second }
+                offsetPaths[i] = firstTrimmed.first
+                offsetParameters[i] = firstTrimmed.second
+                offsetPaths[next] = secondTrimmed.first
+                offsetParameters[next] = secondTrimmed.second
                 require(offsetPaths[i].size == offsetParameters[i].size &&
                     offsetPaths[next].size == offsetParameters[next].size
                 ) {
