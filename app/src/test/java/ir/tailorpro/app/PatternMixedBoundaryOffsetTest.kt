@@ -1179,4 +1179,38 @@ class PatternMixedBoundaryOffsetTest {
         }
     }
 
+
+    @Test
+    fun interiorZeroTangentDetectionIsInvariantAcrossExtremeScales() {
+        listOf(1e-100, 1.0, 1e100).forEach { scale ->
+            val p0 = PatternPointCm(0.0, 0.0)
+            val d0 = PatternPointCm(3.0 / 16.0, 3.0 / 20.0)
+            val d1 = PatternPointCm(-5.0 / 16.0, -11.0 / 40.0)
+            val d2 = PatternPointCm(3.0 / 16.0, 3.0 / 10.0)
+            fun scaled(point: PatternPointCm) =
+                PatternPointCm(point.x * scale, point.y * scale)
+            val p1 = PatternPointCm(p0.x + d0.x / 3.0, p0.y + d0.y / 3.0)
+            val p2 = PatternPointCm(p1.x + d1.x / 3.0, p1.y + d1.y / 3.0)
+            val p3 = PatternPointCm(p2.x + d2.x / 3.0, p2.y + d2.y / 3.0)
+            val cuspCurve = PatternSegment.CubicBezier(
+                scaled(p0), scaled(p1), scaled(p2), scaled(p3)
+            )
+            assertTrue(
+                "مماس صفر داخلی باید در مقیاس $scale تشخیص داده شود.",
+                !PatternLineBoundaryOffset.hasRegularTangent(cuspCurve, scale * 1e-14)
+            )
+
+            val regularCurve = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale / 3.0, scale / 3.0),
+                PatternPointCm(2.0 * scale / 3.0, 2.0 * scale / 3.0),
+                PatternPointCm(scale, scale)
+            )
+            assertTrue(
+                "منحنی منظم نباید در مقیاس $scale به‌اشتباه cusp تشخیص داده شود.",
+                PatternLineBoundaryOffset.hasRegularTangent(regularCurve, scale * 1e-14)
+            )
+        }
+    }
+
 }
