@@ -310,7 +310,7 @@ object PatternLineBoundaryOffset {
         val ay = -p0.y + 3.0 * p1.y - 3.0 * p2.y + p3.y
         val by = 3.0 * p0.y - 6.0 * p1.y + 3.0 * p2.y
         val cy = -3.0 * p0.y + 3.0 * p1.y
-        require(listOf(ax, bx, cx, ay, by, cy).all(Double::isFinite)) {
+        require(listOf(ax, bx, cx, ay, by, cy).all { it.isFinite() }) {
             "ضرایب مشتق منحنی از محدوده عددی خارج شده‌اند."
         }
         val scale = maxOf(p0.distanceTo(p1), p1.distanceTo(p2), p2.distanceTo(p3), toleranceCm)
