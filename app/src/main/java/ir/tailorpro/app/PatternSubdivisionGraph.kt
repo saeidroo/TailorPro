@@ -55,6 +55,21 @@ data class PatternSubdivisionBoundaryUse(
     val forward: Boolean
 )
 
+/** قطعه‌ای از خط راهنما که هندسه‌اش حفظ می‌شود اما در تقسیم‌بندی face شرکت نمی‌کند. */
+data class PatternSubdivisionGuideSegment(
+    val geometry: PatternSegment,
+    val source: PatternSubdivisionSourceRef
+)
+
+/**
+ * خط/مسیر سازندهٔ غیرتوپولوژیک. وجود آن به‌تنهایی به معنی cut edge نیست.
+ * برای خطوط داخلی، هر segment نگاشت مستقل به segment منبع خود را دارد.
+ */
+data class PatternSubdivisionGuide(
+    val id: String,
+    val segments: List<PatternSubdivisionGuideSegment>
+)
+
 /** یک face محدودشده با چرخهٔ مرتب و بستهٔ نیم‌لبه‌ها. */
 data class PatternSubdivisionFace(
     val id: String,
@@ -76,7 +91,9 @@ data class PatternSubdivisionFace(
 data class PatternSubdivisionGraph(
     val vertices: List<PatternSubdivisionVertex>,
     val edges: List<PatternSubdivisionEdge>,
-    val faces: List<PatternSubdivisionFace>
+    val faces: List<PatternSubdivisionFace>,
+    /** خطوط و مسیرهای راهنما؛ عمداً از یال‌های توپولوژیک جدا نگه داشته می‌شوند. */
+    val guides: List<PatternSubdivisionGuide> = emptyList()
 )
 
 data class PatternSubdivisionGraphValidation(
@@ -213,6 +230,71 @@ object PatternSubdivisionGraphFactory {
             currentVertexId = endVertexId
         }
 
+        val guides = buildList {
+            piece.internalLines.forEach { line ->
+                require(line.id.isNotBlank() && line.points.size >= 2) {
+                    "هر خط داخلی برای ثبت به‌عنوان guide باید شناسه و حداقل دو نقطه داشته باشد."
+                }
+                require(line.points.all { it.isFinite() }) {
+                    "مختصات خط داخلی guide باید محدود باشند."
+                }
+                add(
+                    PatternSubdivisionGuide(
+                        id = "internal-line:${line.id}",
+                        segments = line.points.zipWithNext().mapIndexed { index, (start, end) ->
+                            PatternSubdivisionGuideSegment(
+                                geometry = PatternSegment.Line(start, end),
+                                source = PatternSubdivisionSourceRef(
+                                    PatternSubdivisionSourceKind.INTERNAL_LINE,
+                                    line.id,
+                                    index,
+                                    0.0,
+                                    1.0
+                                )
+                            )
+                        }
+                    )
+                )
+            }
+            piece.internalPaths.forEach { path ->
+                require(path.id.isNotBlank() && path.segments.isNotEmpty()) {
+                    "هر مسیر داخلی برای ثبت به‌عنوان guide باید شناسه و حداقل یک segment داشته باشد."
+                }
+                path.segments.forEachIndexed { index, segment ->
+                    require(segment.start.isFinite() && segment.end.isFinite()) {
+                        "مختصات مسیر داخلی guide باید محدود باشند."
+                    }
+                    if (segment is PatternSegment.CubicBezier) {
+                        require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                            "کنترل‌پوینت‌های مسیر داخلی guide باید محدود باشند."
+                        }
+                    }
+                    if (index > 0) {
+                        require(path.segments[index - 1].end == segment.start) {
+                            "segmentهای مسیر داخلی guide باید دقیقاً پیوسته باشند."
+                        }
+                    }
+                }
+                add(
+                    PatternSubdivisionGuide(
+                        id = "internal-path:${path.id}",
+                        segments = path.segments.mapIndexed { index, segment ->
+                            PatternSubdivisionGuideSegment(
+                                geometry = segment,
+                                source = PatternSubdivisionSourceRef(
+                                    PatternSubdivisionSourceKind.INTERNAL_PATH,
+                                    path.id,
+                                    index,
+                                    0.0,
+                                    1.0
+                                )
+                            )
+                        }
+                    )
+                )
+            }
+        }
+
         val faceId = "${piece.id}:fabric-face"
         val signedArea = PatternSubdivisionGeometryMetrics.signedArea(
             sourceSegments.map { it.third }
@@ -227,7 +309,8 @@ object PatternSubdivisionGraphFactory {
         return PatternSubdivisionGraph(
             vertices = vertices,
             edges = edgesWithOwnership,
-            faces = listOf(PatternSubdivisionFace(faceId, boundary))
+            faces = listOf(PatternSubdivisionFace(faceId, boundary)),
+            guides = guides
         )
     }
 }
@@ -253,6 +336,7 @@ object PatternSubdivisionGraphValidator {
         uniqueIds(graph.vertices.map { it.id }, "Vertices")
         uniqueIds(graph.edges.map { it.id }, "Edges")
         uniqueIds(graph.faces.map { it.id }, "Faces")
+        uniqueIds(graph.guides.map { it.id }, "Guides")
 
         val vertices = graph.vertices.associateBy { it.id }
         val edges = graph.edges.associateBy { it.id }
@@ -260,6 +344,30 @@ object PatternSubdivisionGraphValidator {
 
         graph.vertices.forEach { vertex ->
             if (!vertex.point.isFinite()) errors += "Vertex ${vertex.id} has non-finite coordinates."
+        }
+
+        graph.guides.forEach { guide ->
+            if (guide.id.isBlank()) errors += "Guide identifier cannot be blank."
+            if (guide.segments.isEmpty()) errors += "Guide ${guide.id} must contain at least one segment."
+            guide.segments.forEachIndexed { index, segment ->
+                if (segment.source.kind !in setOf(
+                        PatternSubdivisionSourceKind.INTERNAL_LINE,
+                        PatternSubdivisionSourceKind.INTERNAL_PATH
+                    )) {
+                    errors += "Guide ${guide.id} has a source kind that is not an internal guide."
+                }
+                if (!segment.geometry.start.isFinite() || !segment.geometry.end.isFinite()) {
+                    errors += "Guide ${guide.id} segment $index has non-finite geometry."
+                }
+                if (segment.geometry is PatternSegment.CubicBezier &&
+                    (!segment.geometry.control1.isFinite() || !segment.geometry.control2.isFinite())) {
+                    errors += "Guide ${guide.id} segment $index has non-finite curve control points."
+                }
+                if (index > 0 &&
+                    guide.segments[index - 1].geometry.end.distanceTo(segment.geometry.start) > toleranceCm) {
+                    errors += "Guide ${guide.id} is disconnected between segments ${index - 1} and $index."
+                }
+            }
         }
 
         graph.edges.forEach { edge ->
