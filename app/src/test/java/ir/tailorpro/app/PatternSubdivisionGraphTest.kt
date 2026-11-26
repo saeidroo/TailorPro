@@ -817,4 +817,94 @@ class PatternSubdivisionGraphTest {
         assertTrue(disconnected?.message?.contains("پیوسته نیست") == true)
     }
 
+
+    @Test
+    fun metadataPreflightRequiresCompleteExplicitOwnershipForEveryInventoryItem() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val document = drafted.copy(
+            seamPairs = listOf(
+                PatternSeamPair(
+                    "front-back-side",
+                    back.id, back.edges.first().id,
+                    front.id, front.edges.first().id
+                )
+            ),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "armhole-join",
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(back.id, back.edges.first().id))),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(front.id, front.edges.first().id)))
+                )
+            )
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), back.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val inventory = PatternSubdivisionMetadataOwnershipPreflight.inventory(document, back)
+        assertTrue(inventory.metadataIds.contains("grainline:back"))
+        assertTrue(inventory.metadataIds.contains("seam-pair:front-back-side:first"))
+        assertTrue(inventory.metadataIds.contains("seam-join:armhole-join:first:0:${back.edges.first().id}"))
+
+        val incomplete = runCatching {
+            PatternSubdivisionMetadataOwnershipPreflight.resolve(
+                document, back, foldPlan, emptyList()
+            )
+        }.exceptionOrNull()
+        assertTrue(incomplete is IllegalArgumentException)
+        assertTrue(incomplete?.message?.contains("تعیین مالکیت metadata ناقص") == true)
+
+        val completeAssignments = inventory.metadataIds.map {
+            PatternSubdivisionMetadataAssignment(
+                it, PatternSubdivisionMetadataDisposition.STATIONARY_FACE
+            )
+        }
+        val plan = PatternSubdivisionMetadataOwnershipPreflight.resolve(
+            document, back, foldPlan, completeAssignments
+        )
+        assertEquals(inventory.metadataIds.toSet(), plan.assignments.map { it.metadataId }.toSet())
+        assertEquals(inventory.metadataIds.size, plan.assignments.size)
+    }
+
+    @Test
+    fun metadataPreflightRejectsUnresolvedOrSplitRequiredItems() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), back.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val inventory = PatternSubdivisionMetadataOwnershipPreflight.inventory(drafted, back)
+        val base = inventory.metadataIds.map {
+            PatternSubdivisionMetadataAssignment(
+                it, PatternSubdivisionMetadataDisposition.STATIONARY_FACE
+            )
+        }
+        val target = inventory.metadataIds.first()
+
+        listOf(
+            PatternSubdivisionMetadataDisposition.UNRESOLVED,
+            PatternSubdivisionMetadataDisposition.REQUIRES_SPLIT
+        ).forEach { disposition ->
+            val assignments = base.map {
+                if (it.metadataId == target) it.copy(disposition = disposition) else it
+            }
+            val error = runCatching {
+                PatternSubdivisionMetadataOwnershipPreflight.resolve(
+                    drafted, back, foldPlan, assignments
+                )
+            }.exceptionOrNull()
+            assertTrue(error is IllegalArgumentException)
+        }
+    }
+
 }
