@@ -1,7 +1,6 @@
 package ir.tailorpro.app
 
 import kotlin.math.abs
-import kotlin.math.round
 
 /**
  * حل‌گر عددی تقاطع دو منحنی Offset مکعبی در بازه پارامتری محدود.
@@ -74,24 +73,13 @@ internal object PatternCubicOffsetJoinSolver {
         require(candidates.isNotEmpty()) {
             "هیچ تقاطع معتبری در دامنه دو منحنی پیدا نشد."
         }
-        val uniqueCandidates = ArrayList<Intersection>(candidates.size)
-        candidates.forEach { candidate ->
-            val duplicateIndex = uniqueCandidates.indexOfFirst { existing ->
-                kotlin.math.hypot(
-                    candidate.firstT - existing.firstT,
-                    candidate.secondT - existing.secondT
-                ) <= 1e-7
-            }
-            if (duplicateIndex < 0) {
-                uniqueCandidates += candidate
-            } else if (candidate.residualCm < uniqueCandidates[duplicateIndex].residualCm) {
-                uniqueCandidates[duplicateIndex] = candidate
-            }
-        }
-        return uniqueCandidates.minWithOrNull(
+        // Keep numerically close roots distinct: a fixed parameter epsilon can
+        // merge two genuine intersections of tightly spaced cubic curves.
+        // Repeated discoveries are harmless; the candidate set is bounded by
+        // the deterministic seed count.
+        return candidates.minWithOrNull(
             compareBy<Intersection> {
-                round((abs(it.firstT - initialFirstT) +
-                    abs(it.secondT - initialSecondT)) * 1e8).toLong()
+                abs(it.firstT - initialFirstT) + abs(it.secondT - initialSecondT)
             }.thenByDescending { it.firstT }
                 .thenBy { it.secondT }
                 .thenBy { it.residualCm }
