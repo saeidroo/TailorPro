@@ -57,7 +57,7 @@ object PatternLineBoundaryOffset {
 
         val flattened = flattenBoundary(
             piece, curveToleranceCm, maxSubdivisionDepth, maxApproximationSegments,
-            maxTangentTurnDegrees
+            maxTangentTurnDegrees, toleranceCm
         )
         val lines = flattened.first
         lines.zipWithNext().forEach { (a, b) ->
@@ -222,7 +222,8 @@ object PatternLineBoundaryOffset {
         curveToleranceCm: Double,
         maxDepth: Int,
         maxSegments: Int,
-        maxTangentTurnDegrees: Double
+        maxTangentTurnDegrees: Double,
+        tangentToleranceCm: Double
     ): Pair<List<PatternSegment.Line>, Double> {
         val output = ArrayList<PatternSegment.Line>()
         var maximumError = 0.0
@@ -268,7 +269,7 @@ object PatternLineBoundaryOffset {
                     require(segment.control1.isFinite() && segment.control2.isFinite()) {
                         "نقاط کنترل منحنی معتبر نیستند."
                     }
-                    require(hasRegularTangent(segment, toleranceCm)) {
+                    require(hasRegularTangent(segment, tangentToleranceCm)) {
                         "منحنی در نقطه‌ای مشتق صفر دارد؛ Offset در نزدیکی cusp ایمن نیست."
                     }
                     split(segment, 0)
