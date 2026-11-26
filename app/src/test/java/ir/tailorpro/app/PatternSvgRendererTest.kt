@@ -158,6 +158,37 @@ class PatternSvgRendererTest {
         assertTrue(svg.contains("width=\"205.000cm\" height=\"62.000cm\""))
     }
 
+    @Test
+    fun svgRendersInternalCurvedPathsAndIncludesThemInDrawingBounds() {
+        val source = sampleDocument()
+        val piece = source.pieces.single().copy(
+            internalPaths = listOf(
+                PatternInternalPath(
+                    id = "waist-curve-guide",
+                    segments = listOf(
+                        PatternSegment.CubicBezier(
+                            PatternPointCm(110.0, 10.0),
+                            PatternPointCm(115.0, 10.0),
+                            PatternPointCm(125.0, 10.0),
+                            PatternPointCm(130.0, 20.0)
+                        ),
+                        PatternSegment.Line(
+                            PatternPointCm(130.0, 20.0),
+                            PatternPointCm(135.0, 25.0)
+                        )
+                    )
+                )
+            )
+        )
+        val svg = PatternSvgRenderer.render(source.copy(pieces = listOf(piece)))
+
+        assertTrue(svg.contains("width=\\\"137.000cm\\\""))
+        assertTrue(svg.contains("data-internal-path=\\\"waist-curve-guide\\\""))
+        assertTrue(svg.contains(
+            "C 115.000 10.000 125.000 10.000 130.000 20.000 L 135.000 25.000"
+        ))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun invalidPatternCannotBeRendered() {
         PatternSvgRenderer.render(sampleDocument().copy(revision = 0))
