@@ -719,6 +719,58 @@ object PatternSubdivisionMetadataOwnershipPreflight {
     }
 }
 
+
+/**
+ * درخواست صریح تقسیم یک لبه که Notchهای متصل به آن باید remap شوند.
+ * first و second باید به ترتیب پیمایش لبه باشند.
+ */
+data class PatternSubdivisionNotchSplitRequest(
+    val sourceEdgeId: String,
+    val first: PatternEdgeAnchor,
+    val second: PatternEdgeAnchor,
+    val split: PatternEdgeIntervalSplit
+)
+
+data class PatternSubdivisionNotchRemappingPlan(
+    val dartId: String,
+    val sourceEdgeId: String,
+    val ownership: PatternNotchBatchOwnership
+)
+
+/**
+ * remapping دقیق Notchها روی یک لبهٔ تقسیم‌شده را با resolver موجود De Casteljau انجام می‌دهد.
+ * این طرح فقط موقعیت و مالکیت را گزارش می‌کند؛ PatternPieceGeometry را تغییر نمی‌دهد.
+ */
+object PatternSubdivisionNotchRemappingPlanResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        foldPlan: PatternSubdivisionDartFoldRegionPlan,
+        request: PatternSubdivisionNotchSplitRequest,
+        toleranceCm: Double = 1e-6
+    ): PatternSubdivisionNotchRemappingPlan {
+        require(piece.darts.count { it.id == foldPlan.dartId } == 1) {
+            "پنس طرح تا باید دقیقاً در قطعهٔ موردنظر وجود داشته باشد."
+        }
+        require(request.sourceEdgeId == request.first.edgeId &&
+            request.sourceEdgeId == request.second.edgeId) {
+            "هر دو anchor باید به لبهٔ منبع یکسان تعلق داشته باشند."
+        }
+        val ownership = PatternNotchBatchOwnershipResolver.resolve(
+            piece = piece,
+            sourceEdgeId = request.sourceEdgeId,
+            first = request.first,
+            second = request.second,
+            split = request.split,
+            toleranceCm = toleranceCm
+        )
+        return PatternSubdivisionNotchRemappingPlan(
+            dartId = foldPlan.dartId,
+            sourceEdgeId = request.sourceEdgeId,
+            ownership = ownership
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
