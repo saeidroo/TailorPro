@@ -1246,4 +1246,63 @@ class PatternMixedBoundaryOffsetTest {
         }
     }
 
+
+    @Test
+    fun candidateSearchBacktracksAcrossMultipleCubicOffsetIntersections() {
+        // The first curve is y=0. The second is the cubic polynomial
+        // (s-0.2)(s-0.5)(s-0.8), so the two curves meet at three interior roots.
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -0.08),
+            PatternPointCm(1.0 / 3.0, 0.14),
+            PatternPointCm(2.0 / 3.0, -0.14),
+            PatternPointCm(1.0, 0.08)
+        )
+        val candidates = PatternCubicOffsetJoinSolver.solveCandidates(
+            first, second,
+            allowanceCm = 0.0,
+            firstSide = 1.0,
+            secondSide = 1.0,
+            initialFirstT = 1.0,
+            initialSecondT = 0.0,
+            toleranceCm = 1e-8
+        )
+        assertTrue("حل‌گر باید بیش از یک تقاطع داخلی را پیدا کند.", candidates.size >= 3)
+        assertTrue(candidates.any {
+            kotlin.math.abs(it.firstT - 0.8) < 1e-7 &&
+                kotlin.math.abs(it.secondT - 0.8) < 1e-7
+        })
+        assertTrue(candidates.any {
+            kotlin.math.abs(it.firstT - 0.5) < 1e-7 &&
+                kotlin.math.abs(it.secondT - 0.5) < 1e-7
+        })
+        assertTrue(candidates.any {
+            kotlin.math.abs(it.firstT - 0.2) < 1e-7 &&
+                kotlin.math.abs(it.secondT - 0.2) < 1e-7
+        })
+
+        val visited = mutableListOf<Double>()
+        val outcome = PatternOffsetCandidateSearch.firstValid(
+            candidates = candidates,
+            evaluationLimit = 10,
+            currentEvaluations = { visited.size },
+            onEvaluation = { }
+        ) { candidate ->
+            visited += candidate.firstT
+            // Model a full-boundary validation rejecting the nearest root
+            // and accepting the next geometrically valid branch.
+            candidate.takeIf { it.firstT < 0.7 }
+        }
+        assertTrue("اولین شاخه باید رد شده باشد.", visited.first() > 0.7)
+        assertEquals(0.5, outcome.value?.firstT ?: Double.NaN, 1e-7)
+        assertEquals(visited.size, outcome.evaluations)
+        assertTrue(!outcome.budgetExhausted)
+    }
+
+
 }
