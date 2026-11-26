@@ -756,7 +756,7 @@ object PatternDraftingEngine {
             seamJoins = listOf(
                 PatternSeamJoin(
                     id = "front-sleeve-cap-to-armhole",
-                    firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "front-armhole"))),
+                    firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "front-armhole", reversed = true))),
                     secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", "sleeve-cap-front"))),
                     expectedEaseCm = SLEEVE_CAP_HALF_EASE_CM
                 ),
