@@ -95,11 +95,16 @@ internal object PatternCubicOffsetSampler {
         require(offsetScale.isFinite()) {
             "ضریب انحنای Offset از محدوده عددی خارج است."
         }
+        // The scale is dimensionless: compare it to the configured
+        // singularity tolerance, not the derivative magnitude (which changes
+        // with the units/scale of the pattern).
+        require(abs(offsetScale) > singularityTolerance) {
+            "Offset منحنی به cusp یا فروپاشی نسبی مماس نزدیک شده است."
+        }
         val qx = dx * offsetScale
         val qy = dy * offsetScale
-        val length = hypot(qx, qy)
-        require(length.isFinite() && length > singularityTolerance) {
-            "Offset منحنی دچار cusp یا فروپاشی مماس شده است."
+        require(qx.isFinite() && qy.isFinite() && (qx != 0.0 || qy != 0.0)) {
+            "مشتق Offset منحنی از محدوده عددی خارج شده است."
         }
         return qx to qy
     }
