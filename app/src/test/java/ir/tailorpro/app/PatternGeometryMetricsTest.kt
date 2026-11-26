@@ -801,6 +801,40 @@ class PatternGeometryMetricsTest {
     }
 
     @Test
+    fun assembledSeamPathRejectsDiscontinuousSegmentsInsideOneEdge() {
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(PatternEdge(
+                "armhole",
+                listOf(
+                    PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(5.0, 0.0)),
+                    PatternSegment.Line(PatternPointCm(6.0, 0.0), PatternPointCm(10.0, 0.0))
+                )
+            )),
+            label = PatternLabel("جلو")
+        )
+        val document = TailorPatternDocument(
+            id = "discontinuous-assembled-edge",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+        val failure = runCatching {
+            PatternGeometryMetrics.sampleSeamPathInAssembly(
+                document,
+                PatternSeamPath(listOf(PatternSeamEdgeRef("front", "armhole"))),
+                mapOf("front" to PatternRigidTransform2D()),
+                distanceCm = 2.0
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure!!.message!!.contains("داخل لبه"))
+    }
+
+    @Test
     fun assembledSeamPathRequiresPlacementForEveryPiece() {
         val piece = rectanglePiece("piece", 10.0, 10.0)
         val document = TailorPatternDocument(
