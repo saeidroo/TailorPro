@@ -471,6 +471,146 @@ object PatternEdgeOperations {
     }
 }
 
+/**
+ * اندازه‌گیری طول قوس Line و CubicBezier و معکوس‌سازی طول به پارامتر.
+ * برای Bézier از انتگرال سرعت با Simpson تطبیقی استفاده می‌شود؛
+ * خروجی عددی است و تلرانس آن صریحاً توسط فراخواننده تعیین می‌شود.
+ */
+object PatternSegmentArcLengthOperations {
+    fun length(
+        segment: PatternSegment,
+        fromT: Double = 0.0,
+        toT: Double = 1.0,
+        toleranceCm: Double = 1e-6
+    ): Double {
+        require(fromT.isFinite() && toT.isFinite() && fromT >= 0.0 &&
+            toT <= 1.0 && fromT <= toT)
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        validate(segment)
+        if (fromT == toT) return 0.0
+        if (segment is PatternSegment.Line) {
+            return distance(segment.start, segment.end) * (toT - fromT)
+        }
+        val curve = segment as PatternSegment.CubicBezier
+        fun speed(t: Double): Double {
+            val u = 1.0 - t
+            val dx = 3.0 * u * u * (curve.control1.x - curve.start.x) +
+                6.0 * u * t * (curve.control2.x - curve.control1.x) +
+                3.0 * t * t * (curve.end.x - curve.control2.x)
+            val dy = 3.0 * u * u * (curve.control1.y - curve.start.y) +
+                6.0 * u * t * (curve.control2.y - curve.control1.y) +
+                3.0 * t * t * (curve.end.y - curve.control2.y)
+            return kotlin.math.hypot(dx, dy)
+        }
+        fun simpson(a: Double, b: Double, fa: Double, fm: Double, fb: Double) =
+            (b - a) * (fa + 4.0 * fm + fb) / 6.0
+        fun integrate(
+            a: Double, b: Double, fa: Double, fm: Double, fb: Double,
+            whole: Double, epsilon: Double, depth: Int
+        ): Double {
+            val m = (a + b) / 2.0
+            val lm = (a + m) / 2.0
+            val rm = (m + b) / 2.0
+            val flm = speed(lm)
+            val frm = speed(rm)
+            val left = simpson(a, m, fa, flm, fm)
+            val right = simpson(m, b, fm, frm, fb)
+            val delta = left + right - whole
+            if (depth <= 0 || kotlin.math.abs(delta) <= 15.0 * epsilon) {
+                return left + right + delta / 15.0
+            }
+            return integrate(a, m, fa, flm, fm, left, epsilon / 2.0, depth - 1) +
+                integrate(m, b, fm, frm, fb, right, epsilon / 2.0, depth - 1)
+        }
+        val a = fromT
+        val b = toT
+        val m = (a + b) / 2.0
+        val fa = speed(a)
+        val fm = speed(m)
+        val fb = speed(b)
+        return integrate(a, b, fa, fm, fb, simpson(a, b, fa, fm, fb),
+            toleranceCm, 24)
+    }
+
+    fun parameterAtLength(
+        segment: PatternSegment,
+        distanceCm: Double,
+        toleranceCm: Double = 1e-6
+    ): Double {
+        require(distanceCm.isFinite() && distanceCm >= 0.0)
+        val total = length(segment, toleranceCm = toleranceCm)
+        require(distanceCm <= total + toleranceCm) {
+            "فاصله از طول segment بیشتر است."
+        }
+        if (distanceCm <= toleranceCm) return 0.0
+        if (total - distanceCm <= toleranceCm) return 1.0
+        var low = 0.0
+        var high = 1.0
+        repeat(64) {
+            val mid = (low + high) / 2.0
+            val measured = length(segment, 0.0, mid, toleranceCm / 4.0)
+            if (measured < distanceCm) low = mid else high = mid
+        }
+        return (low + high) / 2.0
+    }
+
+    private fun validate(segment: PatternSegment) {
+        require(segment.start.isFinite() && segment.end.isFinite())
+        if (segment is PatternSegment.CubicBezier) {
+            require(segment.control1.isFinite() && segment.control2.isFinite())
+        }
+    }
+
+    private fun distance(a: PatternPointCm, b: PatternPointCm) =
+        kotlin.math.hypot(b.x - a.x, b.y - a.y)
+}
+
+/** موقعیت یک Notch روی segment اصلی؛ offset ورودی از ابتدای لبه محاسبه می‌شود. */
+data class PatternNotchSourceLocation(
+    val edgeId: String,
+    val segmentIndex: Int,
+    val t: Double,
+    val offsetWithinSegmentCm: Double
+)
+
+/**
+ * تبدیل offsetCm فعلی به مختصات منبع با طول قوس واقعی.
+ * در مرز دو segment، قرارداد مالکیت به segment بعدی تعلق می‌گیرد،
+ * مگر آنکه نقطه دقیقاً انتهای کل لبه باشد.
+ */
+object PatternNotchSourceLocator {
+    fun locate(
+        notch: PatternNotch,
+        edge: PatternEdge,
+        toleranceCm: Double = 1e-6
+    ): PatternNotchSourceLocation {
+        require(notch.edgeId == edge.id && notch.offsetCm.isFinite() &&
+            notch.offsetCm >= 0.0 && toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(edge.segments.isNotEmpty())
+        val lengths = edge.segments.map {
+            PatternSegmentArcLengthOperations.length(it, toleranceCm = toleranceCm / edge.segments.size)
+        }
+        val total = lengths.sum()
+        require(notch.offsetCm <= total + toleranceCm) {
+            "موقعیت Notch خارج از طول لبه است."
+        }
+        var remaining = notch.offsetCm.coerceAtMost(total)
+        for (index in edge.segments.indices) {
+            val segmentLength = lengths[index]
+            val isLast = index == edge.segments.lastIndex
+            if (remaining < segmentLength - toleranceCm || isLast) {
+                val local = remaining.coerceIn(0.0, segmentLength)
+                val t = PatternSegmentArcLengthOperations.parameterAtLength(
+                    edge.segments[index], local, toleranceCm
+                )
+                return PatternNotchSourceLocation(edge.id, index, t, local)
+            }
+            remaining -= segmentLength
+        }
+        error("موقعیت Notch قابل تعیین نیست.")
+    }
+}
+
 data class PatternEdge(
     val id: String,
     val segments: List<PatternSegment>,
