@@ -100,6 +100,24 @@ class PatternSleeveWalkingDraftingIntegratorTest {
         assertNull(result.walking)
     }
 
+
+    @Test
+    fun automaticIntegratorPreservesPlannerInvalidInputInsteadOfCallingItCompleted() {
+        val result = PatternSleeveWalkingDraftingIntegrator.applyAutomatically(
+            document = validDocument(),
+            policy = PatternSleeveWalkingAutoStepPlanner.Policy(
+                minimumDeltaRadians = 1.0,
+                maximumDeltaRadians = -1.0
+            )
+        )
+        assertEquals(
+            PatternSleeveWalkingDraftingIntegrator.Status.INVALID_INPUT,
+            result.status
+        )
+        assertNull(result.document)
+        assertTrue(result.message.orEmpty().contains("INVALID_INPUT"))
+    }
+
     @Test
     fun doesNotPublishDocumentWhenCallerHasNoGeometricStepPlan() {
         val result = PatternSleeveWalkingDraftingIntegrator.apply(validDocument()) { _, _, _ ->
