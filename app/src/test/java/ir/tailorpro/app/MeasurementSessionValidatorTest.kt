@@ -303,6 +303,25 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun geometryOnlyProtocolsRequireTheirDocumentedTechnique() {
+        val missingTechnique = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.BUST).copy(techniqueId = null))
+        )
+        assertFalse(missingTechnique.isValid)
+        assertTrue(missingTechnique.errors.any { it.contains("شناسه روش برداشت") })
+
+        val wrongTechnique = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.BUST).copy(
+                techniqueId = "unverified_circumference_method"
+            ))
+        )
+        assertFalse(wrongTechnique.isValid)
+        assertTrue(wrongTechnique.errors.any { it.contains("روش ثبت‌شده") })
+    }
+
+    @Test
     fun documentedEndpointProtocolsRequireBothLandmarksAndTechnique() {
         val missing = MeasurementSessionValidator.validate(
             session(),
@@ -372,8 +391,20 @@ class MeasurementSessionValidatorTest {
             GarmentMeasurementKey.entries.toSet(),
             MeasurementProtocolCatalog.allDefinitions.map { it.key }.toSet()
         )
-        assertTrue(MeasurementProtocolCatalog.documentedEndpointDefinitions.isNotEmpty())
-        assertTrue(MeasurementProtocolCatalog.unresolvedBodyKeys.isNotEmpty())
+        assertEquals(19, MeasurementProtocolCatalog.documentedEndpointDefinitions.size)
+        assertEquals(
+            25,
+            MeasurementProtocolCatalog.allDefinitions.count {
+                it.status == MeasurementProtocolStatus.DOCUMENTED_GEOMETRY_ONLY
+            }
+        )
+        assertEquals(19, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
+        assertEquals(
+            4,
+            MeasurementProtocolCatalog.allDefinitions.count {
+                it.status == MeasurementProtocolStatus.NOT_APPLICABLE
+            }
+        )
 
         MeasurementProtocolCatalog.documentedEndpointDefinitions.forEach { definition ->
             assertTrue(MeasurementLandmarkCatalog.isKnown(definition.startLandmarkId!!))
