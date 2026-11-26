@@ -296,18 +296,18 @@ object PatternSubdivisionGraphValidator {
             }
             var totalSignedArea = 0.0
             var allCyclesMeasurable = true
-            face.boundaryCycles.forEachIndexed { cycleIndex, cycle ->
+            face.boundaryCycles.forEachIndexed cycleLoop@{ cycleIndex, cycle ->
                 if (cycle.size < 3) {
                     errors += "Face ${face.id} boundary cycle $cycleIndex must have at least three directed uses."
                     allCyclesMeasurable = false
-                    return@forEachIndexed
+                    return@cycleLoop
                 }
-                cycle.forEachIndexed { index, use ->
+                cycle.forEachIndexed cycleUse@{ index, use ->
                     val edge = edges[use.edgeId]
                     if (edge == null) {
                         errors += "Face ${face.id} references missing edge ${use.edgeId}."
                         allCyclesMeasurable = false
-                        return@forEachIndexed
+                        return@cycleUse
                     }
                     val expectedFace = if (use.forward) edge.leftFaceId else edge.rightFaceId
                     if (expectedFace != face.id) {
