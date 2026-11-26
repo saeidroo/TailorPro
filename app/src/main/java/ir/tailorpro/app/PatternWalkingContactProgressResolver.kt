@@ -41,8 +41,8 @@ object PatternWalkingContactProgressResolver {
 
     fun resolve(request: Request): Result {
         if (request.sleeveCapPath.isEmpty() || request.armholePath.isEmpty() ||
-            !request.previousSleeveProgressCm.isFinite() ||
-            !request.previousArmholeProgressCm.isFinite() ||
+            !request.previousSleeveProgressCm.isFinite() || request.previousSleeveProgressCm < 0.0 ||
+            !request.previousArmholeProgressCm.isFinite() || request.previousArmholeProgressCm < 0.0 ||
             !request.minimumProgressCm.isFinite() || request.minimumProgressCm <= 0.0 ||
             !request.absoluteToleranceCm.isFinite() || request.absoluteToleranceCm <= 0.0 ||
             request.maxDepth !in 0..30 ||
