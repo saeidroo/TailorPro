@@ -153,20 +153,32 @@ internal object PatternCubicOffsetJoinSolver {
             val db = PatternCubicOffsetSampler.offsetDerivativeAt(
                 second, allowanceCm, secondSide, tB, singularityTolerance
             )
-            // J = [ da.x  -db.x ; da.y  -db.y ]
-            val determinant = da.second * db.first - da.first * db.second
-            val determinantScale = kotlin.math.hypot(da.first, da.second) *
-                kotlin.math.hypot(db.first, db.second)
-            require(determinant.isFinite() && determinantScale.isFinite() &&
-                determinantScale > 0.0 &&
-                abs(determinant) > singularityTolerance * determinantScale) {
+            // Normalize each Jacobian column independently. Forming the raw
+            // determinant multiplies two derivative magnitudes and therefore
+            // overflows/underflows for otherwise valid large/tiny patterns.
+            val lengthA = kotlin.math.hypot(da.first, da.second)
+            val lengthB = kotlin.math.hypot(db.first, db.second)
+            require(lengthA.isFinite() && lengthB.isFinite() &&
+                lengthA > 0.0 && lengthB > 0.0) {
+                "مماس‌های Offset در محل تقاطع طول معتبر ندارند."
+            }
+            val unitAx = da.first / lengthA
+            val unitAy = da.second / lengthA
+            val unitBx = db.first / lengthB
+            val unitBy = db.second / lengthB
+            // det([uA, -uB]) = uA.y*uB.x - uA.x*uB.y
+            val normalizedDeterminant = unitAy * unitBx - unitAx * unitBy
+            require(normalizedDeterminant.isFinite() &&
+                abs(normalizedDeterminant) > singularityTolerance) {
                 "مماس‌های دو Offset در محل تقاطع موازی یا ژاکوبین تکین است."
             }
 
             val rhsX = -fx
             val rhsY = -fy
-            val deltaA = (rhsX * (-db.second) - (-db.first) * rhsY) / determinant
-            val deltaB = (da.first * rhsY - rhsX * da.second) / determinant
+            val deltaA = ((-unitBy * rhsX + unitBx * rhsY) / lengthA) /
+                normalizedDeterminant
+            val deltaB = ((unitAx * rhsY - unitAy * rhsX) / lengthB) /
+                normalizedDeterminant
             require(deltaA.isFinite() && deltaB.isFinite()) {
                 "گام نیوتن تقاطع غیرمعتبر است."
             }
