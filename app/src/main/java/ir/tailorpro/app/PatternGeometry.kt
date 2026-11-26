@@ -550,6 +550,79 @@ object PatternDartBoundaryAnchorResolver {
 
 data class PatternInternalLine(val id: String, val points: List<PatternPointCm>)
 
+/** مسیر داخلی جهت‌دار که می‌تواند از خط و منحنی‌های مکعبی پیوسته تشکیل شود. */
+data class PatternInternalPath(
+    val id: String,
+    val segments: List<PatternSegment>
+)
+
+/** مرجع پارامتری یک ساق روی یک segment از مسیر داخلی منحنی. */
+data class PatternInternalPathAnchor(
+    val pathId: String,
+    val segmentIndex: Int,
+    val t: Double
+)
+
+/** دو اتصال مستقل ساق‌های پنس به مسیرهای داخلی؛ هر ساق می‌تواند مسیر جدا داشته باشد. */
+data class PatternDartInternalPathAnchors(
+    val dartId: String,
+    val legStart: PatternInternalPathAnchor,
+    val legEnd: PatternInternalPathAnchor,
+    val legStartPoint: PatternPointCm,
+    val legEndPoint: PatternPointCm
+)
+
+/**
+ * اتصال دو ساق پنس به مسیرهای داخلی مستقل را با پارامتر صریح کنترل می‌کند.
+ * هیچ projection یا نزدیک‌ترین‌نقطه‌ای محاسبه نمی‌شود و مسیرها تغییر نمی‌کنند.
+ */
+object PatternDartInternalPathAnchorResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        dartId: String,
+        legStart: PatternInternalPathAnchor,
+        legEnd: PatternInternalPathAnchor,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternDartInternalPathAnchors {
+        require(dartId.isNotBlank()) { "شناسه پنس الزامی است." }
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس اتصال مسیر داخلی باید مثبت و معتبر باشد."
+        }
+        val dart = piece.darts.singleOrNull { it.id == dartId }
+            ?: throw IllegalArgumentException("پنس یکتا با شناسه $dartId در قطعه پیدا نشد.")
+
+        fun locate(anchor: PatternInternalPathAnchor, label: String): PatternPointCm {
+            require(anchor.pathId.isNotBlank()) { "شناسه مسیر داخلی $label الزامی است." }
+            require(anchor.t.isFinite() && anchor.t > 0.0 && anchor.t < 1.0) {
+                "پارامتر t مسیر داخلی $label باید بین صفر و یک باشد."
+            }
+            val path = piece.internalPaths.singleOrNull { it.id == anchor.pathId }
+                ?: throw IllegalArgumentException("مسیر داخلی $label در قطعه پیدا نشد.")
+            require(anchor.segmentIndex in path.segments.indices) {
+                "شماره segment مسیر داخلی $label معتبر نیست."
+            }
+            return PatternSegmentOperations.splitAt(
+                path.segments[anchor.segmentIndex], anchor.t
+            ).splitPoint
+        }
+
+        val startPoint = locate(legStart, "ساق اول")
+        val endPoint = locate(legEnd, "ساق دوم")
+        require(startPoint.distanceTo(dart.legStart) <= toleranceCm) {
+            "اتصال مسیر داخلی ساق اول با نقطه ساق پنس منطبق نیست."
+        }
+        require(endPoint.distanceTo(dart.legEnd) <= toleranceCm) {
+            "اتصال مسیر داخلی ساق دوم با نقطه ساق پنس منطبق نیست."
+        }
+        require(startPoint.distanceTo(endPoint) > toleranceCm) {
+            "دو ساق پنس نمی‌توانند به یک نقطه مسیر داخلی متصل باشند."
+        }
+        return PatternDartInternalPathAnchors(
+            dartId, legStart, legEnd, startPoint, endPoint
+        )
+    }
+}
+
 /** اتصال دقیق یک ساق پنس به یک segment از خط سازنده داخلی. */
 data class PatternInternalLineAnchor(
     val lineId: String,
@@ -846,7 +919,9 @@ data class PatternPieceGeometry(
     val internalLines: List<PatternInternalLine> = emptyList(),
     val notches: List<PatternNotch> = emptyList(),
     val grainline: PatternGrainline? = null,
-    val label: PatternLabel
+    val label: PatternLabel,
+    /** مسیرهای داخلی منحنی؛ پارامتر انتهایی برای سازگاری سازنده‌های قدیمی افزوده شده است. */
+    val internalPaths: List<PatternInternalPath> = emptyList()
 )
 
 data class PatternSeamPair(
@@ -961,6 +1036,32 @@ data class TailorPatternDocument(
             piece.internalLines.forEach { line ->
                 if (line.id.isBlank() || line.points.size < 2 || line.points.any { !it.isFinite() }) {
                     add("خط داخلی قطعه ${piece.id} معتبر نیست.")
+                }
+            }
+            if (piece.internalPaths.map { it.id }.distinct().size != piece.internalPaths.size) {
+                add("شناسه مسیرهای داخلی در قطعه ${piece.id} باید یکتا باشد.")
+            }
+            piece.internalPaths.forEach { path ->
+                if (path.id.isBlank() || path.segments.isEmpty()) {
+                    add("مسیر داخلی منحنی در قطعه ${piece.id} معتبر نیست.")
+                }
+                path.segments.forEachIndexed { index, segment ->
+                    if (!segment.start.isFinite() || !segment.end.isFinite()) {
+                        add("مختصات مسیر داخلی ${path.id} باید محدود و عددی باشد.")
+                    }
+                    if (segment is PatternSegment.CubicBezier &&
+                        (!segment.control1.isFinite() || !segment.control2.isFinite())) {
+                        add("نقاط کنترل مسیر داخلی ${path.id} معتبر نیستند.")
+                    }
+                    if (segment is PatternSegment.Line &&
+                        segment.start.isFinite() && segment.end.isFinite() &&
+                        segment.start.distanceTo(segment.end) <= toleranceCm) {
+                        add("قطعه خطی مسیر داخلی ${path.id} طول صفر یا کمتر از تلرانس دارد.")
+                    }
+                    if (index > 0 &&
+                        path.segments[index - 1].end.distanceTo(segment.start) > toleranceCm) {
+                        add("قطعات مسیر داخلی ${path.id} به یکدیگر متصل نیستند.")
+                    }
                 }
             }
             piece.darts.forEach { dart ->
