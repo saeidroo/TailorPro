@@ -110,8 +110,8 @@ class PatternDocumentJsonCodecTest {
                     listOf(
                         PatternSegment.CubicBezier(
                             PatternPointCm(0.0, 0.0),
-                            PatternPointCm(0.2, 0.0),
-                            PatternPointCm(0.8, 0.0),
+                            PatternPointCm(1.0, 0.0),
+                            PatternPointCm(1.0, 0.0),
                             PatternPointCm(2.0, 0.0)
                         )
                     )
