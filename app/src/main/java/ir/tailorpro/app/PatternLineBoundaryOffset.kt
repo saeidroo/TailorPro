@@ -294,29 +294,48 @@ object PatternLineBoundaryOffset {
         }
     }
 
-    private fun hasRegularTangent(curve: PatternSegment.CubicBezier, toleranceCm: Double): Boolean {
+    internal fun hasRegularTangent(
+        curve: PatternSegment.CubicBezier,
+        toleranceCm: Double
+    ): Boolean {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
         val p0 = curve.start
         val p1 = curve.control1
         val p2 = curve.control2
         val p3 = curve.end
+        require(listOf(p0, p1, p2, p3).all(PatternPointCm::isFinite))
         val ax = -p0.x + 3.0 * p1.x - 3.0 * p2.x + p3.x
         val bx = 3.0 * p0.x - 6.0 * p1.x + 3.0 * p2.x
         val cx = -3.0 * p0.x + 3.0 * p1.x
         val ay = -p0.y + 3.0 * p1.y - 3.0 * p2.y + p3.y
         val by = 3.0 * p0.y - 6.0 * p1.y + 3.0 * p2.y
         val cy = -3.0 * p0.y + 3.0 * p1.y
+        require(listOf(ax, bx, cx, ay, by, cy).all(Double::isFinite)) {
+            "ضرایب مشتق منحنی از محدوده عددی خارج شده‌اند."
+        }
         val scale = maxOf(p0.distanceTo(p1), p1.distanceTo(p2), p2.distanceTo(p3), toleranceCm)
         val threshold = maxOf(toleranceCm, scale * 1e-12)
         fun roots(a: Double, b: Double, c: Double): List<Double> {
-            val epsilon = 1e-14 * maxOf(1.0, abs(a), abs(b), abs(c))
-            if (abs(a) <= epsilon) {
-                if (abs(b) <= epsilon) return emptyList()
-                return listOf(-c / b)
+            // Normalize first: an absolute epsilon based on max(1, coefficients)
+            // incorrectly erased every derivative polynomial on tiny patterns.
+            val coefficientScale = maxOf(abs(a), abs(b), abs(c))
+            if (coefficientScale == 0.0) return emptyList()
+            val aa = a / coefficientScale
+            val bb = b / coefficientScale
+            val cc = c / coefficientScale
+            val epsilon = 1e-14
+            if (abs(aa) <= epsilon) {
+                if (abs(bb) <= epsilon) return emptyList()
+                return listOf(-cc / bb)
             }
-            val discriminant = b * b - 4.0 * a * c
+            val discriminant = bb * bb - 4.0 * aa * cc
             if (discriminant < 0.0) return emptyList()
-            val root = kotlin.math.sqrt(discriminant)
-            return listOf((-b - root) / (2.0 * a), (-b + root) / (2.0 * a))
+            val squareRoot = kotlin.math.sqrt(discriminant)
+            // Stable quadratic formula avoids cancellation for roots of
+            // very different magnitudes.
+            val q = -0.5 * (bb + if (bb >= 0.0) squareRoot else -squareRoot)
+            if (q == 0.0) return listOf(-bb / (2.0 * aa))
+            return listOf(q / aa, cc / q)
         }
         val candidates = (listOf(0.0, 1.0) + roots(3.0 * ax, 2.0 * bx, cx) +
             roots(3.0 * ay, 2.0 * by, cy)).filter { it in 0.0..1.0 }.distinct()
