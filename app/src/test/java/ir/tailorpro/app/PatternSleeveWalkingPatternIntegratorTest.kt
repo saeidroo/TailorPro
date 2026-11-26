@@ -6,21 +6,51 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PatternSleeveWalkingPatternIntegratorTest {
-    private fun closedPiece(id: String, edgeId: String, title: String) =
+    private fun bodyPiece(id: String, seamEdgeId: String, title: String) =
         PatternPieceGeometry(
             id = id,
             title = title,
             edges = listOf(
-                PatternEdge(edgeId, listOf(
-                    PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)),
-                    PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(10.0, 10.0)),
-                    PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)),
+                PatternEdge(seamEdgeId, listOf(
+                    PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0))
+                ), 1.0),
+                PatternEdge("right-$id", listOf(
+                    PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(10.0, 10.0))
+                ), 1.0),
+                PatternEdge("hem-$id", listOf(
+                    PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0))
+                ), 1.0),
+                PatternEdge("left-$id", listOf(
                     PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
                 ), 1.0)
             ),
-            notches = listOf(PatternNotch("legacy-$id", edgeId, 5.0)),
+            notches = listOf(PatternNotch("legacy-$id", seamEdgeId, 5.0)),
             label = PatternLabel(title)
         )
+
+    private fun sleevePiece() = PatternPieceGeometry(
+        id = "sleeve",
+        title = "Sleeve",
+        edges = listOf(
+            PatternEdge("sleeve-cap-front", listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0))
+            ), 1.0),
+            PatternEdge("sleeve-side-right", listOf(
+                PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(10.0, 10.0))
+            ), 1.0),
+            PatternEdge("sleeve-cap-back", listOf(
+                PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0))
+            ), 1.0),
+            PatternEdge("sleeve-side-left", listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
+            ), 1.0)
+        ),
+        notches = listOf(
+            PatternNotch("old-front", "sleeve-cap-front", 5.0),
+            PatternNotch("old-back", "sleeve-cap-back", 5.0)
+        ),
+        label = PatternLabel("Sleeve")
+    )
 
     private fun document() = TailorPatternDocument(
         id = "test",
@@ -28,18 +58,9 @@ class PatternSleeveWalkingPatternIntegratorTest {
         designVersion = "test",
         revision = 1,
         pieces = listOf(
-            closedPiece("front", "front-armhole", "Front"),
-            closedPiece("back", "back-armhole", "Back"),
-            closedPiece("sleeve", "sleeve-cap-front", "Sleeve Front").copy(
-                edges = listOf(
-                    closedPiece("sleeve", "sleeve-cap-front", "Sleeve Front").edges.single(),
-                    closedPiece("sleeve", "sleeve-cap-back", "Sleeve Back").edges.single()
-                ),
-                notches = listOf(
-                    PatternNotch("old-front", "sleeve-cap-front", 5.0),
-                    PatternNotch("old-back", "sleeve-cap-back", 5.0)
-                )
-            )
+            bodyPiece("front", "front-armhole", "Front"),
+            bodyPiece("back", "back-armhole", "Back"),
+            sleevePiece()
         ),
         seamJoins = listOf(
             PatternSeamJoin(
