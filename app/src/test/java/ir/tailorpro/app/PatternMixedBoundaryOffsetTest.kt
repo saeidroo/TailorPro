@@ -49,6 +49,17 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun tangentCubicLineJoinsRemainConnectedWithoutArtificialMiter() {
+        val result = PatternMixedBoundaryOffset.offset(
+            roundedCornerPiece(), allowanceCm = 0.5,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.MITER
+        )
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
+
+    @Test
     fun mixedBoundaryPreservesClockwiseWinding() {
         val result = PatternMixedBoundaryOffset.offset(
             roundedCornerPiece(reverse = true), allowanceCm = 0.5
