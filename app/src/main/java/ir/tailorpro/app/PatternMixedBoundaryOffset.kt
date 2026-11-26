@@ -155,16 +155,52 @@ object PatternMixedBoundaryOffset {
             }
         }
 
-        // جهت مماس در اتصال از خود مسیر Offset شده گرفته می‌شود؛
-        // بنابراین برای منحنی از مماس تحلیلی خام یا نقاطی که دوباره Offset شوند استفاده نمی‌کنیم.
-        fun endpointDirection(path: List<PatternPointCm>, atEnd: Boolean): V {
-            require(path.size >= 2) { "مسیر Offset برای تعیین مماس کافی نیست." }
-            val direction = if (atEnd) vector(path[path.lastIndex - 1], path.last())
-                else vector(path[0], path[1])
-            require(direction.length().isFinite() && direction.length() > toleranceCm) {
-                "مماس مسیر Offset در گوشه معتبر نیست."
+        // مشتق تحلیلی Offset منحنی در ابتدا و انتها؛ جهت اتصال دیگر از وتر
+        // نمونه‌برداری‌شده تخمین زده نمی‌شود. Offset یک منحنی r(t) برابر
+        // r(t) + allowance * side * (dy, -dx) / |r'(t)| است.
+        fun endpointDirection(segment: PatternSegment, atEnd: Boolean): V {
+            if (segment is PatternSegment.Line) {
+                val direction = vector(segment.start, segment.end)
+                require(direction.length().isFinite() && direction.length() > toleranceCm) {
+                    "جهت قطعه خطی در گوشه معتبر نیست."
+                }
+                return direction
             }
-            return direction
+            require(segment is PatternSegment.CubicBezier)
+            val dx = if (atEnd) segment.end.x - segment.control2.x
+                else segment.control1.x - segment.start.x
+            val dy = if (atEnd) segment.end.y - segment.control2.y
+                else segment.control1.y - segment.start.y
+            val scale = 3.0
+            val tangent = V(dx * scale, dy * scale)
+            val speed = tangent.length()
+            require(speed.isFinite() && speed > toleranceCm) {
+                "مشتق منحنی در نقطه اتصال صفر یا نامعتبر است."
+            }
+            val ddx = if (atEnd) {
+                segment.end.x - 2.0 * segment.control2.x + segment.control1.x
+            } else {
+                segment.start.x - 2.0 * segment.control1.x + segment.control2.x
+            } * 6.0
+            val ddy = if (atEnd) {
+                segment.end.y - 2.0 * segment.control2.y + segment.control1.y
+            } else {
+                segment.start.y - 2.0 * segment.control1.y + segment.control2.y
+            } * 6.0
+            // مشتق نرمال چرخیده‌شده برای مشتق Offset دقیق محاسبه می‌شود.
+            val dot = tangent.x * ddx + tangent.y * ddy
+            val speedCubed = speed * speed * speed
+            val dnx = side * (ddy / speed - tangent.y * dot / speedCubed)
+            val dny = -side * (ddx / speed - tangent.x * dot / speedCubed)
+            val offsetDerivative = V(tangent.x + allowanceCm * dnx,
+                tangent.y + allowanceCm * dny)
+            require(offsetDerivative.length().isFinite() &&
+                offsetDerivative.length() > toleranceCm) {
+                "مشتق مسیر Offset منحنی در نقطه اتصال صفر یا نامعتبر است."
+            }
+            // در این API فقط جهت مماس لازم است؛ n محاسبه‌شده برای شفافیت
+            // رابطه مشتق Offset نگه داشته می‌شود و در مقدار مشتق وارد شده است.
+            return offsetDerivative
         }
         val joins = ArrayList<List<PatternPointCm>>(segments.size)
         for (i in segments.indices) {
@@ -181,8 +217,8 @@ object PatternMixedBoundaryOffset {
             require(!(a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier)) {
                 "اتصال غیرمماس منحنی-منحنی تا زمان پیاده‌سازی حل‌گر اختصاصی پشتیبانی نمی‌شود."
             }
-            val da = endpointDirection(aPath, atEnd = true)
-            val db = endpointDirection(bPath, atEnd = false)
+            val da = endpointDirection(a, atEnd = true)
+            val db = endpointDirection(b, atEnd = false)
             val denominator = da.cross(db)
             val parallelTolerance = 1e-12 * da.length() * db.length()
             val joinPoints = if (abs(denominator) <= parallelTolerance) {
