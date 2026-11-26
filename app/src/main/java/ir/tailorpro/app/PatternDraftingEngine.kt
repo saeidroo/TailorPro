@@ -587,7 +587,7 @@ object PatternDraftingEngine {
                         add(PatternInternalLine("front-dart-apex-offset-5-8", listOf(
                             frontBustPointK, dartApex
                         )))
-                    }
+                    } else {
                         add(PatternInternalLine("back-side-square-down-3-16", backSquareConstruction!!))
                     }
                     add(PatternInternalLine("$id-hipline", listOf(
@@ -885,7 +885,14 @@ object PatternDraftingEngine {
         )
     }
 
-    // Armstrong Chapter 3, Figure 8: standard back-waist dart intake is 1 1/2 in.\n    const val BACK_WAIST_DART_INTAKE_CM = 3.81\n    // Figure 8 extends each final waist-dart leg 1/8 in beyond its I/K construction mark.\n    const val BACK_DART_LEG_EXTENSION_CM = 0.3175\n    // Figure 8 locates the back-waist dart apex one inch less than measured side length above L.\n    const val BACK_DART_APEX_SIDE_LENGTH_OFFSET_CM = 2.54\n\n    const val SLEEVE_CAP_EASE_CM = 3.5
+    // Armstrong Chapter 3, Figure 8: standard back-waist dart intake is 1 1/2 in.
+    const val BACK_WAIST_DART_INTAKE_CM = 3.81
+    // Figure 8 extends each final waist-dart leg 1/8 in beyond its I/K construction mark.
+    const val BACK_DART_LEG_EXTENSION_CM = 0.3175
+    // Figure 8 locates the back-waist dart apex one inch less than measured side length above L.
+    const val BACK_DART_APEX_SIDE_LENGTH_OFFSET_CM = 2.54
+
+    const val SLEEVE_CAP_EASE_CM = 3.5
     const val SLEEVE_CAP_HALF_EASE_CM = SLEEVE_CAP_EASE_CM / 2.0
     const val SLEEVE_BICEP_EASE_CM = 5.08
     private const val MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION = -0.1
