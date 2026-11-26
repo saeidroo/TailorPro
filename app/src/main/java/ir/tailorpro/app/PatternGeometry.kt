@@ -666,13 +666,15 @@ sealed interface PatternNotchOwnership {
  */
 object PatternNotchSplitOwnershipResolver {
     fun resolve(
+        sourceEdge: PatternEdge,
         location: PatternNotchSourceLocation,
         first: PatternEdgeAnchor,
         second: PatternEdgeAnchor,
         split: PatternEdgeIntervalSplit,
         ambiguityToleranceT: Double = 1e-12
     ): PatternNotchOwnership {
-        require(location.edgeId == first.edgeId && first.edgeId == second.edgeId) {
+        require(sourceEdge.id == location.edgeId &&
+            location.edgeId == first.edgeId && first.edgeId == second.edgeId) {
             "موقعیت Notch و هر دو anchor باید به edge منبع یکسان تعلق داشته باشند."
         }
         require(first.segmentIndex >= 0 && second.segmentIndex >= 0)
@@ -686,6 +688,28 @@ object PatternNotchSplitOwnershipResolver {
         require(ambiguityToleranceT.isFinite() && ambiguityToleranceT >= 0.0)
         require(split.before.id != split.interval.id &&
             split.before.id != split.after.id && split.interval.id != split.after.id)
+        require(first.segmentIndex in sourceEdge.segments.indices &&
+            second.segmentIndex in sourceEdge.segments.indices)
+        require(location.segmentIndex in sourceEdge.segments.indices) {
+            "شماره segment منبع برای Notch معتبر نیست."
+        }
+        require(split.before.segments.size == first.segmentIndex + 1 &&
+            split.interval.segments.size == second.segmentIndex - first.segmentIndex + 1 &&
+            split.after.segments.size == sourceEdge.segments.size - second.segmentIndex) {
+            "ساختار segmentهای خروجی با محل‌های برش منبع سازگار نیست."
+        }
+        val firstPoint = PatternSegmentOperations.splitAt(
+            sourceEdge.segments[first.segmentIndex], first.t
+        ).splitPoint
+        val secondPoint = PatternSegmentOperations.splitAt(
+            sourceEdge.segments[second.segmentIndex], second.t
+        ).splitPoint
+        require(split.before.segments.last().end == firstPoint &&
+            split.interval.segments.first().start == firstPoint &&
+            split.interval.segments.last().end == secondPoint &&
+            split.after.segments.first().start == secondPoint) {
+            "هندسه خروجی با anchorهای برش edge منبع مطابقت ندارد."
+        }
 
         val index = location.segmentIndex
         val t = location.t
@@ -721,9 +745,7 @@ object PatternNotchSplitOwnershipResolver {
             )
             index > first.segmentIndex && index < second.segmentIndex ->
                 PatternNotchOwnership.OnEdge(
-                    split.interval.id, index - first.segmentIndex,
-                    if (index == first.segmentIndex + 1 && first.segmentIndex != second.segmentIndex)
-                        t else t
+                    split.interval.id, index - first.segmentIndex, t
                 )
             index == first.segmentIndex && t > first.t &&
                 first.segmentIndex == second.segmentIndex ->
