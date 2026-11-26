@@ -1368,4 +1368,57 @@ class PatternGeometryTest {
         assertEquals(dart.legStart, result.split.interval.segments.last().end)
     }
 
+
+    @Test
+    fun rigidPieceTransformMovesEveryGeometricLayerAndPreservesMetadata() {
+        val base = rectangleDocument().pieces.single()
+        val piece = base.copy(
+            darts = listOf(PatternDart(
+                id = "waist-dart",
+                apex = PatternPointCm(5.0, 5.0),
+                legStart = PatternPointCm(5.0, 15.0),
+                legEnd = PatternPointCm(15.0, 5.0),
+                attachmentLineId = "waist-guide"
+            )),
+            internalLines = listOf(PatternInternalLine(
+                "waist-guide",
+                listOf(PatternPointCm(1.0, 2.0), PatternPointCm(3.0, 2.0))
+            )),
+            notches = listOf(PatternNotch("notch-1", "edge-1", 12.5)),
+            grainline = PatternGrainline(
+                PatternPointCm(50.0, 10.0), PatternPointCm(50.0, 50.0)
+            ),
+            internalPaths = listOf(PatternInternalPath(
+                "curved-guide",
+                listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(1.0, 1.0),
+                    PatternPointCm(2.0, 3.0),
+                    PatternPointCm(4.0, 3.0),
+                    PatternPointCm(5.0, 1.0)
+                ))
+            ))
+        )
+        val transform = PatternRigidTransform2D(
+            rotationRadians = Math.PI / 2.0,
+            translateXcm = 10.0,
+            translateYcm = 20.0
+        )
+
+        val moved = PatternPieceRigidTransformOperations.transform(piece, transform)
+
+        assertEquals(PatternPointCm(10.0, 20.0), moved.edges.first().segments.first().start)
+        assertEquals(10.0, moved.edges.first().seamAllowanceCm, 0.0)
+        assertEquals(PatternPointCm(5.0, 25.0), moved.darts.single().apex)
+        assertEquals(PatternPointCm(-5.0, 25.0), moved.darts.single().legStart)
+        assertEquals(PatternPointCm(5.0, 35.0), moved.darts.single().legEnd)
+        assertEquals(PatternPointCm(8.0, 21.0), moved.internalLines.single().points.first())
+        assertEquals(PatternPointCm(9.0, 70.0), moved.grainline!!.start)
+        val movedCurve = moved.internalPaths.single().segments.single() as PatternSegment.CubicBezier
+        assertEquals(PatternPointCm(9.0, 21.0), movedCurve.start)
+        assertEquals(PatternPointCm(7.0, 22.0), movedCurve.control1)
+        assertEquals(PatternPointCm(10.0, 20.0), movedCurve.end)
+        assertEquals(piece.notches, moved.notches)
+        assertEquals(piece.label, moved.label)
+        assertEquals(piece.id, moved.id)
+    }
 }
