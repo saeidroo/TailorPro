@@ -352,6 +352,7 @@ object PatternMixedBoundaryOffset {
         // far from (0, 0), even though their geometry is otherwise well-scaled.
         val origin = points.first()
         var twice = 0.0
+        var compensation = 0.0
         points.indices.forEach { i ->
             val a = points[i]
             val b = points[(i + 1) % points.size]
@@ -359,7 +360,13 @@ object PatternMixedBoundaryOffset {
             val ay = a.y - origin.y
             val bx = b.x - origin.x
             val by = b.y - origin.y
-            twice += ax * by - bx * ay
+            val term = ax * by - bx * ay
+            // Kahan compensated summation limits loss of small edge
+            // contributions when a flattened curve contains many samples.
+            val corrected = term - compensation
+            val next = twice + corrected
+            compensation = (next - twice) - corrected
+            twice = next
         }
         return twice / 2.0
     }
