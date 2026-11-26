@@ -34,6 +34,38 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun roundJoinCreatesCircularArcAtConvexCorners() {
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0),
+            PatternPointCm(10.0, 8.0), PatternPointCm(0.0, 8.0)
+        ))
+        val result = PatternLineBoundaryOffset.offset(
+            input, allowanceCm = 1.0,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.ROUND,
+            maxRoundStepDegrees = 15.0
+        )
+        assertTrue(result.boundary.size > 5)
+        assertTrue(result.boundary.any { kotlin.math.abs(it.x - 10.0) < 1e-9 && kotlin.math.abs(it.y + 1.0) < 1e-9 })
+        assertTrue(result.boundary.any { kotlin.math.abs(it.x - 11.0) < 1e-9 && kotlin.math.abs(it.y - 8.0) < 1e-9 })
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+    }
+
+    @Test
+    fun bevelJoinConnectsConvexOffsetEndpointsEvenBelowMiterLimit() {
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0),
+            PatternPointCm(10.0, 8.0), PatternPointCm(0.0, 8.0)
+        ))
+        val result = PatternLineBoundaryOffset.offset(
+            input, allowanceCm = 1.0,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.BEVEL
+        )
+        assertTrue(result.boundary.any { kotlin.math.abs(it.x - 10.0) < 1e-9 && kotlin.math.abs(it.y + 1.0) < 1e-9 })
+        assertTrue(result.boundary.any { kotlin.math.abs(it.x - 11.0) < 1e-9 && kotlin.math.abs(it.y) < 1e-9 })
+    }
+
+    @Test
     fun clockwiseRectangleAlsoOffsetsOutward() {
         val input = piece(listOf(
             PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 60.0),
