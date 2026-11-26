@@ -1,0 +1,100 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternSubdivisionGraphTest {
+    private fun squareGraph(): PatternSubdivisionGraph {
+        val vertices = listOf(
+            PatternSubdivisionVertex("v0", PatternPointCm(0.0, 0.0)),
+            PatternSubdivisionVertex("v1", PatternPointCm(10.0, 0.0)),
+            PatternSubdivisionVertex("v2", PatternPointCm(10.0, 10.0)),
+            PatternSubdivisionVertex("v3", PatternPointCm(0.0, 10.0))
+        )
+        val points = vertices.map { it.point }
+        val edges = points.indices.map { index ->
+            val next = (index + 1) % points.size
+            PatternSubdivisionEdge(
+                id = "e$index",
+                startVertexId = vertices[index].id,
+                endVertexId = vertices[next].id,
+                geometry = PatternSegment.Line(points[index], points[next]),
+                source = PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.CONTOUR_EDGE,
+                    "outer-edge-$index",
+                    0,
+                    0.0,
+                    1.0
+                ),
+                leftFaceId = "fabric"
+            )
+        }
+        return PatternSubdivisionGraph(
+            vertices = vertices,
+            edges = edges,
+            faces = listOf(
+                PatternSubdivisionFace(
+                    "fabric",
+                    edges.map { PatternSubdivisionBoundaryUse(it.id, forward = true) }
+                )
+            )
+        )
+    }
+
+    @Test
+    fun acceptsClosedFaceWithExplicitDirectedOwnership() {
+        val result = PatternSubdivisionGraphValidator.validate(squareGraph())
+        assertTrue(result.errors.joinToString(), result.isValid)
+        assertTrue(result.vertexCount == 4 && result.edgeCount == 4 && result.faceCount == 1)
+    }
+
+    @Test
+    fun rejectsDisconnectedFaceBoundary() {
+        val graph = squareGraph()
+        val face = graph.faces.single().copy(
+            boundary = listOf(
+                PatternSubdivisionBoundaryUse("e0", true),
+                PatternSubdivisionBoundaryUse("e2", true),
+                PatternSubdivisionBoundaryUse("e1", true),
+                PatternSubdivisionBoundaryUse("e3", true)
+            )
+        )
+        val result = PatternSubdivisionGraphValidator.validate(graph.copy(faces = listOf(face)))
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("disconnected") })
+    }
+
+    @Test
+    fun rejectsFaceUsingEdgeWithoutOwningItsSide() {
+        val graph = squareGraph()
+        val face = graph.faces.single().copy(
+            boundary = graph.faces.single().boundary.mapIndexed { index, use ->
+                if (index == 0) use.copy(forward = false) else use
+            }
+        )
+        val result = PatternSubdivisionGraphValidator.validate(graph.copy(faces = listOf(face)))
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("does not own") })
+    }
+
+    @Test
+    fun rejectsZeroAreaFace() {
+        val graph = squareGraph()
+        val vertices = graph.vertices.mapIndexed { index, vertex ->
+            when (index) {
+                2 -> vertex.copy(point = PatternPointCm(20.0, 0.0))
+                3 -> vertex.copy(point = PatternPointCm(30.0, 0.0))
+                else -> vertex
+            }
+        }
+        val edges = graph.edges.map { edge ->
+            val start = vertices.single { it.id == edge.startVertexId }.point
+            val end = vertices.single { it.id == edge.endVertexId }.point
+            edge.copy(geometry = PatternSegment.Line(start, end))
+        }
+        val result = PatternSubdivisionGraphValidator.validate(graph.copy(vertices = vertices, edges = edges))
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("zero or negligible area") })
+    }
+}
