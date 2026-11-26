@@ -1072,7 +1072,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         require(garmentId.isNotBlank() && garmentName.isNotBlank()) { "مدل لباس باید مشخص باشد." }
         require(garmentCategory in setOf("WOMEN", "MEN", "CHILDREN")) { "گروه لباس معتبر نیست." }
         val id = "pattern-" + java.util.UUID.randomUUID().toString()
-        PatternEngineJsonAdapter.fromJson(sourceJson, id, garmentId, 1)
+        PatternDocumentJsonCodec.validateForRecord(sourceJson, id, garmentId, 1)
         val now = System.currentTimeMillis()
         val values = ContentValues().apply {
             put("id", id); put("customer_id", customerId); put("garment_id", garmentId)
@@ -1090,7 +1090,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         val current = getPatternRecord(db, id) ?: throw IllegalArgumentException("پیش‌نویس الگو پیدا نشد.")
         require(current.status == PatternDocumentStatus.DRAFT) { "الگوی نهایی‌شده قابل ویرایش نیست." }
         val nextRevision = current.revision + 1
-        PatternEngineJsonAdapter.fromJson(sourceJson, id, current.garmentId, nextRevision)
+        PatternDocumentJsonCodec.validateForRecord(sourceJson, id, current.garmentId, nextRevision)
         val changed = db.update("pattern_documents", ContentValues().apply {
             put("source_json", sourceJson); put("revision", nextRevision); put("updated_at", System.currentTimeMillis())
         }, "id = ? AND status = 'DRAFT'", arrayOf(id))
@@ -1103,7 +1103,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         val current = getPatternRecord(db, id) ?: throw IllegalArgumentException("پیش‌نویس الگو پیدا نشد.")
         require(current.status == PatternDocumentStatus.DRAFT) { "این الگو قبلاً نهایی شده است." }
-        PatternEngineJsonAdapter.fromJson(current.sourceJson, id, current.garmentId, current.revision)
+        PatternDocumentJsonCodec.validateForRecord(current.sourceJson, id, current.garmentId, current.revision)
         val now = System.currentTimeMillis()
         val changed = db.update("pattern_documents", ContentValues().apply {
             put("status", PatternDocumentStatus.FINAL.name); put("updated_at", now); put("finalized_at", now)
