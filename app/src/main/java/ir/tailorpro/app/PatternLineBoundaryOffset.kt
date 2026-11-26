@@ -2,6 +2,11 @@ package ir.tailorpro.app
 
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * تولید زاپاس یکنواخت برای مرزهای خطی و Bézier مکعبی.
@@ -11,6 +16,9 @@ import kotlin.math.hypot
  * زاپاس متغیر لبه‌ای پشتیبانی نمی‌شود؛ گوشه محدب در صورت عبور از حد miter به bevel تبدیل می‌شود.
  */
 object PatternLineBoundaryOffset {
+    /** روش اتصال گوشه‌های محدب در مرز Offset شده. */
+    enum class JoinStyle { MITER, BEVEL, ROUND }
+
     data class Result(
         val boundary: List<PatternPointCm>,
         val signedAreaCm2: Double,
@@ -28,7 +36,9 @@ object PatternLineBoundaryOffset {
         curveToleranceCm: Double = 0.02,
         maxSubdivisionDepth: Int = 18,
         maxApproximationSegments: Int = 65536,
-        maxTangentTurnDegrees: Double = 7.5
+        maxTangentTurnDegrees: Double = 7.5,
+        joinStyle: JoinStyle = JoinStyle.MITER,
+        maxRoundStepDegrees: Double = 15.0
     ): Result {
         require(allowanceCm.isFinite() && allowanceCm > 0.0) {
             "مقدار زاپاس باید محدود و مثبت باشد."
@@ -50,6 +60,11 @@ object PatternLineBoundaryOffset {
             maxTangentTurnDegrees > 0.0 && maxTangentTurnDegrees <= 90.0
         ) {
             "حداکثر تغییر جهت مماس باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
+        }
+        require(maxRoundStepDegrees.isFinite() &&
+            maxRoundStepDegrees > 0.0 && maxRoundStepDegrees <= 90.0
+        ) {
+            "گام زاویه‌ای اتصال گرد باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
         }
         require(piece.edges.isNotEmpty() && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه خالی است."
@@ -140,10 +155,24 @@ object PatternLineBoundaryOffset {
                 val exceedsMiterLimit =
                     intersection.distanceTo(vertex) > allowanceCm * miterLimit + toleranceCm
                 val orientationSign = if (area > 0.0) 1.0 else -1.0
-                if (exceedsMiterLimit && cross * orientationSign > 0.0) {
-                    // گوشه محدب: به‌جای نوک بسیار بلند، دو سر Offset شده را وصل می‌کنیم.
-                    result += previousPoint
-                    result += currentPoint
+                val convex = cross * orientationSign > 0.0
+                if (convex) {
+                    when (joinStyle) {
+                        JoinStyle.MITER -> {
+                            if (exceedsMiterLimit) {
+                                result += previousPoint
+                                result += currentPoint
+                            } else result += intersection
+                        }
+                        JoinStyle.BEVEL -> {
+                            result += previousPoint
+                            result += currentPoint
+                        }
+                        JoinStyle.ROUND -> appendRoundJoin(
+                            result, vertex, previousNormal, currentNormal,
+                            allowanceCm, orientationSign, maxRoundStepDegrees
+                        )
+                    }
                 } else {
                     require(!exceedsMiterLimit) {
                         "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
@@ -177,6 +206,34 @@ object PatternLineBoundaryOffset {
      * مشتق منحنی مکعبی یک چندجمله‌ای درجه‌دو است. ریشه‌های هر دو مؤلفه
      * بررسی می‌شوند تا نقطه‌ای با بردار مماس صفر یا نزدیک صفر رد شود.
      */
+    /** اتصال گرد گوشه محدب با قوس دایره‌ای حول رأس اصلی. */
+    private fun appendRoundJoin(
+        output: MutableList<PatternPointCm>,
+        vertex: PatternPointCm,
+        previousNormal: Vector,
+        currentNormal: Vector,
+        radius: Double,
+        orientationSign: Double,
+        maxStepDegrees: Double
+    ) {
+        val start = atan2(previousNormal.y, previousNormal.x)
+        val end = atan2(currentNormal.y, currentNormal.x)
+        var sweep = end - start
+        if (orientationSign > 0.0) {
+            while (sweep <= 0.0) sweep += 2.0 * PI
+        } else {
+            while (sweep >= 0.0) sweep -= 2.0 * PI
+        }
+        val steps = maxOf(1, ceil(abs(sweep) / Math.toRadians(maxStepDegrees)).toInt())
+        for (step in 0..steps) {
+            val angle = start + sweep * step / steps
+            output += PatternPointCm(
+                vertex.x + radius * cos(angle),
+                vertex.y + radius * sin(angle)
+            )
+        }
+    }
+
     private fun hasRegularTangent(curve: PatternSegment.CubicBezier, toleranceCm: Double): Boolean {
         val p0 = curve.start
         val p1 = curve.control1
