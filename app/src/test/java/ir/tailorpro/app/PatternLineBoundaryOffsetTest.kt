@@ -84,6 +84,30 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun tighterTangentTurnLimitProducesDenserCurveSampling() {
+        val start = PatternPointCm(0.0, 0.0)
+        val end = PatternPointCm(10.0, 0.0)
+        val curve = PatternSegment.CubicBezier(
+            start, PatternPointCm(2.0, 0.0),
+            PatternPointCm(8.0, 2.0), end
+        )
+        val base = piece(listOf(
+            start, end, PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)
+        ))
+        val changed = base.copy(edges = base.edges.toMutableList().also {
+            it[0] = PatternEdge("turn-limited", listOf(curve))
+        })
+        val coarse = PatternLineBoundaryOffset.offset(
+            changed, 0.5, curveToleranceCm = 10.0, maxTangentTurnDegrees = 90.0
+        )
+        val fine = PatternLineBoundaryOffset.offset(
+            changed, 0.5, curveToleranceCm = 10.0, maxTangentTurnDegrees = 5.0
+        )
+        assertTrue(fine.boundary.size > coarse.boundary.size)
+        assertTrue(fine.boundary.all { it.isFinite() })
+    }
+
+    @Test
     fun acceptsRegularCubicWithSmallNonZeroEndpointTangent() {
         val start = PatternPointCm(0.0, 0.0)
         val end = PatternPointCm(10.0, 0.0)
