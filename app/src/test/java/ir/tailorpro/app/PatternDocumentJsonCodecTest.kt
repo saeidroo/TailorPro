@@ -27,6 +27,27 @@ class PatternDocumentJsonCodecTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun rejectsFractionalDocumentVersionInsteadOfTruncatingIt() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"version\\":2", "\\"version\\":2.5")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonStringDocumentFormat() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"format\\":\\"tailorpro-pattern-document\\"", "\\"format\\":7")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonStringRequiredMetadata() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"garmentId\\":\\"w_blouse\\"", "\\"garmentId\\":7")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun rejectsUnknownSegmentTypeInsteadOfSilentlyDroppingGeometry() {
         PatternDocumentJsonCodec.fromJson(
             PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\"type\":\"line\"", "\"type\":\"arc\"")
