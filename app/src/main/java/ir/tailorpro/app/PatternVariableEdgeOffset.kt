@@ -2,6 +2,7 @@ package ir.tailorpro.app
 
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  * زاپاس متغیر خطی؛ مقدار seamAllowanceCm هر PatternEdge مستقیماً اعمال می‌شود.
@@ -14,7 +15,8 @@ object PatternVariableEdgeOffset {
     data class Result(
         val boundary: List<PatternPointCm>,
         val signedAreaCm2: Double,
-        val edgeAllowancesCm: Map<String, Double>
+        val edgeAllowancesCm: Map<String, Double>,
+        val maxCurveApproximationErrorCm: Double
     )
 
     private data class Vec(val x: Double, val y: Double)
@@ -22,31 +24,49 @@ object PatternVariableEdgeOffset {
     fun offset(
         piece: PatternPieceGeometry,
         miterLimit: Double = 8.0,
-        toleranceCm: Double = 1e-8
+        toleranceCm: Double = 1e-8,
+        curveToleranceCm: Double = 0.02,
+        maxSubdivisionDepth: Int = 18,
+        maxApproximationSegments: Int = 65536
     ): Result {
         require(miterLimit.isFinite() && miterLimit >= 1.0) { "حد مجاز گوشه باید حداقل یک باشد." }
         require(toleranceCm.isFinite() && toleranceCm > 0.0) { "تلرانس هندسی معتبر نیست." }
+        require(curveToleranceCm.isFinite() && curveToleranceCm > 0.0) { "تلرانس تقریب منحنی معتبر نیست." }
+        require(maxSubdivisionDepth in 1..30) { "عمق تقسیم منحنی باید بین ۱ و ۳۰ باشد." }
+        require(maxApproximationSegments >= 3) { "سقف قطعات تقریب باید حداقل سه قطعه باشد." }
         require(piece.edges.size >= 3 && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه باید حداقل سه لبه غیرخالی داشته باشد."
         }
 
+        require(piece.edges.map { it.id }.all { it.isNotBlank() } && piece.edges.map { it.id }.distinct().size == piece.edges.size) {
+            "شناسه لبه‌ها باید غیرخالی و یکتا باشد."
+        }
         val lines = mutableListOf<PatternSegment.Line>()
         val allowances = mutableListOf<Double>()
+        var maximumCurveError = 0.0
         piece.edges.forEach { edge ->
             require(edge.seamAllowanceCm.isFinite() && edge.seamAllowanceCm >= 0.0) {
                 "زاپاس لبه ${edge.id} باید محدود و نامنفی باشد."
             }
             edge.segments.forEach { segment ->
-                require(segment is PatternSegment.Line) {
-                    "زاپاس متغیر فعلاً فقط برای لبه‌های خطی پشتیبانی می‌شود؛ لبه ${edge.id} منحنی دارد."
-                }
                 require(segment.start.isFinite() && segment.end.isFinite()) { "مختصات لبه معتبر نیست." }
-                require(segment.start.distanceTo(segment.end) > toleranceCm) { "لبه طول صفر یا کمتر از تلرانس دارد." }
-                if (lines.isNotEmpty()) {
-                    require(lines.last().end.distanceTo(segment.start) <= toleranceCm) { "مرز قطعه پیوسته نیست." }
+                val flattened = when (segment) {
+                    is PatternSegment.Line -> listOf(segment) to 0.0
+                    is PatternSegment.CubicBezier -> flattenCurve(
+                        segment, curveToleranceCm, maxSubdivisionDepth,
+                        maxApproximationSegments - lines.size
+                    )
                 }
-                lines += segment
-                allowances += edge.seamAllowanceCm
+                maximumCurveError = max(maximumCurveError, flattened.second)
+                flattened.first.forEach { line ->
+                    require(line.start.distanceTo(line.end) > toleranceCm) { "لبه طول صفر یا کمتر از تلرانس دارد." }
+                    if (lines.isNotEmpty()) {
+                        require(lines.last().end.distanceTo(line.start) <= toleranceCm) { "مرز قطعه پیوسته نیست." }
+                    }
+                    require(lines.size < maxApproximationSegments) { "تعداد قطعات تقریب از سقف ایمنی عبور کرد." }
+                    lines += line
+                    allowances += edge.seamAllowanceCm
+                }
             }
         }
         require(lines.last().end.distanceTo(lines.first().start) <= toleranceCm) { "مرز قطعه بسته نیست." }
@@ -128,8 +148,60 @@ object PatternVariableEdgeOffset {
         return Result(
             boundary = output + output.first(),
             signedAreaCm2 = outputArea,
-            edgeAllowancesCm = piece.edges.associate { it.id to it.seamAllowanceCm }
+            edgeAllowancesCm = piece.edges.associate { it.id to it.seamAllowanceCm },
+            maxCurveApproximationErrorCm = maximumCurveError
         )
+    }
+
+
+    /**
+     * منحنی را با de Casteljau به چندخطی تطبیقی تبدیل می‌کند.
+     * خطای گزارش‌شده کران تختی کنترل‌پوینت‌ها نسبت به وتر در قطعات پذیرفته‌شده است.
+     */
+    private fun flattenCurve(
+        curve: PatternSegment.CubicBezier,
+        tolerance: Double,
+        maxDepth: Int,
+        remainingSegments: Int
+    ): Pair<List<PatternSegment.Line>, Double> {
+        require(curve.control1.isFinite() && curve.control2.isFinite()) { "نقاط کنترل منحنی معتبر نیستند." }
+        require(remainingSegments >= 1) { "سقف قطعات تقریب برای منحنی کافی نیست." }
+        val output = mutableListOf<PatternSegment.Line>()
+        var maxError = 0.0
+        fun midpoint(a: PatternPointCm, b: PatternPointCm) =
+            PatternPointCm(a.x / 2.0 + b.x / 2.0, a.y / 2.0 + b.y / 2.0)
+        fun distanceToChord(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Double {
+            val dx = b.x - a.x
+            val dy = b.y - a.y
+            val length2 = dx * dx + dy * dy
+            if (length2 == 0.0) return p.distanceTo(a)
+            val t = (((p.x - a.x) * dx + (p.y - a.y) * dy) / length2).coerceIn(0.0, 1.0)
+            return p.distanceTo(PatternPointCm(a.x + t * dx, a.y + t * dy))
+        }
+        fun recurse(c: PatternSegment.CubicBezier, depth: Int) {
+            val flatness = maxOf(
+                distanceToChord(c.control1, c.start, c.end),
+                distanceToChord(c.control2, c.start, c.end)
+            )
+            require(flatness.isFinite()) { "خطای تقریب منحنی معتبر نیست." }
+            if (flatness <= tolerance) {
+                require(output.size < remainingSegments) { "تعداد قطعات تقریب از سقف ایمنی عبور کرد." }
+                output += PatternSegment.Line(c.start, c.end)
+                maxError = max(maxError, flatness)
+                return
+            }
+            require(depth < maxDepth) { "تقریب منحنی در عمق مجاز به تلرانس نرسید." }
+            val p01 = midpoint(c.start, c.control1)
+            val p12 = midpoint(c.control1, c.control2)
+            val p23 = midpoint(c.control2, c.end)
+            val p012 = midpoint(p01, p12)
+            val p123 = midpoint(p12, p23)
+            val center = midpoint(p012, p123)
+            recurse(PatternSegment.CubicBezier(c.start, p01, p012, center), depth + 1)
+            recurse(PatternSegment.CubicBezier(center, p123, p23, c.end), depth + 1)
+        }
+        recurse(curve, 0)
+        return output to maxError
     }
 
     private fun point(origin: PatternPointCm, normal: Vec, distance: Double) =
