@@ -1824,3 +1824,59 @@ object PatternBoundaryTopologyAnalyzer {
         return PatternBoundaryTopologyAnalysis(errors.distinct(), edges.size, segmentCount)
     }
 }
+
+
+/** نتیجه پیش‌بررسی هندسی پنس؛ این مرحله هیچ مختصات یا داده قطعه‌ای را تغییر نمی‌دهد. */
+data class PatternDartClosurePreflightResult(
+    val topology: PatternBoundaryTopologyAnalysis,
+    val boundaryInterval: PatternDartBoundaryInterval?,
+    val errors: List<String>
+) {
+    val isValid: Boolean get() = errors.isEmpty() && topology.isValid && boundaryInterval != null
+}
+
+/**
+ * پیش‌بررسی ورودی‌های لازم پیش از طراحی عملیات بستن پنس.
+ *
+ * برخلاف resolver بازه که عمداً روی یک لبه مستقل نیز کار می‌کند، این درگاه
+ * فقط قطعه‌ای با مرز کامل، مرتب و بسته را می‌پذیرد. سپس anchorهای ساق را
+ * روی همان قطعه تطبیق می‌دهد و بازه دهانه را استخراج می‌کند.
+ *
+ * این تابع هنوز ناحیه متحرک را انتخاب یا transform نمی‌کند و هیچ metadata
+ * را remap نمی‌کند؛ بنابراین نتیجه معتبر آن به‌معنی بسته‌شدن پنس نیست.
+ */
+object PatternDartClosurePreflight {
+    fun analyze(
+        piece: PatternPieceGeometry,
+        edgeId: String,
+        dartId: String,
+        movingAnchor: PatternEdgeAnchor,
+        fixedAnchor: PatternEdgeAnchor,
+        beforeEdgeId: String,
+        openingEdgeId: String,
+        afterEdgeId: String,
+        toleranceCm: Double = TailorPatternDocument.DEFAULT_GEOMETRY_TOLERANCE_CM
+    ): PatternDartClosurePreflightResult {
+        val topology = PatternBoundaryTopologyAnalyzer.analyze(piece.edges, toleranceCm)
+        if (!topology.isValid) {
+            return PatternDartClosurePreflightResult(topology, null, topology.errors)
+        }
+        val interval = runCatching {
+            PatternDartBoundaryIntervalResolver.resolve(
+                piece = piece,
+                edgeId = edgeId,
+                dartId = dartId,
+                movingAnchor = movingAnchor,
+                fixedAnchor = fixedAnchor,
+                beforeEdgeId = beforeEdgeId,
+                openingEdgeId = openingEdgeId,
+                afterEdgeId = afterEdgeId,
+                toleranceCm = toleranceCm
+            )
+        }.getOrElse { failure ->
+            val message = failure.message ?: "پیش‌بررسی اتصال ساق‌های پنس ناموفق بود."
+            return PatternDartClosurePreflightResult(topology, null, listOf(message))
+        }
+        return PatternDartClosurePreflightResult(topology, interval, emptyList())
+    }
+}
