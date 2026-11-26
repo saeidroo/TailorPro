@@ -1363,7 +1363,7 @@ class PatternGeometryTest {
             openingEdgeId = "opening",
             afterEdgeId = "after"
         )
-        assertFalse(result.intervalRunsFixedToMoving)
+        assertTrue(!result.intervalRunsFixedToMoving)
         assertEquals(dart.legEnd, result.split.interval.segments.first().start)
         assertEquals(dart.legStart, result.split.interval.segments.last().end)
     }
