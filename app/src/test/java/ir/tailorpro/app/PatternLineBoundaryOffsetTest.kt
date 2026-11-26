@@ -1,0 +1,74 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternLineBoundaryOffsetTest {
+    private fun piece(points: List<PatternPointCm>): PatternPieceGeometry {
+        val edges = points.indices.map { index ->
+            PatternEdge(
+                id = "edge-$index",
+                segments = listOf(PatternSegment.Line(points[index], points[(index + 1) % points.size]))
+            )
+        }
+        return PatternPieceGeometry(
+            id = "offset-test",
+            title = "آزمون زاپاس",
+            edges = edges,
+            label = PatternLabel("آزمون")
+        )
+    }
+
+    @Test
+    fun counterClockwiseRectangleOffsetsOutwardByExactDistance() {
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0),
+            PatternPointCm(100.0, 60.0), PatternPointCm(0.0, 60.0)
+        ))
+        val result = PatternLineBoundaryOffset.offset(input, 1.0)
+        assertEquals(PatternPointCm(101.0, -1.0), result.boundary[0])
+        assertEquals(PatternPointCm(101.0, 61.0), result.boundary[1])
+        assertEquals(1.0, result.allowanceCm, 0.0)
+        assertEquals(4, result.boundary.size - 1)
+    }
+
+    @Test
+    fun clockwiseRectangleAlsoOffsetsOutward() {
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 60.0),
+            PatternPointCm(100.0, 60.0), PatternPointCm(100.0, 0.0)
+        ))
+        val result = PatternLineBoundaryOffset.offset(input, 1.0)
+        assertEquals(PatternPointCm(-1.0, -1.0), result.boundary[0])
+        assertTrue(result.signedAreaCm2 < 0.0)
+    }
+
+    @Test
+    fun rejectsCurvedBoundaryRatherThanProducingFalseOffset() {
+        val start = PatternPointCm(0.0, 0.0)
+        val end = PatternPointCm(10.0, 0.0)
+        val curved = PatternSegment.CubicBezier(
+            start, PatternPointCm(2.0, 0.0), PatternPointCm(8.0, 2.0), end
+        )
+        val base = piece(listOf(
+            start, end, PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)
+        ))
+        val changed = base.copy(edges = base.edges.toMutableList().also {
+            it[0] = PatternEdge("curve", listOf(curved))
+        })
+        assertTrue(runCatching { PatternLineBoundaryOffset.offset(changed, 1.0) }.isFailure)
+    }
+
+    @Test
+    fun rejectsSelfIntersectingOffset() {
+        // A narrow concave neck collapses when expanded outwards.
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0),
+            PatternPointCm(8.0, 3.0), PatternPointCm(5.0, 3.0),
+            PatternPointCm(5.0, 5.0), PatternPointCm(8.0, 5.0),
+            PatternPointCm(8.0, 8.0), PatternPointCm(0.0, 8.0)
+        ))
+        assertTrue(runCatching { PatternLineBoundaryOffset.offset(input, 2.0) }.isFailure)
+    }
+}
