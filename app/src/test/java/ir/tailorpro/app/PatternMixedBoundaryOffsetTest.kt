@@ -829,6 +829,36 @@ class PatternMixedBoundaryOffsetTest {
     }
 
 
+
+    @Test
+    fun cubicOffsetJoinSolverSelectsRootNearestCallerJoinDirection() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -0.08),
+            PatternPointCm(1.0 / 3.0, 0.14),
+            PatternPointCm(2.0 / 3.0, -0.14),
+            PatternPointCm(1.0, 0.08)
+        )
+        val result = PatternCubicOffsetJoinSolver.solve(
+            first, second,
+            allowanceCm = 0.0,
+            firstSide = 1.0,
+            secondSide = 1.0,
+            initialFirstT = 0.0,
+            initialSecondT = 1.0,
+            toleranceCm = 1e-9
+        )
+        assertEquals(0.2, result.firstT, 1e-7)
+        assertEquals(0.2, result.secondT, 1e-7)
+        assertTrue(result.residualCm <= 1e-9)
+    }
+
+
     @Test
     fun cubicOffsetJoinSolverRejectsInvalidConfigurationBeforeSearchingSeeds() {
         val first = PatternSegment.CubicBezier(
