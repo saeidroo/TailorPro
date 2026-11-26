@@ -535,6 +535,8 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         notes: String = "",
         requiredKeys: Set<GarmentMeasurementKey> = emptySet()
     ): String {
+        val creationErrors = MeasurementSessionValidator.validateForCreation(session)
+        require(creationErrors.isEmpty()) { creationErrors.joinToString(" ") }
         val validation = MeasurementSessionValidator.validate(session, observations, requiredKeys)
         require(validation.isValid) {
             validation.errors.joinToString(" ")
