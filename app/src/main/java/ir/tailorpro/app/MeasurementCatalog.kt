@@ -101,7 +101,14 @@ object MeasurementCatalog {
     private val byKey = fields.associateBy { it.key }
 
     fun definition(key: GarmentMeasurementKey): MeasurementFieldDefinition =
-        byKey[key] ?: MeasurementFieldDefinition(key, MeasurementSection.SPECIAL, "اندازه را بر حسب سانتی‌متر وارد کنید.")
+        byKey[key] ?: MeasurementFieldDefinition(
+            key, MeasurementSection.SPECIAL, "اندازه را بر حسب سانتی‌متر وارد کنید.",
+            MeasurementValueKind.LEGACY
+        )
+
+    /** فقط کلیدهای صریحاً تعریف‌شده به‌عنوان اندازه بدن پذیرفته می‌شوند. */
+    fun isBodyMeasurement(key: GarmentMeasurementKey): Boolean =
+        byKey[key]?.kind == MeasurementValueKind.BODY
 
     fun fieldsFor(garment: GarmentDefinition): List<MeasurementFieldDefinition> =
         garment.measurementKeys.map(::definition).sortedWith(
