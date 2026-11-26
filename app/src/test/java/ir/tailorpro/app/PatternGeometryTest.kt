@@ -109,6 +109,103 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun notchOwnershipRemapsAcrossThreeEdgeSplitAndPreservesExactSplitVertices() {
+        val source = PatternEdge(
+            id = "source",
+            segments = listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(20.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(20.0, 0.0), PatternPointCm(30.0, 0.0))
+            )
+        )
+        val first = PatternEdgeAnchor("source", 0, 0.25)
+        val second = PatternEdgeAnchor("source", 2, 0.75)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "before", "interval", "after"
+        )
+
+        val before = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("source", 0, 0.125, 1.25),
+            first, second, split
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("before", 0, 0.5), before)
+
+        val intervalStartSegment = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("source", 0, 0.625, 6.25),
+            first, second, split
+        )
+        assertEquals(
+            PatternNotchOwnership.OnEdge("interval", 0, 0.5),
+            intervalStartSegment
+        )
+
+        val middle = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("source", 1, 0.4, 4.0),
+            first, second, split
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("interval", 1, 0.4), middle)
+
+        val exactFirstVertex = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("source", 0, 0.25, 2.5),
+            first, second, split
+        )
+        assertEquals(
+            PatternNotchOwnership.OnSplitVertex(
+                "source", 0, 0.25, "before", "interval"
+            ),
+            exactFirstVertex
+        )
+
+        val exactSecondVertex = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("source", 2, 0.75, 7.5),
+            first, second, split
+        )
+        assertEquals(
+            PatternNotchOwnership.OnSplitVertex(
+                "source", 2, 0.75, "interval", "after"
+            ),
+            exactSecondVertex
+        )
+
+        val after = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("source", 2, 0.9, 9.0),
+            first, second, split
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("after", 0, 0.6), after)
+    }
+
+    @Test
+    fun notchOwnershipRemapsInsideSingleSegmentIntervalAndRejectsNearSplitAmbiguity() {
+        val source = PatternEdge(
+            "single",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val first = PatternEdgeAnchor("single", 0, 0.2)
+        val second = PatternEdgeAnchor("single", 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "left", "middle", "right"
+        )
+        val inside = PatternNotchSplitOwnershipResolver.resolve(
+            PatternNotchSourceLocation("single", 0, 0.5, 50.0),
+            first, second, split
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("middle", 0, 0.5), inside)
+
+        var rejected = false
+        try {
+            PatternNotchSplitOwnershipResolver.resolve(
+                PatternNotchSourceLocation("single", 0, 0.2 + 5e-13, 20.0),
+                first, second, split
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
     fun seamPathResolverAppliesReverseDirectionAndExplicitRigidTransform() {
         val document = rectangleDocument()
         val path = PatternSeamPath(
