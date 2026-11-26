@@ -1021,6 +1021,44 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun cubicJoinSolverIsScaleInvariantWhenJacobianProductsWouldOverflowOrUnderflow() {
+        fun candidates(scale: Double): List<PatternCubicOffsetJoinSolver.Intersection> {
+            val first = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale / 3.0, 0.0),
+                PatternPointCm(2.0 * scale / 3.0, 0.0),
+                PatternPointCm(scale, 0.0)
+            )
+            val second = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, -0.08 * scale),
+                PatternPointCm(scale / 3.0, 0.14 * scale),
+                PatternPointCm(2.0 * scale / 3.0, -0.14 * scale),
+                PatternPointCm(scale, 0.08 * scale)
+            )
+            return PatternCubicOffsetJoinSolver.solveCandidates(
+                first, second,
+                allowanceCm = 0.0,
+                firstSide = 1.0,
+                secondSide = 1.0,
+                initialFirstT = 1.0,
+                initialSecondT = 0.0,
+                toleranceCm = scale * 1e-9
+            )
+        }
+
+        listOf(1e-200, 1.0, 1e200).forEach { scale ->
+            val roots = candidates(scale)
+            listOf(0.2, 0.5, 0.8).forEach { expected ->
+                val root = roots.minBy { kotlin.math.abs(it.firstT - expected) }
+                assertEquals(expected, root.firstT, 1e-7)
+                assertEquals(expected, root.secondT, 1e-7)
+                assertTrue(root.residualCm.isFinite())
+                assertTrue(root.residualCm / scale <= 1e-9)
+            }
+        }
+    }
+
+    @Test
     fun cubicOffsetJoinSolverSelectsRootNearestCallerJoinDirection() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0),
