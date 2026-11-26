@@ -1168,4 +1168,86 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("تقاطع") == true)
     }
 
+
+    @Test
+    fun internalPathOwnershipAcceptsConnectedLinearSegmentsInsideFace() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val piece = base.copy(
+            internalPaths = listOf(
+                PatternInternalPath(
+                    "linear-path",
+                    listOf(
+                        PatternSegment.Line(PatternPointCm(1.0, 2.0), PatternPointCm(2.0, 3.0)),
+                        PatternSegment.Line(PatternPointCm(2.0, 3.0), PatternPointCm(4.0, 3.0))
+                    )
+                )
+            )
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val plan = PatternSubdivisionInternalPathOwnershipResolver.resolve(
+            piece, foldPlan, graph, "linear-path", "left"
+        )
+        assertEquals("linear-path", plan.internalPathId)
+        assertEquals(2, plan.segmentCount)
+    }
+
+    @Test
+    fun internalPathOwnershipRejectsBezierAndDisconnectedSegments() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val bezierPiece = base.copy(
+            internalPaths = listOf(
+                PatternInternalPath(
+                    "bezier-path",
+                    listOf(
+                        PatternSegment.CubicBezier(
+                            PatternPointCm(1.0, 1.0), PatternPointCm(2.0, 1.0),
+                            PatternPointCm(3.0, 1.0), PatternPointCm(4.0, 1.0)
+                        )
+                    )
+                )
+            )
+        )
+        val bezierError = runCatching {
+            PatternSubdivisionInternalPathOwnershipResolver.resolve(
+                bezierPiece, foldPlan, graph, "bezier-path", "left"
+            )
+        }.exceptionOrNull()
+        assertTrue(bezierError is IllegalArgumentException)
+        assertTrue(bezierError?.message?.contains("Bézier") == true)
+
+        val disconnectedPiece = base.copy(
+            internalPaths = listOf(
+                PatternInternalPath(
+                    "disconnected-path",
+                    listOf(
+                        PatternSegment.Line(PatternPointCm(1.0, 1.0), PatternPointCm(2.0, 1.0)),
+                        PatternSegment.Line(PatternPointCm(3.0, 1.0), PatternPointCm(4.0, 1.0))
+                    )
+                )
+            )
+        )
+        val disconnectedError = runCatching {
+            PatternSubdivisionInternalPathOwnershipResolver.resolve(
+                disconnectedPiece, foldPlan, graph, "disconnected-path", "left"
+            )
+        }.exceptionOrNull()
+        assertTrue(disconnectedError is IllegalArgumentException)
+        assertTrue(disconnectedError?.message?.contains("پیوسته") == true)
+    }
+
 }
