@@ -129,6 +129,13 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun catalogFailsClosedForUnclassifiedMeasurementKeys() {
+        assertFalse(MeasurementCatalog.isBodyMeasurement(GarmentMeasurementKey.DRESS_LENGTH))
+        assertFalse(MeasurementCatalog.isBodyMeasurement(GarmentMeasurementKey.FRONT_CROSS_BACK))
+        assertTrue(MeasurementCatalog.isBodyMeasurement(GarmentMeasurementKey.BUST))
+    }
+
+    @Test
     fun requiredProfileCannotContainGarmentOrLegacyKeys() {
         val result = MeasurementSessionValidator.validate(
             session(MeasurementSessionStatus.COMPLETE),
