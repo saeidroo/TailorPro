@@ -1532,4 +1532,60 @@ class PatternGeometryTest {
         assertEquals(piece.label, moved.label)
         assertEquals(piece.id, moved.id)
     }
+
+    @Test
+    fun boundaryTopologyAnalyzerAcceptsClosedOrderedLineAndBezierBoundary() {
+        val edges = listOf(
+            PatternEdge("top", listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)
+            ))),
+            PatternEdge("right", listOf(PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 0.0), PatternPointCm(12.0, 2.0),
+                PatternPointCm(12.0, 8.0), PatternPointCm(10.0, 10.0)
+            ))),
+            PatternEdge("bottom", listOf(PatternSegment.Line(
+                PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)
+            ))),
+            PatternEdge("left", listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0)
+            )))
+        )
+        val result = PatternBoundaryTopologyAnalyzer.analyze(edges)
+        assertTrue(result.isValid)
+        assertEquals(4, result.edgeCount)
+        assertEquals(4, result.segmentCount)
+    }
+
+    @Test
+    fun boundaryTopologyAnalyzerRejectsOpenOrDiscontinuousBoundary() {
+        val open = listOf(
+            PatternEdge("first", listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)
+            ))),
+            PatternEdge("second", listOf(PatternSegment.Line(
+                PatternPointCm(10.0, 1.0), PatternPointCm(10.0, 10.0)
+            )))
+        )
+        val result = PatternBoundaryTopologyAnalyzer.analyze(open)
+        assertTrue(!result.isValid)
+        assertTrue(result.errors.any { it.contains("پیوسته") })
+        assertTrue(result.errors.any { it.contains("بسته") })
+    }
+
+    @Test
+    fun boundaryTopologyAnalyzerRejectsDuplicateIdsAndInvalidAllowance() {
+        val edges = listOf(
+            PatternEdge("same", listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)
+            )), seamAllowanceCm = -1.0),
+            PatternEdge("same", listOf(PatternSegment.Line(
+                PatternPointCm(1.0, 0.0), PatternPointCm(0.0, 0.0)
+            )))
+        )
+        val result = PatternBoundaryTopologyAnalyzer.analyze(edges)
+        assertTrue(!result.isValid)
+        assertTrue(result.errors.any { it.contains("یکتا") })
+        assertTrue(result.errors.any { it.contains("زاپاس") })
+    }
+
 }
