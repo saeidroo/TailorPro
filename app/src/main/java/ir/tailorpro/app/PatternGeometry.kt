@@ -343,6 +343,18 @@ sealed interface PatternSegment {
     val start: PatternPointCm
     val end: PatternPointCm
 
+    data class Line(
+        override val start: PatternPointCm,
+        override val end: PatternPointCm
+    ) : PatternSegment
+
+    data class CubicBezier(
+        override val start: PatternPointCm,
+        val control1: PatternPointCm,
+        val control2: PatternPointCm,
+        override val end: PatternPointCm
+    ) : PatternSegment
+}
 
 /** نتیجه تقسیم یک قطعه در پارامتر داخلی منحنی؛ نقطه اتصال در هر دو نیمه مشترک است. */
 data class PatternSegmentSplit(
@@ -418,19 +430,6 @@ object PatternSegmentOperations {
         first.x + (second.x - first.x) * t,
         first.y + (second.y - first.y) * t
     )
-}
-
-    data class Line(
-        override val start: PatternPointCm,
-        override val end: PatternPointCm
-    ) : PatternSegment
-
-    data class CubicBezier(
-        override val start: PatternPointCm,
-        val control1: PatternPointCm,
-        val control2: PatternPointCm,
-        override val end: PatternPointCm
-    ) : PatternSegment
 }
 
 /** نتیجه جداکردن یک لبه در یک نقطه داخلی؛ ترتیب قطعات مسیر حفظ می‌شود. */
