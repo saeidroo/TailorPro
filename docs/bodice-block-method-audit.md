@@ -1587,9 +1587,7 @@ https://studylib.net/doc/28335900/patternmaking-for-fashion-design---pdfdrive--
   `seamPathSamplingUsesCumulativeDistanceAndReversedTangent` در مخزن وجود دارند.
 
 بنابراین ردیابی جهت پیمایش مسیر در سطح نمونه‌برداری و اعتبارسنجی طول درز موجود
-است. کار باقی‌مانده، API استخراج segmentهای جهت‌دار و استفاده از آن در عملیات
-تغییر واقعی هندسه (مانند بریدن و بستن دهانه پنس) است؛ این دو سطح نباید با هم
-اشتباه شوند.
+است. در commitهای بعدی همین بازبینی، `PatternSeamPathResolver.resolve` اضافه شد تا segmentهای جهت‌دار را با تبدیل صلب صریح هر قطعه استخراج کند و پیوستگی داخل لبه و بین لبه‌ها را بدون snap بررسی کند. استفاده از این resolver در عملیات تغییر واقعی هندسه (مانند بریدن و بستن دهانه پنس) همچنان مرحله بعدی است.
 
 همچنین ممیزی تازه `TailorDatabase.kt` نشان داد جدول‌های
 `measurement_sessions` و `measurement_observations` و عملیات افزودن،
