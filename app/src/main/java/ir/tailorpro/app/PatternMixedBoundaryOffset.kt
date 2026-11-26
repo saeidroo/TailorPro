@@ -156,7 +156,7 @@ object PatternMixedBoundaryOffset {
                     }
                 }
             }
-        }
+        }.toMutableList()
 
         // مشتق تحلیلی Offset منحنی در ابتدا و انتها؛ جهت اتصال دیگر از وتر
         // نمونه‌برداری‌شده تخمین زده نمی‌شود. Offset یک منحنی r(t) برابر
@@ -213,8 +213,8 @@ object PatternMixedBoundaryOffset {
                 }
                 firstPrefix[firstPrefix.lastIndex] = intersection.point
                 secondSuffix[0] = intersection.point
-                (offsetPaths as MutableList<List<PatternPointCm>>)[i] = firstPrefix
-                (offsetPaths as MutableList<List<PatternPointCm>>)[next] = secondSuffix
+                offsetPaths[i] = firstPrefix
+                offsetPaths[next] = secondSuffix
                 joins += listOf(intersection.point)
                 continue
             }
