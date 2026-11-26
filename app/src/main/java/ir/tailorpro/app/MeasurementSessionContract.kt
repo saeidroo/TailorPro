@@ -173,6 +173,39 @@ object MeasurementSessionValidator {
             if (observation.techniqueId != null && observation.techniqueId.isBlank()) {
                 errors += "شناسه روش اندازه‌گیری در صورت ثبت نباید خالی باشد."
             }
+            val protocol = MeasurementProtocolCatalog.definition(observation.measurementKey)
+            val hasLandmarks = startLandmark != null && endLandmark != null
+            when (protocol.status) {
+                MeasurementProtocolStatus.DOCUMENTED_ENDPOINTS -> {
+                    if (hasLandmarks &&
+                        (startLandmark != protocol.startLandmarkId ||
+                            endLandmark != protocol.endLandmarkId)
+                    ) {
+                        errors += "نقاط ثبت‌شده با نقاط مرجع مستند این اندازه مطابقت ندارند."
+                    }
+                    if (observation.techniqueId != null &&
+                        observation.techniqueId != protocol.techniqueId
+                    ) {
+                        errors += "روش ثبت‌شده با روش مستند این اندازه مطابقت ندارد."
+                    }
+                }
+                MeasurementProtocolStatus.DOCUMENTED_GEOMETRY_ONLY -> {
+                    if (hasLandmarks) {
+                        errors += "برای این اندازه مسیر هندسی تعریف شده، اما دو نقطه انتهایی مستند نشده است."
+                    }
+                    if (observation.techniqueId != null &&
+                        observation.techniqueId != protocol.techniqueId
+                    ) {
+                        errors += "روش ثبت‌شده با روش مستند این اندازه مطابقت ندارد."
+                    }
+                }
+                MeasurementProtocolStatus.NEEDS_SOURCE_REVIEW -> {
+                    if (hasLandmarks || observation.techniqueId != null) {
+                        errors += "ثبت نقطه یا روش برای این اندازه تا تکمیل مستندات منبع مجاز نیست."
+                    }
+                }
+                MeasurementProtocolStatus.NOT_APPLICABLE -> Unit
+            }
             if (observation.origin == MeasurementObservationOrigin.CORRECTED &&
                 observation.correctionNote.isNullOrBlank()) {
                 errors += "برای مقدار اصلاح‌شده، علت اصلاح الزامی است."
