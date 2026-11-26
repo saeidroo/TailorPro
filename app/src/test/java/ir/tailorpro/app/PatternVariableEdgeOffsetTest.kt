@@ -127,4 +127,20 @@ class PatternVariableEdgeOffsetTest {
         })
         assertTrue(runCatching { PatternVariableEdgeOffset.offset(duplicate) }.isFailure)
     }
+
+    @Test
+    fun preservesAreaWhenPatternIsFarFromCoordinateOrigin() {
+        val base = withAllowances(rectangle(), listOf(1.0, 1.0, 1.0, 1.0))
+        val shift = 1_000_000_000.0
+        val translated = base.copy(edges = base.edges.map { edge ->
+            edge.copy(segments = edge.segments.map { segment ->
+                PatternSegment.Line(
+                    PatternPointCm(segment.start.x + shift, segment.start.y + shift),
+                    PatternPointCm(segment.end.x + shift, segment.end.y + shift)
+                )
+            })
+        })
+        val result = PatternVariableEdgeOffset.offset(translated)
+        assertEquals(120.0, result.signedAreaCm2, 1e-6)
+    }
 }
