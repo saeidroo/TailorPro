@@ -199,6 +199,9 @@ object PatternDocumentJsonCodec {
         .put("internalPathAnchors", dart.internalPathAnchors?.let { pair ->
             JSONObject().put("legStart", writeAnchor(pair.legStart)).put("legEnd", writeAnchor(pair.legEnd))
         } ?: JSONObject.NULL)
+        .put("internalLineAnchors", dart.internalLineAnchors?.let { pair ->
+            JSONObject().put("legStart", writeLineAnchor(pair.legStart)).put("legEnd", writeLineAnchor(pair.legEnd))
+        } ?: JSONObject.NULL)
 
     private fun readDart(item: JSONObject): PatternDart {
         val attachment = item.opt("attachmentLineId")
@@ -211,6 +214,15 @@ object PatternDocumentJsonCodec {
                 readAnchor(value.getJSONObject("legEnd"))
             )
         }
+        val lineAnchorsJson = item.opt("internalLineAnchors")
+        val lineAnchorPair = if (lineAnchorsJson == null || lineAnchorsJson === JSONObject.NULL) null else {
+            val value = lineAnchorsJson as? JSONObject
+                ?: throw IllegalArgumentException("internalLineAnchors must be an object or null")
+            PatternDartInternalLineAnchorPair(
+                readLineAnchor(value.getJSONObject("legStart")),
+                readLineAnchor(value.getJSONObject("legEnd"))
+            )
+        }
         return PatternDart(
             id = item.requiredString("id"),
             apex = readPoint(item.getJSONObject("apex")),
@@ -221,9 +233,17 @@ object PatternDocumentJsonCodec {
             foldDirection = enumValue(item.requiredString("foldDirection"), PatternDartFoldDirection.values()),
             excessSide = enumValue(item.requiredString("excessSide"), PatternDartExcessSide.values()),
             foldMethod = enumValue(item.requiredString("foldMethod"), PatternDartFoldMethod.values()),
-            internalPathAnchors = pair
+            internalPathAnchors = pair,
+            internalLineAnchors = lineAnchorPair
         )
     }
+
+    private fun writeLineAnchor(anchor: PatternInternalLineAnchor) = JSONObject()
+        .put("lineId", anchor.lineId).put("segmentIndex", anchor.segmentIndex).put("t", anchor.t)
+
+    private fun readLineAnchor(item: JSONObject) = PatternInternalLineAnchor(
+        item.requiredString("lineId"), item.requiredInt("segmentIndex"), item.requiredFiniteDouble("t")
+    )
 
     private fun writeAnchor(anchor: PatternInternalPathAnchor) = JSONObject()
         .put("pathId", anchor.pathId).put("segmentIndex", anchor.segmentIndex).put("t", anchor.t)
