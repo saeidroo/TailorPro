@@ -373,6 +373,12 @@ class PatternDraftingEngineTest {
             assertEquals(1, graph.faces.size)
             assertTrue(graph.edges.all { it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE })
             assertTrue(graph.edges.none { it.source.sourceId == "back-waistline" })
+            val waistGuide = graph.guides.single { it.id == "internal-line:back-waistline" }
+            assertEquals(2, waistGuide.segments.size)
+            assertTrue(waistGuide.segments.all {
+                it.source.kind == PatternSubdivisionSourceKind.INTERNAL_LINE &&
+                    it.source.sourceId == "back-waistline"
+            })
 
             val dart = back.darts.single()
             val anchors = requireNotNull(dart.internalLineAnchors)
