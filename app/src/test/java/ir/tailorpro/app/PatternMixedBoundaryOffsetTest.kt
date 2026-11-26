@@ -408,4 +408,38 @@ class PatternMixedBoundaryOffsetTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun rejectsCubicWithZeroEndpointTangent() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 1.0),
+            PatternPointCm(2.0, 1.0)
+        )
+        assertTrue(runCatching {
+            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, 1.0, 0.0)
+        }.isFailure)
+    }
+
+    @Test
+    fun rejectsOffsetCuspAtAnalyticCurvatureSingularity() {
+        // منحنی x=t و y=t²؛ در t=0 انحنا 2 cm⁻¹ است.
+        // زاپاس 0.5 cm در سمت +1، ضریب 1-a*k را دقیقاً صفر می‌کند.
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 1.0 / 3.0),
+            PatternPointCm(1.0, 1.0)
+        )
+        assertTrue(runCatching {
+            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, 1.0, 0.0)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternCubicOffsetSampler.flatten(
+                curve, allowanceCm = 0.5, side = 1.0
+            )
+        }.isFailure)
+    }
+
 }
