@@ -40,6 +40,59 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun seamPathResolverAppliesReverseDirectionAndExplicitRigidTransform() {
+        val document = rectangleDocument()
+        val path = PatternSeamPath(
+            listOf(
+                PatternSeamEdgeRef("front", "edge-2", reversed = true),
+                PatternSeamEdgeRef("front", "edge-1", reversed = true)
+            )
+        )
+        val transform = PatternRigidTransform2D(
+            rotationRadians = 0.0,
+            translateXcm = 10.0,
+            translateYcm = 20.0
+        )
+
+        val resolved = PatternSeamPathResolver.resolve(
+            document, path, mapOf("front" to transform)
+        )
+
+        assertEquals(2, resolved.segments.size)
+        assertEquals(PatternPointCm(110.0, 80.0), resolved.segments.first().start)
+        assertEquals(PatternPointCm(110.0, 20.0), resolved.segments.first().end)
+        assertEquals(PatternPointCm(110.0, 20.0), resolved.segments.last().start)
+        assertEquals(PatternPointCm(10.0, 20.0), resolved.segments.last().end)
+    }
+
+    @Test
+    fun seamPathResolverRejectsMissingPieceTransform() {
+        val document = rectangleDocument()
+        val path = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "edge-1")))
+
+        assertTrue(runCatching {
+            PatternSeamPathResolver.resolve(document, path, emptyMap())
+        }.isFailure)
+    }
+
+    @Test
+    fun seamPathResolverRejectsDiscontinuousAssembledEdges() {
+        val document = rectangleDocument()
+        val path = PatternSeamPath(
+            listOf(
+                PatternSeamEdgeRef("front", "edge-1"),
+                PatternSeamEdgeRef("front", "edge-3")
+            )
+        )
+
+        assertTrue(runCatching {
+            PatternSeamPathResolver.resolve(
+                document, path, mapOf("front" to PatternRigidTransform2D())
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun closedRectangleWithCentimetreGeometryIsValid() {
         assertTrue(rectangleDocument().validate().toString(), rectangleDocument().validate().isEmpty())
     }
