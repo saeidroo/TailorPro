@@ -1490,8 +1490,8 @@ class PatternMixedBoundaryOffsetTest {
             onEvaluation = { }
         ) { candidate ->
             visited += candidate.firstT
-            // Model a full-boundary validation rejecting the nearest root
-            // and accepting the next geometrically valid branch.
+            // Isolate candidate-search behavior with polygon validation fixtures.
+            // This helper-level test does not exercise PatternMixedBoundaryOffset.offset.
             candidate.takeIf { it.firstT < 0.7 }
         }
         assertTrue("اولین شاخه باید رد شده باشد.", visited.first() > 0.7)
@@ -1503,7 +1503,7 @@ class PatternMixedBoundaryOffsetTest {
 
 
     @Test
-    fun candidateSearchBacktracksAfterRealSelfIntersectionValidationRejectsFirstPolygon() {
+    fun candidateValidationRejectsSelfIntersectingPolygonAndAcceptsSimplePolygon() {
         val selfIntersecting = listOf(
             PatternPointCm(0.0, 0.0),
             PatternPointCm(2.0, 2.0),
