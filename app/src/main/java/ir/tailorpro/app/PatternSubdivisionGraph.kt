@@ -960,6 +960,66 @@ object PatternSubdivisionInternalLineOwnershipResolver {
     }
 }
 
+
+/** طرح مالکیت یک مسیر داخلی چندبخشی روی یک Face. */
+data class PatternSubdivisionInternalPathOwnershipPlan(
+    val pieceId: String,
+    val dartId: String,
+    val internalPathId: String,
+    val ownerFaceId: String,
+    val segmentCount: Int
+)
+
+/**
+ * مسیرهای داخلی خطی را segment به segment بررسی می‌کند.
+ * Bézier فعلاً رد می‌شود تا بدون تقاطع‌یابی منحنی، مالکیت آن حدس زده نشود.
+ */
+object PatternSubdivisionInternalPathOwnershipResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        foldPlan: PatternSubdivisionDartFoldRegionPlan,
+        graph: PatternSubdivisionGraph,
+        internalPathId: String,
+        ownerFaceId: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionInternalPathOwnershipPlan {
+        require(piece.id == foldPlan.pieceId) {
+            "طرح تا و مسیر داخلی باید متعلق به یک قطعه باشند."
+        }
+        val path = piece.internalPaths.singleOrNull { it.id == internalPathId }
+            ?: throw IllegalArgumentException("مسیر داخلی یکتا با شناسهٔ موردنظر پیدا نشد.")
+        require(path.segments.isNotEmpty()) { "مسیر داخلی segment ندارد." }
+        path.segments.forEachIndexed { index, segment ->
+            val line = segment as? PatternSegment.Line
+                ?: throw IllegalArgumentException(
+                    "مسیر داخلی Bézier در این مرحله پشتیبانی نمی‌شود."
+                )
+            require(line.start.isFinite() && line.end.isFinite() &&
+                line.start.distanceTo(line.end) > toleranceCm) {
+                "segment شمارهٔ $index از مسیر داخلی هندسهٔ معتبر ندارد."
+            }
+            if (index > 0) {
+                require(path.segments[index - 1].end == line.start) {
+                    "اتصال segmentهای مسیر داخلی دقیق و پیوسته نیست."
+                }
+            }
+            val temporaryPiece = piece.copy(
+                grainline = PatternGrainline(start = line.start, end = line.end)
+            )
+            PatternSubdivisionGrainlineOwnershipResolver.resolve(
+                temporaryPiece, foldPlan, graph, ownerFaceId, toleranceCm
+            )
+        }
+        return PatternSubdivisionInternalPathOwnershipPlan(
+            pieceId = piece.id,
+            dartId = foldPlan.dartId,
+            internalPathId = path.id,
+            ownerFaceId = ownerFaceId,
+            segmentCount = path.segments.size
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
