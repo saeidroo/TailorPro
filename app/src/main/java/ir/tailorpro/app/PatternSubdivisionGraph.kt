@@ -778,6 +778,129 @@ object PatternSubdivisionNotchRemappingPlanResolver {
     }
 }
 
+
+/** نتیجهٔ تعیین مالکیت Grainline؛ هنوز هیچ مختصاتی روی قطعه تغییر نمی‌کند. */
+data class PatternSubdivisionGrainlineOwnershipPlan(
+    val pieceId: String,
+    val dartId: String,
+    val grainline: PatternGrainline,
+    val ownerFaceId: String
+)
+
+/**
+ * تعیین مالکیت Grainline فقط برای Faceهایی با مرز کاملاً خطی.
+ * کل پاره‌خط باید داخل Face بماند و تماس/تقاطع با مرز ممنوع است.
+ * برای مرزهای Bézier عمداً fail-closed می‌کند تا تقریب نمونه‌برداری جایگزین اثبات نشود.
+ */
+object PatternSubdivisionGrainlineOwnershipResolver {
+    private data class Point2(val x: Double, val y: Double)
+
+    private fun cross(a: Point2, b: Point2, c: Point2): Double =
+        (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+
+    private fun onSegment(a: Point2, b: Point2, p: Point2, eps: Double): Boolean {
+        if (kotlin.math.abs(cross(a, b, p)) > eps) return false
+        return p.x >= minOf(a.x, b.x) - eps && p.x <= maxOf(a.x, b.x) + eps &&
+            p.y >= minOf(a.y, b.y) - eps && p.y <= maxOf(a.y, b.y) + eps
+    }
+
+    private fun intersects(a: Point2, b: Point2, c: Point2, d: Point2, eps: Double): Boolean {
+        val abC = cross(a, b, c)
+        val abD = cross(a, b, d)
+        val cdA = cross(c, d, a)
+        val cdB = cross(c, d, b)
+        if (((abC > eps && abD < -eps) || (abC < -eps && abD > eps)) &&
+            ((cdA > eps && cdB < -eps) || (cdA < -eps && cdB > eps))) return true
+        return onSegment(a, b, c, eps) || onSegment(a, b, d, eps) ||
+            onSegment(c, d, a, eps) || onSegment(c, d, b, eps)
+    }
+
+    private fun inside(point: Point2, cycles: List<List<Point2>>): Boolean {
+        var crossings = 0
+        cycles.forEach { polygon ->
+            for (i in polygon.indices) {
+                val a = polygon[i]
+                val b = polygon[(i + 1) % polygon.size]
+                if ((a.y > point.y) != (b.y > point.y)) {
+                    val xAtY = a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)
+                    if (xAtY > point.x) crossings++
+                }
+            }
+        }
+        return crossings % 2 == 1
+    }
+
+    fun resolve(
+        piece: PatternPieceGeometry,
+        foldPlan: PatternSubdivisionDartFoldRegionPlan,
+        graph: PatternSubdivisionGraph,
+        ownerFaceId: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionGrainlineOwnershipPlan {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(piece.id == foldPlan.pieceId) {
+            "طرح تا و Grainline باید متعلق به یک قطعه باشند."
+        }
+        require(piece.darts.count { it.id == foldPlan.dartId } == 1) {
+            "پنس طرح تا در قطعه پیدا نشد."
+        }
+        require(ownerFaceId == foldPlan.movingFaceId || ownerFaceId == foldPlan.stationaryFaceId) {
+            "مالک Grainline باید یکی از دو Face طرح تا باشد."
+        }
+        val grainline = piece.grainline
+            ?: throw IllegalArgumentException("قطعه Grainline ندارد.")
+        require(grainline.start.isFinite() && grainline.end.isFinite() &&
+            grainline.start.distanceTo(grainline.end) > toleranceCm) {
+            "هندسه Grainline نامعتبر یا طول آن ناچیز است."
+        }
+        val validation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(validation.isValid) {
+            "گراف subdivision معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        val face = graph.faces.singleOrNull { it.id == ownerFaceId }
+            ?: throw IllegalArgumentException("Face مالک Grainline یکتا نیست.")
+        val edges = graph.edges.associateBy { it.id }
+        val cycles = face.boundaryCycles.map { cycle ->
+            require(cycle.isNotEmpty()) { "چرخه مرزی Face خالی است." }
+            cycle.map { use ->
+                val edge = edges[use.edgeId]
+                    ?: throw IllegalArgumentException("یال مرزی Face پیدا نشد.")
+                val line = edge.geometry as? PatternSegment.Line
+                    ?: throw IllegalArgumentException(
+                        "مرز Bézier برای تعیین مالکیت Grainline هنوز پشتیبانی نمی‌شود."
+                    )
+                val p = if (use.forward) line.start else line.end
+                Point2(p.x, p.y)
+            }
+        }
+        require(cycles.all { it.size >= 3 }) { "هر چرخه Face حداقل سه رأس لازم دارد." }
+        val a = Point2(grainline.start.x, grainline.start.y)
+        val b = Point2(grainline.end.x, grainline.end.y)
+        require(inside(a, cycles) && inside(b, cycles)) {
+            "هر دو انتهای Grainline باید داخل Face انتخاب‌شده باشند."
+        }
+        cycles.forEach { polygon ->
+            for (i in polygon.indices) {
+                val c = polygon[i]
+                val next = polygon[(i + 1) % polygon.size]
+                require(!intersects(a, b, c, next, toleranceCm)) {
+                    "Grainline با مرز Face تماس یا تقاطع دارد و نمی‌تواند یکپارچه به آن نسبت داده شود."
+                }
+            }
+        }
+        val midpoint = Point2((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+        require(inside(midpoint, cycles)) {
+            "Grainline در تمام طول داخل Face انتخاب‌شده باقی نمی‌ماند."
+        }
+        return PatternSubdivisionGrainlineOwnershipPlan(
+            pieceId = piece.id,
+            dartId = foldPlan.dartId,
+            grainline = grainline,
+            ownerFaceId = ownerFaceId
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
