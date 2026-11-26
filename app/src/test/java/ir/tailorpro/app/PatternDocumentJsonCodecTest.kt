@@ -1,0 +1,117 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternDocumentJsonCodecTest {
+    @Test
+    fun roundTripPreservesCurvesDartAnchorsAndCompleteDocumentMetadata() {
+        val original = sampleDocument()
+
+        val encoded = PatternDocumentJsonCodec.toJson(original)
+        val decoded = PatternDocumentJsonCodec.fromJson(encoded)
+
+        assertEquals(original, decoded)
+        assertTrue(decoded.validate().isEmpty())
+        assertTrue(encoded.contains("\"version\":2"))
+        assertTrue(encoded.contains("\"type\":\"cubicBezier\""))
+        assertTrue(encoded.contains("\"internalPathAnchors\""))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnsupportedDocumentVersion() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\"version\":2", "\"version\":99")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnknownSegmentTypeInsteadOfSilentlyDroppingGeometry() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\"type\":\"line\"", "\"type\":\"arc\"")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonFiniteCurveCoordinates() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\"x\":1.0", "\"x\":\"NaN\"")
+        )
+    }
+
+    private fun sampleDocument(): TailorPatternDocument {
+        fun rectangle(id: String, offset: Double): PatternPieceGeometry {
+            val a = PatternPointCm(offset, 0.0)
+            val b = PatternPointCm(offset + 4.0, 0.0)
+            val c = PatternPointCm(offset + 4.0, 4.0)
+            val d = PatternPointCm(offset, 4.0)
+            return PatternPieceGeometry(
+                id = id,
+                title = id,
+                edges = listOf(
+                    PatternEdge("$id-e1", listOf(PatternSegment.Line(a, b)), 1.0),
+                    PatternEdge("$id-e2", listOf(PatternSegment.Line(b, c)), 0.8),
+                    PatternEdge("$id-e3", listOf(PatternSegment.Line(c, d)), 0.6),
+                    PatternEdge("$id-e4", listOf(PatternSegment.Line(d, a)), 0.4)
+                ),
+                label = PatternLabel("$id label", 2, true)
+            )
+        }
+
+        val first = rectangle("front", 0.0).copy(
+            darts = listOf(
+                PatternDart(
+                    id = "waist-dart",
+                    apex = PatternPointCm(1.0, 1.0),
+                    legStart = PatternPointCm(1.0, 0.0),
+                    legEnd = PatternPointCm(1.0, 2.0),
+                    attachmentLineId = null,
+                    foldDirection = PatternDartFoldDirection.DOWNWARD,
+                    excessSide = PatternDartExcessSide.BACK_SIDE_OF_PATTERN,
+                    foldMethod = PatternDartFoldMethod.UNSPECIFIED,
+                    internalPathAnchors = PatternDartInternalPathAnchorPair(
+                        PatternInternalPathAnchor("dart-leg-a", 0, 0.5),
+                        PatternInternalPathAnchor("dart-leg-b", 0, 0.5)
+                    )
+                )
+            ),
+            internalLines = listOf(
+                PatternInternalLine("construction", listOf(PatternPointCm(0.5, 0.5), PatternPointCm(2.0, 2.0)))
+            ),
+            internalPaths = listOf(
+                PatternInternalPath(
+                    "dart-leg-a",
+                    listOf(
+                        PatternSegment.CubicBezier(
+                            PatternPointCm(0.0, 0.0),
+                            PatternPointCm(0.2, 0.0),
+                            PatternPointCm(0.8, 0.0),
+                            PatternPointCm(2.0, 0.0)
+                        )
+                    )
+                ),
+                PatternInternalPath(
+                    "dart-leg-b",
+                    listOf(
+                        PatternSegment.Line(PatternPointCm(0.0, 2.0), PatternPointCm(2.0, 2.0))
+                    )
+                )
+            ),
+            notches = listOf(PatternNotch("front-notch", "front-e2", 2.0)),
+            grainline = PatternGrainline(PatternPointCm(2.0, 0.5), PatternPointCm(2.0, 3.5))
+        )
+        val second = rectangle("back", 10.0)
+        val firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "front-e2", false)))
+        val secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("back", "back-e4", true)))
+        return TailorPatternDocument(
+            id = "document-1",
+            garmentId = "w_blouse",
+            designVersion = "native-pattern-v2",
+            revision = 7,
+            pieces = listOf(first, second),
+            seamPairs = listOf(PatternSeamPair("side-seam", "front", "front-e2", "back", "back-e4")),
+            seamJoins = listOf(PatternSeamJoin("side-join", firstPath, secondPath, 0.35))
+        )
+    }
+}
