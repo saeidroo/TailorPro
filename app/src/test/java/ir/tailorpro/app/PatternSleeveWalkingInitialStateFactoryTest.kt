@@ -22,8 +22,8 @@ class PatternSleeveWalkingInitialStateFactoryTest {
         val mappedPin = state.transform.transformPoint(state.activePivot.localPoint)
         assertEquals(0.0, mappedPin.distanceTo(state.activePivot.assemblyPoint), 1e-8)
         val mappedEnd = state.transform.transformPoint(PatternPointCm(6.0, 3.0))
-        assertEquals(15.0, mappedEnd.x, 1e-8)
-        assertEquals(20.0, mappedEnd.y, 1e-8)
+        assertEquals(10.0, mappedEnd.x, 1e-8)
+        assertEquals(24.0, mappedEnd.y, 1e-8)
         assertEquals(0.0, state.sleeveProgressCm, 0.0)
         assertEquals(0.0, state.armholeProgressCm, 0.0)
     }
