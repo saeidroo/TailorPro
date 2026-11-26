@@ -398,7 +398,22 @@ class MeasurementSessionValidatorTest {
                 it.status == MeasurementProtocolStatus.DOCUMENTED_GEOMETRY_ONLY
             }
         )
-        assertEquals(11, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
+        assertEquals(
+            setOf(
+                GarmentMeasurementKey.BUST_HEIGHT,
+                GarmentMeasurementKey.NECK_TO_WAIST,
+                GarmentMeasurementKey.ARMHOLE_DEPTH,
+                GarmentMeasurementKey.FRONT_ACROSS_SHOULDER,
+                GarmentMeasurementKey.BACK_ACROSS_SHOULDER,
+                GarmentMeasurementKey.FRONT_SHOULDER_SLOPE,
+                GarmentMeasurementKey.BACK_SHOULDER_SLOPE,
+                GarmentMeasurementKey.SHOULDER_LENGTH,
+                GarmentMeasurementKey.FRONT_STRAP,
+                GarmentMeasurementKey.SIDE_LENGTH
+            ),
+            MeasurementProtocolCatalog.unresolvedBodyKeys
+        )
+        assertEquals(10, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
         assertEquals(
             5,
             MeasurementProtocolCatalog.allDefinitions.count {
