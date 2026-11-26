@@ -101,4 +101,29 @@ class PatternSleeveWalkingPatternIntegratorTest {
             PatternSleeveWalkingPatternIntegrator.apply(document(), invalid).status
         )
     }
+    @Test
+    fun rejectsPatternWhenMeasuredSeamEaseDoesNotMatchDesign() {
+        val mismatched = document().copy(
+            seamJoins = document().seamJoins.map { it.copy(expectedEaseCm = 1.75) }
+        )
+        val result = PatternSleeveWalkingPatternIntegrator.apply(mismatched, stations())
+
+        assertEquals(
+            PatternSleeveWalkingPatternIntegrator.Status.SEAM_EASE_MISMATCH,
+            result.status
+        )
+        assertNull(result.document)
+        assertEquals(2, result.seamChecks.size)
+        assertEquals(false, result.seamChecks.all { it.withinTolerance })
+    }
+
+    @Test
+    fun returnsAdaptiveSeamChecksForAcceptedPattern() {
+        val result = PatternSleeveWalkingPatternIntegrator.apply(document(), stations())
+
+        assertEquals(PatternSleeveWalkingPatternIntegrator.Status.APPLIED, result.status)
+        assertEquals(2, result.seamChecks.size)
+        assertEquals(true, result.seamChecks.all { it.withinTolerance })
+    }
+
 }
