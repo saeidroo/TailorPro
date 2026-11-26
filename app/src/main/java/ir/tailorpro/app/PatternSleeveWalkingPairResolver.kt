@@ -52,14 +52,22 @@ object PatternSleeveWalkingPairResolver {
             return Result(Status.BACK_STEP_FAILED, frontResult = front, backResult = back)
         }
 
-        val frontEase = requireNotNull(front.stepResult?.sleeveProgressCm) -
-            request.front.state.sleeveProgressCm -
-            (requireNotNull(front.stepResult.armholeProgressCm) -
-                request.front.state.armholeProgressCm)
-        val backEase = requireNotNull(back.stepResult?.sleeveProgressCm) -
-            request.back.state.sleeveProgressCm -
-            (requireNotNull(back.stepResult.armholeProgressCm) -
-                request.back.state.armholeProgressCm)
+        val frontStep = front.stepResult
+            ?: return Result(Status.FRONT_STEP_FAILED, frontResult = front)
+        val backStep = back.stepResult
+            ?: return Result(Status.BACK_STEP_FAILED, frontResult = front, backResult = back)
+        val frontSleeveProgress = frontStep.sleeveProgressCm
+            ?: return Result(Status.FRONT_STEP_FAILED, frontResult = front)
+        val frontArmholeProgress = frontStep.armholeProgressCm
+            ?: return Result(Status.FRONT_STEP_FAILED, frontResult = front)
+        val backSleeveProgress = backStep.sleeveProgressCm
+            ?: return Result(Status.BACK_STEP_FAILED, frontResult = front, backResult = back)
+        val backArmholeProgress = backStep.armholeProgressCm
+            ?: return Result(Status.BACK_STEP_FAILED, frontResult = front, backResult = back)
+        val frontEase = frontSleeveProgress - request.front.state.sleeveProgressCm -
+            (frontArmholeProgress - request.front.state.armholeProgressCm)
+        val backEase = backSleeveProgress - request.back.state.sleeveProgressCm -
+            (backArmholeProgress - request.back.state.armholeProgressCm)
 
         if (kotlin.math.abs(frontEase - request.expectedFrontEaseAdvanceCm) >
             request.frontEaseToleranceCm
