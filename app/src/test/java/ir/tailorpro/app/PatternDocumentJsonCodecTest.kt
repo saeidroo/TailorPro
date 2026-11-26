@@ -19,6 +19,39 @@ class PatternDocumentJsonCodecTest {
         assertTrue(encoded.contains("\"internalPathAnchors\""))
     }
 
+    @Test
+    fun roundTripPreservesExplicitDartInternalLineAnchors() {
+        val original = sampleDocument()
+        val back = original.pieces.single { it.id == "back" }
+        val dart = PatternDart(
+            id = "back-waist-dart",
+            apex = PatternPointCm(12.0, 3.0),
+            legStart = PatternPointCm(11.0, 0.0),
+            legEnd = PatternPointCm(13.0, 0.0),
+            attachmentLineId = "back-waistline",
+            internalLineAnchors = PatternDartInternalLineAnchorPair(
+                PatternInternalLineAnchor("back-waistline", 0, 0.25),
+                PatternInternalLineAnchor("back-waistline", 0, 0.75)
+            )
+        )
+        val anchoredBack = back.copy(
+            darts = listOf(dart),
+            internalLines = listOf(
+                PatternInternalLine("back-waistline", listOf(
+                    PatternPointCm(10.0, 0.0), PatternPointCm(14.0, 0.0)
+                ))
+            )
+        )
+        val document = original.copy(
+            pieces = original.pieces.map { if (it.id == "back") anchoredBack else it }
+        )
+
+        val decoded = PatternDocumentJsonCodec.fromJson(PatternDocumentJsonCodec.toJson(document))
+
+        assertEquals(document, decoded)
+        assertTrue(decoded.validate().isEmpty())
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnsupportedDocumentVersion() {
         PatternDocumentJsonCodec.fromJson(
