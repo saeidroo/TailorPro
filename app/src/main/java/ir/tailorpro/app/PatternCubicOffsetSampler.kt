@@ -167,15 +167,47 @@ internal object PatternCubicOffsetSampler {
             offsetDerivativeAt(curve, allowanceCm, side, t, singularityTolerance)
 
         fun distanceToChord(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Double {
-            val dx=b.x-a.x; val dy=b.y-a.y
-            val length2=dx*dx+dy*dy
-            if (length2 == 0.0) return p.distanceTo(a)
-            val t=(((p.x-a.x)*dx+(p.y-a.y)*dy)/length2).coerceIn(0.0,1.0)
-            return p.distanceTo(PatternPointCm(a.x+t*dx,a.y+t*dy))
+            // Scale all projection terms before multiplying. Squared lengths
+            // overflow for large (but finite) patterns and underflow for tiny
+            // ones, corrupting the adaptive flatness decision.
+            val dx = b.x - a.x
+            val dy = b.y - a.y
+            val segmentScale = maxOf(abs(dx), abs(dy))
+            if (segmentScale == 0.0) return p.distanceTo(a)
+            require(segmentScale.isFinite()) { "طول وتر نمونه‌برداری از محدوده عددی خارج است." }
+            val sx = dx / segmentScale
+            val sy = dy / segmentScale
+            val normalizedLength = hypot(sx, sy)
+            val unitX = sx / normalizedLength
+            val unitY = sy / normalizedLength
+            val px = p.x - a.x
+            val py = p.y - a.y
+            val relativeScale = maxOf(segmentScale, abs(px), abs(py))
+            val relativeX = px / relativeScale
+            val relativeY = py / relativeScale
+            val scaledLength = (segmentScale / relativeScale) * normalizedLength
+            val t = ((relativeX * unitX + relativeY * unitY) / scaledLength)
+                .coerceIn(0.0, 1.0)
+            val projection = PatternPointCm(
+                a.x * (1.0 - t) + b.x * t,
+                a.y * (1.0 - t) + b.y * t
+            )
+            return p.distanceTo(projection)
         }
         fun turn(a: Pair<Double,Double>, b: Pair<Double,Double>): Double {
-            return Math.toDegrees(atan2(abs(a.first*b.second-a.second*b.first),
-                a.first*b.first+a.second*b.second))
+            // atan2 on raw cross/dot products is not scale-safe: both can
+            // overflow to infinity or underflow to zero although the angle is
+            // perfectly representable. Normalize each tangent first.
+            val lengthA = hypot(a.first, a.second)
+            val lengthB = hypot(b.first, b.second)
+            require(lengthA.isFinite() && lengthB.isFinite() && lengthA > 0.0 && lengthB > 0.0) {
+                "مماس Offset برای محاسبه زاویه معتبر نیست."
+            }
+            val ax = a.first / lengthA
+            val ay = a.second / lengthA
+            val bx = b.first / lengthB
+            val by = b.second / lengthB
+            return Math.toDegrees(atan2(abs(ax * by - ay * bx), ax * bx + ay * by))
         }
 
         val output=ArrayList<PatternPointCm>()
