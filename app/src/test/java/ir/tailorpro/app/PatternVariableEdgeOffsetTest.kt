@@ -67,16 +67,33 @@ class PatternVariableEdgeOffsetTest {
     }
 
     @Test
-    fun rejectsCurvedEdgesUntilVariableCurveOffsetIsImplemented() {
+    fun adaptivelyFlattensCurvedEdgeAndAppliesItsOwnAllowance() {
         val input = rectangle()
-        val first = input.edges.first()
-        val curved = first.copy(segments = listOf(
-            PatternSegment.CubicBezier(
-                PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
-                PatternPointCm(8.0, 0.0), PatternPointCm(10.0, 0.0)
-            )
-        ))
-        val changed = input.copy(edges = listOf(curved) + input.edges.drop(1))
-        assertTrue(runCatching { PatternVariableEdgeOffset.offset(changed) }.isFailure)
+        val top = input.edges[2].copy(
+            segments = listOf(PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 8.0), PatternPointCm(8.0, 11.0),
+                PatternPointCm(2.0, 11.0), PatternPointCm(0.0, 8.0)
+            )),
+            seamAllowanceCm = 0.75
+        )
+        val changed = input.copy(edges = input.edges.toMutableList().also { it[2] = top })
+        val result = PatternVariableEdgeOffset.offset(changed, curveToleranceCm = 0.01)
+        assertTrue(result.maxCurveApproximationErrorCm in 0.0..0.01)
+        assertEquals(0.75, result.edgeAllowancesCm["edge-2"]!!, 0.0)
+        assertTrue(result.boundary.size > 5)
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
+
+    @Test
+    fun rejectsCurveWhenApproximationSegmentBudgetIsTooSmall() {
+        val input = rectangle()
+        val top = input.edges[2].copy(segments = listOf(PatternSegment.CubicBezier(
+            PatternPointCm(10.0, 8.0), PatternPointCm(8.0, 11.0),
+            PatternPointCm(2.0, 11.0), PatternPointCm(0.0, 8.0)
+        )))
+        val changed = input.copy(edges = input.edges.toMutableList().also { it[2] = top })
+        assertTrue(runCatching {
+            PatternVariableEdgeOffset.offset(changed, curveToleranceCm = 0.001, maxApproximationSegments = 4)
+        }.isFailure)
     }
 }
