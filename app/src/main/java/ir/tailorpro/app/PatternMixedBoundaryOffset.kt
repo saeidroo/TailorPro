@@ -218,88 +218,27 @@ object PatternMixedBoundaryOffset {
             return direction
         }
 
-        val joins = ArrayList<List<PatternPointCm>>(segments.size)
-        for (i in segments.indices) {
-            val next = (i + 1) % segments.size
-            val a = segments[i]
+        // Cubic-cubic joins are explored transactionally. Each branch owns
+        // immutable snapshots of paths, parameters and joins; a locally valid
+        // intersection is accepted only if the complete boundary validates.
+        val candidateEvaluationBudget = 64
+        var candidateEvaluations = 0
+
+        fun lineOrMixedJoin(
+            index: Int,
+            paths: List<List<PatternPointCm>>
+        ): List<PatternPointCm> {
+            val next = (index + 1) % segments.size
+            val a = segments[index]
             val b = segments[next]
-            val aPath = offsetPaths[i]
-            val bPath = offsetPaths[next]
-            val end = aPath.last()
-            val start = bPath.first()
+            val end = paths[index].last()
+            val start = paths[next].first()
             val originalVertex = a.end
-            if (a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier) {
-                val intersection = PatternCubicOffsetJoinSolver.solveCandidates(
-                    a, b,
-                    allowanceCm = allowanceCm,
-                    firstSide = side,
-                    secondSide = side,
-                    initialFirstT = 1.0,
-                    initialSecondT = 0.0,
-                    toleranceCm = minOf(toleranceCm, 1e-7)
-                ).firstOrNull { candidate ->
-                    val retainedFirst = offsetParameters[i].count { it < candidate.firstT }
-                    val retainedSecond = offsetParameters[next].count { it > candidate.secondT }
-                    // At least one original adaptive sample must remain on
-                    // each side; the exact shared join supplies the other endpoint.
-                    retainedFirst >= 1 && retainedSecond >= 1
-                } ?: throw IllegalArgumentException(
-                    "هیچ تقاطع Offset برای برش امنِ هر دو منحنی نمونه کافی باقی نمی‌گذارد."
-                )
-                // انتهای trim باید روی منحنی Offset تحلیلی قرار بگیرد؛
-                // افزودن صرفِ نقطه میانی solver می‌تواند یک chord کوتاه بسازد.
-                val firstExact = PatternCubicOffsetSampler.offsetPointAt(
-                    a, allowanceCm, side, intersection.firstT
-                )
-                val secondExact = PatternCubicOffsetSampler.offsetPointAt(
-                    b, allowanceCm, side, intersection.secondT
-                )
-                require(firstExact.isFinite() && secondExact.isFinite()) {
-                    "نقطه دقیق برش منحنی Offset معتبر نیست."
-                }
-                require(firstExact.distanceTo(secondExact) <= toleranceCm) {
-                    "دو انتهای دقیق Offset در محدوده تلرانس اتصال به هم نمی‌رسند؛ برش ایمن ممکن نیست."
-                }
-                // یک نقطه مشترک برای حذف شکاف/وتر اتصال انتخاب می‌شود؛
-                // اختلاف آن با انتهای منحنی دوم قبلاً با تلرانس کنترل شده است.
-                val sharedJoin = firstExact
-                // Keep each adaptive point paired with its original curve parameter.
-                // A previous join may already have trimmed either end of these paths;
-                // filtering against the original, untrimmed parameter list silently
-                // misaligns points and parameters at a second cubic-cubic join.
-                require(aPath.size == offsetParameters[i].size &&
-                    bPath.size == offsetParameters[next].size
-                ) {
-                    "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است."
-                }
-                val firstTrimmed = PatternOffsetPathTrimming.before(
-                    aPath, offsetParameters[i], intersection.firstT, sharedJoin
-                )
-                val secondTrimmed = PatternOffsetPathTrimming.after(
-                    bPath, offsetParameters[next], intersection.secondT, sharedJoin
-                )
-                require(firstTrimmed.first.size >= 2 && secondTrimmed.first.size >= 2) {
-                    "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
-                }
-                offsetPaths[i] = firstTrimmed.first
-                offsetParameters[i] = firstTrimmed.second
-                offsetPaths[next] = secondTrimmed.first
-                offsetParameters[next] = secondTrimmed.second
-                require(offsetPaths[i].size == offsetParameters[i].size &&
-                    offsetPaths[next].size == offsetParameters[next].size
-                ) {
-                    "برش Offset، هم‌ترازی نقاط و پارامترها را حفظ نکرد."
-                }
-                joins += listOf(sharedJoin)
-                continue
-            }
             val da = endpointDirection(a, atEnd = true)
             val db = endpointDirection(b, atEnd = false)
             val denominator = da.cross(db)
             val parallelTolerance = 1e-12 * da.length() * db.length()
-            val joinPoints = if (abs(denominator) <= parallelTolerance) {
-                // در اتصال مماسی هم‌جهت، دو Offset باید به یک نقطه برسند؛
-                // تقاطع دو خط موازی وجود ندارد و ساختن miter در اینجا اشتباه است.
+            return if (abs(denominator) <= parallelTolerance) {
                 require(da.dot(db) > 0.0 && end.distanceTo(start) <= toleranceCm) {
                     "مماس‌های موازی در اتصال به هم نمی‌رسند؛ اتصال ایمن ممکن نیست."
                 }
@@ -328,28 +267,134 @@ object PatternMixedBoundaryOffset {
                             maxRoundStepDegrees, end, start)
                 }
             }
-            joins += joinPoints
         }
 
-        val output = ArrayList<PatternPointCm>()
-        output.addAll(joins.last())
-        offsetPaths.forEachIndexed { index, path ->
-            output.addAll(path.drop(1))
-            output.addAll(joins[index])
+        fun finishBoundary(
+            paths: List<List<PatternPointCm>>,
+            joins: List<List<PatternPointCm>?>
+        ): Result? {
+            if (joins.any { it == null }) return null
+            val output = ArrayList<PatternPointCm>()
+            output.addAll(joins.last()!!)
+            paths.forEachIndexed { index, path ->
+                output.addAll(path.drop(1))
+                output.addAll(joins[index]!!)
+            }
+            val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
+                if (acc.isEmpty() || acc.last().distanceTo(p) > toleranceCm * 0.1) acc += p
+                acc
+            }
+            return try {
+                require(compact.size >= 3 && compact.all(PatternPointCm::isFinite))
+                validateSimple(compact, toleranceCm)
+                val resultArea = area(compact)
+                require(resultArea.isFinite() && abs(resultArea) > toleranceCm * toleranceCm &&
+                    resultArea * area > 0.0) {
+                    "مرز Offset شده مساحت معتبر یا جهت اولیه را حفظ نکرده است."
+                }
+                Result(compact + compact.first(), resultArea, maxDeviation)
+            } catch (_: IllegalArgumentException) {
+                // A candidate can be locally sound but invalidate the complete
+                // polygon. The caller then backtracks to the next candidate.
+                null
+            }
         }
-        // حذف نقاط متوالی تکراری بدون تغییر ترتیب مرز
-        val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
-            if (acc.isEmpty() || acc.last().distanceTo(p) > toleranceCm * 0.1) acc += p
-            acc
+
+        fun searchJoins(
+            index: Int,
+            paths: List<List<PatternPointCm>>,
+            parameters: List<List<Double>>,
+            joins: List<List<PatternPointCm>?>
+        ): Result? {
+            if (index == segments.size) return finishBoundary(paths, joins)
+            val next = (index + 1) % segments.size
+            val firstSegment = segments[index]
+            val secondSegment = segments[next]
+
+            if (firstSegment !is PatternSegment.CubicBezier ||
+                secondSegment !is PatternSegment.CubicBezier
+            ) {
+                val nextJoins = joins.toMutableList()
+                nextJoins[index] = try {
+                    lineOrMixedJoin(index, paths)
+                } catch (_: IllegalArgumentException) {
+                    return null
+                }
+                return searchJoins(index + 1, paths, parameters, nextJoins)
+            }
+
+            val candidates = try {
+                PatternCubicOffsetJoinSolver.solveCandidates(
+                    firstSegment, secondSegment,
+                    allowanceCm = allowanceCm,
+                    firstSide = side,
+                    secondSide = side,
+                    initialFirstT = 1.0,
+                    initialSecondT = 0.0,
+                    toleranceCm = minOf(toleranceCm, 1e-7)
+                )
+            } catch (_: IllegalArgumentException) {
+                emptyList()
+            }
+
+            for (candidate in candidates) {
+                if (candidateEvaluations >= candidateEvaluationBudget) break
+                candidateEvaluations++
+                try {
+                    require(paths[index].size == parameters[index].size &&
+                        paths[next].size == parameters[next].size
+                    ) { "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است." }
+                    val retainedFirst = parameters[index].count { it < candidate.firstT }
+                    val retainedSecond = parameters[next].count { it > candidate.secondT }
+                    if (retainedFirst < 1 || retainedSecond < 1) continue
+
+                    val firstExact = PatternCubicOffsetSampler.offsetPointAt(
+                        firstSegment, allowanceCm, side, candidate.firstT
+                    )
+                    val secondExact = PatternCubicOffsetSampler.offsetPointAt(
+                        secondSegment, allowanceCm, side, candidate.secondT
+                    )
+                    require(firstExact.isFinite() && secondExact.isFinite()) {
+                        "نقطه دقیق برش منحنی Offset معتبر نیست."
+                    }
+                    if (firstExact.distanceTo(secondExact) > toleranceCm) continue
+                    val sharedJoin = firstExact
+                    val firstTrimmed = PatternOffsetPathTrimming.before(
+                        paths[index], parameters[index], candidate.firstT, sharedJoin
+                    )
+                    val secondTrimmed = PatternOffsetPathTrimming.after(
+                        paths[next], parameters[next], candidate.secondT, sharedJoin
+                    )
+                    if (firstTrimmed.first.size < 2 || secondTrimmed.first.size < 2) continue
+
+                    val nextPaths = paths.toMutableList()
+                    val nextParameters = parameters.toMutableList()
+                    val nextJoins = joins.toMutableList()
+                    nextPaths[index] = firstTrimmed.first
+                    nextParameters[index] = firstTrimmed.second
+                    nextPaths[next] = secondTrimmed.first
+                    nextParameters[next] = secondTrimmed.second
+                    nextJoins[index] = listOf(sharedJoin)
+
+                    searchJoins(index + 1, nextPaths, nextParameters, nextJoins)?.let {
+                        return it
+                    }
+                } catch (_: IllegalArgumentException) {
+                    // Reject only this candidate branch; continue deterministically.
+                }
+            }
+            return null
         }
-        require(compact.size >= 3 && compact.all(PatternPointCm::isFinite))
-        validateSimple(compact, toleranceCm)
-        val resultArea = area(compact)
-        require(resultArea.isFinite() && abs(resultArea) > toleranceCm * toleranceCm &&
-            resultArea * area > 0.0) {
-            "مرز Offset شده مساحت معتبر یا جهت اولیه را حفظ نکرده است."
-        }
-        return Result(compact + compact.first(), resultArea, maxDeviation)
+
+        val initialJoins = MutableList<List<PatternPointCm>?>(segments.size) { null }
+        val result = searchJoins(
+            0, offsetPaths.toList(), offsetParameters.toList(), initialJoins
+        ) ?: throw IllegalArgumentException(
+            if (candidateEvaluations >= candidateEvaluationBudget)
+                "اتصال مرز در بودجه جست‌وجوی محدود به $candidateEvaluationBudget کاندید معتبر نشد."
+            else "هیچ ترکیب اتصال Offset، مرز ساده و با جهت معتبر تولید نکرد."
+        )
+        return result
     }
 
     /** قوس گرد با شعاع واقعی زاپاس و شعاع‌های استخراج‌شده از نقاط انتهایی Offset. */
