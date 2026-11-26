@@ -321,6 +321,122 @@ object PatternSubdivisionGraphFactory {
     }
 }
 
+/** اتصال یک anchor پنس به segment مشخص یک guide در subdivision. */
+data class PatternSubdivisionGuideAnchor(
+    val guideId: String,
+    val segmentIndex: Int,
+    val t: Double,
+    val point: PatternPointCm
+)
+
+/** دو ساق پنس پس از resolve شدن روی guideهای نگهداری‌شده در گراف. */
+data class PatternSubdivisionDartGuideAnchors(
+    val dartId: String,
+    val legStart: PatternSubdivisionGuideAnchor,
+    val legEnd: PatternSubdivisionGuideAnchor
+)
+
+/**
+ * Anchorهای پایدار پنس را به guideهای گراف وصل می‌کند؛
+ * هیچ projection، snapping یا تبدیل guide به cut edge انجام نمی‌دهد.
+ */
+object PatternSubdivisionDartGuideAnchorResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        graph: PatternSubdivisionGraph,
+        dartId: String,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternSubdivisionDartGuideAnchors {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val dart = piece.darts.singleOrNull { it.id == dartId }
+            ?: throw IllegalArgumentException("پنس یکتا با شناسه $dartId در قطعه پیدا نشد.")
+        val lineAnchors = dart.internalLineAnchors
+        val pathAnchors = dart.internalPathAnchors
+        require((lineAnchors == null) != (pathAnchors == null)) {
+            "پنس باید دقیقاً یک نوع اتصال guide داخلی داشته باشد."
+        }
+
+        fun resolveAnchor(
+            guideId: String,
+            sourceKind: PatternSubdivisionSourceKind,
+            sourceId: String,
+            segmentIndex: Int,
+            t: Double,
+            expectedPoint: PatternPointCm
+        ): PatternSubdivisionGuideAnchor {
+            require(t.isFinite() && t > 0.0 && t < 1.0) {
+                "پارامتر t اتصال guide پنس باید بین صفر و یک باشد."
+            }
+            val guide = graph.guides.singleOrNull { it.id == guideId }
+                ?: throw IllegalArgumentException("Guide $guideId در subdivision پیدا نشد.")
+            val segment = guide.segments.getOrNull(segmentIndex)
+                ?: throw IllegalArgumentException("Segment اتصال در guide $guideId معتبر نیست.")
+            require(
+                segment.source.kind == sourceKind &&
+                    segment.source.sourceId == sourceId &&
+                    segment.source.segmentIndex == segmentIndex
+            ) {
+                "منشأ segment اتصال guide با anchor ثبت‌شده منطبق نیست."
+            }
+            val point = PatternSegmentOperations.splitAt(segment.geometry, t).splitPoint
+            require(point.distanceTo(expectedPoint) <= toleranceCm) {
+                "نقطهٔ محاسبه‌شدهٔ anchor با ساق پنس منطبق نیست."
+            }
+            return PatternSubdivisionGuideAnchor(guideId, segmentIndex, t, point)
+        }
+
+        if (lineAnchors != null) {
+            val resolved = PatternDartInternalLineAnchorResolver.resolve(
+                piece, dartId, lineAnchors.legStart, lineAnchors.legEnd, toleranceCm
+            )
+            val guideId = "internal-line:${resolved.lineId}"
+            return PatternSubdivisionDartGuideAnchors(
+                dartId = dartId,
+                legStart = resolveAnchor(
+                    guideId,
+                    PatternSubdivisionSourceKind.INTERNAL_LINE,
+                    resolved.lineId,
+                    resolved.legStart.segmentIndex,
+                    resolved.legStart.t,
+                    dart.legStart
+                ),
+                legEnd = resolveAnchor(
+                    guideId,
+                    PatternSubdivisionSourceKind.INTERNAL_LINE,
+                    resolved.lineId,
+                    resolved.legEnd.segmentIndex,
+                    resolved.legEnd.t,
+                    dart.legEnd
+                )
+            )
+        }
+
+        val anchors = requireNotNull(pathAnchors)
+        val resolved = PatternDartInternalPathAnchorResolver.resolve(
+            piece, dartId, anchors.legStart, anchors.legEnd, toleranceCm
+        )
+        return PatternSubdivisionDartGuideAnchors(
+            dartId = dartId,
+            legStart = resolveAnchor(
+                "internal-path:${resolved.legStart.pathId}",
+                PatternSubdivisionSourceKind.INTERNAL_PATH,
+                resolved.legStart.pathId,
+                resolved.legStart.segmentIndex,
+                resolved.legStart.t,
+                dart.legStart
+            ),
+            legEnd = resolveAnchor(
+                "internal-path:${resolved.legEnd.pathId}",
+                PatternSubdivisionSourceKind.INTERNAL_PATH,
+                resolved.legEnd.pathId,
+                resolved.legEnd.segmentIndex,
+                resolved.legEnd.t,
+                dart.legEnd
+            )
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
