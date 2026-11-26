@@ -82,6 +82,11 @@ data class MeasurementSessionValidation(
  * قابل سنجش است و این کلاس عمداً آن را حدس نمی‌زند.
  */
 object MeasurementSessionValidator {
+    /** جلسه تازه باید از وضعیت در حال انجام آغاز شود؛ وضعیت‌های دیگر فقط با ویرایش مجازند. */
+    fun validateForCreation(session: MeasurementSession): List<String> =
+        if (session.status == MeasurementSessionStatus.IN_PROGRESS) emptyList()
+        else listOf("جلسه جدید باید با وضعیت در حال انجام ساخته شود.")
+
     /** گذار وضعیت جلسه؛ آرشیو برگشت‌ناپذیر است و جلسه کامل برای اصلاح باید بازبینی شود. */
     fun isAllowedStatusTransition(
         current: MeasurementSessionStatus,
