@@ -110,12 +110,23 @@ internal object PatternCubicOffsetJoinSolver {
             var accepted = false
             repeat(20) {
                 if (!accepted) {
-                    val candidateA = (tA + damping * deltaA).coerceIn(0.0, 1.0)
-                    val candidateB = (tB + damping * deltaB).coerceIn(0.0, 1.0)
-                    if (candidateA != tA || candidateB != tB) {
-                        val candidatePointA = offsetPoint(first, firstSide, candidateA)
-                        val candidatePointB = offsetPoint(second, secondSide, candidateB)
-                        val candidateResidual = candidatePointA.distanceTo(candidatePointB)
+                    val candidateA = tA + damping * deltaA
+                    val candidateB = tB + damping * deltaB
+                    // Reject out-of-domain steps instead of clamping them to an
+                    // endpoint: clamping can make a boundary residual look like
+                    // progress even when the actual root is outside the segment.
+                    if (candidateA in 0.0..1.0 && candidateB in 0.0..1.0 &&
+                        (candidateA != tA || candidateB != tB)) {
+                        // A trial step can land on a cusp/zero-speed point even
+                        // when the current iterate is regular. Treat that trial
+                        // as invalid and continue backtracking.
+                        val candidateResidual = try {
+                            val candidatePointA = offsetPoint(first, firstSide, candidateA)
+                            val candidatePointB = offsetPoint(second, secondSide, candidateB)
+                            candidatePointA.distanceTo(candidatePointB)
+                        } catch (_: IllegalArgumentException) {
+                            Double.POSITIVE_INFINITY
+                        }
                         if (candidateResidual.isFinite() && candidateResidual < residual) {
                             tA = candidateA
                             tB = candidateB
