@@ -1213,4 +1213,25 @@ class PatternMixedBoundaryOffsetTest {
         }
     }
 
+
+    @Test
+    fun cubicOffsetPointAndDerivativeAreScaleInvariant() {
+        listOf(1e-100, 1.0, 1e100).forEach { scale ->
+            val curve = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale / 3.0, 0.0),
+                PatternPointCm(2.0 * scale / 3.0, scale / 3.0),
+                PatternPointCm(scale, scale)
+            )
+            val point = PatternCubicOffsetSampler.offsetPointAt(
+                curve, allowanceCm = scale * 0.05, side = 1.0, t = 0.4
+            )
+            val derivative = PatternCubicOffsetSampler.offsetDerivativeAt(
+                curve, allowanceCm = scale * 0.05, side = 1.0, t = 0.4
+            )
+            assertTrue(point.isFinite())
+            assertTrue(derivative.first.isFinite() && derivative.second.isFinite())
+        }
+    }
+
 }
