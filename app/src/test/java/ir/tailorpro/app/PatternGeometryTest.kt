@@ -253,19 +253,25 @@ class PatternGeometryTest {
     }
 
     @Test
-    fun notchOwnershipRejectsSplitGeometryFromDifferentSourceEdge() {
+    fun notchOwnershipRejectsSplitWithDifferentBezierControlsEvenWhenEndpointsMatch() {
         val source = PatternEdge(
             "source-check",
-            listOf(PatternSegment.Line(
-                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            listOf(PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(20.0, 80.0),
+                PatternPointCm(80.0, 80.0),
+                PatternPointCm(100.0, 0.0)
             ))
         )
         val first = PatternEdgeAnchor("source-check", 0, 0.25)
         val second = PatternEdgeAnchor("source-check", 0, 0.75)
         val unrelated = PatternEdge(
             "source-check",
-            listOf(PatternSegment.Line(
-                PatternPointCm(0.0, 10.0), PatternPointCm(100.0, 10.0)
+            listOf(PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(20.0, 10.0),
+                PatternPointCm(80.0, 10.0),
+                PatternPointCm(100.0, 0.0)
             ))
         )
         val forgedSplit = PatternEdgeIntervalOperations.splitBetween(
