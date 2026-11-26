@@ -308,4 +308,47 @@ class PatternLineBoundaryOffsetTest {
         ))
         assertTrue(runCatching { PatternLineBoundaryOffset.offset(input, 2.0) }.isFailure)
     }
+
+    @Test
+    fun cubicBoundaryEdgeUsesOutwardNormalForBothWindings() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 8.0),
+            PatternPointCm(10.0, 8.0),
+            PatternPointCm(10.0, 0.0)
+        )
+        val counterClockwise = PatternLineBoundaryOffset.offsetCubicBoundaryEdge(
+            curve = curve, allowanceCm = 0.75,
+            boundarySignedAreaCm2 = 80.0, toleranceCm = 0.002
+        )
+        val clockwise = PatternLineBoundaryOffset.offsetCubicBoundaryEdge(
+            curve = curve, allowanceCm = 0.75,
+            boundarySignedAreaCm2 = -80.0, toleranceCm = 0.002
+        )
+        assertEquals(0.75, counterClockwise.points.first().x, 1e-9)
+        assertEquals(9.25, counterClockwise.points.last().x, 1e-9)
+        assertEquals(-0.75, clockwise.points.first().x, 1e-9)
+        assertEquals(10.75, clockwise.points.last().x, 1e-9)
+        assertTrue(counterClockwise.points.all { it.isFinite() })
+        assertTrue(clockwise.points.all { it.isFinite() })
+        assertTrue(counterClockwise.maxSampledOffsetDeviationCm <= 0.002)
+        assertTrue(clockwise.maxSampledOffsetDeviationCm <= 0.002)
+    }
+
+    @Test
+    fun cubicBoundaryEdgeRejectsUnknownBoundaryWinding() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 4.0),
+            PatternPointCm(4.0, 4.0),
+            PatternPointCm(4.0, 0.0)
+        )
+        listOf(0.0, Double.NaN, Double.POSITIVE_INFINITY).forEach { area ->
+            assertTrue(runCatching {
+                PatternLineBoundaryOffset.offsetCubicBoundaryEdge(
+                    curve = curve, allowanceCm = 0.5, boundarySignedAreaCm2 = area
+                )
+            }.isFailure)
+        }
+    }
 }
