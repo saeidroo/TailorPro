@@ -850,7 +850,7 @@ class PatternMixedBoundaryOffsetTest {
             firstSide = 1.0,
             secondSide = 1.0,
             initialFirstT = 0.0,
-            initialSecondT = 1.0,
+            initialSecondT = 0.0,
             toleranceCm = 1e-9
         )
         assertEquals(0.2, result.firstT, 1e-7)
