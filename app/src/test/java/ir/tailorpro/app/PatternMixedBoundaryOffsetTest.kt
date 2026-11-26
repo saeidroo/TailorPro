@@ -30,7 +30,7 @@ class PatternMixedBoundaryOffsetTest {
             id = "mixed-offset",
             title = "آزمون مرز ترکیبی",
             edges = ordered.mapIndexed { index, segment ->
-                PatternEdge("edge-$index", listOf(segment), 1.0)
+                PatternEdge("edge-$index", listOf(segment), 0.5)
             },
             label = PatternLabel("آزمون")
         )
@@ -57,6 +57,36 @@ class PatternMixedBoundaryOffsetTest {
         assertEquals(result.boundary.first(), result.boundary.last())
     }
 
+
+    @Test
+    fun offsetsBoundaryWithTwoCubicSegments() {
+        val segments = listOf<PatternSegment>(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(8.0, 0.0), PatternPointCm(9.0, 0.0),
+                PatternPointCm(10.0, 1.0), PatternPointCm(10.0, 2.0)
+            ),
+            PatternSegment.Line(PatternPointCm(10.0, 2.0), PatternPointCm(10.0, 8.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 8.0), PatternPointCm(10.0, 9.0),
+                PatternPointCm(9.0, 10.0), PatternPointCm(8.0, 10.0)
+            ),
+            PatternSegment.Line(PatternPointCm(8.0, 10.0), PatternPointCm(0.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
+        )
+        val piece = PatternPieceGeometry(
+            id = "two-curves", title = "دو منحنی",
+            edges = segments.mapIndexed { index, segment ->
+                PatternEdge("edge-$index", listOf(segment), 0.5)
+            },
+            label = PatternLabel("آزمون")
+        )
+        val result = PatternMixedBoundaryOffset.offset(piece, 0.5)
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
+
     @Test
     fun rejectsMixedBoundaryWhenCubicJoinIsNotTangent() {
         val piece = roundedCornerPiece().let { original ->
@@ -69,7 +99,7 @@ class PatternMixedBoundaryOffsetTest {
                     PatternPointCm(10.0, 1.0),
                     PatternPointCm(10.0, 2.0)
                 )),
-                1.0
+                0.5
             )
             original.copy(edges = changed)
         }
