@@ -451,6 +451,7 @@ object PatternSubdivisionDartGuideAnchorResolver {
  * rotation یا seam trueing در این مرحله انجام نمی‌شود.
  */
 data class PatternSubdivisionDartFeature(
+    val pieceId: String,
     val dartId: String,
     val apex: PatternPointCm,
     val legStart: PatternPointCm,
@@ -505,6 +506,7 @@ object PatternSubdivisionDartFeatureResolver {
             "Anchorهای subdivision با ساق‌های ثبت‌شده در پنس منطبق نیستند."
         }
         return PatternSubdivisionDartFeature(
+            pieceId = piece.id,
             dartId = dart.id,
             apex = dart.apex,
             legStart = dart.legStart,
@@ -527,6 +529,7 @@ object PatternSubdivisionDartFeatureResolver {
  * هیچ هندسه‌ای را تغییر نمی‌دهد و خودش انتخاب movingFace را حدس نمی‌زند.
  */
 data class PatternSubdivisionDartFoldRegionPlan(
+    val pieceId: String,
     val dartId: String,
     val movingFaceId: String,
     val stationaryFaceId: String,
@@ -595,6 +598,7 @@ object PatternSubdivisionDartFoldRegionPlanResolver {
         }
 
         return PatternSubdivisionDartFoldRegionPlan(
+            pieceId = feature.pieceId,
             dartId = feature.dartId,
             movingFaceId = movingFaceId,
             stationaryFaceId = stationaryFaceId,
@@ -748,6 +752,9 @@ object PatternSubdivisionNotchRemappingPlanResolver {
         request: PatternSubdivisionNotchSplitRequest,
         toleranceCm: Double = 1e-6
     ): PatternSubdivisionNotchRemappingPlan {
+        require(foldPlan.pieceId == piece.id) {
+            "طرح تا متعلق به قطعهٔ دیگری است؛ remapping بین قطعات مجاز نیست."
+        }
         require(piece.darts.count { it.id == foldPlan.dartId } == 1) {
             "پنس طرح تا باید دقیقاً در قطعهٔ موردنظر وجود داشته باشد."
         }
