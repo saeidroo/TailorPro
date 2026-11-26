@@ -908,6 +908,114 @@ class PatternGeometryTest {
         assertEquals(original, document)
     }
 
+    @Test
+    fun dartBoundaryAnchorResolverAcceptsExactLineAndBezierParameters() {
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(0.0, 0.0),
+            legEnd = PatternPointCm(10.0, 0.0)
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge("moving-edge", listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(6.6666666667, 0.0),
+                    PatternPointCm(13.3333333333, 0.0),
+                    PatternPointCm(20.0, 0.0)
+                ))),
+                PatternEdge("fixed-edge", listOf(PatternSegment.Line(
+                    PatternPointCm(-10.0, 0.0), PatternPointCm(10.0, 0.0)
+                )))
+            ),
+            darts = listOf(dart),
+            label = PatternLabel("جلو")
+        )
+
+        val result = PatternDartBoundaryAnchorResolver.resolve(
+            piece,
+            "waist-dart",
+            PatternEdgeAnchor("moving-edge", 0, 0.5),
+            PatternEdgeAnchor("fixed-edge", 0, 0.5)
+        )
+
+        assertTrue(result.movingPoint.distanceTo(dart.legEnd) <= 0.000001)
+        assertTrue(result.fixedPoint.distanceTo(dart.legStart) <= 0.000001)
+    }
+
+    @Test
+    fun dartBoundaryAnchorResolverRejectsApproximateOrWrongParameter() {
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(0.0, 0.0),
+            legEnd = PatternPointCm(10.0, 0.0)
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge("moving-edge", listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 0.0), PatternPointCm(20.0, 0.0)
+                ))),
+                PatternEdge("fixed-edge", listOf(PatternSegment.Line(
+                    PatternPointCm(-10.0, 0.0), PatternPointCm(10.0, 0.0)
+                )))
+            ),
+            darts = listOf(dart),
+            label = PatternLabel("جلو")
+        )
+
+        assertTrue(runCatching {
+            PatternDartBoundaryAnchorResolver.resolve(
+                piece, "waist-dart",
+                PatternEdgeAnchor("moving-edge", 0, 0.4),
+                PatternEdgeAnchor("fixed-edge", 0, 0.5)
+            )
+        }.isFailure)
+    }
+
+    @Test
+    fun dartBoundaryAnchorResolverRejectsUnknownEdgesAndEndpointParameters() {
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(0.0, 0.0),
+            legEnd = PatternPointCm(10.0, 0.0)
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge("moving-edge", listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 0.0), PatternPointCm(20.0, 0.0)
+                ))),
+                PatternEdge("fixed-edge", listOf(PatternSegment.Line(
+                    PatternPointCm(-10.0, 0.0), PatternPointCm(10.0, 0.0)
+                )))
+            ),
+            darts = listOf(dart),
+            label = PatternLabel("جلو")
+        )
+
+        assertTrue(runCatching {
+            PatternDartBoundaryAnchorResolver.resolve(
+                piece, "waist-dart",
+                PatternEdgeAnchor("missing-edge", 0, 0.5),
+                PatternEdgeAnchor("fixed-edge", 0, 0.5)
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternDartBoundaryAnchorResolver.resolve(
+                piece, "waist-dart",
+                PatternEdgeAnchor("moving-edge", 0, 0.0),
+                PatternEdgeAnchor("fixed-edge", 0, 0.5)
+            )
+        }.isFailure)
+    }
+
     private fun dartTraceResolverDocument(): TailorPatternDocument {
         val dart = PatternDart(
             id = "waist-dart",
