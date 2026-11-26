@@ -29,7 +29,7 @@ class PatternSleeveWalkingDraftingInputFactoryTest {
             seamJoins = listOf(
                 PatternSeamJoin(
                     "front-sleeve-cap-to-armhole",
-                    PatternSeamPath(listOf(PatternSeamEdgeRef("front", frontBody.id))),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef("front", frontBody.id, reversed = true))),
                     PatternSeamPath(listOf(PatternSeamEdgeRef("sleeve", frontCap.id))),
                     1.75
                 ),
@@ -54,6 +54,7 @@ class PatternSleeveWalkingDraftingInputFactoryTest {
         assertEquals(1.75, front.expectedEaseCm, 0.0)
         assertEquals(1.25, back.expectedEaseCm, 0.0)
         assertNotNull(front.sleeveCapPath.single())
+        assertEquals(PatternPointCm(0.0, 5.0), front.armholePath.single().start)
         assertNotNull(back.armholePath.single())
     }
 
