@@ -477,6 +477,77 @@ data class PatternEdge(
     val seamAllowanceCm: Double = 0.0
 )
 
+
+/**
+ * اتصال صریح یک ساق پنس به یک قطعه از لبه مرزی.
+ * پارامتر t در بازه باز (۰،۱) است؛ هیچ نزدیک‌ترین‌نقطه یا projection خودکاری انجام نمی‌شود.
+ */
+data class PatternEdgeAnchor(
+    val edgeId: String,
+    val segmentIndex: Int,
+    val t: Double
+)
+
+/** نقاط مرزی تأییدشده برای ساق متحرک و ثابت یک پنس. */
+data class PatternDartBoundaryAnchors(
+    val dartId: String,
+    val moving: PatternEdgeAnchor,
+    val fixed: PatternEdgeAnchor,
+    val movingPoint: PatternPointCm,
+    val fixedPoint: PatternPointCm
+)
+
+/**
+ * بررسی می‌کند محل‌های پارامتری صریح واقعاً روی ساق‌های پنس قرار دارند.
+ * این resolver فقط قرارداد اتصال را تأیید می‌کند؛ outline را تغییر نمی‌دهد.
+ */
+object PatternDartBoundaryAnchorResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        dartId: String,
+        moving: PatternEdgeAnchor,
+        fixed: PatternEdgeAnchor,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternDartBoundaryAnchors {
+        require(dartId.isNotBlank()) { "شناسه پنس الزامی است." }
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس اتصال ساق پنس باید مثبت و معتبر باشد."
+        }
+        val dart = piece.darts.singleOrNull { it.id == dartId }
+            ?: throw IllegalArgumentException("پنس یکتا با شناسه $dartId در قطعه پیدا نشد.")
+
+        fun locate(anchor: PatternEdgeAnchor, label: String): PatternPointCm {
+            require(anchor.edgeId.isNotBlank()) { "شناسه لبه $label الزامی است." }
+            require(anchor.t.isFinite() && anchor.t > 0.0 && anchor.t < 1.0) {
+                "پارامتر t لبه $label باید بین صفر و یک باشد."
+            }
+            val edge = piece.edges.singleOrNull { it.id == anchor.edgeId }
+                ?: throw IllegalArgumentException("لبه $label در قطعه پیدا نشد.")
+            require(anchor.segmentIndex in edge.segments.indices) {
+                "شماره قطعه منحنی $label معتبر نیست."
+            }
+            return PatternSegmentOperations.splitAt(
+                edge.segments[anchor.segmentIndex], anchor.t
+            ).splitPoint
+        }
+
+        val movingPoint = locate(moving, "متحرک")
+        val fixedPoint = locate(fixed, "ثابت")
+        require(movingPoint.distanceTo(dart.legEnd) <= toleranceCm) {
+            "اتصال متحرک با ساق متحرک پنس منطبق نیست."
+        }
+        require(fixedPoint.distanceTo(dart.legStart) <= toleranceCm) {
+            "اتصال ثابت با ساق ثابت پنس منطبق نیست."
+        }
+        require(movingPoint.distanceTo(fixedPoint) > toleranceCm) {
+            "دو ساق پنس نمی‌توانند به یک نقطه مرزی متصل باشند."
+        }
+        return PatternDartBoundaryAnchors(
+            dartId, moving, fixed, movingPoint, fixedPoint
+        )
+    }
+}
+
 data class PatternInternalLine(val id: String, val points: List<PatternPointCm>)
 
 /**
