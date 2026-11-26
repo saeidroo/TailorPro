@@ -39,7 +39,10 @@ object PatternWalkingArcPositionResolver {
             maxDepth !in 0..30
         ) return Result(Status.INVALID_INPUT)
 
-        val total = measure(path, absoluteToleranceCm, maxDepth)
+        // Reserve half the error budget for the full path and half for the prefix;
+        // the reported progress uncertainty is the sum of both integrations.
+        val integrationToleranceCm = absoluteToleranceCm / 2.0
+        val total = measure(path, integrationToleranceCm, maxDepth)
             ?: return Result(Status.MEASUREMENT_FAILED)
         if (!total.converged) {
             return Result(Status.MEASUREMENT_FAILED, totalLengthCm = total.lengthCm)
@@ -57,7 +60,7 @@ object PatternWalkingArcPositionResolver {
         val prefixLength = if (prefixSegments.isEmpty()) {
             0.0
         } else {
-            val prefix = measure(prefixSegments, absoluteToleranceCm, maxDepth)
+            val prefix = measure(prefixSegments, integrationToleranceCm, maxDepth)
                 ?: return Result(Status.MEASUREMENT_FAILED, totalLengthCm = total.lengthCm)
             if (!prefix.converged) {
                 return Result(Status.MEASUREMENT_FAILED, totalLengthCm = total.lengthCm)
