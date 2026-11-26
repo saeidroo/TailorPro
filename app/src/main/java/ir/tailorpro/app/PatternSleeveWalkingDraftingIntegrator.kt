@@ -67,7 +67,7 @@ object PatternSleeveWalkingDraftingIntegrator {
      */
     fun applyAutomatically(
         document: TailorPatternDocument,
-        policy: PatternSleeveWalkingAutoStepPlanner.Policy,
+        policy: PatternSleeveWalkingAutoStepPlanner.Policy = PatternSleeveWalkingAutoStepPlanner.Policy(),
         maximumSteps: Int = 128,
         easeToleranceCm: Double = 0.05
     ): Result = apply(
