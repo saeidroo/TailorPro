@@ -185,6 +185,11 @@ object MeasurementSessionValidator {
         if (session.status == MeasurementSessionStatus.COMPLETE && requiredKeys.isEmpty()) {
             errors += "برای تأیید جلسه کامل، پروفایل نسخه‌دار و کلیدهای ضروری آن باید مشخص باشند."
         }
+        if (requiredKeys.any {
+                MeasurementCatalog.definition(it).kind != MeasurementValueKind.BODY
+            }) {
+            errors += "پروفایل اندازه‌گیری فقط می‌تواند کلیدهای مربوط به بدن را الزامی کند."
+        }
         if (session.status == MeasurementSessionStatus.COMPLETE && requiredKeys.isNotEmpty()) {
             val missingKeys = missingRequiredKeys(requiredKeys, observations)
             if (missingKeys.isNotEmpty()) {
