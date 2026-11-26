@@ -59,6 +59,48 @@ class PatternMixedBoundaryOffsetTest {
 
 
     @Test
+    fun supportsBevelJoinsAtConvexLineCorners() {
+        val piece = roundedCornerPiece()
+        val miter = PatternMixedBoundaryOffset.offset(
+            piece, 0.5, joinStyle = PatternLineBoundaryOffset.JoinStyle.MITER
+        )
+        val bevel = PatternMixedBoundaryOffset.offset(
+            piece, 0.5, joinStyle = PatternLineBoundaryOffset.JoinStyle.BEVEL
+        )
+        assertTrue(bevel.boundary.size > miter.boundary.size)
+        assertEquals(bevel.boundary.first(), bevel.boundary.last())
+        assertTrue(bevel.boundary.all { it.isFinite() })
+        assertTrue(bevel.signedAreaCm2 > 0.0)
+    }
+
+    @Test
+    fun supportsRoundJoinsAtConvexLineCorners() {
+        val piece = roundedCornerPiece()
+        val bevel = PatternMixedBoundaryOffset.offset(
+            piece, 0.5, joinStyle = PatternLineBoundaryOffset.JoinStyle.BEVEL
+        )
+        val round = PatternMixedBoundaryOffset.offset(
+            piece, 0.5, joinStyle = PatternLineBoundaryOffset.JoinStyle.ROUND,
+            maxRoundStepDegrees = 10.0
+        )
+        assertTrue(round.boundary.size > bevel.boundary.size)
+        assertEquals(round.boundary.first(), round.boundary.last())
+        assertTrue(round.boundary.all { it.isFinite() })
+        assertTrue(round.signedAreaCm2 > 0.0)
+    }
+
+    @Test
+    fun rejectsInvalidRoundJoinStep() {
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(
+                roundedCornerPiece(), 0.5,
+                joinStyle = PatternLineBoundaryOffset.JoinStyle.ROUND,
+                maxRoundStepDegrees = 0.0
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun offsetsBoundaryWithTwoCubicSegments() {
         val segments = listOf<PatternSegment>(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
