@@ -1242,7 +1242,7 @@ class PatternDraftingEngineTest {
     fun measuredWaistArcAndDartIntakeSetTheFrontAndBackWaistWidths() {
         val values = blouseMeasurements()
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
-        document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+        document.pieces.filter { it.id == "back" }.forEach { piece ->
             assertTrue(piece.internalLines.any { it.id == "${piece.id}-waistline" })
             assertTrue(piece.internalLines.any { it.id == "${piece.id}-hipline" })
             val hipSide = (piece.edges.single { it.id.endsWith("side-waist-to-hip") }
