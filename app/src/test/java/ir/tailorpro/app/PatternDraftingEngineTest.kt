@@ -515,7 +515,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun backDartLegsFollowTheSourceWaistlineSegments()
+    fun backDartLegsFollowTheSourceWaistlineSegments() {
         val values = blouseMeasurements()
         val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
         val front = document.pieces.single { it.id == "front" }
