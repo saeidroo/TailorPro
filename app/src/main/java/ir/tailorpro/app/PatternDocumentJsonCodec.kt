@@ -83,6 +83,28 @@ object PatternDocumentJsonCodec {
         return document
     }
 
+
+    /** اعتبارسنجی مشترک رکورد دیتابیس؛ هم قالب legacy/1 و هم سند کامل نسخه ۲. */
+    fun validateForRecord(sourceJson: String, recordId: String, garmentId: String, revision: Int) {
+        require(recordId.isNotBlank() && garmentId.isNotBlank() && revision > 0) {
+            "Pattern record metadata is invalid"
+        }
+        val format = JSONObject(sourceJson).optString("format")
+        when (format) {
+            FORMAT -> {
+                val document = fromJson(sourceJson)
+                require(document.garmentId == garmentId) {
+                    "Pattern document garment does not match its database record"
+                }
+                require(document.revision == revision) {
+                    "Pattern document revision does not match its database record"
+                }
+            }
+            "tailorpro/1" -> PatternEngineJsonAdapter.fromJson(sourceJson, recordId, garmentId, revision)
+            else -> throw IllegalArgumentException("Unsupported stored pattern format")
+        }
+    }
+
     private fun writePiece(piece: PatternPieceGeometry) = JSONObject()
         .put("id", piece.id)
         .put("title", piece.title)
