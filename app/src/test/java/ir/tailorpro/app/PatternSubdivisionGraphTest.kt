@@ -907,4 +907,19 @@ class PatternSubdivisionGraphTest {
         }
     }
 
+
+    @Test
+    fun metadataInventoryRejectsPieceSnapshotThatDiffersFromDocument() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val stalePiece = back.copy(title = back.title + "-stale")
+
+        val error = runCatching {
+            PatternSubdivisionMetadataOwnershipPreflight.inventory(document, stalePiece)
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("snapshot متفاوت") == true)
+    }
+
 }
