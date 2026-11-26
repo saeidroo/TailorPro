@@ -204,7 +204,7 @@ class PatternGeometryTest {
         try {
             PatternNotchSplitOwnershipResolver.resolve(
                 source,
-                PatternNotchSourceLocation("single", 0, 0.2 + 5e-13, 20.0),
+                PatternNotchSourceLocation("single", 0, 0.2 + 5e-13, 20.0 + 5e-11),
                 first, second, split
             )
         } catch (_: IllegalArgumentException) {
@@ -227,7 +227,8 @@ class PatternGeometryTest {
         val split = PatternEdgeIntervalOperations.splitBetween(
             source, first, second, "bezier-before", "bezier-middle", "bezier-after"
         )
-        val location = PatternNotchSourceLocation("bezier-source", 0, 0.5, 100.0)
+        val sourceOffset = PatternSegmentArcLengthOperations.length(curve, 0.0, 0.5)
+        val location = PatternNotchSourceLocation("bezier-source", 0, 0.5, sourceOffset)
         val ownership = PatternNotchSplitOwnershipResolver.resolve(
             source, location, first, second, split
         )
@@ -310,7 +311,9 @@ class PatternGeometryTest {
             edges = listOf(source, unrelated),
             notches = listOf(
                 PatternNotch("n-before", "batch-source", 10.0),
+                PatternNotch("n-first-vertex", "batch-source", 20.0),
                 PatternNotch("n-middle", "batch-source", 50.0),
+                PatternNotch("n-second-vertex", "batch-source", 80.0),
                 PatternNotch("n-after", "batch-source", 90.0),
                 PatternNotch("n-unrelated", "unrelated", 40.0)
             ),
@@ -329,19 +332,28 @@ class PatternGeometryTest {
         assertEquals("batch-piece", result.pieceId)
         assertEquals("batch-source", result.sourceEdgeId)
         assertEquals(
-            listOf("n-before", "n-middle", "n-after"),
+            listOf(
+                "n-before", "n-first-vertex", "n-middle",
+                "n-second-vertex", "n-after"
+            ),
             result.entries.map { it.notchId }
         )
         assertEquals(
             listOf(
                 PatternNotchOwnership.OnEdge("batch-before", 0, 0.5),
+                PatternNotchOwnership.OnSplitVertex(
+                    "batch-source", 0, 0.2, "batch-before", "batch-middle"
+                ),
                 PatternNotchOwnership.OnEdge("batch-middle", 0, 0.5),
+                PatternNotchOwnership.OnSplitVertex(
+                    "batch-source", 0, 0.8, "batch-middle", "batch-after"
+                ),
                 PatternNotchOwnership.OnEdge("batch-after", 0, 0.5)
             ),
             result.entries.map { it.ownership }
         )
         assertEquals(
-            listOf(10.0, 50.0, 90.0),
+            listOf(10.0, 20.0, 50.0, 80.0, 90.0),
             result.entries.map { it.sourceOffsetCm }
         )
     }
