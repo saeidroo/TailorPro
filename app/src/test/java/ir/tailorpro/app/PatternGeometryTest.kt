@@ -414,6 +414,60 @@ class PatternGeometryTest {
 
 
     @Test
+    fun reversingLineSwapsEndpointsWithoutChangingLength() {
+        val line = PatternSegment.Line(
+            PatternPointCm(2.0, -3.0),
+            PatternPointCm(12.0, 5.0)
+        )
+
+        val reversed = PatternSegmentOperations.reversed(line)
+
+        assertEquals(line.end, reversed.start)
+        assertEquals(line.start, reversed.end)
+        assertEquals(line.start.distanceTo(line.end),
+            reversed.start.distanceTo(reversed.end), 0.0)
+    }
+
+    @Test
+    fun reversingCubicBezierSwapsEndpointsAndControlPoints() {
+        val curve = PatternSegment.CubicBezier(
+            start = PatternPointCm(1.0, 2.0),
+            control1 = PatternPointCm(3.0, 9.0),
+            control2 = PatternPointCm(8.0, -4.0),
+            end = PatternPointCm(11.0, 5.0)
+        )
+
+        val reversed = PatternSegmentOperations.reversed(curve) as PatternSegment.CubicBezier
+
+        assertEquals(curve.end, reversed.start)
+        assertEquals(curve.control2, reversed.control1)
+        assertEquals(curve.control1, reversed.control2)
+        assertEquals(curve.start, reversed.end)
+    }
+
+    @Test
+    fun reversingMultiSegmentPathReversesOrderAndKeepsContinuity() {
+        val first = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            start = first.end,
+            control1 = PatternPointCm(5.0, 2.0),
+            control2 = PatternPointCm(7.0, 2.0),
+            end = PatternPointCm(8.0, 0.0)
+        )
+
+        val reversed = PatternSegmentOperations.reversed(listOf(first, second))
+
+        assertEquals(2, reversed.size)
+        assertEquals(second.end, reversed.first().start)
+        assertEquals(first.start, reversed.last().end)
+        assertEquals(reversed.first().end, reversed.last().start)
+        assertEquals(second.end, PatternSegmentOperations.reversed(reversed).first().start)
+        assertEquals(listOf(first, second), PatternSegmentOperations.reversed(reversed))
+    }
+
+    @Test
     fun splitLineAtInteriorParameterPreservesEndpointsAndJoinsExactly() {
         val line = PatternSegment.Line(
             PatternPointCm(2.0, 4.0),
