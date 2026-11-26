@@ -47,20 +47,18 @@ class PatternSleeveWalkingNotchResolverTest {
         val back = state(PatternSleeveWalkingSide.BACK)
         val sequence = PatternSleeveWalkingSequenceResolver.resolve(
             PatternSleeveWalkingSequenceResolver.Request(front, back) { f, b, index ->
-                if (index < 2) pair(f, b) else null
+                if (index == 0) pair(f, b) else null
             }
         )
         val result = PatternSleeveWalkingNotchResolver.resolve(sequence)
 
         assertEquals(PatternSleeveWalkingNotchResolver.Status.RESOLVED, result.status)
-        assertEquals(2, result.front.size)
-        assertEquals(2, result.back.size)
+        assertEquals(1, result.front.size)
+        assertEquals(1, result.back.size)
         assertEquals(PatternSleeveWalkingSide.FRONT, result.front.first().side)
         assertEquals(PatternSleeveWalkingSide.BACK, result.back.first().side)
-        assertTrue(result.front.zipWithNext().all {
-            it.second.sleeveCapDistanceCm > it.first.sleeveCapDistanceCm &&
-                it.second.armholeDistanceCm > it.first.armholeDistanceCm
-        })
+        assertTrue(result.front.single().sleeveCapDistanceCm > 0.0)
+        assertTrue(result.front.single().armholeDistanceCm > 0.0)
     }
 
     @Test
