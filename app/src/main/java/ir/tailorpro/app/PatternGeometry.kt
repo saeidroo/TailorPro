@@ -477,6 +477,90 @@ data class PatternEdge(
     val seamAllowanceCm: Double = 0.0
 )
 
+/** نتیجه جداکردن یک بازه داخلی از لبه؛ سه مسیر به ترتیب قبل، دهانه و بعد از بازه هستند. */
+data class PatternEdgeIntervalSplit(
+    val before: PatternEdge,
+    val interval: PatternEdge,
+    val after: PatternEdge
+)
+
+/**
+ * دو نقطه پارامتری مرتب‌شده روی یک لبه را جدا می‌کند.
+ * تمام منحنی‌ها با De Casteljau تقسیم می‌شوند؛ هیچ flatten یا نمونه‌برداری انجام نمی‌شود.
+ * زاپاس دوخت هر سه خروجی دقیقاً از لبه منبع حفظ می‌شود.
+ *
+ * این تابع فقط یک بازه از مرز را استخراج می‌کند و به‌تنهایی عملیات بستن پنس نیست.
+ */
+object PatternEdgeIntervalOperations {
+    fun splitBetween(
+        edge: PatternEdge,
+        first: PatternEdgeAnchor,
+        second: PatternEdgeAnchor,
+        beforeEdgeId: String,
+        intervalEdgeId: String,
+        afterEdgeId: String
+    ): PatternEdgeIntervalSplit {
+        require(edge.id.isNotBlank() && edge.segments.isNotEmpty()) {
+            "لبه منبع باید شناسه و حداقل یک segment داشته باشد."
+        }
+        val ids = listOf(beforeEdgeId, intervalEdgeId, afterEdgeId)
+        require(ids.all { it.isNotBlank() } && ids.toSet().size == ids.size) {
+            "شناسه سه لبه خروجی باید غیرخالی و یکتا باشند."
+        }
+        require(first.edgeId == edge.id && second.edgeId == edge.id) {
+            "هر دو anchor باید به همان لبه منبع اشاره کنند."
+        }
+        fun validate(anchor: PatternEdgeAnchor) {
+            require(anchor.segmentIndex in edge.segments.indices) {
+                "شماره segment محل برش معتبر نیست."
+            }
+            require(anchor.t.isFinite() && anchor.t > 0.0 && anchor.t < 1.0) {
+                "پارامتر محل برش باید محدود و بین صفر و یک باشد."
+            }
+        }
+        validate(first)
+        validate(second)
+        require(
+            first.segmentIndex < second.segmentIndex ||
+                (first.segmentIndex == second.segmentIndex && first.t < second.t)
+        ) { "دو محل برش باید در جهت لبه و به ترتیب صعودی باشند." }
+
+        val beforeSegments: List<PatternSegment>
+        val intervalSegments: List<PatternSegment>
+        val afterSegments: List<PatternSegment>
+        if (first.segmentIndex == second.segmentIndex) {
+            val firstSplit = PatternSegmentOperations.splitAt(
+                edge.segments[first.segmentIndex], first.t
+            )
+            val relativeT = (second.t - first.t) / (1.0 - first.t)
+            val secondSplit = PatternSegmentOperations.splitAt(firstSplit.second, relativeT)
+            beforeSegments = edge.segments.take(first.segmentIndex) + firstSplit.first
+            intervalSegments = listOf(secondSplit.first)
+            afterSegments = listOf(secondSplit.second) + edge.segments.drop(first.segmentIndex + 1)
+        } else {
+            val firstSplit = PatternSegmentOperations.splitAt(
+                edge.segments[first.segmentIndex], first.t
+            )
+            val remaining = listOf(firstSplit.second) + edge.segments.drop(first.segmentIndex + 1)
+            val secondIndex = second.segmentIndex - first.segmentIndex
+            val secondSplit = PatternSegmentOperations.splitAt(
+                remaining[secondIndex], second.t
+            )
+            beforeSegments = edge.segments.take(first.segmentIndex) + firstSplit.first
+            intervalSegments = remaining.take(secondIndex) + secondSplit.first
+            afterSegments = listOf(secondSplit.second) + remaining.drop(secondIndex + 1)
+        }
+        require(beforeSegments.isNotEmpty() && intervalSegments.isNotEmpty() && afterSegments.isNotEmpty()) {
+            "تقسیم لبه نباید مسیر خالی تولید کند."
+        }
+        return PatternEdgeIntervalSplit(
+            PatternEdge(beforeEdgeId, beforeSegments, edge.seamAllowanceCm),
+            PatternEdge(intervalEdgeId, intervalSegments, edge.seamAllowanceCm),
+            PatternEdge(afterEdgeId, afterSegments, edge.seamAllowanceCm)
+        )
+    }
+}
+
 
 /**
  * اتصال صریح یک ساق پنس به یک قطعه از لبه مرزی.
