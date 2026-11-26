@@ -198,8 +198,6 @@ object PatternMixedBoundaryOffset {
                 require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
                 val turn = da.cross(db)
                 val convex = turn * side > 0.0
-                val previousNormal = V(side * da.y / da.length(), -side * da.x / da.length())
-                val currentNormal = V(side * db.y / db.length(), -side * db.x / db.length())
                 val exceedsMiterLimit =
                     intersection.distanceTo(originalVertex) > allowanceCm * miterLimit + toleranceCm
                 if (!convex) {
