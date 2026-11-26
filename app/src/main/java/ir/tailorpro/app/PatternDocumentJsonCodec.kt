@@ -290,7 +290,9 @@ object PatternDocumentJsonCodec {
     }
 
     private fun JSONObject.requiredFiniteDouble(key: String): Double {
-        val value = optDouble(key, Double.NaN)
+        val raw = opt(key)
+        require(raw is Number) { "Missing or non-numeric number: $key" }
+        val value = raw.toDouble()
         require(value.isFinite()) { "Missing or non-finite number: $key" }
         return value
     }
