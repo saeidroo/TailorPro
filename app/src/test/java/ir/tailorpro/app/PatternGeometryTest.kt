@@ -449,6 +449,46 @@ class PatternGeometryTest {
 
 
     @Test
+    fun dartFoldRigidTransformMatchesPointAndBezierFold() {
+        val dart = PatternDart(
+            id = "rigid-fold-equivalence",
+            apex = PatternPointCm(5.0, 7.0),
+            legStart = PatternPointCm(15.0, 7.0),
+            legEnd = PatternPointCm(5.0, 17.0)
+        )
+        val fold = PatternDartFoldTransform.from(dart)
+        val rigid = fold.asRigidTransform()
+        val probe = PatternPointCm(8.0, 19.0)
+        val source = PatternSegment.CubicBezier(
+            dart.legEnd,
+            PatternPointCm(7.0, 20.0),
+            PatternPointCm(11.0, 12.0),
+            PatternPointCm(13.0, 9.0)
+        )
+        val expected = fold.fold(source) as PatternSegment.CubicBezier
+        val actual = PatternPieceRigidTransformOperations.transform(
+            PatternPieceGeometry(
+                id = "fold-piece",
+                title = "قطعه آزمون",
+                edges = listOf(PatternEdge("fold-edge", listOf(source))),
+                label = PatternLabel("آزمون")
+            ),
+            rigid
+        ).edges.single().segments.single() as PatternSegment.CubicBezier
+
+        assertEquals(dart.apex.x, rigid.transformPoint(dart.apex).x, 0.000001)
+        assertEquals(dart.apex.y, rigid.transformPoint(dart.apex).y, 0.000001)
+        assertEquals(dart.legStart.x, rigid.transformPoint(dart.legEnd).x, 0.000001)
+        assertEquals(dart.legStart.y, rigid.transformPoint(dart.legEnd).y, 0.000001)
+        assertEquals(fold.fold(probe).x, rigid.transformPoint(probe).x, 0.000001)
+        assertEquals(fold.fold(probe).y, rigid.transformPoint(probe).y, 0.000001)
+        assertEquals(expected.control1.x, actual.control1.x, 0.000001)
+        assertEquals(expected.control1.y, actual.control1.y, 0.000001)
+        assertEquals(expected.control2.x, actual.control2.x, 0.000001)
+        assertEquals(expected.control2.y, actual.control2.y, 0.000001)
+    }
+
+    @Test
     fun dartFoldTransformsBezierControlsAndUnfoldsWholeSegment() {
         val dart = PatternDart(
             id = "curve-fold-test",
