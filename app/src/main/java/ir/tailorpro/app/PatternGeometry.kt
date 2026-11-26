@@ -2046,8 +2046,8 @@ data class PatternBoundaryChainGeometry(
     val ownership: List<PatternBoundarySegmentOwnership> = emptyList()
 ) {
     init {
-        require(ownership.isEmpty() || ownership.size == segments.size) {
-            "تعداد رکوردهای مالکیت باید با تعداد segmentهای هندسی برابر باشد."
+        require(ownership.size == segments.size) {
+            "برای هر segment هندسی باید دقیقاً یک رکورد مالکیت منبع وجود داشته باشد."
         }
     }
 }
