@@ -524,4 +524,45 @@ class PatternSubdivisionGraphTest {
         assertFalse(result.isValid)
         assertTrue(result.errors.any { it.contains("zero or negligible area") })
     }
+
+    @Test
+    fun resolvesSemanticBackDartFeatureForEveryNativeBlouseModelWithoutCreatingCuts() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+            val back = document.pieces.single { it.id == "back" }
+            val dart = back.darts.single()
+            val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+            val feature = PatternSubdivisionDartFeatureResolver.resolve(back, graph, dart.id)
+
+            assertEquals(dart.id, feature.dartId)
+            assertEquals(dart.apex, feature.apex)
+            assertEquals(dart.legStart, feature.legStart)
+            assertEquals(dart.legEnd, feature.legEnd)
+            assertEquals(PatternDartFoldDirection.TOWARD_CENTERLINE, feature.foldDirection)
+            assertEquals(PatternDartExcessSide.BACK_SIDE_OF_PATTERN, feature.excessSide)
+            assertEquals(PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM, feature.foldMethod)
+            assertEquals("internal-line:back-waistline", feature.legStartAnchor.guideId)
+            assertEquals("internal-line:back-waistline", feature.legEndAnchor.guideId)
+            assertTrue(graph.edges.none {
+                it.source.sourceId == "back-waistline" || it.id.contains(dart.id)
+            })
+        }
+    }
+
+    @Test
+    fun semanticDartFeatureRejectsUnspecifiedFoldInstructions() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val unspecifiedPiece = back.copy(
+            darts = listOf(dart.copy(foldDirection = PatternDartFoldDirection.UNSPECIFIED))
+        )
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(unspecifiedPiece)
+        val error = runCatching {
+            PatternSubdivisionDartFeatureResolver.resolve(unspecifiedPiece, graph, dart.id)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("جهت خواب پنس مشخص نشده") == true)
+    }
+
 }
