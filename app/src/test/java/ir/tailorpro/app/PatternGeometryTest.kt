@@ -125,12 +125,14 @@ class PatternGeometryTest {
         )
 
         val before = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("source", 0, 0.125, 1.25),
             first, second, split
         )
         assertEquals(PatternNotchOwnership.OnEdge("before", 0, 0.5), before)
 
         val intervalStartSegment = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("source", 0, 0.625, 6.25),
             first, second, split
         )
@@ -140,12 +142,14 @@ class PatternGeometryTest {
         )
 
         val middle = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("source", 1, 0.4, 4.0),
             first, second, split
         )
         assertEquals(PatternNotchOwnership.OnEdge("interval", 1, 0.4), middle)
 
         val exactFirstVertex = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("source", 0, 0.25, 2.5),
             first, second, split
         )
@@ -157,6 +161,7 @@ class PatternGeometryTest {
         )
 
         val exactSecondVertex = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("source", 2, 0.75, 7.5),
             first, second, split
         )
@@ -168,6 +173,7 @@ class PatternGeometryTest {
         )
 
         val after = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("source", 2, 0.9, 9.0),
             first, second, split
         )
@@ -188,6 +194,7 @@ class PatternGeometryTest {
             source, first, second, "left", "middle", "right"
         )
         val inside = PatternNotchSplitOwnershipResolver.resolve(
+            source,
             PatternNotchSourceLocation("single", 0, 0.5, 50.0),
             first, second, split
         )
@@ -196,6 +203,7 @@ class PatternGeometryTest {
         var rejected = false
         try {
             PatternNotchSplitOwnershipResolver.resolve(
+                source,
                 PatternNotchSourceLocation("single", 0, 0.2 + 5e-13, 20.0),
                 first, second, split
             )
