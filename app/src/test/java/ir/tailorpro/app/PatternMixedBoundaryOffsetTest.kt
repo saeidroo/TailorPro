@@ -360,6 +360,60 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(result.signedAreaCm2 > 0.0)
     }
 
+    @Test
+    fun mixedTangentJoinIsScaleInvariantAcrossPracticalPatternMagnitudes() {
+        val source = nonTangentCubicLinePiece()
+
+        fun scaledPiece(scale: Double): PatternPieceGeometry {
+            fun point(value: PatternPointCm) =
+                PatternPointCm(value.x * scale, value.y * scale)
+            val edges = source.edges.map { edge ->
+                edge.copy(
+                    segments = edge.segments.map { segment ->
+                        when (segment) {
+                            is PatternSegment.Line -> PatternSegment.Line(
+                                point(segment.start), point(segment.end)
+                            )
+                            is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                                point(segment.start), point(segment.control1),
+                                point(segment.control2), point(segment.end)
+                            )
+                        }
+                    },
+                    seamAllowanceCm = edge.seamAllowanceCm * scale
+                )
+            }
+            return source.copy(edges = edges)
+        }
+
+        val reference = PatternMixedBoundaryOffset.offset(
+            scaledPiece(1.0),
+            allowanceCm = 0.5,
+            toleranceCm = 1e-8,
+            curveToleranceCm = 0.005,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.MITER
+        )
+        listOf(1e-6, 1.0, 1e6).forEach { scale ->
+            val result = PatternMixedBoundaryOffset.offset(
+                scaledPiece(scale),
+                allowanceCm = 0.5 * scale,
+                toleranceCm = 1e-8 * scale,
+                curveToleranceCm = 0.005 * scale,
+                joinStyle = PatternLineBoundaryOffset.JoinStyle.MITER
+            )
+            assertEquals(reference.boundary.size, result.boundary.size)
+            assertEquals(
+                reference.signedAreaCm2,
+                result.signedAreaCm2 / (scale * scale),
+                1e-5
+            )
+            result.boundary.zip(reference.boundary).forEach { (actual, expected) ->
+                assertEquals(expected.x, actual.x / scale, 1e-7)
+                assertEquals(expected.y, actual.y / scale, 1e-7)
+            }
+        }
+    }
+
     private fun nonTangentCubicPairPiece(): PatternPieceGeometry {
         val segments = listOf<PatternSegment>(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
