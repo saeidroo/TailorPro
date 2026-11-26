@@ -190,6 +190,7 @@ class PatternDraftingEngineTest {
             val spanGuide = front.internalLines.single { it.id == "front-bust-span-10-j-k" }.points
             val kToF = front.internalLines.single { it.id == "front-dart-equal-leg-k-f" }.points
             val kToR = front.internalLines.single { it.id == "front-dart-equal-leg-k-r" }.points
+            val kToQ = front.internalLines.single { it.id == "front-waist-dart-k-q" }.points
             val apexOffset = front.internalLines.single { it.id == "front-dart-apex-offset-5-8" }.points
             val dart = front.darts.single()
 
@@ -216,6 +217,18 @@ class PatternDraftingEngineTest {
             // Final legs are redrawn from the shifted apex to F and R.
             assertEquals(kToF.last(), dart.legStart)
             assertEquals(kToR.last(), dart.legEnd)
+            assertEquals(pointK, kToQ.first())
+            val q = kToQ.last()
+            val r = kToR.last()
+            val kToQx = q.x - pointK.x
+            val kToQy = q.y - pointK.y
+            val kToRx = r.x - pointK.x
+            val kToRy = r.y - pointK.y
+            // R must lie on the forward K→Q ray, not merely on its infinite line.
+            assertEquals(0.0, kToQx * kToRy - kToQy * kToRx, 0.000001)
+            assertTrue(kToQx * kToRx + kToQy * kToRy > 0.0)
+            assertEquals(kToF.last().distanceTo(pointK),
+                pointK.distanceTo(r), 0.000001)
         }
     }
 
