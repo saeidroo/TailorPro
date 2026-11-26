@@ -91,7 +91,7 @@ object PatternSvgRenderer {
                     append("\" stroke-dasharray=\"0.2 0.1\"/>")
                 }
                 piece.internalPaths.forEach { path ->
-                    append("<path data-internal-path=\\\"${xml(path.id)}\\\" d=\\\"")
+                    append("<path data-internal-path=\"${xml(path.id)}\" d=\"")
                     path.segments.forEachIndexed { index, segment ->
                         if (index == 0) append("M ${point(segment.start)} ")
                         when (segment) {
@@ -101,7 +101,7 @@ object PatternSvgRenderer {
                             )
                         }
                     }
-                    append("\\\" stroke-dasharray=\\\"0.15 0.1\\\"/>")
+                    append("\" stroke-dasharray=\"0.15 0.1\"/>")
                 }
                 piece.darts.forEach { dart ->
                     append(
