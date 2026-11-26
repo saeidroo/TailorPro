@@ -2118,7 +2118,6 @@ object PatternBoundaryChainGeometryExtractor {
         }
 
         val traversals = chain.traversals
-        val sameEdge = traversals.first().edgeId == traversals.last().edgeId
         val segments = if (traversals.size == 1) {
             direct(edge(traversals.single().edgeId), chain.movingAnchor, chain.fixedAnchor)
         } else {
