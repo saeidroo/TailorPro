@@ -810,7 +810,7 @@ class PatternMixedBoundaryOffsetTest {
         val second = PatternSegment.CubicBezier(
             PatternPointCm(0.0, -0.08),
             PatternPointCm(1.0 / 3.0, 0.14),
-            PatternPointCm(2.0 / 3.0, 29.0 / 150.0),
+            PatternPointCm(2.0 / 3.0, -0.14),
             PatternPointCm(1.0, 0.08)
         )
         val result = PatternCubicOffsetJoinSolver.solve(
