@@ -2281,6 +2281,41 @@ class PatternDraftingEngineTest {
 
 
     @Test
+    fun generatedFrontAndBackDartsDeclareAndSatisfyRigidFoldGeometryForAllBaseModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(
+                garmentId, blouseMeasurements()
+            )
+            listOf("front", "back").forEach { pieceId ->
+                val dart = document.pieces.single { it.id == pieceId }.darts.single()
+                assertTrue("$garmentId/$pieceId must declare a fold direction",
+                    dart.foldDirection != PatternDartFoldDirection.UNSPECIFIED)
+                assertTrue("$garmentId/$pieceId must declare the excess side",
+                    dart.excessSide != PatternDartExcessSide.UNSPECIFIED)
+                assertEquals(
+                    "$garmentId/$pieceId must declare the intended seam treatment",
+                    PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM,
+                    dart.foldMethod
+                )
+
+                val transform = PatternDartFoldTransform.from(dart)
+                val foldedMovingLeg = transform.fold(dart.legEnd)
+                assertEquals(dart.legStart.x, foldedMovingLeg.x, 1e-6)
+                assertEquals(dart.legStart.y, foldedMovingLeg.y, 1e-6)
+                assertEquals(
+                    dart.apex.distanceTo(dart.legEnd),
+                    dart.apex.distanceTo(dart.legStart),
+                    1e-6
+                )
+                val probe = PatternPointCm(3.7, 11.2)
+                val restoredProbe = transform.unfold(transform.fold(probe))
+                assertEquals(probe.x, restoredProbe.x, 1e-6)
+                assertEquals(probe.y, restoredProbe.y, 1e-6)
+            }
+        }
+    }
+
+    @Test
     fun engineRejectsEverySideSpecificMeasurementUntilAsymmetricDraftingExists() {
         val sideSpecificKeys = listOf(
             GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
