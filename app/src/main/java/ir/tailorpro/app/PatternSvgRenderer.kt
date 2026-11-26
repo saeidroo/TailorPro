@@ -102,7 +102,14 @@ object PatternSvgRenderer {
                 }
                 piece.notches.forEach { notch ->
                     val edge = piece.edges.first { it.id == notch.edgeId }
-                    val located = PatternCurveSampler.sampleAtOffset(edge, notch.offsetCm)
+                    val located = PatternCurveSampler.sampleAtArcLengthOffset(
+                        edge,
+                        notch.offsetCm,
+                        absoluteToleranceCm = NOTCH_ARC_LENGTH_TOLERANCE_CM
+                    )
+                    require(located.converged) {
+                        "Cannot place notch ${notch.id}: edge arc-length sampling did not converge"
+                    }
                     val half = NOTCH_LENGTH_CM / 2.0
                     val nx = -located.tangentY * half
                     val ny = located.tangentX * half
@@ -133,4 +140,5 @@ object PatternSvgRenderer {
     const val DEFAULT_MARGIN_CM = 1.0
     const val PIECE_GAP_CM = 3.0
     const val NOTCH_LENGTH_CM = 0.6
+    const val NOTCH_ARC_LENGTH_TOLERANCE_CM = 1e-6
 }
