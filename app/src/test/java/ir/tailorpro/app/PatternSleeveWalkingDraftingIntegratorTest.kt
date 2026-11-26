@@ -5,9 +5,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PatternSleeveWalkingDraftingIntegratorTest {
-    private fun edge(id: String, x: Double) = PatternEdge(
+    private fun edge(id: String, x: Double, lengthCm: Double = 5.0) = PatternEdge(
         id,
-        listOf(PatternSegment.Line(PatternPointCm(x, 0.0), PatternPointCm(x, 5.0)))
+        listOf(PatternSegment.Line(PatternPointCm(x, 0.0), PatternPointCm(x, lengthCm)))
     )
 
     private fun piece(id: String, vararg edges: PatternEdge) = PatternPieceGeometry(
@@ -17,8 +17,8 @@ class PatternSleeveWalkingDraftingIntegratorTest {
     private fun validDocument(): TailorPatternDocument {
         val frontArmhole = edge("front-armhole", 0.0)
         val backArmhole = edge("back-armhole", 10.0)
-        val frontCap = edge("sleeve-cap-front", 20.0)
-        val backCap = edge("sleeve-cap-back", 30.0)
+        val frontCap = edge("sleeve-cap-front", 20.0, 6.75)
+        val backCap = edge("sleeve-cap-back", 30.0, 6.75)
         return TailorPatternDocument(
             id = "walking-orchestrator-test",
             garmentId = "blouse",
@@ -68,6 +68,36 @@ class PatternSleeveWalkingDraftingIntegratorTest {
             result.status
         )
         assertNull(result.document)
+    }
+
+    @Test
+    fun rejectsDraftWhenMeasuredHalfSeamEaseDisagreesWithDocument() {
+        val source = validDocument()
+        val invalid = source.copy(
+            pieces = source.pieces.map { piece ->
+                if (piece.id != "sleeve") piece else piece.copy(
+                    edges = piece.edges.map { edge ->
+                        if (edge.id == "sleeve-cap-back") edge.copy(
+                            segments = listOf(
+                                PatternSegment.Line(
+                                    PatternPointCm(30.0, 0.0),
+                                    PatternPointCm(30.0, 6.0)
+                                )
+                            )
+                        ) else edge
+                    }
+                )
+            }
+        )
+        val result = PatternSleeveWalkingDraftingIntegrator.apply(invalid) { _, _, _ ->
+            throw IllegalStateException("must not start walking with inconsistent seam ease")
+        }
+        assertEquals(
+            PatternSleeveWalkingDraftingIntegrator.Status.INITIAL_SEAM_EASE_MISMATCH,
+            result.status
+        )
+        assertNull(result.document)
+        assertNull(result.walking)
     }
 
     @Test
