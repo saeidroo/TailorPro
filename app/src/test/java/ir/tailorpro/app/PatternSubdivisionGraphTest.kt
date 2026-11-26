@@ -412,7 +412,7 @@ class PatternSubdivisionGraphTest {
             PatternSubdivisionGraphFactory.fromPieceContour(piece)
         }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
-        assertTrue(error?.message?.contains("یونی") == true)
+        assertTrue(error?.message?.contains("یکتا") == true)
     }
 
     @Test
