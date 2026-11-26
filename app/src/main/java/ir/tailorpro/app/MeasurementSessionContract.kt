@@ -125,7 +125,7 @@ object MeasurementSessionValidator {
             if (!observation.valueCm.isFinite() || observation.valueCm <= 0.0 || observation.valueCm > 500.0) {
                 errors += "مقدار هر اندازه باید عدد مثبت و معتبر بر حسب سانتی‌متر باشد."
             }
-            if (MeasurementCatalog.definition(observation.measurementKey).kind != MeasurementValueKind.BODY) {
+            if (!MeasurementCatalog.isBodyMeasurement(observation.measurementKey)) {
                 errors += "ابعاد لباس و کلیدهای قدیمی نمی‌توانند مشاهده اندازه بدن باشند."
             }
             val startLandmark = observation.startLandmarkId
@@ -186,7 +186,7 @@ object MeasurementSessionValidator {
             errors += "برای تأیید جلسه کامل، پروفایل نسخه‌دار و کلیدهای ضروری آن باید مشخص باشند."
         }
         if (requiredKeys.any {
-                MeasurementCatalog.definition(it).kind != MeasurementValueKind.BODY
+                !MeasurementCatalog.isBodyMeasurement(it)
             }) {
             errors += "پروفایل اندازه‌گیری فقط می‌تواند کلیدهای مربوط به بدن را الزامی کند."
         }
@@ -223,7 +223,7 @@ object MeasurementSessionValidator {
     fun validateSnapshotValues(values: Map<GarmentMeasurementKey, Double>): List<String> =
         buildList {
             values.forEach { (key, value) ->
-                if (MeasurementCatalog.definition(key).kind != MeasurementValueKind.BODY) {
+                if (!MeasurementCatalog.isBodyMeasurement(key)) {
                     add("Snapshot اندازه‌گیری فقط می‌تواند شامل اندازه‌های بدن باشد.")
                 }
                 if (!value.isFinite() || value <= 0.0 || value > 500.0) {
