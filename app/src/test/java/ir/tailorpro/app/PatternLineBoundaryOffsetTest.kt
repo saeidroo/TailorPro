@@ -104,6 +104,17 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun rejectsApproximationBudgetSmallerThanClosedBoundaryMinimum() {
+        val rectangle = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0),
+            PatternPointCm(10.0, 8.0), PatternPointCm(0.0, 8.0)
+        ))
+        assertTrue(runCatching {
+            PatternLineBoundaryOffset.offset(rectangle, 1.0, maxApproximationSegments = 2)
+        }.isFailure)
+    }
+
+    @Test
     fun rejectsApproximationWhenSegmentBudgetIsExceeded() {
         val start = PatternPointCm(0.0, 0.0)
         val end = PatternPointCm(10.0, 0.0)
