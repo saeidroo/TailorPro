@@ -1525,6 +1525,9 @@ data class PatternNotchBatchOwnership(
         require(entries.map { it.notchId }.distinct().size == entries.size) {
             "شناسه Notchها در نتیجه گروهی باید یکتا باشد."
         }
+        require(entries.all { it.sourceLocation.edgeId == sourceEdgeId }) {
+            "موقعیت منبع یکی از Notchها به edge دیگری تعلق دارد."
+        }
     }
 }
 
@@ -1558,6 +1561,13 @@ object PatternNotchBatchOwnershipResolver {
         }
         require(piece.edges.none { it.id != sourceEdgeId && it.id in outputIds }) {
             "شناسه یکی از لبه‌های خروجی با لبه دیگری از قطعه تداخل دارد."
+        }
+        val expectedSplit = PatternEdgeIntervalOperations.splitBetween(
+            sourceEdge, first, second,
+            split.before.id, split.interval.id, split.after.id
+        )
+        require(split == expectedSplit) {
+            "هندسه تقسیم با edge منبع و anchorهای اعلام‌شده مطابقت ندارد."
         }
 
         val duplicateNotchIds = piece.notches.groupBy { it.id }
