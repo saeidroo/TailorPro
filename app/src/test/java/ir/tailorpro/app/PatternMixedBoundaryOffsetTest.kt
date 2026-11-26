@@ -1120,4 +1120,33 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(outer.budgetExhausted)
     }
 
+
+    @Test
+    fun analyticOffsetDerivativeMatchesFiniteDifferenceOnBothSides() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 2.0),
+            PatternPointCm(3.0, 2.0),
+            PatternPointCm(4.0, 0.5)
+        )
+        val allowance = 0.35
+        val t = 0.37
+        val h = 1e-6
+        listOf(-1.0, 1.0).forEach { side ->
+            val before = PatternCubicOffsetSampler.offsetPointAt(
+                curve, allowance, side, t - h
+            )
+            val after = PatternCubicOffsetSampler.offsetPointAt(
+                curve, allowance, side, t + h
+            )
+            val numericalX = (after.x - before.x) / (2.0 * h)
+            val numericalY = (after.y - before.y) / (2.0 * h)
+            val analytic = PatternCubicOffsetSampler.offsetDerivativeAt(
+                curve, allowance, side, t
+            )
+            assertEquals(numericalX, analytic.first, 1e-5)
+            assertEquals(numericalY, analytic.second, 1e-5)
+        }
+    }
+
 }
