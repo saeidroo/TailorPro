@@ -40,6 +40,31 @@ class PatternDocumentJsonCodecTest {
         )
     }
 
+
+    @Test
+    fun databaseRecordValidationAcceptsVersionTwoAndChecksRevisionAndGarment() {
+        val document = sampleDocument()
+        val json = PatternDocumentJsonCodec.toJson(document)
+
+        PatternDocumentJsonCodec.validateForRecord(json, "db-row-1", document.garmentId, document.revision)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun databaseRecordValidationRejectsRevisionMismatch() {
+        val document = sampleDocument()
+        PatternDocumentJsonCodec.validateForRecord(
+            PatternDocumentJsonCodec.toJson(document), "db-row-1", document.garmentId, document.revision + 1
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun databaseRecordValidationRejectsGarmentMismatch() {
+        val document = sampleDocument()
+        PatternDocumentJsonCodec.validateForRecord(
+            PatternDocumentJsonCodec.toJson(document), "db-row-1", "w_shirt", document.revision
+        )
+    }
+
     private fun sampleDocument(): TailorPatternDocument {
         fun rectangle(id: String, offset: Double): PatternPieceGeometry {
             val a = PatternPointCm(offset, 0.0)
