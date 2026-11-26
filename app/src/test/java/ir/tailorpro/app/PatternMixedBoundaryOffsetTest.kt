@@ -107,4 +107,40 @@ class PatternMixedBoundaryOffsetTest {
             PatternMixedBoundaryOffset.offset(piece, allowanceCm = 0.5)
         }.isFailure)
     }
+
+    @Test
+    fun rejectsNonFiniteCubicControlPointBeforeSampling() {
+        val piece = roundedCornerPiece().let { original ->
+            val changed = original.edges.toMutableList()
+            changed[1] = PatternEdge(
+                "invalid-cubic",
+                listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(8.0, 0.0),
+                    PatternPointCm(Double.NaN, 0.0),
+                    PatternPointCm(10.0, 1.0),
+                    PatternPointCm(10.0, 2.0)
+                )),
+                0.5
+            )
+            original.copy(edges = changed)
+        }
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(piece, allowanceCm = 0.5)
+        }.isFailure)
+    }
+
+    @Test
+    fun rejectsInvalidCurveSamplingConfiguration() {
+        val piece = roundedCornerPiece()
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(piece, 0.5, curveToleranceCm = Double.NaN)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(piece, 0.5, maxSubdivisionDepth = 0)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(piece, 0.5, maxSegments = 1)
+        }.isFailure)
+    }
+
 }
