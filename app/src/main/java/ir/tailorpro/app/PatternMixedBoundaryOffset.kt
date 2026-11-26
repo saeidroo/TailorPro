@@ -90,6 +90,29 @@ internal object PatternBoundaryValidation {
         fun on(a: PatternPointCm, b: PatternPointCm, p: PatternPointCm) =
             p.x >= minOf(a.x, b.x) - tolerance && p.x <= maxOf(a.x, b.x) + tolerance &&
                 p.y >= minOf(a.y, b.y) - tolerance && p.y <= maxOf(a.y, b.y) + tolerance
+        // Reject zero-length edges and adjacent edges that reverse over one
+        // another. Adjacent pairs are intentionally skipped by the general
+        // intersection loop below, so this local test is required for a
+        // genuinely simple polygon.
+        for (i in points.indices) {
+            val previous = points[(i - 1 + points.size) % points.size]
+            val vertex = points[i]
+            val next = points[(i + 1) % points.size]
+            val incoming = V(previous.x - vertex.x, previous.y - vertex.y)
+            val outgoing = V(next.x - vertex.x, next.y - vertex.y)
+            val incomingLength = incoming.length()
+            val outgoingLength = outgoing.length()
+            require(incomingLength.isFinite() && outgoingLength.isFinite() &&
+                incomingLength > tolerance && outgoingLength > tolerance) {
+                "مرز Offset شده ضلع با طول صفر یا نامعتبر دارد."
+            }
+            val localEpsilon = tolerance * maxOf(tolerance, incomingLength, outgoingLength)
+            val collinear = abs(incoming.cross(outgoing)) <= localEpsilon
+            val overlaps = incoming.dot(outgoing) > tolerance * tolerance
+            require(!(collinear && overlaps)) {
+                "دو ضلع مجاور مرز روی یکدیگر برگشته و هم‌پوشانی دارند."
+            }
+        }
         for (i in points.indices) for (j in i + 1 until points.size) {
             if (j == i + 1 || (i == 0 && j == points.lastIndex)) continue
             val a = points[i]; val b = points[(i + 1) % points.size]
