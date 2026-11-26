@@ -124,9 +124,11 @@ object PatternMixedBoundaryOffset {
         val offsetSampleBudget = maxSegments + segments.count {
             it is PatternSegment.CubicBezier
         }
+        val offsetParameters = ArrayList<List<Double>>(segments.size)
         val offsetPaths = segments.map { segment ->
             when (segment) {
                 is PatternSegment.Line -> {
+                    offsetParameters += listOf(0.0, 1.0)
                     val d = vector(segment.start, segment.end)
                     val length = d.length()
                     require(length.isFinite() && length > toleranceCm) { "قطعه خطی طول معتبر ندارد." }
@@ -144,6 +146,7 @@ object PatternMixedBoundaryOffset {
                     )
                     require(sampled.points.size in 2..remainingOffsetSamples)
                     maxDeviation = maxOf(maxDeviation, sampled.maxSampledOffsetDeviationCm)
+                    offsetParameters += sampled.parameters
                     sampled.points.also {
                         totalOffsetSamples += it.size
                         require(totalOffsetSamples <= offsetSampleBudget) {
@@ -187,10 +190,33 @@ object PatternMixedBoundaryOffset {
             val end = aPath.last()
             val start = bPath.first()
             val originalVertex = a.end
-            // اتصال دو منحنی به حل‌گر مستقل نیاز دارد؛ تقاطع مماس‌های نمونه‌ای
-            // به‌تنهایی برای این حالت تضمین هندسی کافی ایجاد نمی‌کند.
-            require(!(a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier)) {
-                "اتصال غیرمماس منحنی-منحنی تا زمان پیاده‌سازی حل‌گر اختصاصی پشتیبانی نمی‌شود."
+            if (a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier) {
+                val intersection = PatternCubicOffsetJoinSolver.solve(
+                    a, b,
+                    allowanceCm = allowanceCm,
+                    firstSide = side,
+                    secondSide = side,
+                    initialFirstT = 1.0,
+                    initialSecondT = 0.0,
+                    toleranceCm = minOf(toleranceCm, 1e-7)
+                )
+                val firstPrefix = aPath.zip(offsetParameters[i])
+                    .filter { it.second <= intersection.firstT }
+                    .map { it.first }
+                    .toMutableList()
+                val secondSuffix = bPath.zip(offsetParameters[next])
+                    .filter { it.second >= intersection.secondT }
+                    .map { it.first }
+                    .toMutableList()
+                require(firstPrefix.size >= 2 && secondSuffix.size >= 2) {
+                    "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
+                }
+                firstPrefix[firstPrefix.lastIndex] = intersection.point
+                secondSuffix[0] = intersection.point
+                (offsetPaths as MutableList<List<PatternPointCm>>)[i] = firstPrefix
+                (offsetPaths as MutableList<List<PatternPointCm>>)[next] = secondSuffix
+                joins += listOf(intersection.point)
+                continue
             }
             val da = endpointDirection(a, atEnd = true)
             val db = endpointDirection(b, atEnd = false)
