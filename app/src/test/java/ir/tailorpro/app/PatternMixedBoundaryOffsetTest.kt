@@ -736,4 +736,63 @@ class PatternMixedBoundaryOffsetTest {
         }
     }
 
+
+    @Test
+    fun cubicOffsetJoinSolverConvergesForResolvableNearTangentCurves() {
+        val angle = 1e-7
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(4.0 / 3.0, 0.0),
+            PatternPointCm(2.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -angle),
+            PatternPointCm(2.0 / 3.0, -angle / 3.0),
+            PatternPointCm(4.0 / 3.0, angle / 3.0),
+            PatternPointCm(2.0, angle)
+        )
+        val result = PatternCubicOffsetJoinSolver.solve(
+            first, second,
+            allowanceCm = 0.0,
+            firstSide = 1.0,
+            secondSide = 1.0,
+            initialFirstT = 0.4,
+            initialSecondT = 0.6,
+            toleranceCm = 1e-10
+        )
+        assertEquals(0.5, result.firstT, 1e-7)
+        assertEquals(0.5, result.secondT, 1e-7)
+        assertTrue(result.residualCm <= 1e-10)
+        assertTrue(result.point.distanceTo(PatternPointCm(1.0, 0.0)) <= 1e-10)
+    }
+
+    @Test
+    fun cubicOffsetJoinSolverRejectsNumericallySingularNearTangentCurves() {
+        val angle = 1e-12
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(4.0 / 3.0, 0.0),
+            PatternPointCm(2.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -angle),
+            PatternPointCm(2.0 / 3.0, -angle / 3.0),
+            PatternPointCm(4.0 / 3.0, angle / 3.0),
+            PatternPointCm(2.0, angle)
+        )
+        assertTrue(runCatching {
+            PatternCubicOffsetJoinSolver.solve(
+                first, second,
+                allowanceCm = 0.0,
+                firstSide = 1.0,
+                secondSide = 1.0,
+                initialFirstT = 0.4,
+                initialSecondT = 0.6,
+                toleranceCm = 1e-15
+            )
+        }.isFailure)
+    }
+
 }
