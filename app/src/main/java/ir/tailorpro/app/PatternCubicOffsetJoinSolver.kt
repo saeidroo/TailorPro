@@ -19,7 +19,7 @@ internal object PatternCubicOffsetJoinSolver {
         val iterations: Int
     )
 
-    fun solve(
+    fun solveCandidates(
         first: PatternSegment.CubicBezier,
         second: PatternSegment.CubicBezier,
         allowanceCm: Double,
@@ -30,7 +30,7 @@ internal object PatternCubicOffsetJoinSolver {
         toleranceCm: Double = 1e-7,
         maxIterations: Int = 32,
         singularityTolerance: Double = 1e-10
-    ): Intersection {
+    ): List<Intersection> {
         // Validate caller configuration before trying seeds. Otherwise a bad
         // allowance/tolerance could be swallowed as an ordinary failed basin.
         require(allowanceCm.isFinite() && allowanceCm >= 0.0) {
@@ -77,14 +77,30 @@ internal object PatternCubicOffsetJoinSolver {
         // merge two genuine intersections of tightly spaced cubic curves.
         // Repeated discoveries are harmless; the candidate set is bounded by
         // the deterministic seed count.
-        return candidates.minWithOrNull(
+        return candidates.sortedWith(
             compareBy<Intersection> {
                 abs(it.firstT - initialFirstT) + abs(it.secondT - initialSecondT)
             }.thenByDescending { it.firstT }
                 .thenBy { it.secondT }
                 .thenBy { it.residualCm }
-        )!!
+        )
     }
+
+    fun solve(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        allowanceCm: Double,
+        firstSide: Double,
+        secondSide: Double,
+        initialFirstT: Double = 1.0,
+        initialSecondT: Double = 0.0,
+        toleranceCm: Double = 1e-7,
+        maxIterations: Int = 32,
+        singularityTolerance: Double = 1e-10
+    ): Intersection = solveCandidates(
+        first, second, allowanceCm, firstSide, secondSide,
+        initialFirstT, initialSecondT, toleranceCm, maxIterations, singularityTolerance
+    ).first()
 
     private fun solveFromSeed(
         first: PatternSegment.CubicBezier,
