@@ -214,8 +214,8 @@ object PatternMixedBoundaryOffset {
                     }
                     PatternLineBoundaryOffset.JoinStyle.BEVEL -> listOf(end, start)
                     PatternLineBoundaryOffset.JoinStyle.ROUND ->
-                        roundJoin(originalVertex, previousNormal, currentNormal, allowanceCm,
-                            side, maxRoundStepDegrees, end, start)
+                        roundJoin(originalVertex, allowanceCm, side,
+                            maxRoundStepDegrees, end, start)
                 }
             }
             joins += joinPoints
@@ -242,19 +242,26 @@ object PatternMixedBoundaryOffset {
         return Result(compact + compact.first(), resultArea, maxDeviation)
     }
 
-    /** اتصال گرد فقط برای گوشه محدب خط-خط؛ گوشه مقعر از تقاطع محدود استفاده می‌کند. */
+    /** قوس گرد با شعاع واقعی زاپاس و شعاع‌های استخراج‌شده از نقاط انتهایی Offset. */
     private fun roundJoin(
         vertex: PatternPointCm,
-        previousNormal: V,
-        currentNormal: V,
         radius: Double,
         orientationSign: Double,
         maxStepDegrees: Double,
         exactStart: PatternPointCm,
         exactEnd: PatternPointCm
     ): List<PatternPointCm> {
-        val start = kotlin.math.atan2(previousNormal.y, previousNormal.x)
-        val end = kotlin.math.atan2(currentNormal.y, currentNormal.x)
+        val startVector = vector(vertex, exactStart)
+        val endVector = vector(vertex, exactEnd)
+        val startRadius = startVector.length()
+        val endRadius = endVector.length()
+        val radialTolerance = maxOf(1e-8, radius * 1e-6)
+        require(abs(startRadius - radius) <= radialTolerance &&
+            abs(endRadius - radius) <= radialTolerance) {
+            "نقاط اتصال برای قوس گرد روی شعاع زاپاس قرار ندارند."
+        }
+        val start = kotlin.math.atan2(startVector.y, startVector.x)
+        val end = kotlin.math.atan2(endVector.y, endVector.x)
         var sweep = end - start
         if (orientationSign > 0.0) {
             while (sweep <= 0.0) sweep += 2.0 * Math.PI
