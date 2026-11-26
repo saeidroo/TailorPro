@@ -4,12 +4,12 @@ A professional, offline-first Android workspace for tailoring: customer measurem
 
 **Current status:** The Android/Kotlin/Compose foundation is on `setup/android-foundation`. The repository contains preliminary pattern-geometry components and tests, including curve sampling/arc-length estimation and a conservative subset of sleeve-walking contact solving. These are not yet a production-certified drafting system.
 
-The active engineering scope is deliberately limited to completing the measurement system and three native women's blocks:
+**Active priority:** complete and validate the native pattern-making engine before unrelated app sections. The first acceptance scope remains the three pilot women's blocks:
 - `w_blouse`
 - `w_shirt`
 - `w_tunic`
 
-All measurements use centimetres. Broader women's, men's, and children's support remains an architectural goal, but unrelated feature work is deferred until the current measurement and block acceptance criteria are met.
+All measurements use centimetres. The current code is still a preliminary prototype; completing a geometry primitive or adding a unit test does not certify a complete block. Broader women's, men's, and children's support remains an architectural goal and is deferred until the pattern engine's pilot blocks pass source-traceable geometry, seam, fit, and test acceptance.
 
 See [README.fa.md](README.fa.md) for the Persian project overview and [the measurement/geometry acceptance contract](docs/pattern/measurement-and-geometry-acceptance-contract-fa.md) for the current technical decisions and implementation-status boundaries.
 
