@@ -995,7 +995,7 @@ class PatternSubdivisionGraphTest {
             notches = listOf(PatternNotch("ambiguous", source.id, 20.0 + 1e-11))
         )
         val feature = PatternSubdivisionDartFeatureResolver.resolve(
-            piece, PatternSubdivisionGraphFactory.fromPieceContour(piece), piece.darts.single().id
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
         )
         val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
             feature, twoFaceCutGraphForFoldPlan(), "left", "right",
@@ -1013,6 +1013,15 @@ class PatternSubdivisionGraphTest {
             )
         }.exceptionOrNull()
         assertTrue(missingDartError is IllegalArgumentException)
+
+        val wrongPieceError = runCatching {
+            PatternSubdivisionNotchRemappingPlanResolver.resolve(
+                piece.copy(id = "different-piece"), foldPlan,
+                PatternSubdivisionNotchSplitRequest(source.id, first, second, split)
+            )
+        }.exceptionOrNull()
+        assertTrue(wrongPieceError is IllegalArgumentException)
+        assertTrue(wrongPieceError?.message?.contains("قطعهٔ دیگری") == true)
 
         val ambiguousError = runCatching {
             PatternSubdivisionNotchRemappingPlanResolver.resolve(
