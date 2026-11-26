@@ -909,6 +909,57 @@ object PatternSubdivisionGrainlineOwnershipResolver {
     }
 }
 
+
+/** طرح مالکیت یک خط داخلی چندنقطه‌ای روی یک Face مشخص. */
+data class PatternSubdivisionInternalLineOwnershipPlan(
+    val pieceId: String,
+    val dartId: String,
+    val internalLineId: String,
+    val ownerFaceId: String,
+    val segmentCount: Int
+)
+
+/**
+ * هر قطعهٔ خط داخلی را مستقل با resolver محافظه‌کار Grainline کنترل می‌کند.
+ * فقط polyline خطی پذیرفته می‌شود؛ مسیرهای منحنی در resolver جداگانه بررسی خواهند شد.
+ */
+object PatternSubdivisionInternalLineOwnershipResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        foldPlan: PatternSubdivisionDartFoldRegionPlan,
+        graph: PatternSubdivisionGraph,
+        internalLineId: String,
+        ownerFaceId: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionInternalLineOwnershipPlan {
+        require(piece.id == foldPlan.pieceId) {
+            "طرح تا و خط داخلی باید متعلق به یک قطعه باشند."
+        }
+        val line = piece.internalLines.singleOrNull { it.id == internalLineId }
+            ?: throw IllegalArgumentException("خط داخلی یکتا با شناسهٔ موردنظر پیدا نشد.")
+        require(line.points.size >= 2) { "خط داخلی باید حداقل دو نقطه داشته باشد." }
+        require(line.points.all { it.isFinite() }) { "مختصات خط داخلی باید محدود و معتبر باشند." }
+        line.points.zipWithNext().forEachIndexed { index, (start, end) ->
+            require(start.distanceTo(end) > toleranceCm) {
+                "قطعهٔ شمارهٔ $index از خط داخلی طول معتبر ندارد."
+            }
+            val temporaryPiece = piece.copy(
+                grainline = PatternGrainline(start = start, end = end)
+            )
+            PatternSubdivisionGrainlineOwnershipResolver.resolve(
+                temporaryPiece, foldPlan, graph, ownerFaceId, toleranceCm
+            )
+        }
+        return PatternSubdivisionInternalLineOwnershipPlan(
+            pieceId = piece.id,
+            dartId = foldPlan.dartId,
+            internalLineId = line.id,
+            ownerFaceId = ownerFaceId,
+            segmentCount = line.points.size - 1
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
