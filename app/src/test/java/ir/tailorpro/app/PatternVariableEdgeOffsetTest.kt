@@ -85,6 +85,20 @@ class PatternVariableEdgeOffsetTest {
     }
 
     @Test
+    fun rejectsTangentTurnLimitsOutsideSupportedRange() {
+        val input = rectangle()
+        assertTrue(runCatching {
+            PatternVariableEdgeOffset.offset(input, maxTangentTurnDegrees = 0.0)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternVariableEdgeOffset.offset(input, maxTangentTurnDegrees = 90.0001)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternVariableEdgeOffset.offset(input, maxTangentTurnDegrees = Double.NaN)
+        }.isFailure)
+    }
+
+    @Test
     fun tighterTangentTurnLimitProducesDenserVariableOffsetSampling() {
         val input = rectangle()
         val top = input.edges[2].copy(
