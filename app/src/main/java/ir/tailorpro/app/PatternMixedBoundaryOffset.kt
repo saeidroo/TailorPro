@@ -184,32 +184,39 @@ object PatternMixedBoundaryOffset {
             val da = endpointDirection(aPath, atEnd = true)
             val db = endpointDirection(bPath, atEnd = false)
             val denominator = da.cross(db)
-            require(abs(denominator) > 1e-12 * da.length() * db.length()) {
-                "مماس‌های مجاور موازی یا تقریباً موازی‌اند؛ اتصال ایمن ممکن نیست."
-            }
-            val t = vector(end, start).cross(db) / denominator
-            val intersection = point(end, da * t)
-            require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
-            val turn = da.cross(db)
-            val convex = turn * side > 0.0
-            val previousNormal = V(side * da.y / da.length(), -side * da.x / da.length())
-            val currentNormal = V(side * db.y / db.length(), -side * db.x / db.length())
-            val exceedsMiterLimit =
-                intersection.distanceTo(originalVertex) > allowanceCm * miterLimit + toleranceCm
-            val joinPoints = if (!convex) {
-                require(!exceedsMiterLimit) {
-                    "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
+            val parallelTolerance = 1e-12 * da.length() * db.length()
+            val joinPoints = if (abs(denominator) <= parallelTolerance) {
+                // در اتصال مماسی هم‌جهت، دو Offset باید به یک نقطه برسند؛
+                // تقاطع دو خط موازی وجود ندارد و ساختن miter در اینجا اشتباه است.
+                require(da.dot(db) > 0.0 && end.distanceTo(start) <= toleranceCm) {
+                    "مماس‌های موازی در اتصال به هم نمی‌رسند؛ اتصال ایمن ممکن نیست."
                 }
-                listOf(intersection)
-            } else when (joinStyle) {
-                PatternLineBoundaryOffset.JoinStyle.MITER -> {
-                    require(!exceedsMiterLimit) { "اتصال miter از حد مجاز عبور می‌کند." }
+                listOf(PatternPointCm((end.x + start.x) / 2.0, (end.y + start.y) / 2.0))
+            } else {
+                val t = vector(end, start).cross(db) / denominator
+                val intersection = point(end, da * t)
+                require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
+                val turn = da.cross(db)
+                val convex = turn * side > 0.0
+                val previousNormal = V(side * da.y / da.length(), -side * da.x / da.length())
+                val currentNormal = V(side * db.y / db.length(), -side * db.x / db.length())
+                val exceedsMiterLimit =
+                    intersection.distanceTo(originalVertex) > allowanceCm * miterLimit + toleranceCm
+                if (!convex) {
+                    require(!exceedsMiterLimit) {
+                        "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
+                    }
                     listOf(intersection)
+                } else when (joinStyle) {
+                    PatternLineBoundaryOffset.JoinStyle.MITER -> {
+                        require(!exceedsMiterLimit) { "اتصال miter از حد مجاز عبور می‌کند." }
+                        listOf(intersection)
+                    }
+                    PatternLineBoundaryOffset.JoinStyle.BEVEL -> listOf(end, start)
+                    PatternLineBoundaryOffset.JoinStyle.ROUND ->
+                        roundJoin(originalVertex, previousNormal, currentNormal, allowanceCm,
+                            side, maxRoundStepDegrees, end, start)
                 }
-                PatternLineBoundaryOffset.JoinStyle.BEVEL -> listOf(end, start)
-                PatternLineBoundaryOffset.JoinStyle.ROUND ->
-                    roundJoin(originalVertex, previousNormal, currentNormal, allowanceCm,
-                        side, maxRoundStepDegrees, end, start)
             }
             joins += joinPoints
         }
