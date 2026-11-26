@@ -105,10 +105,9 @@ object PatternSleeveWalkingAngleSearchResolver {
             val armholeAdvance = step.armholeProgressCm!! - request.state.armholeProgressCm
             val sleeveError = abs(sleeveAdvance - request.targetSleeveAdvanceCm)
             val armholeError = abs(armholeAdvance - request.targetArmholeAdvanceCm)
-            if (sleeveError > request.sleeveAdvanceToleranceCm ||
-                armholeError > request.armholeAdvanceToleranceCm
-            ) return
-
+            // Keep the closest valid geometric candidate even when it is outside
+            // the requested tolerance. Refinement must be able to converge
+            // toward a narrow feasible interval that coarse samples miss.
             val score = max(
                 sleeveError / request.sleeveAdvanceToleranceCm,
                 armholeError / request.armholeAdvanceToleranceCm
@@ -116,7 +115,7 @@ object PatternSleeveWalkingAngleSearchResolver {
             if (score < bestScore) {
                 bestScore = score
                 best = Result(
-                    status = Status.FOUND,
+                    status = Status.NO_FEASIBLE_STEP,
                     selectedDeltaRadians = delta,
                     stepResult = step,
                     sleeveAdvanceErrorCm = sleeveError,
@@ -147,9 +146,14 @@ object PatternSleeveWalkingAngleSearchResolver {
             }
         }
 
-        return best?.copy(evaluations = evaluations) ?: Result(
-            status = Status.NO_FEASIBLE_STEP,
-            evaluations = evaluations
-        )
+        val candidate = best
+        val withinTolerance = candidate != null &&
+            candidate.sleeveAdvanceErrorCm!! <= request.sleeveAdvanceToleranceCm &&
+            candidate.armholeAdvanceErrorCm!! <= request.armholeAdvanceToleranceCm
+        return if (withinTolerance) {
+            candidate!!.copy(status = Status.FOUND, evaluations = evaluations)
+        } else {
+            Result(Status.NO_FEASIBLE_STEP, evaluations = evaluations)
+        }
     }
 }
