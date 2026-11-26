@@ -91,7 +91,7 @@ internal object PatternCubicOffsetSampler {
             "انحنای منحنی از محدوده محاسبات پایدار خارج است."
         }
         // مشتق Offset برابر v * (1 - allowance * side * curvature) * T است.
-        val offsetScale = 1.0 - allowanceCm * side * curvature
+        val offsetScale = 1.0 + allowanceCm * side * curvature
         require(offsetScale.isFinite()) {
             "ضریب انحنای Offset از محدوده عددی خارج است."
         }
