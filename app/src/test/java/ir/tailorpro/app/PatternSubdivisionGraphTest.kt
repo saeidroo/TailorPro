@@ -451,6 +451,60 @@ class PatternSubdivisionGraphTest {
     }
 
 
+
+    @Test
+    fun resolvesDartAnchorsAgainstInternalBezierPathGuide() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val p2 = PatternPointCm(10.0, 10.0)
+        val p3 = PatternPointCm(0.0, 10.0)
+        val guideSegment = PatternSegment.CubicBezier(
+            PatternPointCm(2.0, 5.0),
+            PatternPointCm(3.0, 5.0),
+            PatternPointCm(7.0, 5.0),
+            PatternPointCm(8.0, 5.0)
+        )
+        val legStart = PatternSegmentOperations.splitAt(guideSegment, 0.25).splitPoint
+        val legEnd = PatternSegmentOperations.splitAt(guideSegment, 0.75).splitPoint
+        val piece = PatternPieceGeometry(
+            id = "path-dart-block",
+            title = "Path dart",
+            edges = listOf(
+                PatternEdge("top", listOf(PatternSegment.Line(p0, p1))),
+                PatternEdge("right", listOf(PatternSegment.Line(p1, p2))),
+                PatternEdge("bottom", listOf(PatternSegment.Line(p2, p3))),
+                PatternEdge("left", listOf(PatternSegment.Line(p3, p0)))
+            ),
+            darts = listOf(
+                PatternDart(
+                    id = "path-dart",
+                    apex = PatternPointCm(5.0, 2.0),
+                    legStart = legStart,
+                    legEnd = legEnd,
+                    internalPathAnchors = PatternDartInternalPathAnchorPair(
+                        legStart = PatternInternalPathAnchor("dart-path", 0, 0.25),
+                        legEnd = PatternInternalPathAnchor("dart-path", 0, 0.75)
+                    )
+                )
+            ),
+            internalPaths = listOf(PatternInternalPath("dart-path", listOf(guideSegment))),
+            label = PatternLabel("Path")
+        )
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(piece)
+
+        val resolved = PatternSubdivisionDartGuideAnchorResolver.resolve(
+            piece = piece,
+            graph = graph,
+            dartId = "path-dart"
+        )
+
+        assertTrue(resolved.legStart.guideId == "internal-path:dart-path")
+        assertTrue(resolved.legEnd.guideId == "internal-path:dart-path")
+        assertTrue(resolved.legStart.point.distanceTo(legStart) < 1e-7)
+        assertTrue(resolved.legEnd.point.distanceTo(legEnd) < 1e-7)
+    }
+
+
     @Test
     fun rejectsZeroAreaFace() {
         val graph = squareGraph()
