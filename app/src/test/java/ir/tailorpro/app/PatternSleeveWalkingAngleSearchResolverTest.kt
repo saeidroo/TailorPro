@@ -67,6 +67,48 @@ class PatternSleeveWalkingAngleSearchResolverTest {
     }
 
     @Test
+    fun findsNarrowContactWindowWhenNoCoarseAngleIsFeasible() {
+        val sleeve = listOf(line(1.0, 0.0, 4.0, 0.0))
+        val armhole = listOf(line(1.44, 1.5, 1.47, 1.5))
+        val initial = state()
+        val expectedAngle = 0.8
+        val sampled = PatternSleeveWalkingStepResolver.resolve(
+            PatternSleeveWalkingStepResolver.Request(
+                state = initial,
+                sleeveCapPath = sleeve,
+                armholePath = armhole,
+                armholeTransform = PatternRigidTransform2D(),
+                proposedDeltaRadians = expectedAngle
+            )
+        )
+        assertEquals(PatternSleeveWalkingStepResolver.Status.ACCEPTED, sampled.status)
+        val sleeveAdvance = sampled.sleeveProgressCm!! - initial.sleeveProgressCm
+        val armholeAdvance = sampled.armholeProgressCm!! - initial.armholeProgressCm
+
+        val result = PatternSleeveWalkingAngleSearchResolver.resolve(
+            PatternSleeveWalkingAngleSearchResolver.Request(
+                state = initial,
+                sleeveCapPath = sleeve,
+                armholePath = armhole,
+                armholeTransform = PatternRigidTransform2D(),
+                minimumDeltaRadians = 0.7,
+                maximumDeltaRadians = 0.9,
+                angularStepRadians = 0.2,
+                targetSleeveAdvanceCm = sleeveAdvance,
+                targetArmholeAdvanceCm = armholeAdvance,
+                sleeveAdvanceToleranceCm = 1e-6,
+                armholeAdvanceToleranceCm = 1e-6,
+                maximumEvaluations = 8,
+                refinementLevels = 1
+            )
+        )
+
+        assertEquals(PatternSleeveWalkingAngleSearchResolver.Status.FOUND, result.status)
+        assertEquals(expectedAngle, result.selectedDeltaRadians!!, 1e-9)
+        assertTrue(result.evaluations >= 3)
+    }
+
+    @Test
     fun rejectsRefinementDepthOutsideSupportedBound() {
         val result = PatternSleeveWalkingAngleSearchResolver.resolve(
             PatternSleeveWalkingAngleSearchResolver.Request(
