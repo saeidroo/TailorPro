@@ -2441,6 +2441,59 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun patternDocumentRejectsDisconnectedOrDuplicateInternalCurvedPaths() {
+        val a = PatternPointCm(0.0, 0.0)
+        val b = PatternPointCm(10.0, 0.0)
+        val c = PatternPointCm(10.0, 10.0)
+        val triangle = listOf(
+            PatternEdge("e1", listOf(PatternSegment.Line(a, b))),
+            PatternEdge("e2", listOf(PatternSegment.Line(b, c))),
+            PatternEdge("e3", listOf(PatternSegment.Line(c, a)))
+        )
+        val disconnected = PatternInternalPath(
+            "waist-left",
+            listOf(
+                PatternSegment.Line(PatternPointCm(1.0, 1.0), PatternPointCm(3.0, 1.0)),
+                PatternSegment.Line(PatternPointCm(4.0, 1.0), PatternPointCm(6.0, 1.0))
+            )
+        )
+        val basePiece = PatternPieceGeometry(
+            id = "front",
+            title = "پیش",
+            edges = triangle,
+            label = PatternLabel("آزمون")
+        )
+        val disconnectedDocument = TailorPatternDocument(
+            id = "test-disconnected",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(basePiece.copy(internalPaths = listOf(disconnected)))
+        )
+        assertTrue(disconnectedDocument.validate().any {
+            it.contains("قطعات مسیر داخلی waist-left")
+        })
+
+        val first = PatternInternalPath(
+            "duplicate",
+            listOf(PatternSegment.Line(PatternPointCm(1.0, 1.0), PatternPointCm(3.0, 1.0)))
+        )
+        val second = first.copy(
+            segments = listOf(PatternSegment.Line(PatternPointCm(3.0, 1.0), PatternPointCm(5.0, 1.0)))
+        )
+        val duplicateDocument = TailorPatternDocument(
+            id = "test-duplicate",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(basePiece.copy(internalPaths = listOf(first, second)))
+        )
+        assertTrue(duplicateDocument.validate().any {
+            it.contains("شناسه مسیرهای داخلی")
+        })
+    }
+
+    @Test
     fun realBackDraftWaistDartLegsResolveToExplicitInternalLineAnchorsForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
