@@ -85,6 +85,27 @@ class PatternVariableEdgeOffsetTest {
     }
 
     @Test
+    fun tighterTangentTurnLimitProducesDenserVariableOffsetSampling() {
+        val input = rectangle()
+        val top = input.edges[2].copy(
+            segments = listOf(PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 8.0), PatternPointCm(8.0, 11.0),
+                PatternPointCm(2.0, 11.0), PatternPointCm(0.0, 8.0)
+            )),
+            seamAllowanceCm = 0.75
+        )
+        val changed = input.copy(edges = input.edges.toMutableList().also { it[2] = top })
+        val coarse = PatternVariableEdgeOffset.offset(
+            changed, curveToleranceCm = 10.0, maxTangentTurnDegrees = 90.0
+        )
+        val fine = PatternVariableEdgeOffset.offset(
+            changed, curveToleranceCm = 10.0, maxTangentTurnDegrees = 5.0
+        )
+        assertTrue(fine.boundary.size > coarse.boundary.size)
+        assertTrue(fine.boundary.all { it.isFinite() })
+    }
+
+    @Test
     fun rejectsCurveWhenApproximationSegmentBudgetIsTooSmall() {
         val input = rectangle()
         val top = input.edges[2].copy(segments = listOf(PatternSegment.CubicBezier(
