@@ -96,4 +96,35 @@ class PatternVariableEdgeOffsetTest {
             PatternVariableEdgeOffset.offset(changed, curveToleranceCm = 0.001, maxApproximationSegments = 4)
         }.isFailure)
     }
+
+    @Test
+    fun uniformPerEdgeAllowanceMatchesUniformOffsetForRectangle() {
+        val input = withAllowances(rectangle(), listOf(1.25, 1.25, 1.25, 1.25))
+        val variable = PatternVariableEdgeOffset.offset(input)
+        val uniform = PatternLineBoundaryOffset.offset(input, allowanceCm = 1.25)
+        assertEquals(uniform.boundary, variable.boundary)
+        assertEquals(uniform.signedAreaCm2, variable.signedAreaCm2, 1e-9)
+    }
+
+    @Test
+    fun rejectsSelfIntersectingInputBoundary() {
+        val points = listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 10.0),
+            PatternPointCm(0.0, 10.0), PatternPointCm(10.0, 0.0)
+        )
+        val edges = points.indices.map { i ->
+            PatternEdge("cross-$i", listOf(PatternSegment.Line(points[i], points[(i + 1) % points.size])), 0.5)
+        }
+        val bowTie = PatternPieceGeometry("bow-tie", "مرز خودمتقاطع", edges, label = PatternLabel("آزمون"))
+        assertTrue(runCatching { PatternVariableEdgeOffset.offset(bowTie) }.isFailure)
+    }
+
+    @Test
+    fun rejectsDuplicateEdgeIdentifiers() {
+        val input = rectangle()
+        val duplicate = input.copy(edges = input.edges.mapIndexed { index, edge ->
+            if (index == 1) edge.copy(id = input.edges.first().id) else edge
+        })
+        assertTrue(runCatching { PatternVariableEdgeOffset.offset(duplicate) }.isFailure)
+    }
 }
