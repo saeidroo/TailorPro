@@ -525,13 +525,8 @@ class PatternDraftingEngineTest {
         val frontDart = front.darts.single()
         val backDart = back.darts.single()
 
-        // جلوی الگو به خط P وصل می‌شود؛ پشت طبق شکل ۸ از B–J افقی
-        // و سپس از J–M با مربع‌کردن ۳/۱۶ اینچ ساخته می‌شود.
-        val frontYAt = frontWaistline.first().y +
-            (frontWaistline.last().y - frontWaistline.first().y) *
-            (frontDart.legStart.x / frontWaistline.last().x)
-        assertEquals(frontYAt, frontDart.legStart.y, 0.0001)
-        assertEquals(frontYAt, frontDart.legEnd.y, 0.0001)
+        // اتصال ساق‌های جلویی هنوز قرارداد هندسی معتبر و مشترک ندارد.
+        assertEquals(null, frontDart.attachmentLineId)
 
         assertEquals(3, backWaistline.size)
         assertEquals(backWaistline.first().y, backWaistline[1].y, 0.0001)
@@ -547,22 +542,12 @@ class PatternDraftingEngineTest {
             val checks = PatternGeometryMetrics.dartAttachmentChecks(document)
 
             assertEquals("$garmentId must expose one waist dart per bodice piece", 2, checks.size)
-            checks.forEach { check ->
-                assertTrue("$garmentId/${check.pieceId} attachment line must resolve", check.lineFound)
-                val startDistance = check.legStartDistanceCm
-                    ?: error("ابتدای پنس باید فاصله قابل محاسبه داشته باشد.")
-                val endDistance = check.legEndDistanceCm
-                    ?: error("انتهای پنس باید فاصله قابل محاسبه داشته باشد.")
-                val waistline = document.pieces.single { it.id == check.pieceId }
-                    .internalLines.single { it.id == "${check.pieceId}-waistline" }.points
-                val dx = waistline.last().x - waistline.first().x
-                val dy = waistline.last().y - waistline.first().y
-                // پایه‌های پنس باید دقیقاً روی خط سازنده کمر قرار بگیرند.
-                assertTrue("$garmentId/${check.pieceId} waistline must be non-degenerate",
-                    dx != 0.0 || dy != 0.0)
-                assertEquals(0.0, startDistance, 0.000001)
-                assertEquals(0.0, endDistance, 0.000001)
-            }
+            val front = checks.single { it.pieceId == "front" }
+            val back = checks.single { it.pieceId == "back" }
+            assertFalse("$garmentId front must not claim an unverified attachment", front.lineFound)
+            assertTrue("$garmentId back attachment must resolve", back.lineFound)
+            assertEquals(0.0, requireNotNull(back.legStartDistanceCm), 0.000001)
+            assertEquals(0.0, requireNotNull(back.legEndDistanceCm), 0.000001)
         }
     }
 
