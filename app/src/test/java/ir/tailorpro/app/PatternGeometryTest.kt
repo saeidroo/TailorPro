@@ -742,6 +742,62 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun intervalSplitWithinSameCubicPreservesOriginalCurveParameterization() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 10.0),
+            PatternPointCm(10.0, 10.0),
+            PatternPointCm(10.0, 0.0)
+        )
+        val edge = PatternEdge("curve", listOf(curve), 0.9)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            edge,
+            PatternEdgeAnchor("curve", 0, 0.25),
+            PatternEdgeAnchor("curve", 0, 0.75),
+            "left", "middle", "right"
+        )
+        fun evaluate(c: PatternSegment.CubicBezier, u: Double): PatternPointCm {
+            val v = 1.0 - u
+            return PatternPointCm(
+                v*v*v*c.start.x + 3*v*v*u*c.control1.x + 3*v*u*u*c.control2.x + u*u*u*c.end.x,
+                v*v*v*c.start.y + 3*v*v*u*c.control1.y + 3*v*u*u*c.control2.y + u*u*u*c.end.y
+            )
+        }
+        val left = split.before.segments.single() as PatternSegment.CubicBezier
+        val middle = split.interval.segments.single() as PatternSegment.CubicBezier
+        val right = split.after.segments.single() as PatternSegment.CubicBezier
+        for (index in 0..20) {
+            val u = index / 20.0
+            val checks = listOf(
+                evaluate(left, u) to evaluate(curve, 0.25 * u),
+                evaluate(middle, u) to evaluate(curve, 0.25 + 0.5 * u),
+                evaluate(right, u) to evaluate(curve, 0.75 + 0.25 * u)
+            )
+            checks.forEach { (actual, expected) ->
+                assertEquals(expected.x, actual.x, 0.000001)
+                assertEquals(expected.y, actual.y, 0.000001)
+            }
+        }
+    }
+
+    @Test
+    fun intervalSplitRejectsDiscontinuousOrNonFiniteSourceEdges() {
+        val discontinuous = PatternEdge(
+            "broken",
+            listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0))
+            )
+        )
+        assertTrue(runCatching {
+            PatternEdgeIntervalOperations.splitBetween(
+                discontinuous, PatternEdgeAnchor("broken", 0, 0.5),
+                PatternEdgeAnchor("broken", 1, 0.5), "a", "b", "c"
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun intervalSplitAcrossMultipleSegmentsPreservesSegmentOrderAndJoins() {
         val a = PatternPointCm(0.0, 0.0)
         val b = PatternPointCm(4.0, 0.0)
