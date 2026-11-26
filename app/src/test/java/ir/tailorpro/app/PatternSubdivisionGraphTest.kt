@@ -1250,4 +1250,50 @@ class PatternSubdivisionGraphTest {
         assertTrue(disconnectedError?.message?.contains("پیوسته") == true)
     }
 
-}
+
+    @Test
+    fun seamReferencePreflightPreservesSourceCoverageAndReversedPathOrder() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val backEdge = back.edges.first()
+        val frontEdge = front.edges.first()
+        val document = drafted.copy(
+            seamPairs = listOf(
+                PatternSeamPair(
+                    "side-seam", back.id, backEdge.id, front.id, frontEdge.id
+                )
+            ),
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "armhole-join",
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(back.id, backEdge.id, reversed = true))),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(front.id, frontEdge.id)))
+                )
+            )
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), back.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+
+        val plan = PatternSubdivisionSeamReferencePreflightResolver.resolve(
+            document, back, foldPlan, graph
+        )
+
+        assertEquals(back.id, plan.pieceId)
+        assertEquals(back.darts.single().id, plan.dartId)
+        assertEquals(2, plan.mappings.size)
+        val pairMapping = plan.mappings.single { it.referenceKey == "seam-pair:side-seam:first" }
+        assertEquals(backEdge.id, pairMapping.sourceEdgeId)
+        assertEquals(backEdge.segments.size, pairMapping.mappedEdges.size)
+        assertTrue(pairMapping.mappedEdges.all { it.forward })
+        val reversedJoin = plan.mappings.single { it.referenceKey == "seam-join:armhole-join:first:0" }
+        assertEquals(backEdge.segments.lastIndex, reversedJoin.mappedEdges.first().sourceSegmentIndex)
+        assertTrue(reversedJoin.mappedEdges.all { !it.forward })
+    }
+\n}\n
