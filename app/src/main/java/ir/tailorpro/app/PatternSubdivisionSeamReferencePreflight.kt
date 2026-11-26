@@ -1,5 +1,7 @@
 package ir.tailorpro.app
 
+import kotlin.math.abs
+
 /**
  * یک قطعه از نگاشت ارجاع درز به یال‌های subdivision.
  * forward جهت پیمایش یال گراف در مسیر درز را مشخص می‌کند.
