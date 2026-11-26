@@ -21,6 +21,41 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun directCubicOffsetApiReturnsOffsetCurveWithoutPolygonReoffset() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 8.0),
+            PatternPointCm(10.0, 8.0),
+            PatternPointCm(10.0, 0.0)
+        )
+        val result = PatternLineBoundaryOffset.offsetCubicCurve(
+            curve = curve,
+            allowanceCm = 0.75,
+            side = 1.0,
+            toleranceCm = 0.002
+        )
+        assertTrue(result.points.size > 2)
+        assertTrue(result.points.all { it.isFinite() })
+        assertTrue(result.maxSampledOffsetDeviationCm <= 0.002)
+        // سمت مثبت، نرمال راست‌گرد مماس را اعمال می‌کند.
+        assertEquals(-0.75, result.points.first().y, 1e-9)
+        assertEquals(-0.75, result.points.last().y, 1e-9)
+    }
+
+    @Test
+    fun directCubicOffsetApiRejectsNegativeAllowance() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 2.0),
+            PatternPointCm(3.0, 2.0),
+            PatternPointCm(4.0, 0.0)
+        )
+        assertTrue(runCatching {
+            PatternLineBoundaryOffset.offsetCubicCurve(curve, allowanceCm = -0.1)
+        }.isFailure)
+    }
+
+    @Test
     fun counterClockwiseRectangleOffsetsOutwardByExactDistance() {
         val input = piece(listOf(
             PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0),
