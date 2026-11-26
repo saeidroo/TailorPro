@@ -28,13 +28,17 @@ object PatternVariableEdgeOffset {
         toleranceCm: Double = 1e-8,
         curveToleranceCm: Double = 0.02,
         maxSubdivisionDepth: Int = 18,
-        maxApproximationSegments: Int = 65536
+        maxApproximationSegments: Int = 65536,
+        maxTangentTurnDegrees: Double = 7.5
     ): Result {
         require(miterLimit.isFinite() && miterLimit >= 1.0) { "حد مجاز گوشه باید حداقل یک باشد." }
         require(toleranceCm.isFinite() && toleranceCm > 0.0) { "تلرانس هندسی معتبر نیست." }
         require(curveToleranceCm.isFinite() && curveToleranceCm > 0.0) { "تلرانس تقریب منحنی معتبر نیست." }
         require(maxSubdivisionDepth in 1..30) { "عمق تقسیم منحنی باید بین ۱ و ۳۰ باشد." }
         require(maxApproximationSegments >= 3) { "سقف قطعات تقریب باید حداقل سه قطعه باشد." }
+        require(maxTangentTurnDegrees.isFinite() && maxTangentTurnDegrees > 0.0 && maxTangentTurnDegrees <= 90.0) {
+            "حداکثر تغییر جهت مماس باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
+        }
         require(piece.edges.size >= 3 && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه باید حداقل سه لبه غیرخالی داشته باشد."
         }
@@ -59,7 +63,8 @@ object PatternVariableEdgeOffset {
                         }
                         flattenCurve(
                             segment, curveToleranceCm, maxSubdivisionDepth,
-                            maxApproximationSegments - lines.size
+                            maxApproximationSegments - lines.size,
+                            maxTangentTurnDegrees
                         )
                     }
                 }
@@ -168,7 +173,8 @@ object PatternVariableEdgeOffset {
         curve: PatternSegment.CubicBezier,
         tolerance: Double,
         maxDepth: Int,
-        remainingSegments: Int
+        remainingSegments: Int,
+        maxTangentTurnDegrees: Double
     ): Pair<List<PatternSegment.Line>, Double> {
         require(curve.control1.isFinite() && curve.control2.isFinite()) { "نقاط کنترل منحنی معتبر نیستند." }
         require(remainingSegments >= 1) { "سقف قطعات تقریب برای منحنی کافی نیست." }
@@ -190,7 +196,8 @@ object PatternVariableEdgeOffset {
                 distanceToChord(c.control2, c.start, c.end)
             )
             require(flatness.isFinite()) { "خطای تقریب منحنی معتبر نیست." }
-            if (flatness <= tolerance) {
+            val tangentTurn = controlPolygonMaxTurnDegrees(c)
+            if (flatness <= tolerance && tangentTurn <= maxTangentTurnDegrees) {
                 require(output.size < remainingSegments) { "تعداد قطعات تقریب از سقف ایمنی عبور کرد." }
                 output += PatternSegment.Line(c.start, c.end)
                 maxError = max(maxError, flatness)
@@ -248,6 +255,29 @@ object PatternVariableEdgeOffset {
             val dy = 3.0 * ay * t * t + 2.0 * by * t + cy
             hypot(dx, dy) <= threshold
         }
+    }
+
+    /** محدودسازی چرخش اضلاع متوالی چندضلعی کنترل برای نمونه‌برداری منحنی. */
+    private fun controlPolygonMaxTurnDegrees(curve: PatternSegment.CubicBezier): Double {
+        val points = listOf(curve.start, curve.control1, curve.control2, curve.end)
+        var maximum = 0.0
+        for (index in 0..1) {
+            val first = Vec(
+                points[index + 1].x - points[index].x,
+                points[index + 1].y - points[index].y
+            )
+            val second = Vec(
+                points[index + 2].x - points[index + 1].x,
+                points[index + 2].y - points[index + 1].y
+            )
+            val firstLength = hypot(first.x, first.y)
+            val secondLength = hypot(second.x, second.y)
+            if (firstLength <= 1e-14 || secondLength <= 1e-14) return Double.POSITIVE_INFINITY
+            val sine = abs(cross(first, second)) / (firstLength * secondLength)
+            val cosine = (dot(first, second) / (firstLength * secondLength)).coerceIn(-1.0, 1.0)
+            maximum = max(maximum, Math.toDegrees(kotlin.math.atan2(sine, cosine)))
+        }
+        return maximum
     }
 
     private fun point(origin: PatternPointCm, normal: Vec, distance: Double) =
