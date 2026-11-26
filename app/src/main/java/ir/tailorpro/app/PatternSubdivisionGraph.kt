@@ -166,6 +166,12 @@ object PatternSubdivisionGraphFactory {
         require(piece.edges.map { it.id }.distinct().size == piece.edges.size) {
             "شناسهٔ edgeهای قطعه باید یکتا باشد."
         }
+        require(piece.internalLines.map { it.id }.distinct().size == piece.internalLines.size) {
+            "شناسهٔ خط‌های داخلی قطعه باید یکتا باشد."
+        }
+        require(piece.internalPaths.map { it.id }.distinct().size == piece.internalPaths.size) {
+            "شناسهٔ مسیرهای داخلی قطعه باید یکتا باشد."
+        }
         val sourceSegments = piece.edges.flatMap { edge ->
             require(edge.id.isNotBlank() && edge.segments.isNotEmpty()) {
                 "هر edge باید شناسه و حداقل یک segment داشته باشد."
