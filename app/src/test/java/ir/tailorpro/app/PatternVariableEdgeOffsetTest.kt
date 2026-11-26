@@ -143,4 +143,30 @@ class PatternVariableEdgeOffsetTest {
         val result = PatternVariableEdgeOffset.offset(translated)
         assertEquals(120.0, result.signedAreaCm2, 1e-6)
     }
+
+    @Test
+    fun joinsConcaveCornerWithDifferentAdjacentAllowances() {
+        val points = listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(6.0, 0.0),
+            PatternPointCm(6.0, 2.0), PatternPointCm(2.0, 2.0),
+            PatternPointCm(2.0, 6.0), PatternPointCm(0.0, 6.0)
+        )
+        val allowances = listOf(0.5, 0.5, 0.5, 1.0, 0.5, 0.5)
+        val edges = points.indices.map { index ->
+            PatternEdge(
+                "notch-$index",
+                listOf(PatternSegment.Line(points[index], points[(index + 1) % points.size])),
+                allowances[index]
+            )
+        }
+        val lShape = PatternPieceGeometry(
+            "concave-l", "آزمون گوشه مقعر", edges, label = PatternLabel("آزمون")
+        )
+
+        val result = PatternVariableEdgeOffset.offset(lShape)
+
+        // تقاطع دو خط Offset در گوشه مقعر (2,2): x=3 و y=2.5
+        assertTrue(result.boundary.contains(PatternPointCm(3.0, 2.5)))
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
 }
