@@ -714,6 +714,88 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun intervalSplitOnSingleCubicPreservesExactCurveAndSeamAllowance() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0, 8.0),
+            PatternPointCm(8.0, 8.0),
+            PatternPointCm(10.0, 0.0)
+        )
+        val edge = PatternEdge("waist", listOf(curve), 1.4)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            edge,
+            PatternEdgeAnchor("waist", 0, 0.2),
+            PatternEdgeAnchor("waist", 0, 0.75),
+            "before", "dart-opening", "after"
+        )
+        assertEquals(curve.start, split.before.segments.first().start)
+        assertEquals(curve.end, split.after.segments.last().end)
+        assertEquals(split.before.segments.last().end, split.interval.segments.first().start)
+        assertEquals(split.interval.segments.last().end, split.after.segments.first().start)
+        listOf(split.before, split.interval, split.after).forEach {
+            assertEquals(1.4, it.seamAllowanceCm, 0.0)
+        }
+        val original = PatternGeometryMetrics.edgeLengthCm(edge, curveSteps = 1024)
+        val pieces = listOf(split.before, split.interval, split.after)
+            .sumOf { PatternGeometryMetrics.edgeLengthCm(it, curveSteps = 1024) }
+        assertEquals(original, pieces, 0.00001)
+    }
+
+    @Test
+    fun intervalSplitAcrossMultipleSegmentsPreservesSegmentOrderAndJoins() {
+        val a = PatternPointCm(0.0, 0.0)
+        val b = PatternPointCm(4.0, 0.0)
+        val c = PatternPointCm(8.0, 0.0)
+        val d = PatternPointCm(12.0, 0.0)
+        val edge = PatternEdge(
+            "multi",
+            listOf(
+                PatternSegment.Line(a, b),
+                PatternSegment.CubicBezier(b, PatternPointCm(5.0, 2.0), PatternPointCm(7.0, 2.0), c),
+                PatternSegment.Line(c, d)
+            ),
+            0.7
+        )
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            edge,
+            PatternEdgeAnchor("multi", 0, 0.5),
+            PatternEdgeAnchor("multi", 2, 0.5),
+            "before", "opening", "after"
+        )
+        assertEquals(a, split.before.segments.first().start)
+        assertEquals(d, split.after.segments.last().end)
+        assertEquals(split.before.segments.last().end, split.interval.segments.first().start)
+        assertEquals(split.interval.segments.last().end, split.after.segments.first().start)
+        assertTrue(split.interval.segments.any { it is PatternSegment.CubicBezier })
+        assertEquals(0.7, split.before.seamAllowanceCm, 0.0)
+        assertEquals(0.7, split.interval.seamAllowanceCm, 0.0)
+        assertEquals(0.7, split.after.seamAllowanceCm, 0.0)
+    }
+
+    @Test
+    fun intervalSplitRejectsReversedAndCrossEdgeAnchors() {
+        val edge = PatternEdge(
+            "source",
+            listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(5.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(5.0, 0.0), PatternPointCm(10.0, 0.0))
+            )
+        )
+        assertTrue(runCatching {
+            PatternEdgeIntervalOperations.splitBetween(
+                edge, PatternEdgeAnchor("source", 1, 0.5),
+                PatternEdgeAnchor("source", 0, 0.5), "a", "b", "c"
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternEdgeIntervalOperations.splitBetween(
+                edge, PatternEdgeAnchor("other", 0, 0.5),
+                PatternEdgeAnchor("source", 1, 0.5), "a", "b", "c"
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun boundaryEdgeSplitRejectsDuplicateOutputIds() {
         val edge = PatternEdge(
             "edge",
