@@ -246,6 +246,124 @@ class PatternSubdivisionGraphTest {
         assertTrue(graph.edges.all { it.leftFaceId == null })
     }
 
+
+    @Test
+    fun acceptsFaceWithClockwiseHoleBoundaryAndComputesNetArea() {
+        val points = linkedMapOf(
+            "o0" to PatternPointCm(0.0, 0.0),
+            "o1" to PatternPointCm(10.0, 0.0),
+            "o2" to PatternPointCm(10.0, 10.0),
+            "o3" to PatternPointCm(0.0, 10.0),
+            "i0" to PatternPointCm(3.0, 3.0),
+            "i1" to PatternPointCm(3.0, 7.0),
+            "i2" to PatternPointCm(7.0, 7.0),
+            "i3" to PatternPointCm(7.0, 3.0)
+        )
+        val vertices = points.map { (id, point) -> PatternSubdivisionVertex(id, point) }
+        fun cycle(prefix: String, ids: List<String>): List<PatternSubdivisionBoundaryUse> {
+            return ids.indices.map { index ->
+                val from = ids[index]
+                val to = ids[(index + 1) % ids.size]
+                val edgeId = "$prefix-$index"
+                val edge = PatternSubdivisionEdge(
+                    id = edgeId,
+                    startVertexId = from,
+                    endVertexId = to,
+                    geometry = PatternSegment.Line(points.getValue(from), points.getValue(to)),
+                    source = PatternSubdivisionSourceRef(
+                        PatternSubdivisionSourceKind.GENERATED_CUT, edgeId, 0, 0.0, 1.0
+                    ),
+                    leftFaceId = "material"
+                )
+                edge
+            }.map { edge ->
+                // Edges are collected separately below; all uses follow their directed edge.
+                PatternSubdivisionBoundaryUse(edge.id, true)
+            }
+        }
+        val outerIds = listOf("o0", "o1", "o2", "o3")
+        val holeIds = listOf("i0", "i1", "i2", "i3")
+        val outerEdges = outerIds.indices.map { index ->
+            val from = outerIds[index]
+            val to = outerIds[(index + 1) % outerIds.size]
+            PatternSubdivisionEdge(
+                "outer-$index", from, to,
+                PatternSegment.Line(points.getValue(from), points.getValue(to)),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.CONTOUR_EDGE, "outer", index, 0.0, 1.0),
+                leftFaceId = "material"
+            )
+        }
+        // Clockwise around the hole, so the material remains on the left of each directed edge.
+        val holeEdges = holeIds.indices.map { index ->
+            val from = holeIds[index]
+            val to = holeIds[(index + 1) % holeIds.size]
+            PatternSubdivisionEdge(
+                "hole-$index", from, to,
+                PatternSegment.Line(points.getValue(from), points.getValue(to)),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT, "dart-hole", index, 0.0, 1.0),
+                leftFaceId = "material"
+            )
+        }
+        val graph = PatternSubdivisionGraph(
+            vertices = vertices,
+            edges = outerEdges + holeEdges,
+            faces = listOf(
+                PatternSubdivisionFace(
+                    id = "material",
+                    boundary = outerEdges.map { PatternSubdivisionBoundaryUse(it.id, true) },
+                    additionalBoundaries = listOf(
+                        holeEdges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+                    )
+                )
+            )
+        )
+
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertTrue(result.errors.joinToString(), result.isValid)
+        val netArea = PatternSubdivisionGeometryMetrics.signedArea(
+            outerEdges.map { it.geometry }
+        ) + PatternSubdivisionGeometryMetrics.signedArea(
+            holeEdges.map { it.geometry }
+        )
+        assertTrue(kotlin.math.abs(netArea - 84.0) < 1e-8)
+    }
+
+    @Test
+    fun rejectsFaceWhoseHoleCancelsItsOuterBoundaryArea() {
+        val graph = squareGraph()
+        val outer = graph.faces.single().boundary
+        val reversedHole = outer.reversed().map { it.copy(forward = !it.forward) }
+        val holeEdges = graph.edges.mapIndexed { index, edge ->
+            edge.copy(
+                id = "hole-$index",
+                startVertexId = edge.endVertexId,
+                endVertexId = edge.startVertexId,
+                geometry = when (val segment = edge.geometry) {
+                    is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
+                    is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                        segment.end, segment.control2, segment.control1, segment.start
+                    )
+                },
+                source = edge.source.copy(sourceId = "hole-source-$index"),
+                leftFaceId = "fabric",
+                rightFaceId = null
+            )
+        }
+        val face = graph.faces.single().copy(
+            additionalBoundaries = listOf(
+                holeEdges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+            )
+        )
+        val expanded = graph.copy(
+            edges = graph.edges + holeEdges,
+            faces = listOf(face)
+        )
+        val result = PatternSubdivisionGraphValidator.validate(expanded)
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("net signed area") })
+    }
+
+
     @Test
     fun rejectsZeroAreaFace() {
         val graph = squareGraph()
