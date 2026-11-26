@@ -169,6 +169,10 @@ class PatternSubdivisionGraphTest {
         assertTrue(graph.faces.size == 1)
         assertTrue(graph.edges.all { it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE })
         assertTrue(graph.edges.none { it.source.sourceId == "waistline-guide" })
+        val waistGuide = graph.guides.single { it.id == "internal-line:waistline-guide" }
+        assertTrue(waistGuide.segments.size == 1)
+        assertTrue(waistGuide.segments.single().source.kind == PatternSubdivisionSourceKind.INTERNAL_LINE)
+        assertTrue(waistGuide.segments.single().source.sourceId == "waistline-guide")
     }
 
     @Test
