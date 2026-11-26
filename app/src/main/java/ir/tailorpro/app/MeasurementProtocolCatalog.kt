@@ -313,6 +313,31 @@ object MeasurementProtocolCatalog {
             GarmentMeasurementKey.SHOULDER, MeasurementGeometryKind.WIDTH,
             "back_shoulder_tip_to_tip_full_width",
             "عرض کامل دو سرشانه از نوک تا نوک در نمای پشت؛ این مقدار با Across Shoulder یک‌طرفه جلو یا پشت متفاوت است."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.WAIST_TO_HIP, MeasurementGeometryKind.LINEAR,
+            "vertical_natural_waist_to_full_hip_level",
+            "فاصله عمودی از خط طبیعی کمر تا تراز برجسته‌ترین قسمت باسن؛ نقطه دقیق شروع و پایان باید هنگام برداشت روی بدن علامت‌گذاری شود."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.WAIST_TO_FLOOR, MeasurementGeometryKind.LINEAR,
+            "natural_waist_level_to_floor",
+            "فاصله از خط طبیعی کمر تا سطح زمین، بدون کفش؛ مسیر باید عمودی و بدون انحراف متر باشد."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.TROUSER_OUTSEAM, MeasurementGeometryKind.CONTOUR,
+            "waist_to_trouser_hem_along_side",
+            "طول از خط کمر تا لبه پایین شلوار در مسیر پهلو؛ محل دقیق لبه پایین وابسته به قد نهایی مدل است."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.TROUSER_INSEAM, MeasurementGeometryKind.CONTOUR,
+            "crotch_to_trouser_hem_inside_leg",
+            "طول از فاق تا لبه پایین شلوار در مسیر داخل پا؛ محل دقیق لبه پایین وابسته به قد نهایی مدل است."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.CROTCH_DEPTH, MeasurementGeometryKind.DEPTH,
+            "waist_to_seat_surface_sitting",
+            "فاصله خط کمر تا سطح نشیمن در حالت نشسته؛ وضعیت نشستن و سطح صندلی باید در شرایط جلسه ثابت و ثبت شود."
         )
     ).associateBy { it.key }
 
