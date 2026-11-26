@@ -842,17 +842,23 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
                 val observations = values.mapNotNull { (key, value) ->
                     if (MeasurementCatalog.definition(key).kind != MeasurementValueKind.BODY) return@mapNotNull null
                     val previous = oldByKey[key]
-                    previous?.copy(valueCm = value) ?: MeasurementObservation(
-                        observationId = java.util.UUID.randomUUID().toString(),
-                        sessionId = sessionId,
-                        measurementKey = key,
-                        valueCm = value,
-                        side = when {
-                            key.name.endsWith("_LEFT") -> MeasurementSide.LEFT
-                            key.name.endsWith("_RIGHT") -> MeasurementSide.RIGHT
-                            else -> null
-                        }
-                    )
+                    previous?.copy(valueCm = value) ?: run {
+                        val protocol = MeasurementProtocolCatalog.definition(key)
+                        MeasurementObservation(
+                            observationId = java.util.UUID.randomUUID().toString(),
+                            sessionId = sessionId,
+                            measurementKey = key,
+                            valueCm = value,
+                            side = when {
+                                key.name.endsWith("_LEFT") -> MeasurementSide.LEFT
+                                key.name.endsWith("_RIGHT") -> MeasurementSide.RIGHT
+                                else -> null
+                            },
+                            startLandmarkId = protocol.startLandmarkId,
+                            endLandmarkId = protocol.endLandmarkId,
+                            techniqueId = protocol.techniqueId
+                        )
+                    }
                 }
                 val validation = MeasurementSessionValidator.validate(stored.session, observations)
                 require(validation.isValid) { validation.errors.joinToString(" ") }
