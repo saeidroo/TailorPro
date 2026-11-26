@@ -100,6 +100,64 @@ class PatternMixedBoundaryOffsetTest {
         }.isFailure)
     }
 
+    private fun nonTangentCubicLinePiece(): PatternPieceGeometry {
+        val segments = listOf<PatternSegment>(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(8.0, 0.0),
+                PatternPointCm(9.0, 0.0),
+                PatternPointCm(9.0, 2.0),
+                PatternPointCm(10.0, 2.0)
+            ),
+            PatternSegment.Line(PatternPointCm(10.0, 2.0), PatternPointCm(10.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
+        )
+        return PatternPieceGeometry(
+            id = "non-tangent-mixed",
+            title = "آزمون گوشه غیرمماس",
+            edges = segments.mapIndexed { index, segment ->
+                PatternEdge("non-tangent-$index", listOf(segment), 0.5)
+            },
+            label = PatternLabel("آزمون")
+        )
+    }
+
+    @Test
+    fun bevelJoinAcceptsNonTangentCubicToLineCorner() {
+        val result = PatternMixedBoundaryOffset.offset(
+            nonTangentCubicLinePiece(), 0.5,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.BEVEL
+        )
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
+
+    @Test
+    fun roundJoinAcceptsNonTangentCubicToLineCorner() {
+        val result = PatternMixedBoundaryOffset.offset(
+            nonTangentCubicLinePiece(), 0.5,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.ROUND,
+            maxRoundStepDegrees = 10.0
+        )
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
+
+    @Test
+    fun miterJoinAcceptsNonTangentCubicToLineCornerWithinLimit() {
+        val result = PatternMixedBoundaryOffset.offset(
+            nonTangentCubicLinePiece(), 0.5,
+            miterLimit = 8.0,
+            joinStyle = PatternLineBoundaryOffset.JoinStyle.MITER
+        )
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertTrue(result.signedAreaCm2 > 0.0)
+    }
+
     @Test
     fun offsetsBoundaryWithTwoCubicSegments() {
         val segments = listOf<PatternSegment>(
