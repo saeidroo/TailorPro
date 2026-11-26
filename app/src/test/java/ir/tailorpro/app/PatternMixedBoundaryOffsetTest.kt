@@ -260,8 +260,8 @@ class PatternMixedBoundaryOffsetTest {
             ),
             PatternSegment.CubicBezier(
                 PatternPointCm(10.0, 2.0),
-                PatternPointCm(11.0, 2.0),
                 PatternPointCm(10.0, 3.0),
+                PatternPointCm(10.0, 3.5),
                 PatternPointCm(10.0, 4.0)
             ),
             PatternSegment.Line(PatternPointCm(10.0, 4.0), PatternPointCm(10.0, 10.0)),
@@ -287,6 +287,7 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(result.boundary.size > 6)
         assertTrue(result.boundary.all(PatternPointCm::isFinite))
         assertTrue(result.signedAreaCm2 > 0.0)
+        assertTrue(result.boundary.zipWithNext().all { (a, b) -> a.distanceTo(b) > 1e-10 })
     }
 
     @Test
