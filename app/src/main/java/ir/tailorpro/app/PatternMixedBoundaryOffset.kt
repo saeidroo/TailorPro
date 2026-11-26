@@ -300,90 +300,109 @@ object PatternMixedBoundaryOffset {
             }
         }
 
+        val cubicCubicJoinCount = segments.indices.count { index ->
+            segments[index] is PatternSegment.CubicBezier &&
+                segments[(index + 1) % segments.size] is PatternSegment.CubicBezier
+        }
+        require(cubicCubicJoinCount <= candidateEvaluationBudget) {
+            "تعداد اتصال‌های منحنی-منحنی از بودجه جست‌وجوی محدود بیشتر است."
+        }
+
         fun searchJoins(
-            index: Int,
-            paths: List<List<PatternPointCm>>,
-            parameters: List<List<Double>>,
-            joins: List<List<PatternPointCm>?>
+            startIndex: Int,
+            initialPaths: List<List<PatternPointCm>>,
+            initialParameters: List<List<Double>>,
+            initialJoins: List<List<PatternPointCm>?>
         ): Result? {
-            if (index == segments.size) return finishBoundary(paths, joins)
-            val next = (index + 1) % segments.size
-            val firstSegment = segments[index]
-            val secondSegment = segments[next]
+            // Process deterministic line/mixed joins iteratively. Recursion is
+            // reserved for actual cubic-cubic choices, not every boundary edge.
+            var index = startIndex
+            var paths = initialPaths
+            var parameters = initialParameters
+            var joins = initialJoins
 
-            if (firstSegment !is PatternSegment.CubicBezier ||
-                secondSegment !is PatternSegment.CubicBezier
-            ) {
-                val nextJoins = joins.toMutableList()
-                nextJoins[index] = try {
-                    lineOrMixedJoin(index, paths)
-                } catch (_: IllegalArgumentException) {
-                    return null
-                }
-                return searchJoins(index + 1, paths, parameters, nextJoins)
-            }
+            while (index < segments.size) {
+                val next = (index + 1) % segments.size
+                val firstSegment = segments[index]
+                val secondSegment = segments[next]
 
-            val candidates = try {
-                PatternCubicOffsetJoinSolver.solveCandidates(
-                    firstSegment, secondSegment,
-                    allowanceCm = allowanceCm,
-                    firstSide = side,
-                    secondSide = side,
-                    initialFirstT = 1.0,
-                    initialSecondT = 0.0,
-                    toleranceCm = minOf(toleranceCm, 1e-7)
-                )
-            } catch (_: IllegalArgumentException) {
-                emptyList()
-            }
-
-            for (candidate in candidates) {
-                if (candidateEvaluations >= candidateEvaluationBudget) break
-                candidateEvaluations++
-                try {
-                    require(paths[index].size == parameters[index].size &&
-                        paths[next].size == parameters[next].size
-                    ) { "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است." }
-                    val retainedFirst = parameters[index].count { it < candidate.firstT }
-                    val retainedSecond = parameters[next].count { it > candidate.secondT }
-                    if (retainedFirst < 1 || retainedSecond < 1) continue
-
-                    val firstExact = PatternCubicOffsetSampler.offsetPointAt(
-                        firstSegment, allowanceCm, side, candidate.firstT
-                    )
-                    val secondExact = PatternCubicOffsetSampler.offsetPointAt(
-                        secondSegment, allowanceCm, side, candidate.secondT
-                    )
-                    require(firstExact.isFinite() && secondExact.isFinite()) {
-                        "نقطه دقیق برش منحنی Offset معتبر نیست."
-                    }
-                    if (firstExact.distanceTo(secondExact) > toleranceCm) continue
-                    val sharedJoin = firstExact
-                    val firstTrimmed = PatternOffsetPathTrimming.before(
-                        paths[index], parameters[index], candidate.firstT, sharedJoin
-                    )
-                    val secondTrimmed = PatternOffsetPathTrimming.after(
-                        paths[next], parameters[next], candidate.secondT, sharedJoin
-                    )
-                    if (firstTrimmed.first.size < 2 || secondTrimmed.first.size < 2) continue
-
-                    val nextPaths = paths.toMutableList()
-                    val nextParameters = parameters.toMutableList()
+                if (firstSegment !is PatternSegment.CubicBezier ||
+                    secondSegment !is PatternSegment.CubicBezier
+                ) {
                     val nextJoins = joins.toMutableList()
-                    nextPaths[index] = firstTrimmed.first
-                    nextParameters[index] = firstTrimmed.second
-                    nextPaths[next] = secondTrimmed.first
-                    nextParameters[next] = secondTrimmed.second
-                    nextJoins[index] = listOf(sharedJoin)
-
-                    searchJoins(index + 1, nextPaths, nextParameters, nextJoins)?.let {
-                        return it
+                    nextJoins[index] = try {
+                        lineOrMixedJoin(index, paths)
+                    } catch (_: IllegalArgumentException) {
+                        return null
                     }
-                } catch (_: IllegalArgumentException) {
-                    // Reject only this candidate branch; continue deterministically.
+                    joins = nextJoins
+                    index++
+                    continue
                 }
+
+                val candidates = try {
+                    PatternCubicOffsetJoinSolver.solveCandidates(
+                        firstSegment, secondSegment,
+                        allowanceCm = allowanceCm,
+                        firstSide = side,
+                        secondSide = side,
+                        initialFirstT = 1.0,
+                        initialSecondT = 0.0,
+                        toleranceCm = minOf(toleranceCm, 1e-7)
+                    )
+                } catch (_: IllegalArgumentException) {
+                    emptyList()
+                }
+
+                for (candidate in candidates) {
+                    if (candidateEvaluations >= candidateEvaluationBudget) break
+                    candidateEvaluations++
+                    try {
+                        require(paths[index].size == parameters[index].size &&
+                            paths[next].size == parameters[next].size
+                        ) { "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است." }
+                        val retainedFirst = parameters[index].count { it < candidate.firstT }
+                        val retainedSecond = parameters[next].count { it > candidate.secondT }
+                        if (retainedFirst < 1 || retainedSecond < 1) continue
+
+                        val firstExact = PatternCubicOffsetSampler.offsetPointAt(
+                            firstSegment, allowanceCm, side, candidate.firstT
+                        )
+                        val secondExact = PatternCubicOffsetSampler.offsetPointAt(
+                            secondSegment, allowanceCm, side, candidate.secondT
+                        )
+                        require(firstExact.isFinite() && secondExact.isFinite()) {
+                            "نقطه دقیق برش منحنی Offset معتبر نیست."
+                        }
+                        if (firstExact.distanceTo(secondExact) > toleranceCm) continue
+                        val sharedJoin = firstExact
+                        val firstTrimmed = PatternOffsetPathTrimming.before(
+                            paths[index], parameters[index], candidate.firstT, sharedJoin
+                        )
+                        val secondTrimmed = PatternOffsetPathTrimming.after(
+                            paths[next], parameters[next], candidate.secondT, sharedJoin
+                        )
+                        if (firstTrimmed.first.size < 2 || secondTrimmed.first.size < 2) continue
+
+                        val nextPaths = paths.toMutableList()
+                        val nextParameters = parameters.toMutableList()
+                        val nextJoins = joins.toMutableList()
+                        nextPaths[index] = firstTrimmed.first
+                        nextParameters[index] = firstTrimmed.second
+                        nextPaths[next] = secondTrimmed.first
+                        nextParameters[next] = secondTrimmed.second
+                        nextJoins[index] = listOf(sharedJoin)
+
+                        searchJoins(
+                            index + 1, nextPaths, nextParameters, nextJoins
+                        )?.let { return it }
+                    } catch (_: IllegalArgumentException) {
+                        // Reject only this candidate branch; continue deterministically.
+                    }
+                }
+                return null
             }
-            return null
+            return finishBoundary(paths, joins)
         }
 
         val initialJoins = MutableList<List<PatternPointCm>?>(segments.size) { null }
