@@ -177,7 +177,7 @@ object PatternDraftingEngine {
         // مقدار پنس جلو در این نمونه اولیه هنوز برآوردی است؛ مقدار استاندارد شخصی‌سازی‌شده بعداً تکمیل می‌شود.
         val frontDartIntake = min(3.0, max(1.5, (bust - waist) / 20.0))
         // در دستور پایه آرمسترانگ برای پشت، ۱٫۵ اینچ جای پنس نیز به عرض افزوده می‌شود.
-        val backDartIntake = 3.81
+        val backDartIntake = BACK_WAIST_DART_INTAKE_CM
         val backWaistWidth = backWaistArc + 0.635 + backDartIntake
         require(frontDartPlacement + frontDartIntake < frontWaistWidth) {
             "محل پنس جلو (#20) باید پیش از انتهای قوس کمر جلو (#19) باشد."
@@ -373,7 +373,7 @@ object PatternDraftingEngine {
             val dartPlacement = if (front) frontDartPlacement else backDartPlacement
             // Figure 8 پشت: ساق‌ها از نقطه O تا ۱/۸ اینچ پس از I و K
             // ادامه می‌یابند؛ پنس جلوی فعلی هنوز هندسه‌ای مقدماتی و مستقل دارد.
-            val backDartLegExtension = if (front) 0.0 else 0.3175
+            val backDartLegExtension = if (front) 0.0 else BACK_DART_LEG_EXTENSION_CM
             require(
                 dartPlacement - backDartLegExtension > 0.0 &&
                     dartPlacement + dartIntake + backDartLegExtension < waistSide.x
@@ -474,7 +474,7 @@ object PatternDraftingEngine {
             } else {
                 // Figure 8: از L روی خط کمر، به‌اندازه طول پهلو (#11)
                 // منهای ۱ اینچ، عمود به بالا تا نقطه O رسم می‌شود.
-                val verticalRise = sideLength - 2.54
+                val verticalRise = sideLength - BACK_DART_APEX_SIDE_LENGTH_OFFSET_CM
                 require(verticalRise > 0.0) {
                     "ارتفاع ساخت نقطه O پنس پشت باید مثبت باشد."
                 }
@@ -879,7 +879,7 @@ object PatternDraftingEngine {
         )
     }
 
-    const val SLEEVE_CAP_EASE_CM = 3.5
+    // Armstrong Chapter 3, Figure 8: standard back-waist dart intake is 1 1/2 in.\n    const val BACK_WAIST_DART_INTAKE_CM = 3.81\n    // Figure 8 extends each final waist-dart leg 1/8 in beyond its I/K construction mark.\n    const val BACK_DART_LEG_EXTENSION_CM = 0.3175\n    // Figure 8 locates the back-waist dart apex one inch less than measured side length above L.\n    const val BACK_DART_APEX_SIDE_LENGTH_OFFSET_CM = 2.54\n\n    const val SLEEVE_CAP_EASE_CM = 3.5
     const val SLEEVE_CAP_HALF_EASE_CM = SLEEVE_CAP_EASE_CM / 2.0
     const val SLEEVE_BICEP_EASE_CM = 5.08
     private const val MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION = -0.1
