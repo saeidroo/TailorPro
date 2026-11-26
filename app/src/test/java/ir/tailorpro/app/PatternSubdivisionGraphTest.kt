@@ -566,4 +566,41 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("جهت خواب پنس مشخص نشده") == true)
     }
 
+
+    @Test
+    fun semanticDartFeatureCarriesVerifiedRigidFoldTransform() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(back, graph, dart.id)
+        val closedEnd = feature.foldTransform.fold(dart.legEnd)
+
+        assertTrue(closedEnd.distanceTo(dart.legStart) <= PatternDartFoldTransform.DEFAULT_TOLERANCE_CM)
+        assertTrue(feature.foldTransform.unfold(closedEnd).distanceTo(dart.legEnd) <=
+            PatternDartFoldTransform.DEFAULT_TOLERANCE_CM)
+    }
+
+    @Test
+    fun semanticDartFeatureRejectsUnequalRadialLegLengths() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val invalidPiece = back.copy(
+            darts = listOf(dart.copy(legEnd = PatternPointCm(
+                dart.legEnd.x,
+                dart.legEnd.y + 0.5
+            )))
+        )
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(invalidPiece)
+
+        val error = runCatching {
+            PatternSubdivisionDartFeatureResolver.resolve(invalidPiece, graph, dart.id)
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("فاصله دو انتهای ساق از رأس باید برابر باشد") == true)
+    }
+
 }
