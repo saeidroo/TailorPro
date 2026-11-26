@@ -1248,7 +1248,7 @@ class PatternMixedBoundaryOffsetTest {
 
 
     @Test
-    fun candidateSearchBacktracksAcrossMultipleCubicOffsetIntersections() {
+    fun candidateSearchRetriesAfterRejectingNearestOfMultipleCubicIntersections() {
         // The first curve is y=0. The second is the cubic polynomial
         // (s-0.2)(s-0.5)(s-0.8), so the two curves meet at three interior roots.
         val first = PatternSegment.CubicBezier(
