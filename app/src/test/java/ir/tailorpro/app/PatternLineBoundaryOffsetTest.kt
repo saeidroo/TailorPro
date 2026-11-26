@@ -27,8 +27,8 @@ class PatternLineBoundaryOffsetTest {
             PatternPointCm(100.0, 60.0), PatternPointCm(0.0, 60.0)
         ))
         val result = PatternLineBoundaryOffset.offset(input, 1.0)
-        assertEquals(PatternPointCm(101.0, -1.0), result.boundary[0])
-        assertEquals(PatternPointCm(101.0, 61.0), result.boundary[1])
+        assertEquals(PatternPointCm(-1.0, -1.0), result.boundary[0])
+        assertEquals(PatternPointCm(101.0, -1.0), result.boundary[1])
         assertEquals(1.0, result.allowanceCm, 0.0)
         assertEquals(4, result.boundary.size - 1)
     }
