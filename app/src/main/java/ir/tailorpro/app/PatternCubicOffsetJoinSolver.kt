@@ -32,6 +32,8 @@ internal object PatternCubicOffsetJoinSolver {
         singularityTolerance: Double = 1e-10
     ): Intersection {
         require(allowanceCm.isFinite() && allowanceCm >= 0.0)
+        require(firstSide.isFinite() && abs(firstSide) == 1.0)
+        require(secondSide.isFinite() && abs(secondSide) == 1.0)
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
         require(maxIterations in 1..128)
         require(initialFirstT.isFinite() && initialFirstT in 0.0..1.0)
