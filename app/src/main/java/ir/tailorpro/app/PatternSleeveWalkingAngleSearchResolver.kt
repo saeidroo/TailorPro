@@ -137,29 +137,31 @@ object PatternSleeveWalkingAngleSearchResolver {
             localStep /= 2.0
             if (localStep <= 1e-12) return@repeat
 
-            val center = best?.selectedDeltaRadians
-            if (center == null) {
-                // No coarse sample produced a valid contact. Refine every
-                // still-unresolved angular interval instead of stopping:
-                // narrow feasible contact windows can lie between samples.
-                val ordered = testedAngles.sorted()
-                val midpoints = ordered.zipWithNext { left, right ->
-                    left + (right - left) / 2.0
-                }
-                for (midpoint in midpoints) {
-                    if (evaluations >= request.maximumEvaluations) break
-                    evaluate(midpoint)
-                }
-                return@repeat
+            // Refine the complete angular domain, not only the current best
+            // candidate. A valid contact/ease window may exist in a distant
+            // interval even when another coarse interval has a better score.
+            val ordered = testedAngles.sorted()
+            val midpoints = ordered.zipWithNext { left, right ->
+                left + (right - left) / 2.0
+            }.filter { midpoint ->
+                testedAngles.none { abs(it - midpoint) <= 1e-12 }
             }
+            val budget = request.maximumEvaluations - evaluations
+            if (budget <= 0 || midpoints.isEmpty()) return@repeat
 
-            val low = max(request.minimumDeltaRadians, center - localStep * 2.0)
-            val high = minOf(request.maximumDeltaRadians, center + localStep * 2.0)
-            val count = ceil((high - low) / localStep).toInt()
-            for (index in 0..count) {
-                if (evaluations >= request.maximumEvaluations) break
-                evaluate(if (index == count) high else minOf(high, low + index * localStep))
+            // If the remaining budget cannot cover every interval, distribute
+            // samples across the whole domain instead of biasing the low-angle
+            // end by taking only the first midpoints.
+            val selected = if (midpoints.size <= budget) {
+                midpoints
+            } else {
+                (0 until budget).map { index ->
+                    val slot = (((index + 0.5) * midpoints.size) / budget)
+                        .toInt().coerceIn(0, midpoints.lastIndex)
+                    midpoints[slot]
+                }.distinct()
             }
+            selected.forEach(::evaluate)
         }
 
         val candidate = best
