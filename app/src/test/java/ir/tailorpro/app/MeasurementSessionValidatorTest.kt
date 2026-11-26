@@ -98,6 +98,10 @@ class MeasurementSessionValidatorTest {
     fun leftAndRightValuesRemainIndependentAndWarnWhenCounterpartIsMissing() {
         val left = observation(
             GarmentMeasurementKey.SIDE_LENGTH_LEFT, 19.5, MeasurementSide.LEFT
+        ).copy(
+            startLandmarkId = "left_underarm_side",
+            endLandmarkId = "left_waist_side",
+            techniqueId = "side_contour_left"
         )
         val result = MeasurementSessionValidator.validate(session(), listOf(left))
         assertTrue(result.isValid)
@@ -107,7 +111,11 @@ class MeasurementSessionValidatorTest {
             session(),
             listOf(
                 left,
-                observation(GarmentMeasurementKey.SIDE_LENGTH_RIGHT, 21.0, MeasurementSide.RIGHT)
+                observation(GarmentMeasurementKey.SIDE_LENGTH_RIGHT, 21.0, MeasurementSide.RIGHT).copy(
+                    startLandmarkId = "right_underarm_side",
+                    endLandmarkId = "right_waist_side",
+                    techniqueId = "side_contour_right"
+                )
             )
         )
         assertTrue(both.isValid)
@@ -286,6 +294,27 @@ class MeasurementSessionValidatorTest {
         assertFalse(result.isValid)
         assertTrue(result.errors.any { it.contains("شناسه نقاط ابتدا و انتها") })
         assertTrue(result.errors.any { it.contains("شناسه روش اندازه‌گیری") })
+    }
+
+    @Test
+    fun documentedEndpointProtocolsRequireBothLandmarksAndTechnique() {
+        val missing = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.HEIGHT))
+        )
+        assertFalse(missing.isValid)
+        assertTrue(missing.errors.any { it.contains("ثبت هر دو نقطه") })
+        assertTrue(missing.errors.any { it.contains("شناسه روش مستند") })
+
+        val missingTechnique = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.HEIGHT).copy(
+                startLandmarkId = "head_top",
+                endLandmarkId = "floor"
+            ))
+        )
+        assertFalse(missingTechnique.isValid)
+        assertTrue(missingTechnique.errors.any { it.contains("شناسه روش مستند") })
     }
 
     @Test
