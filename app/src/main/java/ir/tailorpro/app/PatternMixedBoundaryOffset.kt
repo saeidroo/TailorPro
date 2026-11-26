@@ -43,6 +43,15 @@ object PatternMixedBoundaryOffset {
         require(allowanceCm.isFinite() && allowanceCm > 0.0)
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
         require(miterLimit.isFinite() && miterLimit >= 1.0)
+        require(curveToleranceCm.isFinite() && curveToleranceCm > 0.0) {
+            "تلرانس تقریب منحنی باید محدود و مثبت باشد."
+        }
+        require(maxSubdivisionDepth in 1..30) {
+            "عمق تقسیم منحنی باید بین ۱ و ۳۰ باشد."
+        }
+        require(maxSegments >= 2) {
+            "سقف قطعات نمونه‌برداری باید حداقل دو باشد."
+        }
         require(piece.edges.isNotEmpty() && piece.edges.all {
             it.segments.isNotEmpty() && it.seamAllowanceCm.isFinite() &&
                 abs(it.seamAllowanceCm - allowanceCm) <= toleranceCm
@@ -54,8 +63,12 @@ object PatternMixedBoundaryOffset {
             segments.count { it is PatternSegment.Line } >= 3) {
             "مرز باید حداقل یک منحنی مکعبی و سه قطعه خطی داشته باشد."
         }
-        require(segments.all { it.start.isFinite() && it.end.isFinite() }) {
-            "مختصات مرز باید محدود باشند."
+        require(segments.all { segment ->
+            segment.start.isFinite() && segment.end.isFinite() &&
+                (segment !is PatternSegment.CubicBezier ||
+                    (segment.control1.isFinite() && segment.control2.isFinite()))
+        }) {
+            "مختصات نقاط انتهایی و کنترلی مرز باید محدود باشند."
         }
         segments.zipWithNext().forEach { (a, b) ->
             require(a.end.distanceTo(b.start) <= toleranceCm) { "مرز پیوسته نیست." }
