@@ -43,6 +43,33 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun storedEnumDecodingRejectsUnknownValuesWithoutFallback() {
+        assertEquals(
+            MeasurementSessionStatus.IN_PROGRESS,
+            readStoredMeasurementEnum<MeasurementSessionStatus>("IN_PROGRESS", "status")
+        )
+        val failure = try {
+            readStoredMeasurementEnum<MeasurementSessionStatus>("FUTURE_STATUS", "status")
+            null
+        } catch (error: IllegalStateException) {
+            error
+        }
+        assertTrue(failure?.message?.contains("FUTURE_STATUS") == true)
+        assertTrue(failure?.message?.contains("status") == true)
+    }
+
+    @Test
+    fun storedMeasurementKeyDecodingRejectsUnknownKeys() {
+        val failure = try {
+            readStoredMeasurementEnum<GarmentMeasurementKey>("UNKNOWN_MEASURE", "measurement_key")
+            null
+        } catch (error: IllegalStateException) {
+            error
+        }
+        assertTrue(failure?.message?.contains("UNKNOWN_MEASURE") == true)
+    }
+
+    @Test
     fun newSessionsMustStartInProgress() {
         assertTrue(MeasurementSessionValidator.validateForCreation(
             session(MeasurementSessionStatus.IN_PROGRESS)
