@@ -27,7 +27,8 @@ object PatternLineBoundaryOffset {
         toleranceCm: Double = 1e-8,
         curveToleranceCm: Double = 0.02,
         maxSubdivisionDepth: Int = 18,
-        maxApproximationSegments: Int = 65536
+        maxApproximationSegments: Int = 65536,
+        maxTangentTurnDegrees: Double = 7.5
     ): Result {
         require(allowanceCm.isFinite() && allowanceCm > 0.0) {
             "مقدار زاپاس باید محدود و مثبت باشد."
@@ -45,12 +46,18 @@ object PatternLineBoundaryOffset {
         require(maxApproximationSegments >= 3) {
             "سقف قطعات تقریب باید حداقل سه قطعه باشد."
         }
+        require(maxTangentTurnDegrees.isFinite() &&
+            maxTangentTurnDegrees > 0.0 && maxTangentTurnDegrees <= 90.0
+        ) {
+            "حداکثر تغییر جهت مماس باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
+        }
         require(piece.edges.isNotEmpty() && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه خالی است."
         }
 
         val flattened = flattenBoundary(
-            piece, curveToleranceCm, maxSubdivisionDepth, maxApproximationSegments
+            piece, curveToleranceCm, maxSubdivisionDepth, maxApproximationSegments,
+            maxTangentTurnDegrees
         )
         val lines = flattened.first
         lines.zipWithNext().forEach { (a, b) ->
@@ -205,14 +212,17 @@ object PatternLineBoundaryOffset {
 
     /**
      * تقریب تطبیقی منحنی با تقسیم de Casteljau.
-     * بیشینه فاصله نقاط کنترل از پاره‌خط وتر، کران محافظه‌کارانه‌ای
-     * برای انحراف منحنی در هر قطعه است؛ در صورت نرسیدن به تلرانس، شکست می‌خوریم.
+     * علاوه بر تختی، چرخش اضلاع چندضلعی کنترل نیز محدود می‌شود تا منحنی‌های
+     * کم‌انحنا اما دارای تغییر جهت مماس محسوس، بیش از حد درشت نمونه‌برداری نشوند.
+     * این معیار کیفیت نمونه‌برداری Offset را بهتر می‌کند، اما به‌تنهایی کران خطای
+     * نهایی منحنی Offset شده محسوب نمی‌شود.
      */
     private fun flattenBoundary(
         piece: PatternPieceGeometry,
         curveToleranceCm: Double,
         maxDepth: Int,
-        maxSegments: Int
+        maxSegments: Int,
+        maxTangentTurnDegrees: Double
     ): Pair<List<PatternSegment.Line>, Double> {
         val output = ArrayList<PatternSegment.Line>()
         var maximumError = 0.0
@@ -231,7 +241,8 @@ object PatternLineBoundaryOffset {
                 distanceToSegment(curve.control2, curve.start, curve.end)
             )
             require(flatness.isFinite()) { "خطای تقریب منحنی معتبر نیست." }
-            if (flatness <= curveToleranceCm) {
+            val tangentTurn = controlPolygonMaxTurnDegrees(curve)
+            if (flatness <= curveToleranceCm && tangentTurn <= maxTangentTurnDegrees) {
                 appendLine(PatternSegment.Line(curve.start, curve.end))
                 maximumError = maxOf(maximumError, flatness)
                 return
@@ -265,6 +276,33 @@ object PatternLineBoundaryOffset {
             }
         }
         return output to maximumError
+    }
+
+    /**
+     * بیشترین چرخش بین اضلاع متوالی چندضلعی کنترل منحنی، بر حسب درجه.
+     * ضلع کنترل تقریباً صفر باعث تقسیم بیشتر می‌شود، نه پذیرش نمونه درشت.
+     */
+    private fun controlPolygonMaxTurnDegrees(curve: PatternSegment.CubicBezier): Double {
+        val points = listOf(curve.start, curve.control1, curve.control2, curve.end)
+        var maximum = 0.0
+        for (index in 0..1) {
+            val first = Vector(
+                points[index + 1].x - points[index].x,
+                points[index + 1].y - points[index].y
+            )
+            val second = Vector(
+                points[index + 2].x - points[index + 1].x,
+                points[index + 2].y - points[index + 1].y
+            )
+            val firstLength = hypot(first.x, first.y)
+            val secondLength = hypot(second.x, second.y)
+            if (firstLength <= 1e-14 || secondLength <= 1e-14) return Double.POSITIVE_INFINITY
+            val sine = abs(cross(first, second)) / (firstLength * secondLength)
+            val cosine = (dot(first, second) / (firstLength * secondLength)).coerceIn(-1.0, 1.0)
+            val angle = Math.toDegrees(kotlin.math.atan2(sine, cosine))
+            maximum = maxOf(maximum, angle)
+        }
+        return maximum
     }
 
     private fun midpoint(a: PatternPointCm, b: PatternPointCm) =
