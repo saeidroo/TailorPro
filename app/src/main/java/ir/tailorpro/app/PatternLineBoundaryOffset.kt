@@ -203,6 +203,36 @@ object PatternLineBoundaryOffset {
     }
 
     /**
+     * مسیر مستقل Offset واقعی یک منحنی مکعبی.
+     *
+     * این API خروجی چندنقطه‌ای Offset شده را می‌دهد و نباید نقاط آن دوباره
+     * به offset چندضلعی سپرده شوند. اتصال به مرز بسته و گوشه‌ها در API جداگانه
+     * انجام می‌شود؛ این تابع عمداً آن اتصال را حدس نمی‌زند.
+     */
+    fun offsetCubicCurve(
+        curve: PatternSegment.CubicBezier,
+        allowanceCm: Double,
+        side: Double = 1.0,
+        toleranceCm: Double = 0.01,
+        maxSubdivisionDepth: Int = 20,
+        maxSegments: Int = 65536,
+        maxTangentTurnDegrees: Double = 5.0
+    ): PatternCubicOffsetSampler.Result {
+        require(allowanceCm.isFinite() && allowanceCm >= 0.0) {
+            "زاپاس منحنی باید محدود و نامنفی باشد."
+        }
+        return PatternCubicOffsetSampler.flatten(
+            curve = curve,
+            allowanceCm = allowanceCm,
+            side = side,
+            toleranceCm = toleranceCm,
+            maxDepth = maxSubdivisionDepth,
+            maxSegments = maxSegments,
+            maxTangentTurnDegrees = maxTangentTurnDegrees
+        )
+    }
+
+    /**
      * مشتق منحنی مکعبی یک چندجمله‌ای درجه‌دو است. ریشه‌های هر دو مؤلفه
      * بررسی می‌شوند تا نقطه‌ای با بردار مماس صفر یا نزدیک صفر رد شود.
      */
