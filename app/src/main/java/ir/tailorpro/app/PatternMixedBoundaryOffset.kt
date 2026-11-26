@@ -92,6 +92,9 @@ object PatternMixedBoundaryOffset {
             }
         }
         require(raw.size >= 4)
+        require(raw.size <= maxSegments) {
+            "تعداد کل نقاط نمونه‌برداری مرز از سقف مجاز بیشتر است."
+        }
         validateSimple(raw, toleranceCm)
         val area = area(raw)
         require(area.isFinite() && abs(area) > toleranceCm * toleranceCm) {
@@ -100,6 +103,7 @@ object PatternMixedBoundaryOffset {
         val side = if (area > 0.0) 1.0 else -1.0
 
         var maxDeviation = 0.0
+        var totalOffsetSamples = 0
         val offsetPaths = segments.map { segment ->
             when (segment) {
                 is PatternSegment.Line -> {
@@ -117,6 +121,12 @@ object PatternMixedBoundaryOffset {
                     require(sampled.points.size >= 2)
                     maxDeviation = maxOf(maxDeviation, sampled.maxSampledOffsetDeviationCm)
                     sampled.points.also {
+                        totalOffsetSamples += it.size
+                        require(totalOffsetSamples <= maxSegments + segments.count {
+                            it is PatternSegment.CubicBezier
+                        }) {
+                            "تعداد کل نقاط Offset شده از سقف نمونه‌برداری مرز بیشتر است."
+                        }
                         require(it.all(PatternPointCm::isFinite))
                     }
                 }
