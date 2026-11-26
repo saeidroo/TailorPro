@@ -3,6 +3,11 @@ package ir.tailorpro.app
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * زاپاس متغیر لبه‌ای برای مرزهای خطی و Bézier مکعبی.
@@ -13,6 +18,9 @@ import kotlin.math.max
  * اتصال تغییر زاپاس در لبه‌های هم‌راستا به‌صورت پله‌ای صریح باقی می‌ماند.
  */
 object PatternVariableEdgeOffset {
+    /** روش اتصال گوشه‌های محدب برای زاپاس متغیر. */
+    enum class JoinStyle { MITER, BEVEL, ROUND }
+
     data class Result(
         val boundary: List<PatternPointCm>,
         val signedAreaCm2: Double,
@@ -29,7 +37,9 @@ object PatternVariableEdgeOffset {
         curveToleranceCm: Double = 0.02,
         maxSubdivisionDepth: Int = 18,
         maxApproximationSegments: Int = 65536,
-        maxTangentTurnDegrees: Double = 7.5
+        maxTangentTurnDegrees: Double = 7.5,
+        joinStyle: JoinStyle = JoinStyle.MITER,
+        maxRoundStepDegrees: Double = 15.0
     ): Result {
         require(miterLimit.isFinite() && miterLimit >= 1.0) { "حد مجاز گوشه باید حداقل یک باشد." }
         require(toleranceCm.isFinite() && toleranceCm > 0.0) { "تلرانس هندسی معتبر نیست." }
@@ -38,6 +48,9 @@ object PatternVariableEdgeOffset {
         require(maxApproximationSegments >= 3) { "سقف قطعات تقریب باید حداقل سه قطعه باشد." }
         require(maxTangentTurnDegrees.isFinite() && maxTangentTurnDegrees > 0.0 && maxTangentTurnDegrees <= 90.0) {
             "حداکثر تغییر جهت مماس باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
+        }
+        require(maxRoundStepDegrees.isFinite() && maxRoundStepDegrees > 0.0 && maxRoundStepDegrees <= 90.0) {
+            "گام زاویه‌ای اتصال گرد باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
         }
         require(piece.edges.size >= 3 && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه باید حداقل سه لبه غیرخالی داشته باشد."
@@ -140,9 +153,23 @@ object PatternVariableEdgeOffset {
             val tooLong = intersection.distanceTo(vertex) > limitDistance
             val orientationSign = if (inputArea > 0.0) 1.0 else -1.0
             val convex = cross * orientationSign > 0.0
-            if (tooLong && convex) {
-                output += prevPoint
-                output += nextPoint
+            if (convex) {
+                when (joinStyle) {
+                    JoinStyle.MITER -> {
+                        if (tooLong) {
+                            output += prevPoint
+                            output += nextPoint
+                        } else output += intersection
+                    }
+                    JoinStyle.BEVEL -> {
+                        output += prevPoint
+                        output += nextPoint
+                    }
+                    JoinStyle.ROUND -> appendVariableRoundJoin(
+                        output, vertex, prevNormal, nextNormal,
+                        prevAllowance, nextAllowance, orientationSign, maxRoundStepDegrees
+                    )
+                }
             } else {
                 require(!tooLong) { "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست." }
                 output += intersection
@@ -164,6 +191,41 @@ object PatternVariableEdgeOffset {
         )
     }
 
+
+    /**
+     * اتصال گرد برای زاپاس متغیر؛ شعاع در طول قوس بین زاپاس دو لبه
+     * به‌صورت خطی تغییر می‌کند. در نتیجه برای شعاع‌های نابرابر، قوس
+     * دایره‌ای خالص نیست و به‌صورت منحنی شعاعی نمونه‌برداری می‌شود.
+     */
+    private fun appendVariableRoundJoin(
+        output: MutableList<PatternPointCm>,
+        vertex: PatternPointCm,
+        previousNormal: Vec,
+        currentNormal: Vec,
+        previousAllowance: Double,
+        currentAllowance: Double,
+        orientationSign: Double,
+        maxStepDegrees: Double
+    ) {
+        val start = kotlin.math.atan2(previousNormal.y, previousNormal.x)
+        val end = kotlin.math.atan2(currentNormal.y, currentNormal.x)
+        var sweep = end - start
+        if (orientationSign > 0.0) {
+            while (sweep <= 0.0) sweep += 2.0 * PI
+        } else {
+            while (sweep >= 0.0) sweep -= 2.0 * PI
+        }
+        val steps = maxOf(1, ceil(abs(sweep) / Math.toRadians(maxStepDegrees)).toInt())
+        for (step in 0..steps) {
+            val fraction = step.toDouble() / steps
+            val angle = start + sweep * fraction
+            val radius = previousAllowance + (currentAllowance - previousAllowance) * fraction
+            output += PatternPointCm(
+                vertex.x + radius * kotlin.math.cos(angle),
+                vertex.y + radius * kotlin.math.sin(angle)
+            )
+        }
+    }
 
     /**
      * منحنی را با de Casteljau به چندخطی تطبیقی تبدیل می‌کند.
