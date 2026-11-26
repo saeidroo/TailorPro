@@ -238,7 +238,7 @@ class PatternDraftingEngineTest {
             assertEquals(
                 values.getValue(GarmentMeasurementKey.FRONT_WAIST_ARC) +
                     FrontWaistDartConstruction.WAIST_EASE_CM -
-                    pToF.first().distanceTo(pToF.last()),
+                    pointB.distanceTo(pToF.last()),
                 pToQ.first().distanceTo(pToQ.last()),
                 0.0001
             )
