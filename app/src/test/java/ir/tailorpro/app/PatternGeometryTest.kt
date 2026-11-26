@@ -1412,7 +1412,8 @@ class PatternGeometryTest {
         assertEquals(PatternPointCm(-5.0, 25.0), moved.darts.single().legStart)
         assertEquals(PatternPointCm(5.0, 35.0), moved.darts.single().legEnd)
         assertEquals(PatternPointCm(8.0, 21.0), moved.internalLines.single().points.first())
-        assertEquals(PatternPointCm(0.0, 70.0), moved.grainline!!.start)
+        assertEquals(0.0, moved.grainline!!.start.x, 1e-9)
+        assertEquals(70.0, moved.grainline!!.start.y, 1e-9)
         val movedCurve = moved.internalPaths.single().segments.single() as PatternSegment.CubicBezier
         assertEquals(PatternPointCm(9.0, 21.0), movedCurve.start)
         assertEquals(PatternPointCm(7.0, 22.0), movedCurve.control1)
