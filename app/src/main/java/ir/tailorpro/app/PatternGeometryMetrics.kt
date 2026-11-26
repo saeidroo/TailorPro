@@ -355,7 +355,10 @@ object PatternGeometryMetrics {
 
     fun pieceBoundsCm(piece: PatternPieceGeometry, curveSteps: Int = DEFAULT_CURVE_STEPS): BoundsCm? {
         require(curveSteps >= 2) { "curveSteps must be at least 2" }
-        val bounds = piece.edges.mapNotNull { edgeBoundsCm(it, curveSteps) }
+        val bounds = piece.edges.mapNotNull { edgeBoundsCm(it, curveSteps) } +
+            piece.internalPaths.mapNotNull { path ->
+                edgeBoundsCm(PatternEdge(path.id, path.segments), curveSteps)
+            }
         if (bounds.isEmpty()) return null
         return BoundsCm(
             minX = bounds.minOf { it.minX },
