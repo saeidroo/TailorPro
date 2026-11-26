@@ -1478,6 +1478,101 @@ data class PatternNotch(
     val offsetCm: Double
 )
 
+/** یک نتیجه اتمیک برای انتقال مالکیت یک علامت تطبیق مشخص. */
+data class PatternNotchBatchOwnershipEntry(
+    val notchId: String,
+    val sourceOffsetCm: Double,
+    val sourceLocation: PatternNotchSourceLocation,
+    val ownership: PatternNotchOwnership
+) {
+    init {
+        require(notchId.isNotBlank())
+        require(sourceOffsetCm.isFinite() && sourceOffsetCm >= 0.0)
+    }
+}
+
+/**
+ * طرح انتقال تمام Notchهای یک edge؛ این مدل فقط گزارش مالکیت است و PatternPieceGeometry
+ * یا مدل ذخیره‌سازی PatternNotch را تغییر نمی‌دهد.
+ */
+data class PatternNotchBatchOwnership(
+    val pieceId: String,
+    val sourceEdgeId: String,
+    val entries: List<PatternNotchBatchOwnershipEntry>
+) {
+    init {
+        require(pieceId.isNotBlank() && sourceEdgeId.isNotBlank())
+        require(entries.map { it.notchId }.distinct().size == entries.size) {
+            "شناسه Notchها در نتیجه گروهی باید یکتا باشد."
+        }
+    }
+}
+
+/**
+ * انتقال اتمیک مالکیت همه Notchهای متصل به یک edge.
+ * اگر هر Notch نامعتبر یا مبهم باشد، هیچ نتیجه ناقصی برگردانده نمی‌شود.
+ */
+object PatternNotchBatchOwnershipResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        sourceEdgeId: String,
+        first: PatternEdgeAnchor,
+        second: PatternEdgeAnchor,
+        split: PatternEdgeIntervalSplit,
+        toleranceCm: Double = 1e-6,
+        ambiguityToleranceT: Double = 1e-12
+    ): PatternNotchBatchOwnership {
+        require(piece.id.isNotBlank() && sourceEdgeId.isNotBlank())
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(ambiguityToleranceT.isFinite() && ambiguityToleranceT >= 0.0)
+
+        val sourceMatches = piece.edges.filter { it.id == sourceEdgeId }
+        require(sourceMatches.size == 1) {
+            "لبه منبع باید دقیقاً یک‌بار در قطعه وجود داشته باشد."
+        }
+        val sourceEdge = sourceMatches.single()
+        val outputIds = setOf(split.before.id, split.interval.id, split.after.id)
+        require(outputIds.size == 3 && outputIds.none { it.isBlank() }) {
+            "شناسه لبه‌های خروجی باید غیرخالی و یکتا باشد."
+        }
+        require(piece.edges.none { it.id != sourceEdgeId && it.id in outputIds }) {
+            "شناسه یکی از لبه‌های خروجی با لبه دیگری از قطعه تداخل دارد."
+        }
+
+        val duplicateNotchIds = piece.notches.groupBy { it.id }
+            .filterValues { it.size > 1 }.keys
+        require(duplicateNotchIds.isEmpty()) {
+            "شناسه Notch در قطعه تکراری است؛ انتقال گروهی امن نیست."
+        }
+
+        val sourceNotches = piece.notches.filter { it.edgeId == sourceEdgeId }
+        val entries = sourceNotches.map { notch ->
+            val location = PatternNotchSourceLocator.locate(
+                notch, sourceEdge, toleranceCm
+            )
+            val ownership = PatternNotchSplitOwnershipResolver.resolve(
+                sourceEdge, location, first, second, split, ambiguityToleranceT
+            )
+            PatternNotchBatchOwnershipEntry(
+                notchId = notch.id,
+                sourceOffsetCm = notch.offsetCm,
+                sourceLocation = location,
+                ownership = ownership
+            )
+        }
+
+        require(entries.size == sourceNotches.size &&
+            entries.map { it.notchId }.toSet() == sourceNotches.map { it.id }.toSet()) {
+            "تمام Notchهای edge منبع به‌صورت کامل منتقل نشدند."
+        }
+        return PatternNotchBatchOwnership(
+            pieceId = piece.id,
+            sourceEdgeId = sourceEdgeId,
+            entries = entries
+        )
+    }
+}
+
 data class PatternGrainline(
     val start: PatternPointCm,
     val end: PatternPointCm
