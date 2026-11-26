@@ -1112,4 +1112,60 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("Bézier") == true)
     }
 
+
+    @Test
+    fun internalLineOwnershipAcceptsPolylineWhollyInsideOneFace() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val piece = base.copy(
+            internalLines = listOf(
+                PatternInternalLine(
+                    "inside-line",
+                    listOf(PatternPointCm(1.0, 2.0), PatternPointCm(2.0, 3.0), PatternPointCm(4.0, 3.0))
+                )
+            )
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val plan = PatternSubdivisionInternalLineOwnershipResolver.resolve(
+            piece, foldPlan, graph, "inside-line", "left"
+        )
+        assertEquals("inside-line", plan.internalLineId)
+        assertEquals(2, plan.segmentCount)
+        assertEquals("left", plan.ownerFaceId)
+    }
+
+    @Test
+    fun internalLineOwnershipRejectsPolylineCrossingFaceBoundary() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val piece = base.copy(
+            internalLines = listOf(
+                PatternInternalLine(
+                    "crossing-line",
+                    listOf(PatternPointCm(1.0, 5.0), PatternPointCm(8.0, 5.0))
+                )
+            )
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val error = runCatching {
+            PatternSubdivisionInternalLineOwnershipResolver.resolve(
+                piece, foldPlan, graph, "crossing-line", "left"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("تقاطع") == true)
+    }
+
 }
