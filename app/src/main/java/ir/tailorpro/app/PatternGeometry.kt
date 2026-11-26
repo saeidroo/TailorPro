@@ -572,6 +572,12 @@ data class PatternDartInternalPathAnchors(
     val legEndPoint: PatternPointCm
 )
 
+/** جفت مرجع‌های پایدار ساق‌های پنس؛ مستقل از نتیجه محاسبه‌شده resolver. */
+data class PatternDartInternalPathAnchorPair(
+    val legStart: PatternInternalPathAnchor,
+    val legEnd: PatternInternalPathAnchor
+)
+
 /**
  * اتصال دو ساق پنس به مسیرهای داخلی مستقل را با پارامتر صریح کنترل می‌کند.
  * هیچ projection یا نزدیک‌ترین‌نقطه‌ای محاسبه نمی‌شود و مسیرها تغییر نمی‌کنند.
@@ -728,7 +734,9 @@ data class PatternDart(
     /** جهت و روش تا شدن؛ مقدار پیش‌فرض برای سازگاری با الگوهای قدیمی نامشخص است. */
     val foldDirection: PatternDartFoldDirection = PatternDartFoldDirection.UNSPECIFIED,
     val excessSide: PatternDartExcessSide = PatternDartExcessSide.UNSPECIFIED,
-    val foldMethod: PatternDartFoldMethod = PatternDartFoldMethod.UNSPECIFIED
+    val foldMethod: PatternDartFoldMethod = PatternDartFoldMethod.UNSPECIFIED,
+    /** اتصال دو ساق به مسیرهای داخلی مستقل؛ برای پنس‌های قدیمی اختیاری است. */
+    val internalPathAnchors: PatternDartInternalPathAnchorPair? = null
 )
 
 
@@ -1089,6 +1097,19 @@ data class TailorPatternDocument(
                 dart.attachmentLineId?.let { lineId ->
                     if (lineId.isBlank() || piece.internalLines.none { it.id == lineId }) {
                         add("خط اتصال پنس ${dart.id} در قطعه ${piece.id} وجود ندارد.")
+                    }
+                }
+                dart.internalPathAnchors?.let { anchors ->
+                    runCatching {
+                        PatternDartInternalPathAnchorResolver.resolve(
+                            piece = piece,
+                            dartId = dart.id,
+                            legStart = anchors.legStart,
+                            legEnd = anchors.legEnd,
+                            toleranceCm = toleranceCm.coerceAtLeast(1e-9)
+                        )
+                    }.onFailure { failure ->
+                        add("اتصال مسیر داخلی ساق‌های پنس ${dart.id} در قطعه ${piece.id} معتبر نیست: ${failure.message}")
                     }
                 }
             }
