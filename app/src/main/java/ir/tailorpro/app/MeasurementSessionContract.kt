@@ -107,8 +107,7 @@ object MeasurementSessionValidator {
                 MeasurementSessionStatus.REVIEW_REQUIRED,
                 MeasurementSessionStatus.ARCHIVED
             )
-        MeasurementSessionStatus.ARCHIVED ->
-            next == MeasurementSessionStatus.ARCHIVED
+        MeasurementSessionStatus.ARCHIVED -> false
     }
 
     private val pairedKeys = mapOf(
