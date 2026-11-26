@@ -214,6 +214,77 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun cubicBezierNotchParameterRemainsOnTheSameGeometricPointAfterSplit() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 80.0),
+            PatternPointCm(100.0, 80.0),
+            PatternPointCm(100.0, 0.0)
+        )
+        val source = PatternEdge("bezier-source", listOf(curve))
+        val first = PatternEdgeAnchor("bezier-source", 0, 0.2)
+        val second = PatternEdgeAnchor("bezier-source", 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "bezier-before", "bezier-middle", "bezier-after"
+        )
+        val location = PatternNotchSourceLocation("bezier-source", 0, 0.5, 100.0)
+        val ownership = PatternNotchSplitOwnershipResolver.resolve(
+            source, location, first, second, split
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("bezier-middle", 0, 0.5), ownership)
+
+        fun evaluate(segment: PatternSegment.CubicBezier, t: Double): PatternPointCm {
+            val u = 1.0 - t
+            val a = u * u * u
+            val b = 3.0 * u * u * t
+            val c = 3.0 * u * t * t
+            val d = t * t * t
+            return PatternPointCm(
+                a * segment.start.x + b * segment.control1.x +
+                    c * segment.control2.x + d * segment.end.x,
+                a * segment.start.y + b * segment.control1.y +
+                    c * segment.control2.y + d * segment.end.y
+            )
+        }
+        val remappedSegment = split.interval.segments.single() as PatternSegment.CubicBezier
+        assertTrue(
+            evaluate(curve, 0.5).distanceTo(evaluate(remappedSegment, 0.5)) < 1e-9
+        )
+    }
+
+    @Test
+    fun notchOwnershipRejectsSplitGeometryFromDifferentSourceEdge() {
+        val source = PatternEdge(
+            "source-check",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val first = PatternEdgeAnchor("source-check", 0, 0.25)
+        val second = PatternEdgeAnchor("source-check", 0, 0.75)
+        val unrelated = PatternEdge(
+            "source-check",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 10.0), PatternPointCm(100.0, 10.0)
+            ))
+        )
+        val forgedSplit = PatternEdgeIntervalOperations.splitBetween(
+            unrelated, first, second, "pre", "mid", "post"
+        )
+        var rejected = false
+        try {
+            PatternNotchSplitOwnershipResolver.resolve(
+                source,
+                PatternNotchSourceLocation("source-check", 0, 0.5, 50.0),
+                first, second, forgedSplit
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
     fun seamPathResolverAppliesReverseDirectionAndExplicitRigidTransform() {
         val document = rectangleDocument()
         val path = PatternSeamPath(
