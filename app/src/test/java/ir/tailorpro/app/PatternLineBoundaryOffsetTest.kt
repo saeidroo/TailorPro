@@ -128,6 +128,27 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun rejectsCubicWhenEndpointTangentIsBelowConfiguredGeometryTolerance() {
+        val start = PatternPointCm(0.0, 0.0)
+        val end = PatternPointCm(10.0, 0.0)
+        val curve = PatternSegment.CubicBezier(
+            start, PatternPointCm(0.001, 0.0),
+            PatternPointCm(9.999, 0.0), end
+        )
+        val base = piece(listOf(
+            start, end, PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)
+        ))
+        val changed = base.copy(edges = base.edges.toMutableList().also {
+            it[0] = PatternEdge("near-singular", listOf(curve))
+        })
+        assertTrue(runCatching {
+            PatternLineBoundaryOffset.offset(
+                changed, allowanceCm = 0.5, toleranceCm = 0.01
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun rejectsCubicCurveWithInteriorZeroTangent() {
         val input = piece(listOf(
             PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0),
