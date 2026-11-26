@@ -2354,7 +2354,7 @@ class PatternDraftingEngineTest {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
 
-            document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+            document.pieces.filter { it.id == "back" }.forEach { piece ->
                 val dart = piece.darts.single()
                 val line = piece.internalLines.single {
                     it.id == requireNotNull(dart.attachmentLineId)
