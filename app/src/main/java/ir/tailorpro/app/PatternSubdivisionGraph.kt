@@ -519,6 +519,91 @@ object PatternSubdivisionDartFeatureResolver {
     }
 }
 
+
+/**
+ * طرح صریح مرز ناحیه‌ای که قرار است حول رأس پنس بچرخد.
+ * این طرح فقط وقتی ساخته می‌شود که دو Face متمایز با زنجیره‌ای از
+ * یال‌های برشِ مشترک و جهت‌دار به هم متصل باشند.
+ * هیچ هندسه‌ای را تغییر نمی‌دهد و خودش انتخاب movingFace را حدس نمی‌زند.
+ */
+data class PatternSubdivisionDartFoldRegionPlan(
+    val dartId: String,
+    val movingFaceId: String,
+    val stationaryFaceId: String,
+    val sharedBoundary: List<PatternSubdivisionBoundaryUse>,
+    val foldTransform: PatternDartFoldTransform
+)
+
+object PatternSubdivisionDartFoldRegionPlanResolver {
+    fun resolve(
+        feature: PatternSubdivisionDartFeature,
+        graph: PatternSubdivisionGraph,
+        movingFaceId: String,
+        stationaryFaceId: String,
+        sharedBoundary: List<PatternSubdivisionBoundaryUse>,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionDartFoldRegionPlan {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس مرز ناحیه باید مثبت و معتبر باشد."
+        }
+        val validation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(validation.isValid) {
+            "گراف subdivision معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        require(movingFaceId.isNotBlank() && stationaryFaceId.isNotBlank() &&
+            movingFaceId != stationaryFaceId) {
+            "ناحیه متحرک و ثابت باید دو Face متمایز و مشخص باشند."
+        }
+        require(graph.faces.any { it.id == movingFaceId }) {
+            "Face ناحیه متحرک در گراف وجود ندارد."
+        }
+        require(graph.faces.any { it.id == stationaryFaceId }) {
+            "Face ناحیه ثابت در گراف وجود ندارد."
+        }
+        require(sharedBoundary.isNotEmpty()) {
+            "مرز مشترک ناحیه متحرک و ثابت نباید خالی باشد."
+        }
+        require(sharedBoundary.map { it.edgeId }.distinct().size == sharedBoundary.size) {
+            "هر یال مرز مشترک فقط یک بار می‌تواند در زنجیره ظاهر شود."
+        }
+
+        val edges = graph.edges.associateBy { it.id }
+        val vertices = graph.vertices.associateBy { it.id }
+        sharedBoundary.forEachIndexed { index, use ->
+            val edge = edges[use.edgeId]
+                ?: throw IllegalArgumentException("یال مرز مشترک ${use.edgeId} در گراف وجود ندارد.")
+            require(edge.source.kind == PatternSubdivisionSourceKind.GENERATED_CUT) {
+                "یال ${edge.id} برش تولیدشده و صریح نیست؛ guide یا contour را نمی‌توان مرز برش فرض کرد."
+            }
+            val movingSide = if (use.forward) edge.leftFaceId else edge.rightFaceId
+            val stationarySide = if (use.forward) edge.rightFaceId else edge.leftFaceId
+            require(movingSide == movingFaceId && stationarySide == stationaryFaceId) {
+                "جهت یا مالکیت یال ${edge.id} با Face متحرک/ثابت اعلام‌شده سازگار نیست."
+            }
+            if (index > 0) {
+                val previousUse = sharedBoundary[index - 1]
+                val previous = edges.getValue(previousUse.edgeId)
+                val previousEnd = if (previousUse.forward) previous.endVertexId else previous.startVertexId
+                val currentStart = if (use.forward) edge.startVertexId else edge.endVertexId
+                require(previousEnd == currentStart) {
+                    "زنجیره مرز مشترک در یال ${edge.id} پیوسته نیست."
+                }
+            }
+            require(vertices.containsKey(edge.startVertexId) && vertices.containsKey(edge.endVertexId)) {
+                "رأس‌های یال مرز مشترک ${edge.id} در گراف موجود نیستند."
+            }
+        }
+
+        return PatternSubdivisionDartFoldRegionPlan(
+            dartId = feature.dartId,
+            movingFaceId = movingFaceId,
+            stationaryFaceId = stationaryFaceId,
+            sharedBoundary = sharedBoundary.toList(),
+            foldTransform = feature.foldTransform
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
