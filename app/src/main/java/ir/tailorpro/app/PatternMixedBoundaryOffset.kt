@@ -78,6 +78,38 @@ internal object PatternOffsetPathTrimming {
 }
 
 /**
+ * Shared polygon simplicity check used by the mixed-boundary offsetter and
+ * directly testable by geometric candidate-search tests.
+ */
+internal object PatternBoundaryValidation {
+    fun validateSimple(points: List<PatternPointCm>, tolerance: Double) {
+        require(tolerance.isFinite() && tolerance > 0.0)
+        require(points.size >= 3 && points.all(PatternPointCm::isFinite))
+        fun orient(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm) =
+            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+        fun on(a: PatternPointCm, b: PatternPointCm, p: PatternPointCm) =
+            p.x >= minOf(a.x, b.x) - tolerance && p.x <= maxOf(a.x, b.x) + tolerance &&
+                p.y >= minOf(a.y, b.y) - tolerance && p.y <= maxOf(a.y, b.y) + tolerance
+        for (i in points.indices) for (j in i + 1 until points.size) {
+            if (j == i + 1 || (i == 0 && j == points.lastIndex)) continue
+            val a = points[i]; val b = points[(i + 1) % points.size]
+            val c = points[j]; val d = points[(j + 1) % points.size]
+            // orient has squared-length units; scale epsilon by edge length.
+            val eps = tolerance * maxOf(tolerance, a.distanceTo(b), c.distanceTo(d))
+            val o1 = orient(a, b, c); val o2 = orient(a, b, d)
+            val o3 = orient(c, d, a); val o4 = orient(c, d, b)
+            val crosses = ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
+                ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps))
+            val touches = (abs(o1) <= eps && on(a, b, c)) ||
+                (abs(o2) <= eps && on(a, b, d)) ||
+                (abs(o3) <= eps && on(c, d, a)) ||
+                (abs(o4) <= eps && on(c, d, b))
+            require(!crosses && !touches) { "مرز Offset شده خودتقاطع دارد." }
+        }
+    }
+}
+
+/**
  * Offset مرز ترکیبی با یک یا چند منحنی مکعبی و حداقل سه قطعه خطی.
  *
  * منحنی مستقیماً با sampler هندسی Offset می‌شود؛ نقاط آن هرگز دوباره
@@ -527,28 +559,6 @@ object PatternMixedBoundaryOffset {
         return twice / 2.0
     }
 
-    private fun validateSimple(points: List<PatternPointCm>, tolerance: Double) {
-        fun orient(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm) =
-            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-        fun on(a: PatternPointCm, b: PatternPointCm, p: PatternPointCm) =
-            p.x >= minOf(a.x, b.x) - tolerance && p.x <= maxOf(a.x, b.x) + tolerance &&
-                p.y >= minOf(a.y, b.y) - tolerance && p.y <= maxOf(a.y, b.y) + tolerance
-        for (i in points.indices) for (j in i + 1 until points.size) {
-            if (j == i + 1 || (i == 0 && j == points.lastIndex)) continue
-            val a = points[i]; val b = points[(i + 1) % points.size]
-            val c = points[j]; val d = points[(j + 1) % points.size]
-            // `orient` has squared-length units, so its tolerance must scale
-            // with an edge length. A unit-sized floor breaks tiny garment pieces.
-            val eps = tolerance * maxOf(tolerance, a.distanceTo(b), c.distanceTo(d))
-            val o1 = orient(a, b, c); val o2 = orient(a, b, d)
-            val o3 = orient(c, d, a); val o4 = orient(c, d, b)
-            val crosses = ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
-                ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps))
-            val touches = (abs(o1) <= eps && on(a, b, c)) ||
-                (abs(o2) <= eps && on(a, b, d)) ||
-                (abs(o3) <= eps && on(c, d, a)) ||
-                (abs(o4) <= eps && on(c, d, b))
-            require(!crosses && !touches) { "مرز Offset شده خودتقاطع دارد." }
-        }
-    }
+    private fun validateSimple(points: List<PatternPointCm>, tolerance: Double) =
+        PatternBoundaryValidation.validateSimple(points, tolerance)
 }
