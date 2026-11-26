@@ -1,7 +1,6 @@
 package ir.tailorpro.app
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -39,7 +38,7 @@ class PatternSleeveWalkingAngleSearchResolverTest {
         assertEquals(Math.PI / 2.0, result.selectedDeltaRadians!!, 1e-10)
         assertEquals(1.0, result.stepResult!!.sleeveProgressCm!!, 1e-8)
         assertEquals(1.0, result.stepResult!!.armholeProgressCm!!, 1e-8)
-        assertEquals(3, result.evaluations)
+        assertEquals(7, result.evaluations)
     }
 
     @Test
@@ -64,6 +63,27 @@ class PatternSleeveWalkingAngleSearchResolverTest {
         )
         assertNull(result.selectedDeltaRadians)
         assertNull(result.stepResult)
+    }
+
+    @Test
+    fun rejectsRefinementDepthOutsideSupportedBound() {
+        val result = PatternSleeveWalkingAngleSearchResolver.resolve(
+            PatternSleeveWalkingAngleSearchResolver.Request(
+                state = state(),
+                sleeveCapPath = listOf(line(1.0, 0.0, 4.0, 0.0)),
+                armholePath = listOf(line(-1.0, 2.0, 5.0, 2.0)),
+                armholeTransform = PatternRigidTransform2D(),
+                minimumDeltaRadians = 0.0,
+                maximumDeltaRadians = Math.PI,
+                angularStepRadians = Math.PI / 2.0,
+                targetSleeveAdvanceCm = 1.0,
+                targetArmholeAdvanceCm = 1.0,
+                refinementLevels = 9
+            )
+        )
+
+        assertEquals(PatternSleeveWalkingAngleSearchResolver.Status.INVALID_INPUT, result.status)
+        assertEquals(0, result.evaluations)
     }
 
     @Test
