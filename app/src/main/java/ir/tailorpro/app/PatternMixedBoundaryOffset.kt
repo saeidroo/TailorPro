@@ -82,6 +82,7 @@ object PatternMixedBoundaryOffset {
         }
         val side = if (area > 0.0) 1.0 else -1.0
 
+        var maxDeviation = 0.0
         val offsetPaths = segments.map { segment ->
             when (segment) {
                 is PatternSegment.Line -> {
@@ -97,6 +98,7 @@ object PatternMixedBoundaryOffset {
                         maxSubdivisionDepth, maxSegments
                     )
                     require(sampled.points.size >= 2)
+                    maxDeviation = maxOf(maxDeviation, sampled.maxSampledOffsetDeviationCm)
                     sampled.points.also {
                         require(it.all(PatternPointCm::isFinite))
                     }
@@ -111,7 +113,6 @@ object PatternMixedBoundaryOffset {
             } else vector(segment.control2, segment.end)
         }
         val joins = ArrayList<PatternPointCm>(segments.size)
-        var maxDeviation = 0.0
         for (i in segments.indices) {
             val next = (i + 1) % segments.size
             val a = segments[i]
