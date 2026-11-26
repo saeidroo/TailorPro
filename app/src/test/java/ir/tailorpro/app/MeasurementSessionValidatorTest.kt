@@ -500,6 +500,36 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun legacySnapshotMustExactlyMatchStructuredObservations() {
+        val observations = listOf(
+            observation(GarmentMeasurementKey.BUST, 92.0),
+            observation(GarmentMeasurementKey.WAIST, 74.0)
+        )
+        val matching = mapOf(
+            GarmentMeasurementKey.BUST to 92.0,
+            GarmentMeasurementKey.WAIST to 74.0
+        )
+        assertTrue(
+            MeasurementSessionValidator.validateSnapshotConsistency(matching, observations).isEmpty()
+        )
+        assertTrue(
+            MeasurementSessionValidator.validateSnapshotConsistency(
+                mapOf(GarmentMeasurementKey.BUST to 92.0), observations
+            ).isNotEmpty()
+        )
+        assertTrue(
+            MeasurementSessionValidator.validateSnapshotConsistency(
+                matching + (GarmentMeasurementKey.WAIST to 75.0), observations
+            ).isNotEmpty()
+        )
+        assertTrue(
+            MeasurementSessionValidator.validateSnapshotConsistency(
+                matching + (GarmentMeasurementKey.HIP to 98.0), observations
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
     fun rejectsMismatchedSideMetadataAndIncompleteLandmarkPair() {
         val wrongSide = observation(
             GarmentMeasurementKey.SIDE_LENGTH_LEFT, 20.0, MeasurementSide.RIGHT
