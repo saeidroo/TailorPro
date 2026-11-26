@@ -911,6 +911,85 @@ data class TailorPatternDocument(
 }
 
 /**
+ * مسیر درز حل‌شده در یک دستگاه مختصات مونتاژ مشترک.
+ * هیچ نقطه‌ای snap یا جابه‌جا نمی‌شود؛ پیوستگی باید در تلرانس ورودی برقرار باشد.
+ */
+data class PatternResolvedSeamPath(val segments: List<PatternSegment>)
+
+/**
+ * استخراج segmentهای واقعی یک PatternSeamPath با رعایت جهت هر edge reference.
+ * برای هر قطعه تبدیل صلب صریح لازم است؛ تبدیل بین قطعات از روی مختصات حدس زده نمی‌شود.
+ */
+object PatternSeamPathResolver {
+    fun resolve(
+        document: TailorPatternDocument,
+        path: PatternSeamPath,
+        pieceTransforms: Map<String, PatternRigidTransform2D>,
+        joinToleranceCm: Double = 1e-6
+    ): PatternResolvedSeamPath {
+        require(path.edges.isNotEmpty()) { "مسیر درز خالی است." }
+        require(joinToleranceCm.isFinite() && joinToleranceCm >= 0.0) {
+            "تلرانس اتصال مسیر معتبر نیست."
+        }
+        val pieces = document.pieces.groupBy { it.id }
+        val resolved = mutableListOf<PatternSegment>()
+
+        fun transform(segment: PatternSegment, rigid: PatternRigidTransform2D): PatternSegment =
+            when (segment) {
+                is PatternSegment.Line -> PatternSegment.Line(
+                    rigid.transformPoint(segment.start),
+                    rigid.transformPoint(segment.end)
+                )
+                is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                    rigid.transformPoint(segment.start),
+                    rigid.transformPoint(segment.control1),
+                    rigid.transformPoint(segment.control2),
+                    rigid.transformPoint(segment.end)
+                )
+            }
+
+        path.edges.forEach { ref ->
+            val piece = pieces[ref.pieceId]?.singleOrNull()
+                ?: throw IllegalArgumentException("قطعه مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}")
+            val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
+                ?: throw IllegalArgumentException("لبه مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}")
+            val rigid = pieceTransforms[ref.pieceId]
+                ?: throw IllegalArgumentException("تبدیل صلب قطعه مسیر مشخص نشده است: ${ref.pieceId}")
+            require(edge.segments.isNotEmpty()) { "لبه مسیر خالی است: ${ref.pieceId}/${ref.edgeId}" }
+
+            val directed = if (ref.reversed) {
+                PatternSegmentOperations.reversed(edge.segments)
+            } else {
+                edge.segments
+            }
+            directed.zipWithNext().forEach { (first, second) ->
+                require(first.end.distanceTo(second.start) <= joinToleranceCm) {
+                    "قطعات داخلی لبه مسیر پیوسته نیستند: ${ref.pieceId}/${ref.edgeId}"
+                }
+            }
+            val assembled = directed.map { transform(it, rigid) }
+            assembled.forEach { segment ->
+                require(segment.start.isFinite() && segment.end.isFinite()) {
+                    "مختصات قطعه مسیر پس از تبدیل معتبر نیست."
+                }
+                if (segment is PatternSegment.CubicBezier) {
+                    require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                        "نقاط کنترل مسیر پس از تبدیل معتبر نیستند."
+                    }
+                }
+            }
+            if (resolved.isNotEmpty()) {
+                require(resolved.last().end.distanceTo(assembled.first().start) <= joinToleranceCm) {
+                    "لبه‌های متوالی مسیر در دستگاه مونتاژ به هم متصل نیستند."
+                }
+            }
+            resolved += assembled
+        }
+        return PatternResolvedSeamPath(resolved)
+    }
+}
+
+/**
  * نقاط ساخت خط کمر و پنس جلوی آرمسترانگ، شکل ۴ فصل سوم.
  *
  * این تابع فقط روابط طولی صریح منبع را حل می‌کند؛ منحنی نهایی کمر،
