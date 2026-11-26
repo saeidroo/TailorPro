@@ -12,6 +12,48 @@ internal object PatternCubicOffsetSampler {
     data class Result(val points: List<PatternPointCm>, val maxSampledOffsetDeviationCm: Double)
     private data class D(val x: Double, val y: Double, val xx: Double, val yy: Double)
 
+    /**
+     * مشتق تحلیلی مسیر Offset در پارامتر t؛ برای اتصال دقیق منحنی به قطعه مجاور.
+     * مقدار خروجی بردار مشتق است، نه بردار نرمال‌شده.
+     */
+    internal fun offsetDerivativeAt(
+        curve: PatternSegment.CubicBezier,
+        allowanceCm: Double,
+        side: Double,
+        t: Double,
+        singularityTolerance: Double = 1e-10
+    ): Pair<Double, Double> {
+        require(allowanceCm.isFinite() && allowanceCm >= 0.0)
+        require(side.isFinite() && abs(side) == 1.0)
+        require(t.isFinite() && t in 0.0..1.0)
+        require(singularityTolerance.isFinite() && singularityTolerance > 0.0)
+        val p0 = curve.start; val p1 = curve.control1
+        val p2 = curve.control2; val p3 = curve.end
+        require(listOf(p0, p1, p2, p3).all { it.isFinite() }) {
+            "مختصات منحنی باید محدود باشند."
+        }
+        val u = 1.0 - t
+        val dx = 3*u*u*(p1.x-p0.x) + 6*u*t*(p2.x-p1.x) + 3*t*t*(p3.x-p2.x)
+        val dy = 3*u*u*(p1.y-p0.y) + 6*u*t*(p2.y-p1.y) + 3*t*t*(p3.y-p2.y)
+        val ddx = 6*u*(p2.x-2*p1.x+p0.x) + 6*t*(p3.x-2*p2.x+p1.x)
+        val ddy = 6*u*(p2.y-2*p1.y+p0.y) + 6*t*(p3.y-2*p2.y+p1.y)
+        val speed = hypot(dx, dy)
+        require(speed.isFinite() && speed > singularityTolerance) {
+            "مماس منحنی صفر یا نامعتبر است."
+        }
+        val projection = dx*ddx + dy*ddy
+        val speed3 = speed*speed*speed
+        val nxPrime = side * (ddy/speed - dy*projection/speed3)
+        val nyPrime = -side * (ddx/speed - dx*projection/speed3)
+        val qx = dx + allowanceCm*nxPrime
+        val qy = dy + allowanceCm*nyPrime
+        val length = hypot(qx, qy)
+        require(length.isFinite() && length > singularityTolerance) {
+            "Offset منحنی دچار cusp یا فروپاشی مماس شده است."
+        }
+        return qx to qy
+    }
+
     fun flatten(
         curve: PatternSegment.CubicBezier,
         allowanceCm: Double,
@@ -60,25 +102,9 @@ internal object PatternCubicOffsetSampler {
             ).also { require(it.isFinite()) { "مختصات Offset معتبر نیست." } }
         }
 
-        // مشتق تحلیلی منحنی Offset؛ صفرشدن آن نشانه cusp یا فروپاشی است.
-        fun offsetTangent(t: Double): Pair<Double, Double> {
-            val d = derivatives(t)
-            val speed = hypot(d.x, d.y)
-            require(speed.isFinite() && speed > singularityTolerance) {
-                "مماس منحنی صفر یا نامعتبر است."
-            }
-            val projection = d.x*d.xx + d.y*d.yy
-            val speed3 = speed*speed*speed
-            val nxPrime = side * (d.yy/speed - d.y*projection/speed3)
-            val nyPrime = -side * (d.xx/speed - d.x*projection/speed3)
-            val qx = d.x + allowanceCm*nxPrime
-            val qy = d.y + allowanceCm*nyPrime
-            val length = hypot(qx, qy)
-            require(length.isFinite() && length > singularityTolerance) {
-                "Offset منحنی دچار cusp یا فروپاشی مماس شده است."
-            }
-            return qx to qy
-        }
+        // مشتق تحلیلی Offset؛ همان پیاده‌سازی در نقاط داخلی و endpointها استفاده می‌شود.
+        fun offsetTangent(t: Double): Pair<Double, Double> =
+            offsetDerivativeAt(curve, allowanceCm, side, t, singularityTolerance)
 
         fun distanceToChord(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Double {
             val dx=b.x-a.x; val dy=b.y-a.y
