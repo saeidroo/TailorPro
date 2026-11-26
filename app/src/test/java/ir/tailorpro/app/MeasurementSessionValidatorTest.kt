@@ -289,6 +289,31 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun protocolCatalogCoversEveryMeasurementKeyWithoutInventingUnknownEndpoints() {
+        assertEquals(GarmentMeasurementKey.entries.size, MeasurementProtocolCatalog.allDefinitions.size)
+        assertEquals(
+            GarmentMeasurementKey.entries.toSet(),
+            MeasurementProtocolCatalog.allDefinitions.map { it.key }.toSet()
+        )
+        assertTrue(MeasurementProtocolCatalog.documentedEndpointDefinitions.isNotEmpty())
+        assertTrue(MeasurementProtocolCatalog.unresolvedBodyKeys.isNotEmpty())
+
+        MeasurementProtocolCatalog.documentedEndpointDefinitions.forEach { definition ->
+            assertTrue(MeasurementLandmarkCatalog.isKnown(definition.startLandmarkId!!))
+            assertTrue(MeasurementLandmarkCatalog.isKnown(definition.endLandmarkId!!))
+            assertTrue(definition.techniqueId!!.isNotBlank())
+        }
+        assertEquals(
+            MeasurementProtocolStatus.NEEDS_SOURCE_REVIEW,
+            MeasurementProtocolCatalog.definition(GarmentMeasurementKey.FRONT_BUST_DEPTH).status
+        )
+        assertEquals(
+            MeasurementProtocolStatus.NOT_APPLICABLE,
+            MeasurementProtocolCatalog.definition(GarmentMeasurementKey.DRESS_LENGTH).status
+        )
+    }
+
+    @Test
     fun landmarkIdsMustComeFromTheDocumentedCatalog() {
         assertTrue(MeasurementLandmarkCatalog.isKnown("front_neck_point"))
         assertTrue(MeasurementLandmarkCatalog.isKnown("left_shoulder_tip"))
