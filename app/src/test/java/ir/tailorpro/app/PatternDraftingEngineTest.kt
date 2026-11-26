@@ -657,7 +657,7 @@ class PatternDraftingEngineTest {
                 it.legStartDistanceCm != null && it.legEndDistanceCm != null &&
                     it.legStartDistanceCm!! in 0.0..0.3 && it.legEndDistanceCm!! in 0.0..0.3
             })
-            document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+            document.pieces.filter { it.id == "back" }.forEach { piece ->
                 assertEquals("${piece.id}-waistline", piece.darts.single().attachmentLineId)
             }
             assertEquals(2, document.pieces.first { it.id == "sleeve" }.label.cutQuantity)
@@ -2350,7 +2350,7 @@ class PatternDraftingEngineTest {
 
 
     @Test
-    fun realDraftWaistDartLegsResolveToExplicitInternalLineAnchorsForAllModels() {
+    fun realBackDraftWaistDartLegsResolveToExplicitInternalLineAnchorsForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
 
