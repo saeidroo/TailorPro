@@ -351,7 +351,7 @@ object PatternSubdivisionGraphValidator {
             }
             if (allCyclesMeasurable &&
                 (!totalSignedArea.isFinite() || abs(totalSignedArea) <= minimumFaceAreaCm2)) {
-                errors += "Face ${face.id} has zero or negligible net signed area."
+                errors += "Face ${face.id} has zero or negligible area: net signed area is zero or too small."
             }
         }
 
