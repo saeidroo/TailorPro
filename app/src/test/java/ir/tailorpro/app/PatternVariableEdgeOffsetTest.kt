@@ -169,4 +169,27 @@ class PatternVariableEdgeOffsetTest {
         assertTrue(result.boundary.contains(PatternPointCm(3.0, 2.5)))
         assertTrue(result.signedAreaCm2 > 0.0)
     }
+
+    @Test
+    fun rejectsOffsetThatCollapsesNarrowConcaveNotch() {
+        val points = listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(6.0, 0.0),
+            PatternPointCm(6.0, 2.0), PatternPointCm(2.0, 2.0),
+            PatternPointCm(2.0, 6.0), PatternPointCm(0.0, 6.0)
+        )
+        val edges = points.indices.map { index ->
+            PatternEdge(
+                "narrow-notch-$index",
+                listOf(PatternSegment.Line(points[index], points[(index + 1) % points.size])),
+                if (index == 2) 5.0 else 0.5
+            )
+        }
+        val piece = PatternPieceGeometry(
+            "collapsed-notch", "آزمون فرورفتگی باریک", edges,
+            label = PatternLabel("آزمون")
+        )
+
+        // تا زمان پیاده‌سازی برش/اتحاد چندضلعی، خروجی فروپاشیده باید رد شود.
+        assertTrue(runCatching { PatternVariableEdgeOffset.offset(piece) }.isFailure)
+    }
 }
