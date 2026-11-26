@@ -546,4 +546,26 @@ class PatternMixedBoundaryOffsetTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun cubicOffsetSamplerReturnsStrictlyIncreasingParametersAlignedWithPoints() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(3.0, 2.0)
+        )
+        val sampled = PatternCubicOffsetSampler.flatten(
+            curve,
+            allowanceCm = 0.2,
+            side = 1.0,
+            toleranceCm = 0.001
+        )
+        assertEquals(sampled.points.size, sampled.parameters.size)
+        assertEquals(0.0, sampled.parameters.first(), 0.0)
+        assertEquals(1.0, sampled.parameters.last(), 0.0)
+        assertTrue(sampled.parameters.zipWithNext().all { it.first < it.second })
+        assertTrue(sampled.points.all(PatternPointCm::isFinite))
+    }
+
 }
