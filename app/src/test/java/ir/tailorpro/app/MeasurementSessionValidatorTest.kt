@@ -129,6 +129,17 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun requiredProfileCannotContainGarmentOrLegacyKeys() {
+        val result = MeasurementSessionValidator.validate(
+            session(MeasurementSessionStatus.COMPLETE),
+            listOf(observation(GarmentMeasurementKey.BUST, 92.0)),
+            setOf(GarmentMeasurementKey.BUST, GarmentMeasurementKey.DRESS_LENGTH)
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("فقط می‌تواند کلیدهای مربوط به بدن") })
+    }
+
+    @Test
     fun completeSessionRequiresKnownCaptureMethod() {
         val unknownMethod = session(MeasurementSessionStatus.COMPLETE).copy(
             method = MeasurementCaptureMethod.UNKNOWN
