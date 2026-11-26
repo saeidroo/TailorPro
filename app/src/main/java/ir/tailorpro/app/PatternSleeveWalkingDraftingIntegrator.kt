@@ -93,15 +93,11 @@ object PatternSleeveWalkingDraftingIntegrator {
                 initialBackState = back.state,
                 maximumSteps = maximumSteps
             ) { frontState, backState, stepIndex ->
-                val plan = try {
-                    planStep(
-                        frontContext.copy(state = frontState),
-                        backContext.copy(state = backState),
-                        stepIndex
-                    )
-                } catch (_: IllegalArgumentException) {
-                    return@Request null
-                } ?: return@Request null
+                val plan = planStep(
+                    frontContext.copy(state = frontState),
+                    backContext.copy(state = backState),
+                    stepIndex
+                ) ?: return@Request null
 
                 fun valid(p: HalfStepPlan): Boolean =
                     p.minimumDeltaRadians.isFinite() &&
