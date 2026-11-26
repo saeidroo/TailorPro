@@ -365,7 +365,9 @@ object PatternMixedBoundaryOffset {
             if (j == i + 1 || (i == 0 && j == points.lastIndex)) continue
             val a = points[i]; val b = points[(i + 1) % points.size]
             val c = points[j]; val d = points[(j + 1) % points.size]
-            val eps = tolerance * maxOf(1.0, a.distanceTo(b), c.distanceTo(d))
+            // `orient` has squared-length units, so its tolerance must scale
+            // with an edge length. A unit-sized floor breaks tiny garment pieces.
+            val eps = tolerance * maxOf(tolerance, a.distanceTo(b), c.distanceTo(d))
             val o1 = orient(a, b, c); val o2 = orient(a, b, d)
             val o3 = orient(c, d, a); val o4 = orient(c, d, b)
             val crosses = ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
