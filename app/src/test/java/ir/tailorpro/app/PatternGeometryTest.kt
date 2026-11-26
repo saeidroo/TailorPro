@@ -45,6 +45,25 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun zeroLengthLinearBoundarySegmentIsRejected() {
+        val document = rectangleDocument().let { source ->
+            val piece = source.pieces.single()
+            val changed = piece.edges.toMutableList()
+            changed[0] = changed[0].copy(
+                segments = listOf(
+                    PatternSegment.Line(
+                        PatternPointCm(0.0, 0.0),
+                        PatternPointCm(0.0, 0.0)
+                    )
+                )
+            )
+            source.copy(pieces = listOf(piece.copy(edges = changed)))
+        }
+
+        assertTrue(document.validate().any { it.contains("طول صفر") })
+    }
+
+    @Test
     fun openPieceBoundaryIsRejected() {
         val document = rectangleDocument().copy(
             pieces = rectangleDocument().pieces.map { piece ->
