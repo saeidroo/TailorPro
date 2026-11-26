@@ -42,6 +42,9 @@ object PatternLineBoundaryOffset {
             "تلرانس تقریب منحنی باید محدود و مثبت باشد."
         }
         require(maxSubdivisionDepth in 1..30) { "عمق تقسیم منحنی باید بین ۱ و ۳۰ باشد." }
+        require(maxApproximationSegments >= 3) {
+            "سقف قطعات تقریب باید حداقل سه قطعه باشد."
+        }
         require(piece.edges.isNotEmpty() && piece.edges.all { it.segments.isNotEmpty() }) {
             "مرز قطعه خالی است."
         }
