@@ -540,9 +540,8 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         }
         require(observations.isNotEmpty()) { "جلسه باید دست‌کم یک مشاهده اندازه بدن داشته باشد." }
         require(legacyValues.isNotEmpty()) { "حداقل یک اندازه برای snapshot سازگار لازم است." }
-        require(legacyValues.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
-            "تمام اندازه‌های snapshot باید عدد معتبر بر حسب سانتی‌متر باشند."
-        }
+        val snapshotErrors = MeasurementSessionValidator.validateSnapshotValues(legacyValues)
+        require(snapshotErrors.isEmpty()) { snapshotErrors.joinToString(" ") }
 
         val db = writableDatabase
         db.beginTransaction()
@@ -589,9 +588,8 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         require(validation.isValid) { validation.errors.joinToString(" ") }
         require(observations.isNotEmpty()) { "جلسه باید دست‌کم یک مشاهده اندازه بدن داشته باشد." }
         require(legacyValues.isNotEmpty()) { "حداقل یک اندازه برای snapshot سازگار لازم است." }
-        require(legacyValues.values.all { it.isFinite() && it > 0.0 && it <= 500.0 }) {
-            "تمام اندازه‌های snapshot باید عدد معتبر بر حسب سانتی‌متر باشند."
-        }
+        val snapshotErrors = MeasurementSessionValidator.validateSnapshotValues(legacyValues)
+        require(snapshotErrors.isEmpty()) { snapshotErrors.joinToString(" ") }
 
         val db = writableDatabase
         db.beginTransaction()
