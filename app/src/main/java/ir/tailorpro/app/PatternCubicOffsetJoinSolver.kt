@@ -31,6 +31,59 @@ internal object PatternCubicOffsetJoinSolver {
         maxIterations: Int = 32,
         singularityTolerance: Double = 1e-10
     ): Intersection {
+        require(initialFirstT.isFinite() && initialFirstT in 0.0..1.0)
+        require(initialSecondT.isFinite() && initialSecondT in 0.0..1.0)
+
+        // Multiple intersections are possible for cubic curves. Explore a small,
+        // deterministic seed grid and prefer the root requiring the least trim
+        // relative to the caller's expected join parameters.
+        val seeds = listOf(0.0, 0.5, 1.0)
+        val candidates = ArrayList<Intersection>(10)
+        try {
+            candidates += solveFromSeed(
+                first, second, allowanceCm, firstSide, secondSide,
+                initialFirstT, initialSecondT, toleranceCm, maxIterations, singularityTolerance
+            )
+        } catch (_: IllegalArgumentException) {
+            // A failed initial guess does not rule out another valid root.
+        }
+        for (seedA in seeds) {
+            for (seedB in seeds) {
+                if (seedA == initialFirstT && seedB == initialSecondT) continue
+                try {
+                    candidates += solveFromSeed(
+                        first, second, allowanceCm, firstSide, secondSide,
+                        seedA, seedB, toleranceCm, maxIterations, singularityTolerance
+                    )
+                } catch (_: IllegalArgumentException) {
+                    // Singular seeds and non-convergent basins are expected.
+                }
+            }
+        }
+        require(candidates.isNotEmpty()) {
+            "هیچ تقاطع معتبری در دامنه دو منحنی پیدا نشد."
+        }
+        return candidates.distinctBy { Pair(it.firstT, it.secondT) }.minWithOrNull(
+            compareBy<Intersection> {
+                abs(it.firstT - initialFirstT) + abs(it.secondT - initialSecondT)
+            }.thenByDescending { it.firstT }
+                .thenBy { it.secondT }
+                .thenBy { it.residualCm }
+        )!!
+    }
+
+    private fun solveFromSeed(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        allowanceCm: Double,
+        firstSide: Double,
+        secondSide: Double,
+        initialFirstT: Double = 1.0,
+        initialSecondT: Double = 0.0,
+        toleranceCm: Double = 1e-7,
+        maxIterations: Int = 32,
+        singularityTolerance: Double = 1e-10
+    ): Intersection {
         require(allowanceCm.isFinite() && allowanceCm >= 0.0)
         require(firstSide.isFinite() && abs(firstSide) == 1.0)
         require(secondSide.isFinite() && abs(secondSide) == 1.0)
