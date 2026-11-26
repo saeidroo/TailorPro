@@ -1305,4 +1305,60 @@ class PatternMixedBoundaryOffsetTest {
     }
 
 
+
+    @Test
+    fun candidateSearchBacktracksAfterRealSelfIntersectionValidationRejectsFirstPolygon() {
+        val selfIntersecting = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(0.0, 2.0),
+            PatternPointCm(2.0, 0.0)
+        )
+        val simple = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(3.0, 0.0),
+            PatternPointCm(3.0, 2.0),
+            PatternPointCm(0.0, 2.0)
+        )
+        val visited = mutableListOf<List<PatternPointCm>>()
+        val outcome = PatternOffsetCandidateSearch.firstValid(
+            candidates = listOf(selfIntersecting, simple),
+            evaluationLimit = 2,
+            currentEvaluations = { visited.size },
+            onEvaluation = { }
+        ) { candidate ->
+            visited += candidate
+            runCatching {
+                PatternBoundaryValidation.validateSimple(candidate, tolerance = 1e-9)
+                candidate
+            }.getOrNull()
+        }
+
+        assertEquals(2, visited.size)
+        assertEquals(simple, outcome.value)
+        assertEquals(2, outcome.evaluations)
+        assertTrue(!outcome.budgetExhausted)
+        assertTrue(runCatching {
+            PatternBoundaryValidation.validateSimple(simple, tolerance = 1e-9)
+        }.isSuccess)
+        assertTrue(runCatching {
+            PatternBoundaryValidation.validateSimple(selfIntersecting, tolerance = 1e-9)
+        }.isFailure)
+    }
+
+    @Test
+    fun polygonSimplicityValidationRejectsNonAdjacentTouchingEdges() {
+        val touching = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(3.0, 0.0),
+            PatternPointCm(3.0, 2.0),
+            PatternPointCm(1.5, 0.0),
+            PatternPointCm(0.0, 2.0)
+        )
+        assertTrue(runCatching {
+            PatternBoundaryValidation.validateSimple(touching, tolerance = 1e-9)
+        }.isFailure)
+    }
+
+
 }
