@@ -202,7 +202,9 @@ object PatternMixedBoundaryOffset {
                 ).firstOrNull { candidate ->
                     val retainedFirst = offsetParameters[i].count { it < candidate.firstT }
                     val retainedSecond = offsetParameters[next].count { it > candidate.secondT }
-                    retainedFirst >= 1 && retainedSecond >= 1
+                    // Require two original adaptive samples on each retained
+                    // side; the shared join point itself is not counted.
+                    retainedFirst >= 2 && retainedSecond >= 2
                 } ?: throw IllegalArgumentException(
                     "هیچ تقاطع Offset برای برش امنِ هر دو منحنی نمونه کافی باقی نمی‌گذارد."
                 )
@@ -233,8 +235,8 @@ object PatternMixedBoundaryOffset {
                     .toMutableList()
                 firstPrefix += sharedJoin
                 secondSuffix.add(0, sharedJoin)
-                require(firstPrefix.size >= 2 && secondSuffix.size >= 2) {
-                    "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
+                require(firstPrefix.size >= 3 && secondSuffix.size >= 3) {
+                    "تقاطع دو Offset باید در هر طرف دست‌کم دو نمونه اصلی برای برش امن باقی بگذارد."
                 }
                 offsetPaths[i] = firstPrefix
                 offsetPaths[next] = secondSuffix
