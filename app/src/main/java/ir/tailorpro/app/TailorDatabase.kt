@@ -693,11 +693,11 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
                 customerId = cursor.getLong(1),
                 capturedAt = cursor.getLong(2),
                 schemaVersion = cursor.getInt(3),
-                method = MeasurementCaptureMethod.valueOf(cursor.getString(4)),
+                method = readStoredMeasurementEnum<MeasurementCaptureMethod>(cursor.getString(4), "method"),
                 conditions = cursor.getString(5),
                 operatorId = if (cursor.isNull(6)) null else cursor.getString(6),
-                posture = MeasurementPosture.valueOf(cursor.getString(7)),
-                status = MeasurementSessionStatus.valueOf(cursor.getString(8))
+                posture = readStoredMeasurementEnum<MeasurementPosture>(cursor.getString(7), "posture"),
+                status = readStoredMeasurementEnum<MeasurementSessionStatus>(cursor.getString(8), "status")
             )
         }
         val observations = mutableListOf<MeasurementObservation>()
@@ -710,13 +710,13 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
             while (cursor.moveToNext()) observations += MeasurementObservation(
                 observationId = cursor.getString(0),
                 sessionId = cursor.getString(1),
-                measurementKey = GarmentMeasurementKey.valueOf(cursor.getString(2)),
+                measurementKey = readStoredMeasurementEnum<GarmentMeasurementKey>(cursor.getString(2), "measurement_key"),
                 valueCm = cursor.getDouble(3),
-                side = if (cursor.isNull(4)) null else MeasurementSide.valueOf(cursor.getString(4)),
+                side = if (cursor.isNull(4)) null else readStoredMeasurementEnum<MeasurementSide>(cursor.getString(4), "side"),
                 startLandmarkId = if (cursor.isNull(5)) null else cursor.getString(5),
                 endLandmarkId = if (cursor.isNull(6)) null else cursor.getString(6),
                 techniqueId = if (cursor.isNull(7)) null else cursor.getString(7),
-                origin = MeasurementObservationOrigin.valueOf(cursor.getString(8)),
+                origin = readStoredMeasurementEnum<MeasurementObservationOrigin>(cursor.getString(8), "origin"),
                 correctionNote = if (cursor.isNull(9)) null else cursor.getString(9)
             )
         }
