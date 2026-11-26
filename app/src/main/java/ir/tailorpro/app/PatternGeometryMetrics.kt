@@ -75,34 +75,14 @@ object PatternGeometryMetrics {
             "تلرانس اتصال قطعات معتبر نیست."
         }
         require(path.edges.isNotEmpty()) { "مسیر درز خالی است." }
-        val pieces = document.pieces.groupBy { it.id }
-        val resolved = path.edges.map { ref ->
-            val piece = pieces[ref.pieceId]?.singleOrNull()
-                ?: throw IllegalArgumentException("قطعه مرجع مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}")
-            val edge = piece.edges.singleOrNull { it.id == ref.edgeId }
-                ?: throw IllegalArgumentException("لبه مرجع مسیر پیدا نشد یا یکتا نیست: ${ref.pieceId}/${ref.edgeId}")
-            val transform = pieceTransforms[ref.pieceId]
-                ?: throw IllegalArgumentException("تبدیل مونتاژ برای قطعه تعریف نشده است: ${ref.pieceId}")
-            require(edge.segments.isNotEmpty()) { "لبه مسیر خالی است: ${ref.pieceId}/${ref.edgeId}" }
-            Triple(ref, edge, transform)
-        }
-        resolved.zipWithNext().forEach { (current, next) ->
-            val currentLocalEnd = if (current.first.reversed) {
-                current.second.segments.first().start
-            } else {
-                current.second.segments.last().end
-            }
-            val nextLocalStart = if (next.first.reversed) {
-                next.second.segments.last().end
-            } else {
-                next.second.segments.first().start
-            }
-            val currentWorldEnd = current.third.transformPoint(currentLocalEnd)
-            val nextWorldStart = next.third.transformPoint(nextLocalStart)
-            require(currentWorldEnd.distanceTo(nextWorldStart) <= joinToleranceCm) {
-                "اتصال دو لبه در دستگاه مونتاژ پیوسته نیست: ${current.first.pieceId}/${current.first.edgeId} -> ${next.first.pieceId}/${next.first.edgeId}"
-            }
-        }
+        // یک resolver مشترک، هم پیوستگی segmentهای داخل هر لبه و هم اتصال
+        // بین لبه‌ها را پس از تبدیل صریح قطعات کنترل می‌کند.
+        PatternSeamPathResolver.resolve(
+            document = document,
+            path = path,
+            pieceTransforms = pieceTransforms,
+            joinToleranceCm = joinToleranceCm
+        )
         val local = sampleSeamPathAtDistance(
             document, path, distanceCm, absoluteToleranceCm, maxDepth
         )
