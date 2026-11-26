@@ -2042,4 +2042,104 @@ class PatternGeometryTest {
         assertEquals(1, partition.fixed.segments.size)
     }
 
+
+    @Test
+    fun dartClosureMetadataPreflightAllowsPieceWithoutSpatialMetadata() {
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+        )))
+        val document = TailorPatternDocument(
+            id = "metadata-preflight-doc",
+            garmentId = "test-garment",
+            designVersion = "test-1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("top", 0, 0.8),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+
+        val result = PatternDartClosureMetadataPreflight.analyze(
+            document, piece.id, "chain-dart", chain
+        )
+
+        assertTrue(result.isSafeToProceed)
+        assertTrue(result.blockers.isEmpty())
+        assertEquals(piece.label, result.preservedLabel)
+    }
+
+    @Test
+    fun dartClosureMetadataPreflightBlocksUnmappedPieceAndDocumentReferences() {
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(
+            darts = listOf(
+                base.darts.single().copy(
+                    legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+                ),
+                PatternDart(
+                    "other-dart", PatternPointCm(5.0, 5.0),
+                    PatternPointCm(3.0, 0.0), PatternPointCm(7.0, 0.0)
+                )
+            ),
+            notches = listOf(PatternNotch("n1", "bottom", 5.0)),
+            internalLines = listOf(PatternInternalLine("internal-line", listOf(
+                PatternPointCm(1.0, 1.0), PatternPointCm(2.0, 2.0)
+            ))),
+            internalPaths = listOf(PatternInternalPath("internal-path", listOf(
+                PatternSegment.Line(PatternPointCm(1.0, 1.0), PatternPointCm(2.0, 2.0))
+            ))),
+            grainline = PatternGrainline(PatternPointCm(3.0, 3.0), PatternPointCm(3.0, 7.0))
+        )
+        val document = TailorPatternDocument(
+            id = "metadata-preflight-doc",
+            garmentId = "test-garment",
+            designVersion = "test-1",
+            revision = 1,
+            pieces = listOf(piece),
+            seamPairs = listOf(PatternSeamPair(
+                "pair", piece.id, "bottom", "other-piece", "other-edge"
+            )),
+            seamJoins = listOf(PatternSeamJoin(
+                id = "join",
+                firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef(piece.id, "right"))),
+                secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef("other-piece", "other-edge")))
+            ))
+        )
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("top", 0, 0.8),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+
+        val result = PatternDartClosureMetadataPreflight.analyze(
+            document, piece.id, "chain-dart", chain
+        )
+
+        assertTrue(!result.isSafeToProceed)
+        assertEquals(
+            setOf(
+                PatternDartClosureMetadataBlocker.NOTCH_REQUIRES_EDGE_REMAP,
+                PatternDartClosureMetadataBlocker.INTERNAL_LINE_REQUIRES_GEOMETRY_REMAP,
+                PatternDartClosureMetadataBlocker.INTERNAL_PATH_REQUIRES_ANCHOR_REMAP,
+                PatternDartClosureMetadataBlocker.GRAINLINE_REQUIRES_TRANSFORM_POLICY,
+                PatternDartClosureMetadataBlocker.OTHER_DART_REQUIRES_TOPOLOGY_REMAP,
+                PatternDartClosureMetadataBlocker.SEAM_PAIR_REQUIRES_DOCUMENT_REMAP,
+                PatternDartClosureMetadataBlocker.SEAM_JOIN_REQUIRES_DOCUMENT_REMAP
+            ),
+            result.blockers
+        )
+        assertEquals(piece.label, result.preservedLabel)
+    }
+
 }
