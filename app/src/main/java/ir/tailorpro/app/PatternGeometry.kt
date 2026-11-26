@@ -584,6 +584,79 @@ data class PatternDartFoldTransform private constructor(
     }
 }
 
+
+/**
+ * نتیجه ردیابی مسیر درز پس از بستن پنس.
+ * ترتیب مسیر: بخش متحرکِ تاخورده از بیرون تا محل اتصال، سپس بخش ثابت از محل اتصال به بیرون.
+ * این عملیات مسیر را می‌سازد؛ صاف‌سازی/هموارسازی مماس در محل اتصال را ادعا نمی‌کند.
+ */
+data class PatternDartFoldedSeam(
+    val segments: List<PatternSegment>,
+    val foldJoin: PatternPointCm
+)
+
+/**
+ * ردیابی صریح خط درز با قرارداد جهت‌دار؛ انتخاب قطعات متحرک و ثابت با فراخواننده است.
+ * movingSegments باید در انتها به legEnd برسد و fixedSegments باید از legStart آغاز شود.
+ */
+object PatternDartSeamTracer {
+    fun trace(
+        dart: PatternDart,
+        movingSegments: List<PatternSegment>,
+        fixedSegments: List<PatternSegment>,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternDartFoldedSeam {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس ردیابی درز باید مثبت و معتبر باشد."
+        }
+        require(movingSegments.isNotEmpty() && fixedSegments.isNotEmpty()) {
+            "هر دو بخش متحرک و ثابت درز باید قطعه داشته باشند."
+        }
+
+        fun close(first: PatternPointCm, second: PatternPointCm): Boolean =
+            first.isFinite() && second.isFinite() && first.distanceTo(second) <= toleranceCm
+
+        fun validatePath(segments: List<PatternSegment>, label: String) {
+            segments.forEach { segment ->
+                require(segment.start.isFinite() && segment.end.isFinite()) {
+                    "مختصات مسیر $label باید محدود و عددی باشند."
+                }
+                if (segment is PatternSegment.CubicBezier) {
+                    require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                        "نقاط کنترل مسیر $label باید محدود و عددی باشند."
+                    }
+                }
+            }
+            segments.zipWithNext().forEach { (first, second) ->
+                require(close(first.end, second.start)) {
+                    "قطعات مسیر $label به ترتیب پیوسته نیستند."
+                }
+            }
+        }
+
+        validatePath(movingSegments, "متحرک")
+        validatePath(fixedSegments, "ثابت")
+        require(close(movingSegments.last().end, dart.legEnd)) {
+            "انتهای بخش متحرک باید دقیقاً روی ساق متحرک پنس قرار بگیرد."
+        }
+        require(close(fixedSegments.first().start, dart.legStart)) {
+            "ابتدای بخش ثابت باید دقیقاً روی ساق ثابت پنس قرار بگیرد."
+        }
+
+        val transform = PatternDartFoldTransform.from(dart, toleranceCm)
+        val foldedMoving = transform.fold(movingSegments)
+        val join = foldedMoving.last().end
+        require(close(join, fixedSegments.first().start)) {
+            "پس از تا، دو بخش مسیر درز به یک نقطه مشترک نمی‌رسند."
+        }
+
+        return PatternDartFoldedSeam(
+            segments = foldedMoving + fixedSegments,
+            foldJoin = join
+        )
+    }
+}
+
 data class PatternNotch(
     val id: String,
     val edgeId: String,
