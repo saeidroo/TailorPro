@@ -360,6 +360,31 @@ class PatternDraftingEngineTest {
         }
     }
 
+
+    @Test
+    fun subdivisionFactoryExtractsRealBackBlockContourWithoutTreatingWaistGuideAsCut() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+            val back = document.pieces.single { it.id == "back" }
+            val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+            val validation = PatternSubdivisionGraphValidator.validate(graph)
+            assertTrue("$garmentId: ${validation.errors.joinToString()}", validation.isValid)
+            assertEquals(back.edges.sumOf { it.segments.size }, graph.edges.size)
+            assertEquals(1, graph.faces.size)
+            assertTrue(graph.edges.all { it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE })
+            assertTrue(graph.edges.none { it.source.sourceId == "back-waistline" })
+
+            val dart = back.darts.single()
+            val anchors = requireNotNull(dart.internalLineAnchors)
+            val resolved = PatternDartInternalLineAnchorResolver.resolve(
+                back, dart.id, anchors.legStart, anchors.legEnd
+            )
+            assertEquals(dart.legStart, resolved.let { back.darts.single().legStart })
+            assertEquals("back-waistline", resolved.lineId)
+        }
+    }
+
+
     @Test
     fun backWaistDartApexUsesArmstrongFigureEightSideLengthConstructionForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
