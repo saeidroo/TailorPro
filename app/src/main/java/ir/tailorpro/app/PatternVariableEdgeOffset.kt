@@ -107,7 +107,8 @@ object PatternVariableEdgeOffset {
             require(intersection.isFinite()) { "تقاطع خطوط زاپاس از محدوده عددی خارج شد." }
             val limitDistance = maxOf(prevAllowance, nextAllowance) * miterLimit + toleranceCm
             val tooLong = intersection.distanceTo(vertex) > limitDistance
-            val convex = cross * if (inputArea > 0.0) 1.0 else -1.0 > 0.0
+            val orientationSign = if (inputArea > 0.0) 1.0 else -1.0
+            val convex = cross * orientationSign > 0.0
             if (tooLong && convex) {
                 output += prevPoint
                 output += nextPoint
