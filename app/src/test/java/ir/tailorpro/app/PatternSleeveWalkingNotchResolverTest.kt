@@ -78,4 +78,44 @@ class PatternSleeveWalkingNotchResolverTest {
             PatternSleeveWalkingNotchResolver.resolve(sequence).status
         )
     }
+    @Test
+    fun rejectsNotchStationsThatDoNotMatchFinalWalkingState() {
+        val front = state(PatternSleeveWalkingSide.FRONT)
+        val back = state(PatternSleeveWalkingSide.BACK)
+        val sequence = PatternSleeveWalkingSequenceResolver.resolve(
+            PatternSleeveWalkingSequenceResolver.Request(front, back) { f, b, index ->
+                if (index == 0) pair(f, b) else null
+            }
+        )
+        val inconsistent = sequence.copy(
+            frontState = sequence.frontState.copy(sleeveProgressCm =
+                sequence.frontState.sleeveProgressCm + 0.25)
+        )
+
+        assertEquals(
+            PatternSleeveWalkingNotchResolver.Status.INVALID_INPUT,
+            PatternSleeveWalkingNotchResolver.resolve(inconsistent).status
+        )
+    }
+
+    @Test
+    fun rejectsRepeatedOrOutOfOrderStepIndices() {
+        val front = state(PatternSleeveWalkingSide.FRONT)
+        val back = state(PatternSleeveWalkingSide.BACK)
+        val sequence = PatternSleeveWalkingSequenceResolver.resolve(
+            PatternSleeveWalkingSequenceResolver.Request(front, back) { f, b, index ->
+                if (index == 0) pair(f, b) else null
+            }
+        )
+        val record = sequence.completedSteps.single()
+        val malformed = sequence.copy(
+            completedSteps = listOf(record.copy(index = -1))
+        )
+
+        assertEquals(
+            PatternSleeveWalkingNotchResolver.Status.NON_MONOTONIC_PROGRESS,
+            PatternSleeveWalkingNotchResolver.resolve(malformed).status
+        )
+    }
+
 }
