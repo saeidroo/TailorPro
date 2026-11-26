@@ -208,15 +208,21 @@ object PatternSleeveWalkingDraftingIntegrator {
         // A null step plan means the builder stopped; it is NOT proof that both
         // seam paths were traversed. Require measured endpoint completion before
         // accepting the sequence or placing any notches.
-        fun reachedEnd(progress: Double, measured: PatternCurveSampler.ArcLengthMeasurement): Boolean {
-            val allowed = easeToleranceCm + measured.estimatedAbsoluteErrorCm
-            return progress.isFinite() && progress <= measured.lengthCm + allowed &&
-                kotlin.math.abs(progress - measured.lengthCm) <= allowed
-        }
-        if (!reachedEnd(walking.frontState.sleeveProgressCm, frontSleeveLength) ||
-            !reachedEnd(walking.frontState.armholeProgressCm, frontArmholeLength) ||
-            !reachedEnd(walking.backState.sleeveProgressCm, backSleeveLength) ||
-            !reachedEnd(walking.backState.armholeProgressCm, backArmholeLength)
+        if (!PatternSleeveWalkingPathCompletionValidator.allReachedEnd(
+                frontSleeveProgressCm = walking.frontState.sleeveProgressCm,
+                frontSleeveLengthCm = frontSleeveLength.lengthCm,
+                frontSleeveErrorCm = frontSleeveLength.estimatedAbsoluteErrorCm,
+                frontArmholeProgressCm = walking.frontState.armholeProgressCm,
+                frontArmholeLengthCm = frontArmholeLength.lengthCm,
+                frontArmholeErrorCm = frontArmholeLength.estimatedAbsoluteErrorCm,
+                backSleeveProgressCm = walking.backState.sleeveProgressCm,
+                backSleeveLengthCm = backSleeveLength.lengthCm,
+                backSleeveErrorCm = backSleeveLength.estimatedAbsoluteErrorCm,
+                backArmholeProgressCm = walking.backState.armholeProgressCm,
+                backArmholeLengthCm = backArmholeLength.lengthCm,
+                backArmholeErrorCm = backArmholeLength.estimatedAbsoluteErrorCm,
+                toleranceCm = easeToleranceCm
+            )
         ) return Result(
             Status.INCOMPLETE_PATH_TRAVERSAL,
             walking = walking,
