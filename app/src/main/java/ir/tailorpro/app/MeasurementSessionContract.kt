@@ -104,7 +104,8 @@ object MeasurementSessionValidator {
 
     fun validate(
         session: MeasurementSession,
-        observations: List<MeasurementObservation>
+        observations: List<MeasurementObservation>,
+        requiredKeys: Set<GarmentMeasurementKey> = emptySet()
     ): MeasurementSessionValidation {
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
@@ -180,6 +181,16 @@ object MeasurementSessionValidator {
         }
         if (session.status == MeasurementSessionStatus.COMPLETE && observations.isEmpty()) {
             errors += "جلسه بدون مشاهده اندازه نمی‌تواند کامل باشد."
+        }
+        if (session.status == MeasurementSessionStatus.COMPLETE && requiredKeys.isEmpty()) {
+            errors += "برای تأیید جلسه کامل، پروفایل نسخه‌دار و کلیدهای ضروری آن باید مشخص باشند."
+        }
+        if (session.status == MeasurementSessionStatus.COMPLETE && requiredKeys.isNotEmpty()) {
+            val missingKeys = missingRequiredKeys(requiredKeys, observations)
+            if (missingKeys.isNotEmpty()) {
+                errors += "اندازه‌های ضروری پروفایل ثبت نشده‌اند: " +
+                    missingKeys.map { it.label }.sorted().joinToString("، ")
+            }
         }
         if (session.status == MeasurementSessionStatus.COMPLETE &&
             session.method == MeasurementCaptureMethod.UNKNOWN) {
