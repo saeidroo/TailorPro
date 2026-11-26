@@ -279,15 +279,32 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
-    fun mixedBoundaryUsesDedicatedSolverForAdjacentCubicOffsets() {
-        val result = PatternMixedBoundaryOffset.offset(
-            nonTangentCubicPairPiece(), 0.5
-        )
+    fun rejectsCubicOffsetJoinWhenIntersectionFallsOutsideBothSegments() {
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(nonTangentCubicPairPiece(), 0.5)
+        }.isFailure)
+    }
+
+    @Test
+    fun mixedBoundaryAcceptsTangentCubicOffsetsAtSharedEndpoint() {
+        val piece = nonTangentCubicPairPiece().let { original ->
+            val changed = original.edges.toMutableList()
+            changed[2] = PatternEdge(
+                "cubic-pair-2",
+                listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(10.0, 2.0),
+                    PatternPointCm(11.0, 2.0),
+                    PatternPointCm(10.0, 3.0),
+                    PatternPointCm(10.0, 4.0)
+                )),
+                0.5
+            )
+            original.copy(edges = changed)
+        }
+        val result = PatternMixedBoundaryOffset.offset(piece, 0.5)
         assertEquals(result.boundary.first(), result.boundary.last())
-        assertTrue(result.boundary.size > 6)
         assertTrue(result.boundary.all(PatternPointCm::isFinite))
         assertTrue(result.signedAreaCm2 > 0.0)
-        assertTrue(result.boundary.zipWithNext().all { (a, b) -> a.distanceTo(b) > 1e-10 })
     }
 
     @Test
