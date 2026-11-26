@@ -58,8 +58,14 @@ data class PatternSubdivisionBoundaryUse(
 /** یک face محدودشده با چرخهٔ مرتب و بستهٔ نیم‌لبه‌ها. */
 data class PatternSubdivisionFace(
     val id: String,
-    val boundary: List<PatternSubdivisionBoundaryUse>
-)
+    /** چرخهٔ اصلی مرز face؛ برای سازگاری سازنده‌های قبلی حفظ شده است. */
+    val boundary: List<PatternSubdivisionBoundaryUse>,
+    /** چرخه‌های مرزی دیگر، مانند مرز حفره‌ها؛ هر چرخه مستقل و جهت‌دار است. */
+    val additionalBoundaries: List<List<PatternSubdivisionBoundaryUse>> = emptyList()
+) {
+    val boundaryCycles: List<List<PatternSubdivisionBoundaryUse>>
+        get() = listOf(boundary) + additionalBoundaries
+}
 
 /**
  * گراف تقسیم‌بندی صفحهٔ یک قطعهٔ الگو.
@@ -284,51 +290,68 @@ object PatternSubdivisionGraphValidator {
         val faceUses = mutableMapOf<Pair<String, Boolean>, Int>()
         graph.faces.forEach { face ->
             if (face.id.isBlank()) errors += "Face identifier cannot be blank."
-            if (face.boundary.size < 3) {
-                errors += "Face ${face.id} must have at least three directed boundary uses."
+            if (face.boundaryCycles.isEmpty()) {
+                errors += "Face ${face.id} must contain at least one boundary cycle."
                 return@forEach
             }
-            val directedVertices = mutableListOf<String>()
-            face.boundary.forEachIndexed { index, use ->
-                val edge = edges[use.edgeId]
-                if (edge == null) {
-                    errors += "Face ${face.id} references missing edge ${use.edgeId}."
+            var totalSignedArea = 0.0
+            var allCyclesMeasurable = true
+            face.boundaryCycles.forEachIndexed { cycleIndex, cycle ->
+                if (cycle.size < 3) {
+                    errors += "Face ${face.id} boundary cycle $cycleIndex must have at least three directed uses."
+                    allCyclesMeasurable = false
                     return@forEachIndexed
                 }
-                val expectedFace = if (use.forward) edge.leftFaceId else edge.rightFaceId
-                if (expectedFace != face.id) {
-                    errors += "Face ${face.id} does not own the selected side of edge ${edge.id}."
-                }
-                val key = edge.id to use.forward
-                faceUses[key] = (faceUses[key] ?: 0) + 1
-                val from = if (use.forward) edge.startVertexId else edge.endVertexId
-                val to = if (use.forward) edge.endVertexId else edge.startVertexId
-                val next = face.boundary[(index + 1) % face.boundary.size]
-                val nextEdge = edges[next.edgeId]
-                if (nextEdge == null) {
-                    errors += "Face ${face.id} has a boundary use of a missing edge."
-                } else {
-                    val nextFrom = if (next.forward) nextEdge.startVertexId else nextEdge.endVertexId
-                    if (to != nextFrom) {
-                        errors += "Face ${face.id} boundary is disconnected between ${edge.id} and ${next.edgeId}."
+                cycle.forEachIndexed { index, use ->
+                    val edge = edges[use.edgeId]
+                    if (edge == null) {
+                        errors += "Face ${face.id} references missing edge ${use.edgeId}."
+                        allCyclesMeasurable = false
+                        return@forEachIndexed
+                    }
+                    val expectedFace = if (use.forward) edge.leftFaceId else edge.rightFaceId
+                    if (expectedFace != face.id) {
+                        errors += "Face ${face.id} does not own the selected side of edge ${edge.id}."
+                    }
+                    val key = edge.id to use.forward
+                    faceUses[key] = (faceUses[key] ?: 0) + 1
+                    val to = if (use.forward) edge.endVertexId else edge.startVertexId
+                    val next = cycle[(index + 1) % cycle.size]
+                    val nextEdge = edges[next.edgeId]
+                    if (nextEdge == null) {
+                        errors += "Face ${face.id} has a boundary use of a missing edge."
+                        allCyclesMeasurable = false
+                    } else {
+                        val nextFrom = if (next.forward) nextEdge.startVertexId else nextEdge.endVertexId
+                        if (to != nextFrom) {
+                            errors += "Face ${face.id} boundary cycle $cycleIndex is disconnected between ${edge.id} and ${next.edgeId}."
+                        }
                     }
                 }
-                directedVertices += from
-            }
-            val directedSegments = face.boundary.mapNotNull { use ->
-                val edge = edges[use.edgeId] ?: return@mapNotNull null
-                if (use.forward) edge.geometry else when (val segment = edge.geometry) {
-                    is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
-                    is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
-                        segment.end, segment.control2, segment.control1, segment.start
-                    )
+                val directedSegments = cycle.mapNotNull { use ->
+                    val edge = edges[use.edgeId] ?: return@mapNotNull null
+                    if (use.forward) edge.geometry else when (val segment = edge.geometry) {
+                        is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
+                        is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                            segment.end, segment.control2, segment.control1, segment.start
+                        )
+                    }
+                }
+                if (directedSegments.size == cycle.size) {
+                    val cycleArea = PatternSubdivisionGeometryMetrics.signedArea(directedSegments)
+                    if (!cycleArea.isFinite()) {
+                        errors += "Face ${face.id} boundary cycle $cycleIndex has non-finite area."
+                        allCyclesMeasurable = false
+                    } else {
+                        totalSignedArea += cycleArea
+                    }
+                } else {
+                    allCyclesMeasurable = false
                 }
             }
-            if (directedSegments.size == face.boundary.size) {
-                val area = PatternSubdivisionGeometryMetrics.signedArea(directedSegments)
-                if (!area.isFinite() || abs(area) <= minimumFaceAreaCm2) {
-                    errors += "Face ${face.id} has zero or negligible signed area."
-                }
+            if (allCyclesMeasurable &&
+                (!totalSignedArea.isFinite() || abs(totalSignedArea) <= minimumFaceAreaCm2)) {
+                errors += "Face ${face.id} has zero or negligible net signed area."
             }
         }
 
