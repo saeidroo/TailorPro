@@ -1,0 +1,82 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternVariableEdgeOffsetTest {
+    private fun rectangle(clockwise: Boolean = false): PatternPieceGeometry {
+        val points = if (clockwise) listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 8.0),
+            PatternPointCm(10.0, 8.0), PatternPointCm(10.0, 0.0)
+        ) else listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0),
+            PatternPointCm(10.0, 8.0), PatternPointCm(0.0, 8.0)
+        )
+        val edges = points.indices.map { i ->
+            PatternEdge("edge-$i", listOf(PatternSegment.Line(points[i], points[(i + 1) % points.size])))
+        }
+        return PatternPieceGeometry("variable-offset", "آزمون زاپاس متغیر", edges, label = PatternLabel("آزمون"))
+    }
+
+    private fun withAllowances(piece: PatternPieceGeometry, values: List<Double>) =
+        piece.copy(edges = piece.edges.mapIndexed { index, edge ->
+            edge.copy(seamAllowanceCm = values[index])
+        })
+
+    @Test
+    fun appliesDifferentAllowanceToEachRectangleEdge() {
+        val input = withAllowances(rectangle(), listOf(1.0, 2.0, 3.0, 4.0))
+        val result = PatternVariableEdgeOffset.offset(input)
+        assertEquals(
+            listOf(
+                PatternPointCm(-4.0, -1.0), PatternPointCm(12.0, -1.0),
+                PatternPointCm(12.0, 11.0), PatternPointCm(-4.0, 11.0),
+                PatternPointCm(-4.0, -1.0)
+            ),
+            result.boundary
+        )
+        assertEquals(1.0, result.edgeAllowancesCm["edge-0"]!!, 0.0)
+        assertEquals(2.0, result.edgeAllowancesCm["edge-1"]!!, 0.0)
+    }
+
+    @Test
+    fun zeroAllowanceLeavesItsEdgeOnOriginalBoundary() {
+        val input = withAllowances(rectangle(), listOf(0.0, 2.0, 0.0, 2.0))
+        val result = PatternVariableEdgeOffset.offset(input)
+        assertEquals(PatternPointCm(0.0, 0.0), result.boundary[0])
+        assertEquals(PatternPointCm(12.0, 0.0), result.boundary[1])
+        assertEquals(PatternPointCm(12.0, 8.0), result.boundary[2])
+        assertEquals(PatternPointCm(0.0, 8.0), result.boundary[3])
+    }
+
+    @Test
+    fun supportsClockwiseBoundaryAndPreservesWinding() {
+        val input = withAllowances(rectangle(clockwise = true), listOf(1.0, 2.0, 3.0, 4.0))
+        val result = PatternVariableEdgeOffset.offset(input)
+        assertTrue(result.signedAreaCm2 < 0.0)
+        assertEquals(result.boundary.first(), result.boundary.last())
+    }
+
+    @Test
+    fun rejectsNegativeOrNonFiniteAllowance() {
+        val negative = withAllowances(rectangle(), listOf(1.0, -1.0, 1.0, 1.0))
+        val infinite = withAllowances(rectangle(), listOf(1.0, Double.POSITIVE_INFINITY, 1.0, 1.0))
+        assertTrue(runCatching { PatternVariableEdgeOffset.offset(negative) }.isFailure)
+        assertTrue(runCatching { PatternVariableEdgeOffset.offset(infinite) }.isFailure)
+    }
+
+    @Test
+    fun rejectsCurvedEdgesUntilVariableCurveOffsetIsImplemented() {
+        val input = rectangle()
+        val first = input.edges.first()
+        val curved = first.copy(segments = listOf(
+            PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
+                PatternPointCm(8.0, 0.0), PatternPointCm(10.0, 0.0)
+            )
+        ))
+        val changed = input.copy(edges = listOf(curved) + input.edges.drop(1))
+        assertTrue(runCatching { PatternVariableEdgeOffset.offset(changed) }.isFailure)
+    }
+}
