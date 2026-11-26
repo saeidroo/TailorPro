@@ -1,5 +1,8 @@
 package ir.tailorpro.app
 
+import kotlin.math.abs
+import kotlin.math.hypot
+
 /**
  * Deterministic, budgeted candidate evaluation shared by geometric join search.
  * A null evaluation rejects only that candidate; the next candidate is tried.
@@ -35,9 +38,6 @@ internal object PatternOffsetCandidateSearch {
         return Outcome(null, evaluations, budgetExhausted = false)
     }
 }
-
-import kotlin.math.abs
-import kotlin.math.hypot
 
 /**
  * Keeps adaptive samples paired with their original curve parameters while
