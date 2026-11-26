@@ -365,18 +365,34 @@ object PatternMixedBoundaryOffset {
             val originalVertex = a.end
             val da = endpointDirection(a, atEnd = true)
             val db = endpointDirection(b, atEnd = false)
-            val denominator = da.cross(db)
-            val parallelTolerance = 1e-12 * da.length() * db.length()
-            return if (abs(denominator) <= parallelTolerance) {
-                require(da.dot(db) > 0.0 && end.distanceTo(start) <= toleranceCm) {
+            val lengthA = da.length()
+            val lengthB = db.length()
+            require(lengthA.isFinite() && lengthB.isFinite() &&
+                lengthA > 0.0 && lengthB > 0.0
+            ) { "طول مماس‌های Offset برای اتصال معتبر نیست." }
+            // Normalize tangent directions before cross/dot products. Their
+            // magnitudes are irrelevant to the intersection angle, and the
+            // raw product can overflow or underflow at extreme pattern scales.
+            val unitA = da * (1.0 / lengthA)
+            val unitB = db * (1.0 / lengthB)
+            val denominator = unitA.cross(unitB)
+            return if (abs(denominator) <= 1e-12) {
+                require(unitA.dot(unitB) > 0.0 && end.distanceTo(start) <= toleranceCm) {
                     "مماس‌های موازی در اتصال به هم نمی‌رسند؛ اتصال ایمن ممکن نیست."
                 }
-                listOf(PatternPointCm((end.x + start.x) / 2.0, (end.y + start.y) / 2.0))
+                listOf(PatternPointCm(
+                    end.x + (start.x - end.x) / 2.0,
+                    end.y + (start.y - end.y) / 2.0
+                ))
             } else {
-                val t = vector(end, start).cross(db) / denominator
-                val intersection = point(end, da * t)
+                val displacement = vector(end, start)
+                require(displacement.x.isFinite() && displacement.y.isFinite()) {
+                    "اختلاف مختصات دو سر اتصال از محدوده محاسبات پایدار خارج است."
+                }
+                val distanceAlongA = displacement.cross(unitB) / denominator
+                val intersection = point(end, unitA * distanceAlongA)
                 require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
-                val turn = da.cross(db)
+                val turn = denominator
                 val convex = turn * side > 0.0
                 val exceedsMiterLimit =
                     intersection.distanceTo(originalVertex) > allowanceCm * miterLimit + toleranceCm
