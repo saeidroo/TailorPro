@@ -17,6 +17,8 @@ object PatternSleeveWalkingDraftingIntegrator {
         INITIAL_PATH_EXTRACTION_FAILED,
         WALKING_FAILED,
         INCOMPLETE_WALKING,
+        PATH_MEASUREMENT_FAILED,
+        INCOMPLETE_PATH_TRAVERSAL,
         NOTCH_RESOLUTION_FAILED,
         TOTAL_EASE_MISMATCH,
         PATTERN_INTEGRATION_FAILED
@@ -156,6 +158,49 @@ object PatternSleeveWalkingDraftingIntegrator {
             walking.completedSteps.isEmpty()
         ) return Result(Status.WALKING_FAILED, walking = walking,
             message = "پیمایش جلو و پشت به‌صورت اتمیک کامل نشد.")
+
+        // A null step plan means the builder stopped; it is NOT proof that both
+        // seam paths were traversed. Require measured endpoint completion before
+        // accepting the sequence or placing any notches.
+        fun measuredPathLength(path: List<PatternSegment>, id: String): PatternCurveSampler.ArcLengthMeasurement? =
+            try {
+                PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+                    PatternEdge(id, path),
+                    absoluteToleranceCm = easeToleranceCm / 4.0
+                ).takeIf { it.converged && it.lengthCm.isFinite() &&
+                    it.estimatedAbsoluteErrorCm.isFinite() }
+            } catch (_: IllegalArgumentException) {
+                null
+            } catch (_: IllegalStateException) {
+                null
+            }
+
+        val frontSleeveLength = measuredPathLength(front.sleeveCapPath, "front-sleeve-cap")
+        val frontArmholeLength = measuredPathLength(front.armholePath, "front-armhole")
+        val backSleeveLength = measuredPathLength(back.sleeveCapPath, "back-sleeve-cap")
+        val backArmholeLength = measuredPathLength(back.armholePath, "back-armhole")
+        if (frontSleeveLength == null || frontArmholeLength == null ||
+            backSleeveLength == null || backArmholeLength == null
+        ) return Result(
+            Status.PATH_MEASUREMENT_FAILED,
+            walking = walking,
+            message = "اندازه‌گیری طول واقعی یکی از مسیرهای پیمایش همگرا نشد."
+        )
+
+        fun reachedEnd(progress: Double, measured: PatternCurveSampler.ArcLengthMeasurement): Boolean {
+            val allowed = easeToleranceCm + measured.estimatedAbsoluteErrorCm
+            return progress.isFinite() && progress <= measured.lengthCm + allowed &&
+                kotlin.math.abs(progress - measured.lengthCm) <= allowed
+        }
+        if (!reachedEnd(walking.frontState.sleeveProgressCm, frontSleeveLength) ||
+            !reachedEnd(walking.frontState.armholeProgressCm, frontArmholeLength) ||
+            !reachedEnd(walking.backState.sleeveProgressCm, backSleeveLength) ||
+            !reachedEnd(walking.backState.armholeProgressCm, backArmholeLength)
+        ) return Result(
+            Status.INCOMPLETE_PATH_TRAVERSAL,
+            walking = walking,
+            message = "پیمایش پیش از رسیدن به انتهای هر چهار مسیر متوقف شده است؛ چرت‌گذاری انجام نشد."
+        )
 
         val totalFrontEase = walking.completedSteps.sumOf { it.frontEaseAdvanceCm }
         val totalBackEase = walking.completedSteps.sumOf { it.backEaseAdvanceCm }
