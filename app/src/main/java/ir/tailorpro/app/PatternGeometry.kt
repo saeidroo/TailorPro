@@ -392,6 +392,24 @@ object PatternSegmentOperations {
         }
     }
 
+    /** وارونه‌کردن جهت یک قطعه بدون تغییر شکل هندسی آن. */
+    fun reversed(segment: PatternSegment): PatternSegment = when (segment) {
+        is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
+        is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+            start = segment.end,
+            control1 = segment.control2,
+            control2 = segment.control1,
+            end = segment.start
+        )
+    }
+
+    /**
+     * وارونه‌کردن کل مسیر جهت‌دار؛ هم ترتیب قطعات و هم جهت هر قطعه معکوس می‌شود.
+     * این عملیات فقط جهت پیمایش را عوض می‌کند و هیچ تبدیل مختصات یا seam allowance انجام نمی‌دهد.
+     */
+    fun reversed(segments: List<PatternSegment>): List<PatternSegment> =
+        segments.asReversed().map(::reversed)
+
     private fun interpolate(
         first: PatternPointCm,
         second: PatternPointCm,
