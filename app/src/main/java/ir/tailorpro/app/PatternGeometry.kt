@@ -943,6 +943,16 @@ data class PatternDartFoldTransform private constructor(
     fun unfold(segments: List<PatternSegment>): List<PatternSegment> =
         segments.map(::unfold)
 
+    /** تبدیل معادل برای اعمال همان چرخش حول رأس روی هندسه انتخاب‌شده. */
+    fun asRigidTransform(): PatternRigidTransform2D {
+        val rotation = PatternRigidTransform2D(rotationRadians = angleRadians)
+        val rotatedApex = rotation.transformPoint(apex)
+        return rotation.copy(
+            translateXcm = apex.x - rotatedApex.x,
+            translateYcm = apex.y - rotatedApex.y
+        )
+    }
+
     private fun transform(segment: PatternSegment, angle: Double): PatternSegment =
         when (segment) {
             is PatternSegment.Line -> PatternSegment.Line(
