@@ -305,6 +305,22 @@ class PatternMixedBoundaryOffsetTest {
         assertEquals(result.boundary.first(), result.boundary.last())
         assertTrue(result.boundary.all(PatternPointCm::isFinite))
         assertTrue(result.signedAreaCm2 > 0.0)
+
+        val first = piece.edges[1].segments.single() as PatternSegment.CubicBezier
+        val second = piece.edges[2].segments.single() as PatternSegment.CubicBezier
+        val join = PatternCubicOffsetJoinSolver.solve(
+            first, second, allowanceCm = 0.5,
+            firstSide = 1.0, secondSide = 1.0,
+            initialFirstT = 1.0, initialSecondT = 0.0,
+            toleranceCm = 1e-7
+        )
+        val exactTrimPoint = PatternCubicOffsetSampler.offsetPointAt(
+            first, 0.5, 1.0, join.firstT
+        )
+        assertTrue(
+            "نقطه برش تحلیلی باید در مرز نهایی حفظ شود.",
+            result.boundary.any { it.distanceTo(exactTrimPoint) < 1e-7 }
+        )
     }
 
     @Test
