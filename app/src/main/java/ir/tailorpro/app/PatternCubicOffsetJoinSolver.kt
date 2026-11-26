@@ -74,7 +74,21 @@ internal object PatternCubicOffsetJoinSolver {
         require(candidates.isNotEmpty()) {
             "هیچ تقاطع معتبری در دامنه دو منحنی پیدا نشد."
         }
-        return candidates.distinctBy { Pair(it.firstT, it.secondT) }.minWithOrNull(
+        val uniqueCandidates = ArrayList<Intersection>(candidates.size)
+        candidates.forEach { candidate ->
+            val duplicateIndex = uniqueCandidates.indexOfFirst { existing ->
+                kotlin.math.hypot(
+                    candidate.firstT - existing.firstT,
+                    candidate.secondT - existing.secondT
+                ) <= 1e-7
+            }
+            if (duplicateIndex < 0) {
+                uniqueCandidates += candidate
+            } else if (candidate.residualCm < uniqueCandidates[duplicateIndex].residualCm) {
+                uniqueCandidates[duplicateIndex] = candidate
+            }
+        }
+        return uniqueCandidates.minWithOrNull(
             compareBy<Intersection> {
                 round((abs(it.firstT - initialFirstT) +
                     abs(it.secondT - initialSecondT)) * 1e8).toLong()
