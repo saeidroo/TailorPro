@@ -143,4 +143,39 @@ class PatternMixedBoundaryOffsetTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun enforcesOneSamplingBudgetAcrossAllBoundaryCurves() {
+        val piece = PatternPieceGeometry(
+            id = "two-curves-budget",
+            title = "سقف نمونه‌برداری مرز ترکیبی",
+            edges = listOf(
+                PatternEdge("bottom", listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)
+                )), 0.5),
+                PatternEdge("curve-a", listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(8.0, 0.0), PatternPointCm(9.0, 0.0),
+                    PatternPointCm(10.0, 1.0), PatternPointCm(10.0, 2.0)
+                )), 0.5),
+                PatternEdge("right", listOf(PatternSegment.Line(
+                    PatternPointCm(10.0, 2.0), PatternPointCm(10.0, 8.0)
+                )), 0.5),
+                PatternEdge("curve-b", listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(10.0, 8.0), PatternPointCm(10.0, 9.0),
+                    PatternPointCm(9.0, 10.0), PatternPointCm(8.0, 10.0)
+                )), 0.5),
+                PatternEdge("top", listOf(PatternSegment.Line(
+                    PatternPointCm(8.0, 10.0), PatternPointCm(0.0, 10.0)
+                )), 0.5),
+                PatternEdge("left", listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0)
+                )), 0.5)
+            ),
+            label = PatternLabel("آزمون")
+        )
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(piece, 0.5, maxSegments = 5)
+        }.isFailure)
+    }
+
 }
