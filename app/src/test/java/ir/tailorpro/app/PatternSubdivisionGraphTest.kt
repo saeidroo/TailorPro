@@ -1033,4 +1033,83 @@ class PatternSubdivisionGraphTest {
         assertTrue(ambiguousError?.message?.contains("بسیار نزدیک") == true)
     }
 
+
+    @Test
+    fun grainlineOwnershipAcceptsSegmentStrictlyInsideExplicitFace() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val piece = base.copy(
+            grainline = PatternGrainline(PatternPointCm(2.0, 5.0), PatternPointCm(4.0, 5.0))
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val plan = PatternSubdivisionGrainlineOwnershipResolver.resolve(
+            piece, foldPlan, graph, "left"
+        )
+        assertEquals(piece.id, plan.pieceId)
+        assertEquals("left", plan.ownerFaceId)
+        assertEquals(piece.grainline, plan.grainline)
+    }
+
+    @Test
+    fun grainlineOwnershipRejectsBoundaryCrossingAndWrongFace() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val crossing = base.copy(
+            grainline = PatternGrainline(PatternPointCm(2.0, 5.0), PatternPointCm(8.0, 5.0))
+        )
+        val crossingError = runCatching {
+            PatternSubdivisionGrainlineOwnershipResolver.resolve(crossing, foldPlan, graph, "left")
+        }.exceptionOrNull()
+        assertTrue(crossingError is IllegalArgumentException)
+        assertTrue(crossingError?.message?.contains("تقاطع") == true)
+
+        val wrongFaceError = runCatching {
+            PatternSubdivisionGrainlineOwnershipResolver.resolve(crossing, foldPlan, graph, "not-a-face")
+        }.exceptionOrNull()
+        assertTrue(wrongFaceError is IllegalArgumentException)
+    }
+
+    @Test
+    fun grainlineOwnershipFailsClosedForCurvedFaceBoundary() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val piece = base.copy(
+            grainline = PatternGrainline(PatternPointCm(2.0, 5.0), PatternPointCm(4.0, 5.0))
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, graph, "left", "right", listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val curvedEdge = graph.edges.first().copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+                PatternPointCm(2.0, 0.0), PatternPointCm(5.0, 0.0)
+            )
+        )
+        val curvedGraph = graph.copy(edges = graph.edges.map {
+            if (it.id == curvedEdge.id) curvedEdge else it
+        })
+        val error = runCatching {
+            PatternSubdivisionGrainlineOwnershipResolver.resolve(piece, foldPlan, curvedGraph, "left")
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("Bézier") == true)
+    }
+
 }
