@@ -1104,6 +1104,54 @@ data class PatternPieceGeometry(
     val internalPaths: List<PatternInternalPath> = emptyList()
 )
 
+/**
+ * تبدیل صلب تمام اجزای یک قطعه، بدون تغییر شناسه‌ها و ارجاع‌های پارامتری.
+ * برای مرحله‌های بعدی الگوسازی که یک ناحیه از قطعه قبلاً به‌صورت توپولوژیک
+ * جدا شده باشد کاربرد دارد؛ این تابع به‌تنهایی قطعه را نصف یا پنس را نمی‌بندد.
+ */
+object PatternPieceRigidTransformOperations {
+    fun transform(
+        piece: PatternPieceGeometry,
+        transform: PatternRigidTransform2D
+    ): PatternPieceGeometry {
+        fun point(value: PatternPointCm): PatternPointCm = transform.transformPoint(value)
+        fun segment(value: PatternSegment): PatternSegment = when (value) {
+            is PatternSegment.Line -> PatternSegment.Line(
+                start = point(value.start),
+                end = point(value.end)
+            )
+            is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                start = point(value.start),
+                control1 = point(value.control1),
+                control2 = point(value.control2),
+                end = point(value.end)
+            )
+        }
+
+        return piece.copy(
+            edges = piece.edges.map { edge ->
+                edge.copy(segments = edge.segments.map(::segment))
+            },
+            darts = piece.darts.map { dart ->
+                dart.copy(
+                    apex = point(dart.apex),
+                    legStart = point(dart.legStart),
+                    legEnd = point(dart.legEnd)
+                )
+            },
+            internalLines = piece.internalLines.map { line ->
+                line.copy(points = line.points.map(::point))
+            },
+            grainline = piece.grainline?.let { grainline ->
+                grainline.copy(start = point(grainline.start), end = point(grainline.end))
+            },
+            internalPaths = piece.internalPaths.map { path ->
+                path.copy(segments = path.segments.map(::segment))
+            }
+        )
+    }
+}
+
 data class PatternSeamPair(
     val id: String,
     val firstPieceId: String,
