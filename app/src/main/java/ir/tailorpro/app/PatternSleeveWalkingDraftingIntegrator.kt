@@ -1,0 +1,201 @@
+package ir.tailorpro.app
+
+import kotlin.math.abs
+
+/**
+ * End-to-end, fail-closed sleeve walking pipeline for the native blouse draft.
+ *
+ * The caller supplies only the per-step geometric search policy (advance targets
+ * and bounded angular interval). Seam geometry, orientation, initial rigid pose,
+ * cumulative walking, notch stations and final document integration are owned here.
+ * No default angle, target advance, or ease distribution is guessed.
+ */
+object PatternSleeveWalkingDraftingIntegrator {
+    enum class Status {
+        APPLIED,
+        INVALID_INPUT,
+        INITIAL_PATH_EXTRACTION_FAILED,
+        WALKING_FAILED,
+        INCOMPLETE_WALKING,
+        NOTCH_RESOLUTION_FAILED,
+        TOTAL_EASE_MISMATCH,
+        PATTERN_INTEGRATION_FAILED
+    }
+
+    data class HalfStepPlan(
+        val minimumDeltaRadians: Double,
+        val maximumDeltaRadians: Double,
+        val angularStepRadians: Double,
+        val targetSleeveAdvanceCm: Double,
+        val targetArmholeAdvanceCm: Double,
+        val expectedEaseAdvanceCm: Double,
+        val sleeveAdvanceToleranceCm: Double = 0.05,
+        val armholeAdvanceToleranceCm: Double = 0.05,
+        val easeToleranceCm: Double = 0.05,
+        val maximumEvaluations: Int = 64,
+        val refinementLevels: Int = 2
+    )
+
+    data class StepPlan(
+        val front: HalfStepPlan,
+        val back: HalfStepPlan
+    )
+
+    data class HalfContext(
+        val state: PatternSleeveWalkingState,
+        val sleeveCapPath: List<PatternSegment>,
+        val armholePath: List<PatternSegment>,
+        val expectedTotalEaseCm: Double
+    )
+
+    data class Result(
+        val status: Status,
+        val document: TailorPatternDocument? = null,
+        val walking: PatternSleeveWalkingSequenceResolver.Result? = null,
+        val notches: PatternSleeveWalkingNotchResolver.Result? = null,
+        val integration: PatternSleeveWalkingPatternIntegrator.Result? = null,
+        val message: String? = null
+    )
+
+    fun apply(
+        document: TailorPatternDocument,
+        maximumSteps: Int = 128,
+        easeToleranceCm: Double = 0.05,
+        planStep: (
+            front: HalfContext,
+            back: HalfContext,
+            stepIndex: Int
+        ) -> StepPlan?
+    ): Result {
+        if (maximumSteps !in 1..256 || !easeToleranceCm.isFinite() || easeToleranceCm <= 0.0) {
+            return Result(Status.INVALID_INPUT, message = "محدودیت پیمایش یا تلرانس آزادی معتبر نیست.")
+        }
+        val extracted = PatternSleeveWalkingDraftingInputFactory.create(document)
+        if (extracted.status != PatternSleeveWalkingDraftingInputFactory.Status.READY ||
+            extracted.front == null || extracted.back == null
+        ) return Result(
+            Status.INITIAL_PATH_EXTRACTION_FAILED,
+            message = extracted.message ?: extracted.status.name
+        )
+
+        val front = extracted.front
+        val back = extracted.back
+        val frontContext = HalfContext(
+            front.state, front.sleeveCapPath, front.armholePath, front.expectedEaseCm
+        )
+        val backContext = HalfContext(
+            back.state, back.sleeveCapPath, back.armholePath, back.expectedEaseCm
+        )
+
+        val walking = PatternSleeveWalkingSequenceResolver.resolve(
+            PatternSleeveWalkingSequenceResolver.Request(
+                initialFrontState = front.state,
+                initialBackState = back.state,
+                maximumSteps = maximumSteps
+            ) { frontState, backState, stepIndex ->
+                val plan = try {
+                    planStep(
+                        frontContext.copy(state = frontState),
+                        backContext.copy(state = backState),
+                        stepIndex
+                    )
+                } catch (_: IllegalArgumentException) {
+                    return@Request null
+                } ?: return@Request null
+
+                fun valid(p: HalfStepPlan): Boolean =
+                    p.minimumDeltaRadians.isFinite() &&
+                        p.maximumDeltaRadians.isFinite() &&
+                        p.maximumDeltaRadians >= p.minimumDeltaRadians &&
+                        p.angularStepRadians.isFinite() && p.angularStepRadians > 0.0 &&
+                        p.targetSleeveAdvanceCm.isFinite() && p.targetSleeveAdvanceCm > 0.0 &&
+                        p.targetArmholeAdvanceCm.isFinite() && p.targetArmholeAdvanceCm > 0.0 &&
+                        p.expectedEaseAdvanceCm.isFinite() &&
+                        p.sleeveAdvanceToleranceCm.isFinite() && p.sleeveAdvanceToleranceCm > 0.0 &&
+                        p.armholeAdvanceToleranceCm.isFinite() && p.armholeAdvanceToleranceCm > 0.0 &&
+                        p.easeToleranceCm.isFinite() && p.easeToleranceCm > 0.0 &&
+                        p.maximumEvaluations in 2..256 && p.refinementLevels in 0..8
+
+                if (!valid(plan.front) || !valid(plan.back)) {
+                    throw IllegalArgumentException("برنامه گام پیمایش معتبر نیست.")
+                }
+
+                fun angleRequest(
+                    state: PatternSleeveWalkingState,
+                    sleevePath: List<PatternSegment>,
+                    armholePath: List<PatternSegment>,
+                    p: HalfStepPlan
+                ) = PatternSleeveWalkingAngleSearchResolver.Request(
+                    state = state,
+                    sleeveCapPath = sleevePath,
+                    armholePath = armholePath,
+                    armholeTransform = PatternRigidTransform2D(),
+                    minimumDeltaRadians = p.minimumDeltaRadians,
+                    maximumDeltaRadians = p.maximumDeltaRadians,
+                    angularStepRadians = p.angularStepRadians,
+                    targetSleeveAdvanceCm = p.targetSleeveAdvanceCm,
+                    targetArmholeAdvanceCm = p.targetArmholeAdvanceCm,
+                    sleeveAdvanceToleranceCm = p.sleeveAdvanceToleranceCm,
+                    armholeAdvanceToleranceCm = p.armholeAdvanceToleranceCm,
+                    maximumEvaluations = p.maximumEvaluations,
+                    refinementLevels = p.refinementLevels
+                )
+
+                PatternSleeveWalkingPairResolver.Request(
+                    front = angleRequest(frontState, front.sleeveCapPath, front.armholePath, plan.front),
+                    back = angleRequest(backState, back.sleeveCapPath, back.armholePath, plan.back),
+                    expectedFrontEaseAdvanceCm = plan.front.expectedEaseAdvanceCm,
+                    expectedBackEaseAdvanceCm = plan.back.expectedEaseAdvanceCm,
+                    frontEaseToleranceCm = plan.front.easeToleranceCm,
+                    backEaseToleranceCm = plan.back.easeToleranceCm
+                )
+            }
+        )
+
+        if (walking.status == PatternSleeveWalkingSequenceResolver.Status.STEP_LIMIT_REACHED) {
+            return Result(Status.INCOMPLETE_WALKING, walking = walking,
+                message = "پیمایش به سقف تعداد گام رسید و هنوز کامل نشده است.")
+        }
+        if (walking.status != PatternSleeveWalkingSequenceResolver.Status.COMPLETED ||
+            walking.completedSteps.isEmpty()
+        ) return Result(Status.WALKING_FAILED, walking = walking,
+            message = "پیمایش جلو و پشت به‌صورت اتمیک کامل نشد.")
+
+        val totalFrontEase = walking.completedSteps.sumOf { it.frontEaseAdvanceCm }
+        val totalBackEase = walking.completedSteps.sumOf { it.backEaseAdvanceCm }
+        if (!totalFrontEase.isFinite() || !totalBackEase.isFinite() ||
+            abs(totalFrontEase - front.expectedEaseCm) > easeToleranceCm ||
+            abs(totalBackEase - back.expectedEaseCm) > easeToleranceCm
+        ) return Result(
+            Status.TOTAL_EASE_MISMATCH,
+            walking = walking,
+            message = "مجموع آزادی پیمایش‌شده با آزادی ثبت‌شده در اتصال درز مطابقت ندارد."
+        )
+
+        val notches = PatternSleeveWalkingNotchResolver.resolve(walking)
+        if (notches.status != PatternSleeveWalkingNotchResolver.Status.RESOLVED) {
+            return Result(Status.NOTCH_RESOLUTION_FAILED, walking = walking, notches = notches)
+        }
+        val integration = PatternSleeveWalkingPatternIntegrator.apply(
+            document = document,
+            notches = notches,
+            toleranceCm = easeToleranceCm
+        )
+        if (integration.status != PatternSleeveWalkingPatternIntegrator.Status.APPLIED ||
+            integration.document == null
+        ) return Result(
+            Status.PATTERN_INTEGRATION_FAILED,
+            walking = walking,
+            notches = notches,
+            integration = integration,
+            message = integration.message ?: integration.status.name
+        )
+        return Result(
+            Status.APPLIED,
+            document = integration.document,
+            walking = walking,
+            notches = notches,
+            integration = integration
+        )
+    }
+}
