@@ -40,6 +40,75 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun lineArcLengthAndInverseParameterAreExact() {
+        val line = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(30.0, 40.0)
+        )
+        assertEquals(50.0, PatternSegmentArcLengthOperations.length(line), 1e-10)
+        assertEquals(0.25, PatternSegmentArcLengthOperations.parameterAtLength(line, 12.5), 1e-8)
+    }
+
+    @Test
+    fun cubicBezierArcLengthParameterRoundTripIsStable() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 30.0),
+            PatternPointCm(40.0, 30.0),
+            PatternPointCm(40.0, 0.0)
+        )
+        val total = PatternSegmentArcLengthOperations.length(curve, toleranceCm = 1e-9)
+        val target = total * 0.37
+        val t = PatternSegmentArcLengthOperations.parameterAtLength(
+            curve, target, toleranceCm = 1e-8
+        )
+        val recovered = PatternSegmentArcLengthOperations.length(
+            curve, 0.0, t, toleranceCm = 1e-9
+        )
+        assertTrue(t > 0.0 && t < 1.0)
+        assertEquals(target, recovered, 2e-7)
+    }
+
+    @Test
+    fun notchSourceLocatorUsesSegmentOwnershipAtMultiSegmentBoundary() {
+        val edge = PatternEdge(
+            id = "multi",
+            segments = listOf(
+                PatternSegment.Line(
+                    PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)
+                ),
+                PatternSegment.CubicBezier(
+                    PatternPointCm(10.0, 0.0),
+                    PatternPointCm(10.0, 5.0),
+                    PatternPointCm(15.0, 5.0),
+                    PatternPointCm(15.0, 0.0)
+                )
+            )
+        )
+        val notch = PatternNotch("boundary-notch", "multi", 10.0)
+        val location = PatternNotchSourceLocator.locate(notch, edge)
+        assertEquals("multi", location.edgeId)
+        assertEquals(1, location.segmentIndex)
+        assertEquals(0.0, location.t, 1e-10)
+    }
+
+    @Test
+    fun notchSourceLocatorInvertsBezierArcLengthWithoutSampling() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(0.0, 30.0),
+            PatternPointCm(40.0, 30.0),
+            PatternPointCm(40.0, 0.0)
+        )
+        val edge = PatternEdge("curve-edge", listOf(curve))
+        val length = PatternSegmentArcLengthOperations.length(curve)
+        val notch = PatternNotch("curve-notch", "curve-edge", length * 0.63)
+        val location = PatternNotchSourceLocator.locate(notch, edge)
+        val recovered = PatternSegmentArcLengthOperations.length(curve, 0.0, location.t)
+        assertEquals(0, location.segmentIndex)
+        assertEquals(notch.offsetCm, recovered, 2e-6)
+    }
+
+    @Test
     fun seamPathResolverAppliesReverseDirectionAndExplicitRigidTransform() {
         val document = rectangleDocument()
         val path = PatternSeamPath(
