@@ -41,6 +41,39 @@ class PatternVariableEdgeOffsetTest {
     }
 
     @Test
+    fun roundJoinInterpolatesDifferentAdjacentAllowances() {
+        val input = withAllowances(rectangle(), listOf(1.0, 2.0, 3.0, 4.0))
+        val result = PatternVariableEdgeOffset.offset(
+            input,
+            joinStyle = PatternVariableEdgeOffset.JoinStyle.ROUND,
+            maxRoundStepDegrees = 15.0
+        )
+        assertTrue(result.boundary.size > 5)
+        // گوشه پایین-راست: ابتدا شعاع ۱ و انتها شعاع ۲.
+        assertTrue(result.boundary.any {
+            kotlin.math.abs(it.x - 10.0) < 1e-8 &&
+                kotlin.math.abs(it.y + 1.0) < 1e-8
+        })
+        assertTrue(result.boundary.any {
+            kotlin.math.abs(it.x - 12.0) < 1e-8 &&
+                kotlin.math.abs(it.y) < 1e-8
+        })
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+    }
+
+    @Test
+    fun roundJoinRejectsInvalidAngularStep() {
+        val input = withAllowances(rectangle(), listOf(1.0, 2.0, 3.0, 4.0))
+        try {
+            PatternVariableEdgeOffset.offset(input, maxRoundStepDegrees = 0.0)
+            throw AssertionError("Expected invalid angular step to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // expected
+        }
+    }
+
+    @Test
     fun zeroAllowanceLeavesItsEdgeOnOriginalBoundary() {
         val input = withAllowances(rectangle(), listOf(0.0, 2.0, 0.0, 2.0))
         val result = PatternVariableEdgeOffset.offset(input)
