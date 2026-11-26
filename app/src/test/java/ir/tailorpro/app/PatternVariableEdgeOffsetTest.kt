@@ -171,6 +171,23 @@ class PatternVariableEdgeOffsetTest {
     }
 
     @Test
+    fun rejectsCubicCurveWithInteriorZeroTangentBeforeOffset() {
+        val input = rectangle()
+        val cusp = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(1.0, 1.0),
+            PatternPointCm(0.0, -1.0)
+        )
+        val changed = input.copy(edges = input.edges.toMutableList().also {
+            it[0] = PatternEdge("singular-curve", listOf(cusp), 0.5)
+        })
+        assertTrue(runCatching {
+            PatternVariableEdgeOffset.offset(changed)
+        }.isFailure)
+    }
+
+    @Test
     fun rejectsOffsetThatCollapsesNarrowConcaveNotch() {
         val points = listOf(
             PatternPointCm(0.0, 0.0), PatternPointCm(6.0, 0.0),
