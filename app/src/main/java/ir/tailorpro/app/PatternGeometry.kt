@@ -550,6 +550,80 @@ object PatternDartBoundaryAnchorResolver {
 
 data class PatternInternalLine(val id: String, val points: List<PatternPointCm>)
 
+/** اتصال دقیق یک ساق پنس به یک segment از خط سازنده داخلی. */
+data class PatternInternalLineAnchor(
+    val lineId: String,
+    val segmentIndex: Int,
+    val t: Double
+)
+
+/** نقاط اتصال ساق‌های پنس روی خط سازنده داخلی. */
+data class PatternDartInternalLineAnchors(
+    val dartId: String,
+    val lineId: String,
+    val legStart: PatternInternalLineAnchor,
+    val legEnd: PatternInternalLineAnchor
+)
+
+/**
+ * اعتبارسنجی محل دهانه پنس روی خط سازنده داخلی، بدون projection حدسی.
+ * پارامتر t باید صریح باشد و نقطه محاسبه‌شده با ساق پنس منطبق شود.
+ */
+object PatternDartInternalLineAnchorResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        dartId: String,
+        legStart: PatternInternalLineAnchor,
+        legEnd: PatternInternalLineAnchor,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternDartInternalLineAnchors {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس اتصال پنس باید مثبت و معتبر باشد."
+        }
+        val dart = piece.darts.singleOrNull { it.id == dartId }
+            ?: throw IllegalArgumentException("پنس یکتا با شناسه $dartId در قطعه پیدا نشد.")
+        val attachmentId = dart.attachmentLineId
+            ?: throw IllegalArgumentException("خط اتصال پنس در داده مشخص نشده است.")
+        require(legStart.lineId == attachmentId && legEnd.lineId == attachmentId) {
+            "هر دو ساق پنس باید به خط اتصال ثبت‌شده همان پنس متصل باشند."
+        }
+        val line = piece.internalLines.singleOrNull { it.id == attachmentId }
+            ?: throw IllegalArgumentException("خط اتصال پنس در قطعه پیدا نشد.")
+
+        fun pointAt(anchor: PatternInternalLineAnchor): PatternPointCm {
+            require(anchor.t.isFinite() && anchor.t > 0.0 && anchor.t < 1.0) {
+                "پارامتر t اتصال ساق باید بین صفر و یک باشد."
+            }
+            require(anchor.segmentIndex in 0 until line.points.lastIndex) {
+                "شماره segment خط اتصال پنس معتبر نیست."
+            }
+            val start = line.points[anchor.segmentIndex]
+            val end = line.points[anchor.segmentIndex + 1]
+            require(start.isFinite() && end.isFinite()) {
+                "مختصات خط اتصال پنس معتبر نیست."
+            }
+            return PatternPointCm(
+                start.x + (end.x - start.x) * anchor.t,
+                start.y + (end.y - start.y) * anchor.t
+            )
+        }
+
+        val startPoint = pointAt(legStart)
+        val endPoint = pointAt(legEnd)
+        require(startPoint.distanceTo(dart.legStart) <= toleranceCm) {
+            "محل اتصال ساق اول با نقطه ساق پنس منطبق نیست."
+        }
+        require(endPoint.distanceTo(dart.legEnd) <= toleranceCm) {
+            "محل اتصال ساق دوم با نقطه ساق پنس منطبق نیست."
+        }
+        require(startPoint.distanceTo(endPoint) > toleranceCm) {
+            "دو ساق پنس نمی‌توانند در یک نقطه از خط اتصال باشند."
+        }
+        return PatternDartInternalLineAnchors(dartId, attachmentId, legStart, legEnd)
+    }
+}
+
+
 /**
  * جهت خواب اضافه پارچه در پنس؛ در الگوی نیمه‌بدن، مرکز جلو/پشت روی x=0 است.
  */
