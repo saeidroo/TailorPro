@@ -2018,12 +2018,39 @@ object PatternDartMovingBoundaryChainResolver {
 }
 
 
-/** هندسه دقیق زنجیره مرزی انتخاب‌شده؛ فقط مسیر استخراج‌شده را نگه می‌دارد. */
+/**
+ * مالکیت دقیق یک segment خروجی نسبت به segment اصلی.
+ * پارامترها همیشه در جهت اصلی segment منبع و به‌صورت صعودی ذخیره می‌شوند؛
+ * جهت پیمایش خروجی جداگانه نگهداری می‌شود.
+ */
+data class PatternBoundarySegmentOwnership(
+    val sourceEdgeId: String,
+    val sourceSegmentIndex: Int,
+    val sourceTStart: Double,
+    val sourceTEnd: Double,
+    val traversalDirection: PatternBoundaryTraversalDirection
+) {
+    init {
+        require(sourceEdgeId.isNotBlank())
+        require(sourceSegmentIndex >= 0)
+        require(sourceTStart.isFinite() && sourceTEnd.isFinite())
+        require(sourceTStart >= 0.0 && sourceTEnd <= 1.0 && sourceTStart < sourceTEnd)
+    }
+}
+
+/** هندسه دقیق زنجیره مرزی به‌همراه مالکیت یک‌به‌یک segmentهای خروجی. */
 data class PatternBoundaryChainGeometry(
     val segments: List<PatternSegment>,
     val start: PatternPointCm,
-    val end: PatternPointCm
-)
+    val end: PatternPointCm,
+    val ownership: List<PatternBoundarySegmentOwnership> = emptyList()
+) {
+    init {
+        require(ownership.isEmpty() || ownership.size == segments.size) {
+            "تعداد رکوردهای مالکیت باید با تعداد segmentهای هندسی برابر باشد."
+        }
+    }
+}
 
 /**
  * استخراج هندسی زنجیرهٔ متحرک با حفظ دقیق Line و CubicBezier.
@@ -2316,6 +2343,94 @@ object PatternBoundaryChainGeometryExtractor {
                 "قطعات هندسه استخراج‌شده پیوسته نیستند."
             }
         }
-        return PatternBoundaryChainGeometry(segments, startPoint, endPoint)
+        val ownership = sourceOwnership(
+            piece, start, end, traversals, direction
+        )
+        require(ownership.size == segments.size) {
+            "تعداد مالکیت‌های منبع با segmentهای استخراج‌شده برابر نیست."
+        }
+        return PatternBoundaryChainGeometry(segments, startPoint, endPoint, ownership)
+    }
+
+    /**
+     * تولید provenance دقیق، هم‌ردیف با ترتیب segmentهای extractPath.
+     * هیچ پارامتری با نمونه‌برداری یا تخمین هندسی به‌دست نمی‌آید.
+     */
+    private fun sourceOwnership(
+        piece: PatternPieceGeometry,
+        start: PatternEdgeAnchor,
+        end: PatternEdgeAnchor,
+        traversals: List<PatternBoundaryTraversal>,
+        direction: PatternBoundaryTraversalDirection
+    ): List<PatternBoundarySegmentOwnership> {
+        val edges = piece.edges.associateBy { it.id }
+        fun edge(id: String) = edges[id]
+            ?: throw IllegalArgumentException("لبه $id برای نگاشت مالکیت پیدا نشد.")
+
+        val result = mutableListOf<PatternBoundarySegmentOwnership>()
+        fun add(edgeId: String, segmentIndex: Int, from: Double, to: Double) {
+            require(from.isFinite() && to.isFinite() && from >= 0.0 &&
+                to <= 1.0 && from < to) {
+                "بازه پارامتری مالکیت منبع نامعتبر است."
+            }
+            result += PatternBoundarySegmentOwnership(
+                edgeId, segmentIndex, from, to, direction
+            )
+        }
+        fun addFull(edgeId: String, segmentIndex: Int) =
+            add(edgeId, segmentIndex, 0.0, 1.0)
+
+        fun direct(edgeId: String, from: PatternEdgeAnchor, to: PatternEdgeAnchor) {
+            val source = edge(edgeId)
+            if (from.segmentIndex == to.segmentIndex) {
+                add(edgeId, from.segmentIndex, minOf(from.t, to.t), maxOf(from.t, to.t))
+                return
+            }
+            if (direction == PatternBoundaryTraversalDirection.FORWARD) {
+                add(edgeId, from.segmentIndex, from.t, 1.0)
+                for (i in from.segmentIndex + 1 until to.segmentIndex) addFull(edgeId, i)
+                add(edgeId, to.segmentIndex, 0.0, to.t)
+            } else {
+                add(edgeId, from.segmentIndex, 0.0, from.t)
+                for (i in from.segmentIndex - 1 downTo to.segmentIndex + 1) addFull(edgeId, i)
+                add(edgeId, to.segmentIndex, to.t, 1.0)
+            }
+            require(result.isNotEmpty() && source.segments.isNotEmpty())
+        }
+
+        fun fromAnchorToBoundary(edgeId: String, anchor: PatternEdgeAnchor) {
+            val source = edge(edgeId)
+            if (direction == PatternBoundaryTraversalDirection.FORWARD) {
+                add(edgeId, anchor.segmentIndex, anchor.t, 1.0)
+                for (i in anchor.segmentIndex + 1..source.segments.lastIndex) addFull(edgeId, i)
+            } else {
+                add(edgeId, anchor.segmentIndex, 0.0, anchor.t)
+                for (i in anchor.segmentIndex - 1 downTo 0) addFull(edgeId, i)
+            }
+        }
+
+        fun fromBoundaryToAnchor(edgeId: String, anchor: PatternEdgeAnchor) {
+            val source = edge(edgeId)
+            if (direction == PatternBoundaryTraversalDirection.FORWARD) {
+                for (i in 0 until anchor.segmentIndex) addFull(edgeId, i)
+                add(edgeId, anchor.segmentIndex, 0.0, anchor.t)
+            } else {
+                for (i in source.segments.lastIndex downTo anchor.segmentIndex + 1) addFull(edgeId, i)
+                add(edgeId, anchor.segmentIndex, anchor.t, 1.0)
+            }
+        }
+
+        if (traversals.size == 1) {
+            direct(traversals.single().edgeId, start, end)
+        } else {
+            fromAnchorToBoundary(traversals.first().edgeId, start)
+            traversals.subList(1, traversals.lastIndex).forEach { traversal ->
+                edge(traversal.edgeId).segments.indices.forEach { index ->
+                    addFull(traversal.edgeId, index)
+                }
+            }
+            fromBoundaryToAnchor(traversals.last().edgeId, end)
+        }
+        return result
     }
 }
