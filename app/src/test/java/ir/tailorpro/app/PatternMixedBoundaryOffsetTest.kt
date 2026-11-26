@@ -1347,6 +1347,34 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun polygonSimplicityValidationRejectsAdjacentBacktrackingOverlap() {
+        val overlapping = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(3.0, 0.0),
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(1.0, 2.0),
+            PatternPointCm(0.0, 2.0)
+        )
+        assertTrue(runCatching {
+            PatternBoundaryValidation.validateSimple(overlapping, tolerance = 1e-9)
+        }.isFailure)
+    }
+
+    @Test
+    fun polygonSimplicityValidationRejectsZeroLengthEdges() {
+        val zeroLength = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0, 0.0),
+            PatternPointCm(2.0, 0.0),
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(0.0, 2.0)
+        )
+        assertTrue(runCatching {
+            PatternBoundaryValidation.validateSimple(zeroLength, tolerance = 1e-9)
+        }.isFailure)
+    }
+
+    @Test
     fun polygonSimplicityValidationRejectsNonAdjacentTouchingEdges() {
         val touching = listOf(
             PatternPointCm(0.0, 0.0),
