@@ -624,8 +624,8 @@ object PatternDartBoundaryIntervalResolver {
             ?: throw IllegalArgumentException("لبه مرزی انتخاب‌شده در قطعه وجود ندارد.")
         val split = PatternEdgeIntervalOperations.splitBetween(
             edge = edge,
-            first = movingAnchor,
-            second = fixedAnchor,
+            first = fixedAnchor,
+            second = movingAnchor,
             beforeEdgeId = beforeEdgeId,
             intervalEdgeId = openingEdgeId,
             afterEdgeId = afterEdgeId
