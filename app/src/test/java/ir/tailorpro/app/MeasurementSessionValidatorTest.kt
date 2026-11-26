@@ -26,15 +26,21 @@ class MeasurementSessionValidatorTest {
         correctionNote: String? = null,
         sessionId: String = "session-1",
         id: String = key.name
-    ) = MeasurementObservation(
-        observationId = id,
-        sessionId = sessionId,
-        measurementKey = key,
-        valueCm = value,
-        side = side,
-        origin = origin,
-        correctionNote = correctionNote
-    )
+    ): MeasurementObservation {
+        val protocol = MeasurementProtocolCatalog.definition(key)
+        return MeasurementObservation(
+            observationId = id,
+            sessionId = sessionId,
+            measurementKey = key,
+            valueCm = value,
+            side = side,
+            startLandmarkId = protocol.startLandmarkId,
+            endLandmarkId = protocol.endLandmarkId,
+            techniqueId = protocol.techniqueId,
+            origin = origin,
+            correctionNote = correctionNote
+        )
+    }
 
     @Test
     fun statusTransitionsFollowTheSessionLifecycle() {
@@ -350,8 +356,8 @@ class MeasurementSessionValidatorTest {
 
         val unresolved = MeasurementSessionValidator.validate(
             session(),
-            listOf(observation(GarmentMeasurementKey.FRONT_BUST_DEPTH).copy(
-                startLandmarkId = "left_shoulder_tip",
+            listOf(observation(GarmentMeasurementKey.BUST_HEIGHT).copy(
+                startLandmarkId = "left_neck_shoulder_junction",
                 endLandmarkId = "left_bust_apex"
             ))
         )
@@ -376,7 +382,7 @@ class MeasurementSessionValidatorTest {
         }
         assertEquals(
             MeasurementProtocolStatus.NEEDS_SOURCE_REVIEW,
-            MeasurementProtocolCatalog.definition(GarmentMeasurementKey.FRONT_BUST_DEPTH).status
+            MeasurementProtocolCatalog.definition(GarmentMeasurementKey.BUST_HEIGHT).status
         )
         assertEquals(
             MeasurementProtocolStatus.NOT_APPLICABLE,
