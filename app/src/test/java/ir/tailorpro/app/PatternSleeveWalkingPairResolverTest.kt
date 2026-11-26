@@ -57,6 +57,22 @@ class PatternSleeveWalkingPairResolverTest {
     }
 
     @Test
+    fun recordsMeasuredEaseWithoutInventingPerStepAllocation() {
+        val result = PatternSleeveWalkingPairResolver.resolve(
+            PatternSleeveWalkingPairResolver.Request(
+                front = request(PatternSleeveWalkingSide.FRONT),
+                back = request(PatternSleeveWalkingSide.BACK),
+                expectedFrontEaseAdvanceCm = null,
+                expectedBackEaseAdvanceCm = null
+            )
+        )
+
+        assertEquals(PatternSleeveWalkingPairResolver.Status.ACCEPTED, result.status)
+        assertEquals(0.0, result.frontEaseAdvanceCm!!, 1e-8)
+        assertEquals(0.0, result.backEaseAdvanceCm!!, 1e-8)
+    }
+
+    @Test
     fun refusesToSwapFrontAndBackWalkingStates() {
         val result = PatternSleeveWalkingPairResolver.resolve(
             PatternSleeveWalkingPairResolver.Request(
