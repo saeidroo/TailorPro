@@ -922,4 +922,97 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("snapshot متفاوت") == true)
     }
 
+
+    @Test
+    fun subdivisionNotchRemappingUsesExactBatchOwnershipWithoutMutatingPiece() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val source = PatternEdge(
+            "subdivision-notch-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val piece = base.copy(
+            edges = base.edges + source,
+            notches = listOf(
+                PatternNotch("n-before", source.id, 10.0),
+                PatternNotch("n-at-cut", source.id, 20.0),
+                PatternNotch("n-middle", source.id, 50.0),
+                PatternNotch("n-after", source.id, 90.0)
+            )
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            piece, PatternSubdivisionGraphFactory.fromPieceContour(piece), piece.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val first = PatternEdgeAnchor(source.id, 0, 0.2)
+        val second = PatternEdgeAnchor(source.id, 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "notch-before", "notch-middle", "notch-after"
+        )
+
+        val plan = PatternSubdivisionNotchRemappingPlanResolver.resolve(
+            piece, foldPlan,
+            PatternSubdivisionNotchSplitRequest(source.id, first, second, split)
+        )
+
+        assertEquals(piece.id, plan.ownership.pieceId)
+        assertEquals(
+            listOf("n-before", "n-at-cut", "n-middle", "n-after"),
+            plan.ownership.entries.map { it.notchId }
+        )
+        assertEquals(
+            listOf(
+                PatternNotchOwnership.OnEdge("notch-before", 0, 0.5),
+                PatternNotchOwnership.OnSplitVertex(
+                    source.id, 0, 0.2, "notch-before", "notch-middle"
+                ),
+                PatternNotchOwnership.OnEdge("notch-middle", 0, 0.5),
+                PatternNotchOwnership.OnEdge("notch-after", 0, 0.5)
+            ),
+            plan.ownership.entries.map { it.ownership }
+        )
+        assertEquals(4, piece.notches.size)
+        assertEquals(source, piece.edges.last())
+    }
+
+    @Test
+    fun subdivisionNotchRemappingRejectsMissingDartAndInvalidSplitAtomically() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val source = PatternEdge(
+            "subdivision-notch-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val piece = base.copy(
+            edges = base.edges + source,
+            notches = listOf(PatternNotch("ambiguous", source.id, 20.0 + 1e-11))
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            piece, PatternSubdivisionGraphFactory.fromPieceContour(piece), piece.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val first = PatternEdgeAnchor(source.id, 0, 0.2)
+        val second = PatternEdgeAnchor(source.id, 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "notch-before", "notch-middle", "notch-after"
+        )
+        val error = runCatching {
+            PatternSubdivisionNotchRemappingPlanResolver.resolve(
+                piece.copy(darts = emptyList()), foldPlan,
+                PatternSubdivisionNotchSplitRequest(source.id, first, second, split)
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
 }
