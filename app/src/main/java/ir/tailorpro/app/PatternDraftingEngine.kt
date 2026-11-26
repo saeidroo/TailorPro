@@ -571,6 +571,11 @@ object PatternDraftingEngine {
                         add(PatternInternalLine("front-waist-allocation-p-q", listOf(
                             waistSide, waistDart.pointQ
                         )))
+                        // Preserve K–Q as a construction guide so the equal-leg
+                        // ray used to derive R remains auditable in the pattern IR.
+                        add(PatternInternalLine("front-waist-dart-k-q", listOf(
+                            frontBustPointK, waistDart.pointQ
+                        )))
                         add(PatternInternalLine("front-dart-equal-leg-k-f", listOf(
                             frontBustPointK, PatternPointCm(
                                 frontDartPlacement, waistY + 0.47625
