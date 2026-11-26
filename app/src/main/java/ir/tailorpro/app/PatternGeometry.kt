@@ -477,11 +477,20 @@ object PatternEdgeOperations {
  * خروجی عددی است و تلرانس آن صریحاً توسط فراخواننده تعیین می‌شود.
  */
 object PatternSegmentArcLengthOperations {
+    private val nodes = doubleArrayOf(
+        -0.9061798459386640, -0.5384693101056831, 0.0,
+         0.5384693101056831,  0.9061798459386640
+    )
+    private val weights = doubleArrayOf(
+        0.2369268850561891, 0.4786286704993665, 0.5688888888888889,
+        0.4786286704993665, 0.2369268850561891
+    )
+
     fun length(
         segment: PatternSegment,
         fromT: Double = 0.0,
         toT: Double = 1.0,
-        toleranceCm: Double = 1e-6
+        toleranceCm: Double = 1e-8
     ): Double {
         require(fromT.isFinite() && toT.isFinite() && fromT >= 0.0 &&
             toT <= 1.0 && fromT <= toT)
@@ -502,43 +511,48 @@ object PatternSegmentArcLengthOperations {
                 3.0 * t * t * (curve.end.y - curve.control2.y)
             return kotlin.math.hypot(dx, dy)
         }
-        fun simpson(a: Double, b: Double, fa: Double, fm: Double, fb: Double) =
-            (b - a) * (fa + 4.0 * fm + fb) / 6.0
-        fun integrate(
-            a: Double, b: Double, fa: Double, fm: Double, fb: Double,
-            whole: Double, epsilon: Double, depth: Int
-        ): Double {
-            val m = (a + b) / 2.0
-            val lm = (a + m) / 2.0
-            val rm = (m + b) / 2.0
-            val flm = speed(lm)
-            val frm = speed(rm)
-            val left = simpson(a, m, fa, flm, fm)
-            val right = simpson(m, b, fm, frm, fb)
-            val delta = left + right - whole
-            if (depth <= 0 || kotlin.math.abs(delta) <= 15.0 * epsilon) {
-                return left + right + delta / 15.0
+        fun gauss5(a: Double, b: Double): Double {
+            val midpoint = (a + b) / 2.0
+            val half = (b - a) / 2.0
+            var sum = 0.0
+            for (i in nodes.indices) {
+                sum += weights[i] * speed(midpoint + half * nodes[i])
             }
-            return integrate(a, m, fa, flm, fm, left, epsilon / 2.0, depth - 1) +
-                integrate(m, b, fm, frm, fb, right, epsilon / 2.0, depth - 1)
+            return half * sum
         }
-        val a = fromT
-        val b = toT
-        val m = (a + b) / 2.0
-        val fa = speed(a)
-        val fm = speed(m)
-        val fb = speed(b)
-        return integrate(a, b, fa, fm, fb, simpson(a, b, fa, fm, fb),
-            toleranceCm, 24)
+        fun integrateAdaptive(
+            a: Double,
+            b: Double,
+            whole: Double,
+            epsilon: Double,
+            depth: Int
+        ): Double {
+            val midpoint = (a + b) / 2.0
+            val left = gauss5(a, midpoint)
+            val right = gauss5(midpoint, b)
+            val refined = left + right
+            if (depth <= 0 || kotlin.math.abs(refined - whole) <= epsilon) {
+                return refined
+            }
+            return integrateAdaptive(a, midpoint, left, epsilon / 2.0, depth - 1) +
+                integrateAdaptive(midpoint, b, right, epsilon / 2.0, depth - 1)
+        }
+        val initial = gauss5(fromT, toT)
+        val result = integrateAdaptive(fromT, toT, initial, toleranceCm, 24)
+        require(result.isFinite() && result >= 0.0) {
+            "طول قوس محاسبه‌شده معتبر نیست."
+        }
+        return result
     }
 
     fun parameterAtLength(
         segment: PatternSegment,
         distanceCm: Double,
-        toleranceCm: Double = 1e-6
+        toleranceCm: Double = 1e-8
     ): Double {
         require(distanceCm.isFinite() && distanceCm >= 0.0)
-        val total = length(segment, toleranceCm = toleranceCm)
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val total = length(segment, toleranceCm = toleranceCm / 4.0)
         require(distanceCm <= total + toleranceCm) {
             "فاصله از طول segment بیشتر است."
         }
