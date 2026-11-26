@@ -8,9 +8,9 @@ import kotlin.math.hypot
  *
  * منحنی مستقیماً با sampler هندسی Offset می‌شود؛ نقاط آن هرگز دوباره
  * به Offset چندضلعی داده نمی‌شوند. اتصال منحنی به خط با مماس‌های مسیر Offset
- * حل می‌شود؛ اتصال مماسی هم‌جهت نیز بدون تقاطع مصنوعی حفظ می‌شود.
- * زاپاس ثبت‌شده هر لبه باید با مقدار یکنواخت درخواستی برابر باشد؛
- * زاپاس متغیر و اتصال غیرمماس منحنی-منحنی هنوز پشتیبانی نمی‌شوند.
+ * حل می‌شود؛ اتصال منحنی-منحنی با حل‌گر Offset و trim پارامتری مسیرها
+ * مدیریت می‌شود. زاپاس ثبت‌شده هر لبه باید با مقدار یکنواخت درخواستی برابر باشد؛
+ * زاپاس متغیر در این API پشتیبانی نمی‌شود.
  */
 object PatternMixedBoundaryOffset {
     data class Result(
@@ -200,19 +200,21 @@ object PatternMixedBoundaryOffset {
                     initialSecondT = 0.0,
                     toleranceCm = minOf(toleranceCm, 1e-7)
                 )
+                // نقطه تقاطع عموماً بین دو نمونه تطبیقی قرار می‌گیرد؛
+                // نمونه قبلی/بعدی حفظ و نقطه دقیق تقاطع به مسیر trim شده افزوده می‌شود.
                 val firstPrefix = aPath.zip(offsetParameters[i])
-                    .filter { it.second <= intersection.firstT }
+                    .filter { it.second < intersection.firstT }
                     .map { it.first }
                     .toMutableList()
                 val secondSuffix = bPath.zip(offsetParameters[next])
-                    .filter { it.second >= intersection.secondT }
+                    .filter { it.second > intersection.secondT }
                     .map { it.first }
                     .toMutableList()
+                firstPrefix += intersection.point
+                secondSuffix.add(0, intersection.point)
                 require(firstPrefix.size >= 2 && secondSuffix.size >= 2) {
                     "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
                 }
-                firstPrefix[firstPrefix.lastIndex] = intersection.point
-                secondSuffix[0] = intersection.point
                 offsetPaths[i] = firstPrefix
                 offsetPaths[next] = secondSuffix
                 joins += listOf(intersection.point)
