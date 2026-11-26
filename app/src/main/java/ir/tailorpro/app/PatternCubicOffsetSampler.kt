@@ -16,6 +16,23 @@ internal object PatternCubicOffsetSampler {
     )
     private data class D(val x: Double, val y: Double, val xx: Double, val yy: Double)
 
+    /** Compare tangent speed with the curve's own derivative scale. */
+    private fun hasRegularTangent(
+        speed: Double,
+        curve: PatternSegment.CubicBezier,
+        tolerance: Double
+    ): Boolean {
+        val p0 = curve.start; val p1 = curve.control1
+        val p2 = curve.control2; val p3 = curve.end
+        val scale = maxOf(
+            hypot(3.0 * (p1.x - p0.x), 3.0 * (p1.y - p0.y)),
+            hypot(3.0 * (p2.x - p1.x), 3.0 * (p2.y - p1.y)),
+            hypot(3.0 * (p3.x - p2.x), 3.0 * (p3.y - p2.y))
+        )
+        return speed.isFinite() && scale.isFinite() && scale > 0.0 &&
+            speed > scale * tolerance
+    }
+
     /**
      * نقطه دقیق Offset در پارامتر مشخص؛ برای درج نقطه برش بدون اتصال
      * مستقیمِ تقریبی از نزدیک‌ترین نمونه تطبیقی.
@@ -44,7 +61,7 @@ internal object PatternCubicOffsetSampler {
         val dx = 3*u*u*(p1.x-p0.x) + 6*u*t*(p2.x-p1.x) + 3*t*t*(p3.x-p2.x)
         val dy = 3*u*u*(p1.y-p0.y) + 6*u*t*(p2.y-p1.y) + 3*t*t*(p3.y-p2.y)
         val speed = hypot(dx, dy)
-        require(speed.isFinite() && speed > singularityTolerance) {
+        require(hasRegularTangent(speed, curve, singularityTolerance)) {
             "مماس منحنی صفر یا نامعتبر است."
         }
         return PatternPointCm(
@@ -79,7 +96,7 @@ internal object PatternCubicOffsetSampler {
         val ddx = 6*u*(p2.x-2*p1.x+p0.x) + 6*t*(p3.x-2*p2.x+p1.x)
         val ddy = 6*u*(p2.y-2*p1.y+p0.y) + 6*t*(p3.y-2*p2.y+p1.y)
         val speed = hypot(dx, dy)
-        require(speed.isFinite() && speed > singularityTolerance) {
+        require(hasRegularTangent(speed, curve, singularityTolerance)) {
             "مماس منحنی صفر یا نامعتبر است."
         }
         // محاسبه انحنا با مماس واحد؛ از speed³ و ضرب‌های بزرگِ projection پرهیز می‌شود.
