@@ -41,12 +41,21 @@ internal object PatternCubicOffsetSampler {
         require(speed.isFinite() && speed > singularityTolerance) {
             "مماس منحنی صفر یا نامعتبر است."
         }
-        val projection = dx*ddx + dy*ddy
-        val speed3 = speed*speed*speed
-        val nxPrime = side * (ddy/speed - dy*projection/speed3)
-        val nyPrime = -side * (ddx/speed - dx*projection/speed3)
-        val qx = dx + allowanceCm*nxPrime
-        val qy = dy + allowanceCm*nyPrime
+        // محاسبه انحنا با مماس واحد؛ از speed³ و ضرب‌های بزرگِ projection پرهیز می‌شود.
+        val tx = dx / speed
+        val ty = dy / speed
+        val curvatureNumerator = tx * ddy - ty * ddx
+        val curvature = (curvatureNumerator / speed) / speed
+        require(curvature.isFinite()) {
+            "انحنای منحنی از محدوده محاسبات پایدار خارج است."
+        }
+        // مشتق Offset برابر v * (1 - allowance * side * curvature) * T است.
+        val offsetScale = 1.0 - allowanceCm * side * curvature
+        require(offsetScale.isFinite()) {
+            "ضریب انحنای Offset از محدوده عددی خارج است."
+        }
+        val qx = dx * offsetScale
+        val qy = dy * offsetScale
         val length = hypot(qx, qy)
         require(length.isFinite() && length > singularityTolerance) {
             "Offset منحنی دچار cusp یا فروپاشی مماس شده است."
