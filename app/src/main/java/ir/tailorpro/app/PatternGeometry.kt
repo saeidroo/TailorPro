@@ -728,6 +728,16 @@ data class TailorPatternDocument(
                 if (dart.id.isBlank() || !dart.apex.isFinite() ||
                     !dart.legStart.isFinite() || !dart.legEnd.isFinite()) {
                     add("تعریف پنس در قطعه ${piece.id} معتبر نیست.")
+                } else {
+                    // A dart is a geometric wedge, not merely three finite labels.
+                    // Reject zero-length legs and zero intake before fold/truing operations.
+                    if (dart.apex.distanceTo(dart.legStart) <= toleranceCm ||
+                        dart.apex.distanceTo(dart.legEnd) <= toleranceCm) {
+                        add("ساق‌های پنس ${dart.id} در قطعه ${piece.id} باید طول مثبت داشته باشند.")
+                    }
+                    if (dart.legStart.distanceTo(dart.legEnd) <= toleranceCm) {
+                        add("دهانه پنس ${dart.id} در قطعه ${piece.id} باید بزرگ‌تر از تلرانس هندسی باشد.")
+                    }
                 }
                 dart.attachmentLineId?.let { lineId ->
                     if (lineId.isBlank() || piece.internalLines.none { it.id == lineId }) {
