@@ -18,16 +18,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Gradle
+      - name: Set up Gradle (Wrapper validation and caching)
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.13"
       - name: Verify Kotlin pattern profiles exist in JavaScript engine
         run: node scripts/verify-pattern-engine-models.mjs
       - name: Run unit tests
-        run: gradle --no-daemon testDebugUnitTest
+        run: ./gradlew --no-daemon testDebugUnitTest
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
