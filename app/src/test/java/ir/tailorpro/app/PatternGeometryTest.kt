@@ -1332,4 +1332,40 @@ class PatternGeometryTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun dartBoundaryIntervalResolverSupportsMovingLegBeforeFixedLegOnEdge() {
+        val dart = PatternDart(
+            id = "waist-dart-reversed",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(8.0, 0.0),
+            legEnd = PatternPointCm(2.0, 0.0)
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge(
+                    "waist",
+                    listOf(PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+                )
+            ),
+            darts = listOf(dart),
+            label = PatternLabel("جلو")
+        )
+        val result = PatternDartBoundaryIntervalResolver.resolve(
+            piece = piece,
+            edgeId = "waist",
+            dartId = dart.id,
+            movingAnchor = PatternEdgeAnchor("waist", 0, 0.2),
+            fixedAnchor = PatternEdgeAnchor("waist", 0, 0.8),
+            beforeEdgeId = "before",
+            openingEdgeId = "opening",
+            afterEdgeId = "after"
+        )
+        assertFalse(result.intervalRunsFixedToMoving)
+        assertEquals(dart.legEnd, result.split.interval.segments.first().start)
+        assertEquals(dart.legStart, result.split.interval.segments.last().end)
+    }
+
 }
