@@ -940,6 +940,68 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun dartSeamJoinAnalyzerRecognizesCollinearTangents() {
+        val seam = PatternDartFoldedSeam(
+            segments = listOf(
+                PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(1.0, 0.0), PatternPointCm(2.0, 0.0))
+            ),
+            foldJoin = PatternPointCm(1.0, 0.0),
+            movingSegmentCount = 1
+        )
+
+        val analysis = PatternDartSeamJoinAnalyzer.analyze(seam)
+
+        assertEquals(0.0, analysis.absoluteTurnRadians, 1e-12)
+        assertTrue(analysis.isTangentContinuous)
+    }
+
+    @Test
+    fun dartSeamJoinAnalyzerReportsCornerWithoutClaimingTrueing() {
+        val seam = PatternDartFoldedSeam(
+            segments = listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(-1.0, 0.0),
+                    PatternPointCm(-0.5, 0.0),
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(1.0, 0.0)
+                ),
+                PatternSegment.Line(
+                    PatternPointCm(1.0, 0.0),
+                    PatternPointCm(1.0, 2.0)
+                )
+            ),
+            foldJoin = PatternPointCm(1.0, 0.0),
+            movingSegmentCount = 1
+        )
+
+        val analysis = PatternDartSeamJoinAnalyzer.analyze(seam)
+
+        assertEquals(kotlin.math.PI / 2.0, analysis.absoluteTurnRadians, 1e-12)
+        assertTrue(!analysis.isTangentContinuous)
+        assertEquals(1, seam.movingSegmentCount)
+        assertEquals(PatternPointCm(1.0, 0.0), seam.foldJoin)
+    }
+
+    @Test
+    fun dartSeamJoinAnalyzerRejectsDegenerateTangentAndInvalidJoinIndex() {
+        val degenerate = PatternDartFoldedSeam(
+            segments = listOf(
+                PatternSegment.Line(PatternPointCm(1.0, 0.0), PatternPointCm(1.0, 0.0)),
+                PatternSegment.Line(PatternPointCm(1.0, 0.0), PatternPointCm(2.0, 0.0))
+            ),
+            foldJoin = PatternPointCm(1.0, 0.0),
+            movingSegmentCount = 1
+        )
+        assertTrue(runCatching {
+            PatternDartSeamJoinAnalyzer.analyze(degenerate)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternDartSeamJoinAnalyzer.analyze(degenerate.copy(movingSegmentCount = 0))
+        }.isFailure)
+    }
+
+    @Test
     fun dartSeamTracerPreservesBezierControlsUnderRigidFold() {
         val dart = PatternDart(
             id = "trace-bezier",
