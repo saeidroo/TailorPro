@@ -388,6 +388,18 @@ class PatternDraftingEngineTest {
             assertEquals(anchors.legStart, resolved.legStart)
             assertEquals(anchors.legEnd, resolved.legEnd)
             assertEquals("back-waistline", resolved.lineId)
+
+            val graphAnchors = PatternSubdivisionDartGuideAnchorResolver.resolve(
+                piece = back,
+                graph = graph,
+                dartId = dart.id
+            )
+            assertEquals("internal-line:back-waistline", graphAnchors.legStart.guideId)
+            assertEquals("internal-line:back-waistline", graphAnchors.legEnd.guideId)
+            assertEquals(0, graphAnchors.legStart.segmentIndex)
+            assertEquals(0, graphAnchors.legEnd.segmentIndex)
+            assertTrue(graphAnchors.legStart.point.distanceTo(dart.legStart) < 1e-7)
+            assertTrue(graphAnchors.legEnd.point.distanceTo(dart.legEnd) < 1e-7)
         }
     }
 
