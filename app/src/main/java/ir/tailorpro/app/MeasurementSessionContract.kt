@@ -202,4 +202,17 @@ object MeasurementSessionValidator {
         observations: List<MeasurementObservation>
     ): Set<GarmentMeasurementKey> =
         requiredKeys - observations.map { it.measurementKey }.toSet()
+
+    /** Snapshot سازگار با نسخه‌های قبلی فقط باید شامل اندازه‌های بدن معتبر باشد. */
+    fun validateSnapshotValues(values: Map<GarmentMeasurementKey, Double>): List<String> =
+        buildList {
+            values.forEach { (key, value) ->
+                if (MeasurementCatalog.definition(key).kind != MeasurementValueKind.BODY) {
+                    add("Snapshot اندازه‌گیری فقط می‌تواند شامل اندازه‌های بدن باشد.")
+                }
+                if (!value.isFinite() || value <= 0.0 || value > 500.0) {
+                    add("مقدارهای Snapshot باید عدد معتبر بر حسب سانتی‌متر باشند.")
+                }
+            }
+        }.distinct()
 }
