@@ -40,27 +40,10 @@ internal object PatternCubicOffsetJoinSolver {
         require(initialFirstT.isFinite() && initialFirstT in 0.0..1.0)
         require(initialSecondT.isFinite() && initialSecondT in 0.0..1.0)
 
-        fun offsetPoint(curve: PatternSegment.CubicBezier, side: Double, t: Double): PatternPointCm {
-            val u = 1.0 - t
-            val x = u*u*u*curve.start.x + 3*u*u*t*curve.control1.x +
-                3*u*t*t*curve.control2.x + t*t*t*curve.end.x
-            val y = u*u*u*curve.start.y + 3*u*u*t*curve.control1.y +
-                3*u*t*t*curve.control2.y + t*t*t*curve.end.y
-            val dx = 3*u*u*(curve.control1.x-curve.start.x) +
-                6*u*t*(curve.control2.x-curve.control1.x) +
-                3*t*t*(curve.end.x-curve.control2.x)
-            val dy = 3*u*u*(curve.control1.y-curve.start.y) +
-                6*u*t*(curve.control2.y-curve.control1.y) +
-                3*t*t*(curve.end.y-curve.control2.y)
-            val speed = kotlin.math.hypot(dx, dy)
-            require(speed.isFinite() && speed > singularityTolerance) {
-                "مماس منحنی در حل‌گر اتصال صفر یا نامعتبر است."
-            }
-            return PatternPointCm(
-                x + allowanceCm * side * dy / speed,
-                y - allowanceCm * side * dx / speed
-            ).also { require(it.isFinite()) { "نقطه Offset در حل‌گر اتصال معتبر نیست." } }
-        }
+        fun offsetPoint(curve: PatternSegment.CubicBezier, side: Double, t: Double): PatternPointCm =
+            PatternCubicOffsetSampler.offsetPointAt(
+                curve, allowanceCm, side, t, singularityTolerance
+            )
 
         var tA = initialFirstT
         var tB = initialSecondT
