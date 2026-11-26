@@ -1287,6 +1287,47 @@ class PatternMixedBoundaryOffsetTest {
 
 
     @Test
+    fun adaptiveCubicFlatteningIsScaleInvariantAcrossExtremeFiniteMagnitudes() {
+        fun sample(scale: Double): PatternCubicOffsetSampler.Result {
+            val curve = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale / 3.0, 0.0),
+                PatternPointCm(2.0 * scale / 3.0, scale / 3.0),
+                PatternPointCm(scale, scale)
+            )
+            return PatternCubicOffsetSampler.flatten(
+                curve,
+                allowanceCm = scale * 0.05,
+                side = 1.0,
+                toleranceCm = scale * 0.001,
+                maxDepth = 20,
+                maxSegments = 4096
+            )
+        }
+
+        val reference = sample(1.0)
+        listOf(1e-200, 1.0, 1e200).forEach { scale ->
+            val actual = sample(scale)
+            assertEquals(
+                "تعداد نمونه‌ها نباید با تغییر واحد/مقیاس هندسه عوض شود.",
+                reference.parameters.size,
+                actual.parameters.size
+            )
+            assertEquals(reference.parameters, actual.parameters)
+            actual.points.zip(reference.points).forEach { (point, expected) ->
+                assertTrue(point.isFinite())
+                assertEquals(expected.x, point.x / scale, 1e-9)
+                assertEquals(expected.y, point.y / scale, 1e-9)
+            }
+            assertEquals(
+                reference.maxSampledOffsetDeviationCm,
+                actual.maxSampledOffsetDeviationCm / scale,
+                1e-9
+            )
+        }
+    }
+
+    @Test
     fun candidateSearchRetriesAfterRejectingNearestOfMultipleCubicIntersections() {
         // The first curve is y=0. The second is the cubic polynomial
         // (s-0.2)(s-0.5)(s-0.8), so the two curves meet at three interior roots.
