@@ -281,6 +281,18 @@ class PatternGeometryTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun dartFoldRejectsUnequalLegLengthsBecauseRigidClosureWouldBeImpossible() {
+        PatternDartFoldTransform.from(
+            PatternDart(
+                id = "unequal-fold-legs",
+                apex = PatternPointCm(0.0, 0.0),
+                legStart = PatternPointCm(0.0, 5.0),
+                legEnd = PatternPointCm(6.0, 0.0)
+            )
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun dartFoldRejectsZeroLengthLeg() {
         PatternDartFoldTransform.from(
             PatternDart(
