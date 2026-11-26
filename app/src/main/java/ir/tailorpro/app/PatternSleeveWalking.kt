@@ -29,12 +29,21 @@ data class PatternSleeveWalkingState(
     val activePivot: PatternWalkingPivot,
     val stepIndex: Int = 0,
     val accumulatedRotationRadians: Double = 0.0,
-    val pinToleranceCm: Double = 1e-6
+    val pinToleranceCm: Double = 1e-6,
+    /** Cumulative seam progress, measured from the configured traversal start. */
+    val sleeveProgressCm: Double = 0.0,
+    val armholeProgressCm: Double = 0.0
 ) {
     init {
         require(stepIndex >= 0) { "شماره گام پیمایش نمی‌تواند منفی باشد." }
         require(accumulatedRotationRadians.isFinite()) {
             "چرخش تجمعی باید محدود باشد."
+        }
+        require(sleeveProgressCm.isFinite() && sleeveProgressCm >= 0.0) {
+            "پیشروی تجمعی تاج آستین معتبر نیست."
+        }
+        require(armholeProgressCm.isFinite() && armholeProgressCm >= 0.0) {
+            "پیشروی تجمعی حلقه معتبر نیست."
         }
         require(pinToleranceCm.isFinite() && pinToleranceCm >= 0.0) {
             "تلرانس پین معتبر نیست."
