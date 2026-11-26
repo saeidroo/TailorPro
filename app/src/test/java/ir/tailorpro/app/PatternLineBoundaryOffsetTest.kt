@@ -87,6 +87,27 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun rejectsApproximationWhenSegmentBudgetIsExceeded() {
+        val start = PatternPointCm(0.0, 0.0)
+        val end = PatternPointCm(10.0, 0.0)
+        val curved = PatternSegment.CubicBezier(
+            start, PatternPointCm(0.0, 10.0), PatternPointCm(10.0, 10.0), end
+        )
+        val base = piece(listOf(
+            start, end, PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)
+        ))
+        val changed = base.copy(edges = base.edges.toMutableList().also {
+            it[0] = PatternEdge("curve", listOf(curved))
+        })
+        assertTrue(runCatching {
+            PatternLineBoundaryOffset.offset(
+                changed, 1.0, curveToleranceCm = 0.001,
+                maxApproximationSegments = 4
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun rejectsSelfIntersectingInputEvenWhenItsSignedAreaIsNonZero() {
         val input = piece(listOf(
             PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 4.0),
