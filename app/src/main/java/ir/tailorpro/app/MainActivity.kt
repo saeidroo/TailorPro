@@ -268,6 +268,7 @@ private fun TailorProApp() {
                                 val bodyObservations = values
                                     .filterKeys { MeasurementCatalog.definition(it).kind == MeasurementValueKind.BODY }
                                     .map { (key, value) ->
+                                        val protocol = MeasurementProtocolCatalog.definition(key)
                                         MeasurementObservation(
                                             observationId = UUID.randomUUID().toString(),
                                             sessionId = sessionId,
@@ -278,6 +279,9 @@ private fun TailorProApp() {
                                                 key.name.endsWith("_RIGHT") -> MeasurementSide.RIGHT
                                                 else -> null
                                             },
+                                            startLandmarkId = protocol.startLandmarkId,
+                                            endLandmarkId = protocol.endLandmarkId,
+                                            techniqueId = protocol.techniqueId,
                                             origin = MeasurementObservationOrigin.DIRECT
                                         )
                                     }
