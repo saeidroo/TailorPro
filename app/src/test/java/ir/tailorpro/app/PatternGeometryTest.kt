@@ -1433,7 +1433,7 @@ class PatternGeometryTest {
 
         val traced = PatternDartSeamTracer.trace(dart, moving, fixed)
         val folded = traced.segments.first() as PatternSegment.CubicBezier
-        val restored = PatternDartFoldTransform.from(dart).unfold(folded)
+        val restored = PatternDartFoldTransform.from(dart).unfold(folded) as PatternSegment.CubicBezier
 
         assertEquals(moving.single().control1.x, restored.control1.x, 0.000001)
         assertEquals(moving.single().control1.y, restored.control1.y, 0.000001)
