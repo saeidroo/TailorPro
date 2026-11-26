@@ -1149,4 +1149,34 @@ class PatternMixedBoundaryOffsetTest {
         }
     }
 
+
+    @Test
+    fun cuspDetectionIsInvariantAcrossGeometricallyEquivalentScales() {
+        val base = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 1.0 / 3.0),
+            PatternPointCm(1.0, 1.0)
+        )
+        listOf(1e-6, 1.0, 1e6).forEach { scale ->
+            fun point(p: PatternPointCm) = PatternPointCm(p.x * scale, p.y * scale)
+            val curve = PatternSegment.CubicBezier(
+                point(base.start), point(base.control1),
+                point(base.control2), point(base.end)
+            )
+            val allowance = 0.5 * scale * (1.0 - 1e-8)
+            val derivative = PatternCubicOffsetSampler.offsetDerivativeAt(
+                curve, allowance, side = -1.0, t = 0.0,
+                singularityTolerance = 1e-10
+            )
+            assertTrue(kotlin.math.hypot(derivative.first, derivative.second).isFinite())
+            assertTrue(runCatching {
+                PatternCubicOffsetSampler.offsetDerivativeAt(
+                    curve, 0.5 * scale * (1.0 - 1e-12),
+                    side = -1.0, t = 0.0, singularityTolerance = 1e-10
+                )
+            }.isFailure)
+        }
+    }
+
 }
