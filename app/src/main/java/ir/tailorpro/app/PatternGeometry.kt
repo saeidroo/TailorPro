@@ -2426,11 +2426,12 @@ object PatternBoundaryChainGeometryExtractor {
             fromAnchorToBoundary(traversals.first().edgeId, start)
             traversals.subList(1, traversals.lastIndex).forEach { traversal ->
                 val indices = edge(traversal.edgeId).segments.indices
-                val orderedIndices = if (direction == PatternBoundaryTraversalDirection.FORWARD) {
-                    indices
-                } else {
-                    indices.reversed()
-                }
+                val orderedIndices: List<Int> =
+                    if (direction == PatternBoundaryTraversalDirection.FORWARD) {
+                        indices.toList()
+                    } else {
+                        indices.reversed()
+                    }
                 orderedIndices.forEach { index -> addFull(traversal.edgeId, index) }
             }
             fromBoundaryToAnchor(traversals.last().edgeId, end)
