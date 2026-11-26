@@ -51,6 +51,9 @@ class PatternMixedBoundaryOffsetTest {
     @Test
     fun mixedBoundarySelfIntersectionToleranceScalesWithGeometry() {
         val base = roundedCornerPiece()
+        val referenceArea = PatternMixedBoundaryOffset.offset(
+            base, allowanceCm = 0.5, toleranceCm = 1e-8, curveToleranceCm = 1e-3
+        ).signedAreaCm2
         listOf(1e-3, 1.0, 1e3).forEach { scale ->
             fun scaled(point: PatternPointCm) =
                 PatternPointCm(point.x * scale, point.y * scale)
@@ -81,7 +84,7 @@ class PatternMixedBoundaryOffsetTest {
             assertEquals(result.boundary.first(), result.boundary.last())
             assertTrue(result.boundary.all(PatternPointCm::isFinite))
             assertTrue(
-                kotlin.math.abs(result.signedAreaCm2 / (scale * scale) - 100.0) < 2.0
+                kotlin.math.abs(result.signedAreaCm2 / (scale * scale) - referenceArea) < 0.05
             )
         }
     }
