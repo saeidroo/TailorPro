@@ -79,6 +79,66 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun acceptsTwoFacesSharingAnExplicitlyOwnedCutEdge() {
+        val coordinates = listOf(
+            "v0" to PatternPointCm(0.0, 0.0),
+            "vb" to PatternPointCm(5.0, 0.0),
+            "v1" to PatternPointCm(10.0, 0.0),
+            "v2" to PatternPointCm(10.0, 10.0),
+            "vt" to PatternPointCm(5.0, 10.0),
+            "v3" to PatternPointCm(0.0, 10.0)
+        )
+        val vertices = coordinates.map { PatternSubdivisionVertex(it.first, it.second) }
+        fun edge(
+            id: String,
+            from: String,
+            to: String,
+            left: String?,
+            right: String? = null
+        ): PatternSubdivisionEdge {
+            val start = vertices.single { it.id == from }.point
+            val end = vertices.single { it.id == to }.point
+            return PatternSubdivisionEdge(
+                id, from, to, PatternSegment.Line(start, end),
+                PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT, id, 0, 0.0, 1.0
+                ),
+                left, right
+            )
+        }
+        val edges = listOf(
+            edge("bottom-left", "v0", "vb", "left"),
+            edge("bottom-right", "vb", "v1", "right"),
+            edge("right", "v1", "v2", "right"),
+            edge("top-right", "v2", "vt", "right"),
+            edge("top-left", "vt", "v3", "left"),
+            edge("left", "v3", "v0", "left"),
+            edge("cut", "vb", "vt", "left", "right")
+        )
+        val graph = PatternSubdivisionGraph(
+            vertices,
+            edges,
+            listOf(
+                PatternSubdivisionFace("left", listOf(
+                    PatternSubdivisionBoundaryUse("bottom-left", true),
+                    PatternSubdivisionBoundaryUse("cut", true),
+                    PatternSubdivisionBoundaryUse("top-left", true),
+                    PatternSubdivisionBoundaryUse("left", true)
+                )),
+                PatternSubdivisionFace("right", listOf(
+                    PatternSubdivisionBoundaryUse("bottom-right", true),
+                    PatternSubdivisionBoundaryUse("right", true),
+                    PatternSubdivisionBoundaryUse("top-right", true),
+                    PatternSubdivisionBoundaryUse("cut", false)
+                ))
+            )
+        )
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertTrue(result.errors.joinToString(), result.isValid)
+        assertTrue(result.faceCount == 2)
+    }
+
+    @Test
     fun rejectsZeroAreaFace() {
         val graph = squareGraph()
         val vertices = graph.vertices.mapIndexed { index, vertex ->
