@@ -834,4 +834,114 @@ class PatternGeometryTest {
     }
 
 
+
+    @Test
+    fun dartSeamTraceResolverLoadsExplicitPathsAndTransformsDartIntoAssembly() {
+        val document = dartTraceResolverDocument()
+        val transform = PatternRigidTransform2D(
+            rotationRadians = 0.37,
+            translateXcm = 100.0,
+            translateYcm = -25.0
+        )
+        val movingPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "moving")))
+        val fixedPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "fixed")))
+
+        val result = PatternDartSeamTraceResolver.resolve(
+            document = document,
+            pieceId = "front",
+            dartId = "waist-dart",
+            movingPath = movingPath,
+            fixedPath = fixedPath,
+            pieceTransforms = mapOf("front" to transform)
+        )
+        val expectedJoin = transform.transformPoint(PatternPointCm(0.0, 0.0))
+        val foldedMoving = result.foldedSeam.segments.first()
+        val fixed = result.foldedSeam.segments.last()
+
+        assertEquals("front", result.pieceId)
+        assertEquals("waist-dart", result.dartId)
+        assertEquals(expectedJoin, result.foldedSeam.foldJoin)
+        assertEquals(expectedJoin, foldedMoving.end)
+        assertEquals(expectedJoin, fixed.start)
+        assertEquals(2, result.foldedSeam.segments.size)
+    }
+
+    @Test
+    fun dartSeamTraceResolverRejectsMissingAssemblyTransform() {
+        val document = dartTraceResolverDocument()
+        val movingPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "moving")))
+        val fixedPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "fixed")))
+
+        assertTrue(runCatching {
+            PatternDartSeamTraceResolver.resolve(
+                document, "front", "waist-dart", movingPath, fixedPath, emptyMap()
+            )
+        }.isFailure)
+    }
+
+    @Test
+    fun dartSeamTraceResolverRejectsOverlappingMovingAndFixedEdges() {
+        val document = dartTraceResolverDocument()
+        val samePath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "moving")))
+
+        assertTrue(runCatching {
+            PatternDartSeamTraceResolver.resolve(
+                document, "front", "waist-dart", samePath, samePath,
+                mapOf("front" to PatternRigidTransform2D())
+            )
+        }.isFailure)
+    }
+
+    @Test
+    fun dartSeamTraceResolverFailureLeavesSourceDocumentUnchanged() {
+        val document = dartTraceResolverDocument()
+        val original = document.copy()
+        val movingPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "moving")))
+        val wrongFixedPath = PatternSeamPath(listOf(PatternSeamEdgeRef("front", "wrong-fixed")))
+
+        assertTrue(runCatching {
+            PatternDartSeamTraceResolver.resolve(
+                document, "front", "waist-dart", movingPath, wrongFixedPath,
+                mapOf("front" to PatternRigidTransform2D())
+            )
+        }.isFailure)
+        assertEquals(original, document)
+    }
+
+    private fun dartTraceResolverDocument(): TailorPatternDocument {
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(0.0, 0.0),
+            legEnd = PatternPointCm(10.0, 0.0),
+            foldDirection = PatternDartFoldDirection.TOWARD_CENTERLINE,
+            excessSide = PatternDartExcessSide.BACK_SIDE_OF_PATTERN,
+            foldMethod = PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = listOf(
+                PatternEdge("moving", listOf(
+                    PatternSegment.Line(PatternPointCm(10.0, 10.0), dart.legEnd)
+                )),
+                PatternEdge("fixed", listOf(
+                    PatternSegment.Line(dart.legStart, PatternPointCm(0.0, 10.0))
+                )),
+                PatternEdge("wrong-fixed", listOf(
+                    PatternSegment.Line(PatternPointCm(1.0, 1.0), PatternPointCm(0.0, 10.0))
+                ))
+            ),
+            darts = listOf(dart),
+            label = PatternLabel("جلو")
+        )
+        return TailorPatternDocument(
+            id = "dart-trace-resolver-test",
+            garmentId = "test",
+            designVersion = "1",
+            revision = 1,
+            pieces = listOf(piece)
+        )
+    }
+
 }
