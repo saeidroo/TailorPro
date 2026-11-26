@@ -56,6 +56,8 @@ object PatternLineBoundaryOffset {
         require(vertices.size >= 3 && vertices.all { it.isFinite() }) {
             "مرز باید حداقل سه رأس محدود و معتبر داشته باشد."
         }
+        // ورودی نیز باید ساده باشد؛ مساحت غیرصفر به‌تنهایی خودتقاطع را رد نمی‌کند.
+        validateSimpleBoundary(vertices, toleranceCm)
         val area = PatternBoundaryMetrics.signedAreaCm2(piece, toleranceCm)
         require(abs(area) > toleranceCm * toleranceCm) {
             "مساحت مرز برای تعیین سمت بیرونی کافی نیست."
@@ -87,7 +89,8 @@ object PatternLineBoundaryOffset {
             val previousNormal = outwardNormals[previous]
             val currentNormal = outwardNormals[index]
             val cross = cross(previousDirection, currentDirection)
-            val parallelTolerance = toleranceCm.coerceAtMost(1e-6)
+            // cross حاصل‌ضرب دو بردار واحد است؛ آستانه آن بی‌بُعد است.
+            val parallelTolerance = 1e-12
 
             if (abs(cross) <= parallelTolerance) {
                 val alignment = dot(previousDirection, currentDirection)
@@ -155,16 +158,22 @@ object PatternLineBoundaryOffset {
         c: PatternPointCm, d: PatternPointCm,
         epsilon: Double
     ): Boolean {
+        // orient واحد cm² دارد؛ تلرانس زاویه‌ای را با طول قطعه مقیاس می‌کنیم.
+        val orientationTolerance = epsilon * maxOf(
+            1.0, a.distanceTo(b), c.distanceTo(d)
+        )
         val o1 = orient(a, b, c)
         val o2 = orient(a, b, d)
         val o3 = orient(c, d, a)
         val o4 = orient(c, d, b)
-        if (((o1 > epsilon && o2 < -epsilon) || (o1 < -epsilon && o2 > epsilon)) &&
-            ((o3 > epsilon && o4 < -epsilon) || (o3 < -epsilon && o4 > epsilon))) return true
-        return (abs(o1) <= epsilon && onSegment(a, b, c, epsilon)) ||
-            (abs(o2) <= epsilon && onSegment(a, b, d, epsilon)) ||
-            (abs(o3) <= epsilon && onSegment(c, d, a, epsilon)) ||
-            (abs(o4) <= epsilon && onSegment(c, d, b, epsilon))
+        if (((o1 > orientationTolerance && o2 < -orientationTolerance) ||
+                (o1 < -orientationTolerance && o2 > orientationTolerance)) &&
+            ((o3 > orientationTolerance && o4 < -orientationTolerance) ||
+                (o3 < -orientationTolerance && o4 > orientationTolerance))) return true
+        return (abs(o1) <= orientationTolerance && onSegment(a, b, c, epsilon)) ||
+            (abs(o2) <= orientationTolerance && onSegment(a, b, d, epsilon)) ||
+            (abs(o3) <= orientationTolerance && onSegment(c, d, a, epsilon)) ||
+            (abs(o4) <= orientationTolerance && onSegment(c, d, b, epsilon))
     }
 
     private fun orient(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
