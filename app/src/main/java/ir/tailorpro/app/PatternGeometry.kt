@@ -741,6 +741,13 @@ data class TailorPatternDocument(
                     if (dart.legStart.distanceTo(dart.legEnd) <= toleranceCm) {
                         add("دهانه پنس ${dart.id} در قطعه ${piece.id} باید بزرگ‌تر از تلرانس هندسی باشد.")
                     }
+                    if (dart.foldMethod == PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM) {
+                        val firstLegLength = dart.apex.distanceTo(dart.legStart)
+                        val secondLegLength = dart.apex.distanceTo(dart.legEnd)
+                        if (kotlin.math.abs(firstLegLength - secondLegLength) > toleranceCm) {
+                            add("طول ساق‌های پنس ${dart.id} در قطعه ${piece.id} برای تا صلب برابر نیست.")
+                        }
+                    }
                 }
                 dart.attachmentLineId?.let { lineId ->
                     if (lineId.isBlank() || piece.internalLines.none { it.id == lineId }) {
