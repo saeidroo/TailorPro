@@ -155,6 +155,10 @@ class PatternMixedBoundaryOffsetTest {
         assertEquals(result.boundary.first(), result.boundary.last())
         assertTrue(result.boundary.all { it.isFinite() })
         assertTrue(result.signedAreaCm2 > 0.0)
+        val pointsOnCornerArc = result.boundary.filter {
+            kotlin.math.abs(it.distanceTo(PatternPointCm(10.0, 2.0)) - 0.5) < 1e-5
+        }
+        assertTrue("قوس اتصال باید روی شعاع دقیق زاپاس بماند.", pointsOnCornerArc.size >= 3)
     }
 
     @Test
