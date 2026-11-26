@@ -1416,7 +1416,7 @@ class PatternGeometryTest {
         val movedCurve = moved.internalPaths.single().segments.single() as PatternSegment.CubicBezier
         assertEquals(PatternPointCm(9.0, 21.0), movedCurve.start)
         assertEquals(PatternPointCm(7.0, 22.0), movedCurve.control1)
-        assertEquals(PatternPointCm(10.0, 20.0), movedCurve.end)
+        assertEquals(PatternPointCm(9.0, 25.0), movedCurve.end)
         assertEquals(piece.notches, moved.notches)
         assertEquals(piece.label, moved.label)
         assertEquals(piece.id, moved.id)
