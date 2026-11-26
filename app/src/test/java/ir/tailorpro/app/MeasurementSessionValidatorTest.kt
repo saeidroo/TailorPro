@@ -37,6 +37,28 @@ class MeasurementSessionValidatorTest {
     )
 
     @Test
+    fun statusTransitionsFollowTheSessionLifecycle() {
+        assertTrue(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.IN_PROGRESS, MeasurementSessionStatus.COMPLETE
+        ))
+        assertTrue(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.COMPLETE, MeasurementSessionStatus.REVIEW_REQUIRED
+        ))
+        assertTrue(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.REVIEW_REQUIRED, MeasurementSessionStatus.IN_PROGRESS
+        ))
+        assertFalse(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.ARCHIVED, MeasurementSessionStatus.IN_PROGRESS
+        ))
+        assertFalse(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.ARCHIVED, MeasurementSessionStatus.COMPLETE
+        ))
+        assertFalse(MeasurementSessionValidator.isAllowedStatusTransition(
+            MeasurementSessionStatus.COMPLETE, MeasurementSessionStatus.IN_PROGRESS
+        ))
+    }
+
+    @Test
     fun acceptsAValidScalarBodyObservation() {
         val result = MeasurementSessionValidator.validate(
             session(),
