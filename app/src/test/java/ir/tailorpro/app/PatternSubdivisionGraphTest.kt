@@ -196,6 +196,57 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun validatesCurvedContourAreaUsingCurveGeometry() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val p2 = PatternPointCm(10.0, 10.0)
+        val p3 = PatternPointCm(0.0, 10.0)
+        val piece = PatternPieceGeometry(
+            id = "curved-block",
+            title = "Curved block",
+            edges = listOf(
+                PatternEdge("top", listOf(PatternSegment.CubicBezier(
+                    p0, PatternPointCm(3.0, -2.0), PatternPointCm(7.0, -2.0), p1
+                ))),
+                PatternEdge("right", listOf(PatternSegment.Line(p1, p2))),
+                PatternEdge("bottom", listOf(PatternSegment.Line(p2, p3))),
+                PatternEdge("left", listOf(PatternSegment.Line(p3, p0)))
+            ),
+            label = PatternLabel("Curved")
+        )
+
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(piece)
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertTrue(result.errors.joinToString(), result.isValid)
+        assertTrue(graph.edges.any { it.geometry is PatternSegment.CubicBezier })
+    }
+
+    @Test
+    fun assignsMaterialFaceToRightSideForClockwiseSourceContour() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val p2 = PatternPointCm(10.0, 10.0)
+        val p3 = PatternPointCm(0.0, 10.0)
+        val piece = PatternPieceGeometry(
+            id = "reverse-block",
+            title = "Reverse block",
+            edges = listOf(
+                PatternEdge("left", listOf(PatternSegment.Line(p0, p3))),
+                PatternEdge("bottom", listOf(PatternSegment.Line(p3, p2))),
+                PatternEdge("right", listOf(PatternSegment.Line(p2, p1))),
+                PatternEdge("top", listOf(PatternSegment.Line(p1, p0)))
+            ),
+            label = PatternLabel("Reverse")
+        )
+
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(piece)
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertTrue(result.errors.joinToString(), result.isValid)
+        assertTrue(graph.edges.all { it.rightFaceId == "reverse-block:fabric-face" })
+        assertTrue(graph.edges.all { it.leftFaceId == null })
+    }
+
+    @Test
     fun rejectsZeroAreaFace() {
         val graph = squareGraph()
         val vertices = graph.vertices.mapIndexed { index, vertex ->
