@@ -289,6 +289,48 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun observationsMustMatchDocumentedLandmarksAndTechniques() {
+        val valid = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.HEIGHT).copy(
+                startLandmarkId = "head_top",
+                endLandmarkId = "floor",
+                techniqueId = "vertical_standing"
+            ))
+        )
+        assertTrue(valid.isValid)
+
+        val wrongEndpoints = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.HEIGHT).copy(
+                startLandmarkId = "front_neck_point",
+                endLandmarkId = "floor"
+            ))
+        )
+        assertFalse(wrongEndpoints.isValid)
+        assertTrue(wrongEndpoints.errors.any { it.contains("نقاط ثبت‌شده") })
+
+        val wrongTechnique = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.HEIGHT).copy(
+                techniqueId = "guessed_method"
+            ))
+        )
+        assertFalse(wrongTechnique.isValid)
+        assertTrue(wrongTechnique.errors.any { it.contains("روش ثبت‌شده") })
+
+        val unresolved = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.FRONT_BUST_DEPTH).copy(
+                startLandmarkId = "left_shoulder_tip",
+                endLandmarkId = "left_bust_apex"
+            ))
+        )
+        assertFalse(unresolved.isValid)
+        assertTrue(unresolved.errors.any { it.contains("تا تکمیل مستندات") })
+    }
+
+    @Test
     fun protocolCatalogCoversEveryMeasurementKeyWithoutInventingUnknownEndpoints() {
         assertEquals(GarmentMeasurementKey.entries.size, MeasurementProtocolCatalog.allDefinitions.size)
         assertEquals(
