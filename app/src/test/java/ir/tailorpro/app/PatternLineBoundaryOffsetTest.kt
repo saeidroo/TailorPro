@@ -45,6 +45,21 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun bevelsConvexCornersWhenMiterLimitIsExceeded() {
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(10.0, 0.0),
+            PatternPointCm(0.0, 10.0)
+        ))
+        val result = PatternLineBoundaryOffset.offset(
+            input, allowanceCm = 1.0, miterLimit = 1.2
+        )
+        assertTrue(result.boundary.size > 4)
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+    }
+
+    @Test
     fun cubicBezierBoundaryIsAdaptivelyFlattenedWithinTolerance() {
         val start = PatternPointCm(0.0, 0.0)
         val end = PatternPointCm(10.0, 0.0)
