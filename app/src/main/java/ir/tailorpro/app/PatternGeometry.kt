@@ -587,6 +587,8 @@ data class PatternDartBoundaryInterval(
     val fixedAnchor: PatternEdgeAnchor,
     val movingPoint: PatternPointCm,
     val fixedPoint: PatternPointCm,
+    /** اگر true باشد مسیر بازه در جهت لبه از ساق ثابت به متحرک می‌رود. */
+    val intervalRunsFixedToMoving: Boolean,
     val split: PatternEdgeIntervalSplit
 )
 
@@ -622,10 +624,15 @@ object PatternDartBoundaryIntervalResolver {
         )
         val edge = piece.edges.singleOrNull { it.id == edgeId }
             ?: throw IllegalArgumentException("لبه مرزی انتخاب‌شده در قطعه وجود ندارد.")
+        fun comesBefore(first: PatternEdgeAnchor, second: PatternEdgeAnchor): Boolean =
+            first.segmentIndex < second.segmentIndex ||
+                (first.segmentIndex == second.segmentIndex && first.t < second.t)
+
+        val fixedFirst = comesBefore(fixedAnchor, movingAnchor)
         val split = PatternEdgeIntervalOperations.splitBetween(
             edge = edge,
-            first = fixedAnchor,
-            second = movingAnchor,
+            first = if (fixedFirst) fixedAnchor else movingAnchor,
+            second = if (fixedFirst) movingAnchor else fixedAnchor,
             beforeEdgeId = beforeEdgeId,
             intervalEdgeId = openingEdgeId,
             afterEdgeId = afterEdgeId
@@ -636,6 +643,7 @@ object PatternDartBoundaryIntervalResolver {
             fixedAnchor = fixedAnchor,
             movingPoint = anchors.movingPoint,
             fixedPoint = anchors.fixedPoint,
+            intervalRunsFixedToMoving = fixedFirst,
             split = split
         )
     }
