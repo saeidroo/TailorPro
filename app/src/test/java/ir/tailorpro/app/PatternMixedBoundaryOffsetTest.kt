@@ -1465,6 +1465,38 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun polygonSimplicityValidationIsStableAcrossExtremeCoordinateScales() {
+        listOf(1e-200, 1.0, 1e200).forEach { scale ->
+            val tolerance = scale * 1e-10
+            val simple = listOf(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(3.0 * scale, 0.0),
+                PatternPointCm(3.0 * scale, 2.0 * scale),
+                PatternPointCm(0.0, 2.0 * scale)
+            )
+            val crossing = listOf(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(2.0 * scale, 2.0 * scale),
+                PatternPointCm(0.0, 2.0 * scale),
+                PatternPointCm(2.0 * scale, 0.0)
+            )
+
+            assertTrue(
+                "چندضلعی ساده باید در مقیاس $scale معتبر بماند.",
+                runCatching {
+                    PatternBoundaryValidation.validateSimple(simple, tolerance)
+                }.isSuccess
+            )
+            assertTrue(
+                "خودتقاطع باید در مقیاس $scale رد شود.",
+                runCatching {
+                    PatternBoundaryValidation.validateSimple(crossing, tolerance)
+                }.isFailure
+            )
+        }
+    }
+
+    @Test
     fun polygonSimplicityValidationRejectsAdjacentBacktrackingOverlap() {
         val overlapping = listOf(
             PatternPointCm(0.0, 0.0),
