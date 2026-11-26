@@ -85,8 +85,6 @@ internal object PatternBoundaryValidation {
     fun validateSimple(points: List<PatternPointCm>, tolerance: Double) {
         require(tolerance.isFinite() && tolerance > 0.0)
         require(points.size >= 3 && points.all(PatternPointCm::isFinite))
-        fun orient(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm) =
-            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
         fun on(a: PatternPointCm, b: PatternPointCm, p: PatternPointCm) =
             p.x >= minOf(a.x, b.x) - tolerance && p.x <= maxOf(a.x, b.x) + tolerance &&
                 p.y >= minOf(a.y, b.y) - tolerance && p.y <= maxOf(a.y, b.y) + tolerance
@@ -108,11 +106,22 @@ internal object PatternBoundaryValidation {
                 incomingLength > tolerance && outgoingLength > tolerance) {
                 "مرز Offset شده ضلع با طول صفر یا نامعتبر دارد."
             }
-            val cross = incomingX * outgoingY - incomingY * outgoingX
-            val dot = incomingX * outgoingX + incomingY * outgoingY
-            val localEpsilon = tolerance * maxOf(tolerance, incomingLength, outgoingLength)
+            // Work with dimensionless vectors. Raw cross/dot products have
+            // squared-length units and overflow/underflow long before the
+            // individual edge lengths become unrepresentable.
+            val localScale = maxOf(tolerance, incomingLength, outgoingLength)
+            val toleranceRatio = tolerance / localScale
+            val inX = incomingX / localScale
+            val inY = incomingY / localScale
+            val outX = outgoingX / localScale
+            val outY = outgoingY / localScale
+            val cross = inX * outY - inY * outX
+            val dot = inX * outX + inY * outY
+            val localEpsilon = toleranceRatio * maxOf(
+                toleranceRatio, incomingLength / localScale, outgoingLength / localScale
+            )
             val collinear = abs(cross) <= localEpsilon
-            val overlaps = dot > tolerance * tolerance
+            val overlaps = dot > toleranceRatio * toleranceRatio
             require(!(collinear && overlaps)) {
                 "دو ضلع مجاور مرز روی یکدیگر برگشته و هم‌پوشانی دارند."
             }
@@ -121,10 +130,35 @@ internal object PatternBoundaryValidation {
             if (j == i + 1 || (i == 0 && j == points.lastIndex)) continue
             val a = points[i]; val b = points[(i + 1) % points.size]
             val c = points[j]; val d = points[(j + 1) % points.size]
-            // orient has squared-length units; scale epsilon by edge length.
-            val eps = tolerance * maxOf(tolerance, a.distanceTo(b), c.distanceTo(d))
-            val o1 = orient(a, b, c); val o2 = orient(a, b, d)
-            val o3 = orient(c, d, a); val o4 = orient(c, d, b)
+            // Normalize all pairwise differences by a shared local scale
+            // before orientation tests. This preserves the sign while avoiding
+            // squared-coordinate overflow for large patterns and underflow for
+            // tiny ones.
+            val edgeAB = a.distanceTo(b)
+            val edgeCD = c.distanceTo(d)
+            val localScale = maxOf(
+                tolerance, edgeAB, edgeCD,
+                a.distanceTo(c), a.distanceTo(d), b.distanceTo(c), b.distanceTo(d)
+            )
+            require(localScale.isFinite() && localScale > 0.0) {
+                "مقیاس محلی بررسی تقاطع مرز معتبر نیست."
+            }
+            val toleranceRatio = tolerance / localScale
+            fun orientScaled(p: PatternPointCm, q: PatternPointCm, r: PatternPointCm): Double {
+                val qx = (q.x - p.x) / localScale
+                val qy = (q.y - p.y) / localScale
+                val rx = (r.x - p.x) / localScale
+                val ry = (r.y - p.y) / localScale
+                require(listOf(qx, qy, rx, ry).all(Double::isFinite)) {
+                    "اختلاف مختصات مرز از محدوده محاسبات پایدار خارج است."
+                }
+                return qx * ry - qy * rx
+            }
+            val eps = toleranceRatio * maxOf(
+                toleranceRatio, edgeAB / localScale, edgeCD / localScale
+            )
+            val o1 = orientScaled(a, b, c); val o2 = orientScaled(a, b, d)
+            val o3 = orientScaled(c, d, a); val o4 = orientScaled(c, d, b)
             val crosses = ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
                 ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps))
             val touches = (abs(o1) <= eps && on(a, b, c)) ||
