@@ -289,6 +289,43 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun backWaistDartUsesFigureEightIntakeAndLegExtensionsForAllModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val values = blouseMeasurements()
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
+            val back = document.pieces.single { it.id == "back" }
+            val dart = back.darts.single()
+            val intakeGuide = back.internalLines.single {
+                it.id == "back-dart-intake-i-k"
+            }.points
+            val waistline = back.internalLines.single {
+                it.id == "back-waistline"
+            }.points
+            val placement = values.getValue(GarmentMeasurementKey.BACK_DART_PLACEMENT)
+            val expectedStartX = placement - PatternDraftingEngine.BACK_DART_LEG_EXTENSION_CM
+            val expectedEndX = placement +
+                PatternDraftingEngine.BACK_WAIST_DART_INTAKE_CM +
+                PatternDraftingEngine.BACK_DART_LEG_EXTENSION_CM
+            val expectedApexX = placement +
+                PatternDraftingEngine.BACK_WAIST_DART_INTAKE_CM / 2.0
+            val expectedApexRise = values.getValue(GarmentMeasurementKey.SIDE_LENGTH) -
+                PatternDraftingEngine.BACK_DART_APEX_SIDE_LENGTH_OFFSET_CM
+
+            assertEquals(
+                PatternDraftingEngine.BACK_WAIST_DART_INTAKE_CM,
+                intakeGuide.first().distanceTo(intakeGuide.last()),
+                0.000001
+            )
+            assertEquals(expectedStartX, dart.legStart.x, 0.000001)
+            assertEquals(expectedEndX, dart.legEnd.x, 0.000001)
+            assertEquals(waistline.first().y, dart.legStart.y, 0.000001)
+            assertEquals(waistline.first().y, dart.legEnd.y, 0.000001)
+            assertEquals(expectedApexX, dart.apex.x, 0.000001)
+            assertEquals(expectedApexRise, waistline.first().y - dart.apex.y, 0.000001)
+        }
+    }
+
+    @Test
     fun backWaistDartApexUsesArmstrongFigureEightSideLengthConstructionForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val values = blouseMeasurements()
