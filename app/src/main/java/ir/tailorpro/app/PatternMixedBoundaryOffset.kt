@@ -200,8 +200,23 @@ object PatternMixedBoundaryOffset {
                     initialSecondT = 0.0,
                     toleranceCm = minOf(toleranceCm, 1e-7)
                 )
-                // نقطه تقاطع عموماً بین دو نمونه تطبیقی قرار می‌گیرد؛
-                // نمونه قبلی/بعدی حفظ و نقطه دقیق تقاطع به مسیر trim شده افزوده می‌شود.
+                // انتهای trim باید روی منحنی Offset تحلیلی قرار بگیرد؛
+                // افزودن صرفِ نقطه میانی solver می‌تواند یک chord کوتاه بسازد.
+                val firstExact = PatternCubicOffsetSampler.offsetPointAt(
+                    a, allowanceCm, side, intersection.firstT
+                )
+                val secondExact = PatternCubicOffsetSampler.offsetPointAt(
+                    b, allowanceCm, side, intersection.secondT
+                )
+                require(firstExact.isFinite() && secondExact.isFinite()) {
+                    "نقطه دقیق برش منحنی Offset معتبر نیست."
+                }
+                require(firstExact.distanceTo(secondExact) <= toleranceCm) {
+                    "دو انتهای دقیق Offset در محدوده تلرانس اتصال به هم نمی‌رسند؛ برش ایمن ممکن نیست."
+                }
+                // یک نقطه مشترک برای حذف شکاف/وتر اتصال انتخاب می‌شود؛
+                // اختلاف آن با انتهای منحنی دوم قبلاً با تلرانس کنترل شده است.
+                val sharedJoin = firstExact
                 val firstPrefix = aPath.zip(offsetParameters[i])
                     .filter { it.second < intersection.firstT }
                     .map { it.first }
@@ -210,14 +225,14 @@ object PatternMixedBoundaryOffset {
                     .filter { it.second > intersection.secondT }
                     .map { it.first }
                     .toMutableList()
-                firstPrefix += intersection.point
-                secondSuffix.add(0, intersection.point)
+                firstPrefix += sharedJoin
+                secondSuffix.add(0, sharedJoin)
                 require(firstPrefix.size >= 2 && secondSuffix.size >= 2) {
                     "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
                 }
                 offsetPaths[i] = firstPrefix
                 offsetPaths[next] = secondSuffix
-                joins += listOf(intersection.point)
+                joins += listOf(sharedJoin)
                 continue
             }
             val da = endpointDirection(a, atEnd = true)
