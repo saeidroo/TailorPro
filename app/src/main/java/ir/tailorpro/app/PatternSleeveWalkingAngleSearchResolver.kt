@@ -74,9 +74,11 @@ object PatternSleeveWalkingAngleSearchResolver {
 
         val intervalCount = kotlin.math.ceil(span / request.angularStepRadians)
             .toInt().coerceAtLeast(1)
-        val evaluationCount = minOf(intervalCount + 1, request.maximumEvaluations)
-        val actualStep = if (evaluationCount == 1) 0.0
-            else span / (evaluationCount - 1)
+        if (intervalCount + 1 > request.maximumEvaluations) {
+            return Result(Status.INVALID_INPUT)
+        }
+        val evaluationCount = intervalCount + 1
+        val actualStep = if (intervalCount == 0) 0.0 else span / intervalCount
         var best: Result? = null
         var bestScore = Double.POSITIVE_INFINITY
 
@@ -128,7 +130,7 @@ object PatternSleeveWalkingAngleSearchResolver {
             }
         }
 
-        return best ?: Result(
+        return best?.copy(evaluations = evaluationCount) ?: Result(
             status = Status.NO_FEASIBLE_STEP,
             evaluations = evaluationCount
         )
