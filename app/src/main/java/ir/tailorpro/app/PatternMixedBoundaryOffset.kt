@@ -373,8 +373,8 @@ object PatternMixedBoundaryOffset {
             // Normalize tangent directions before cross/dot products. Their
             // magnitudes are irrelevant to the intersection angle, and the
             // raw product can overflow or underflow at extreme pattern scales.
-            val unitA = da * (1.0 / lengthA)
-            val unitB = db * (1.0 / lengthB)
+            val unitA = V(da.x / lengthA, da.y / lengthA)
+            val unitB = V(db.x / lengthB, db.y / lengthB)
             val denominator = unitA.cross(unitB)
             return if (abs(denominator) <= 1e-12) {
                 require(unitA.dot(unitB) > 0.0 && end.distanceTo(start) <= toleranceCm) {
