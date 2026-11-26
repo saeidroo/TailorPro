@@ -191,7 +191,7 @@ object PatternMixedBoundaryOffset {
             val start = bPath.first()
             val originalVertex = a.end
             if (a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier) {
-                val intersection = PatternCubicOffsetJoinSolver.solve(
+                val intersection = PatternCubicOffsetJoinSolver.solveCandidates(
                     a, b,
                     allowanceCm = allowanceCm,
                     firstSide = side,
@@ -199,6 +199,12 @@ object PatternMixedBoundaryOffset {
                     initialFirstT = 1.0,
                     initialSecondT = 0.0,
                     toleranceCm = minOf(toleranceCm, 1e-7)
+                ).firstOrNull { candidate ->
+                    val retainedFirst = offsetParameters[i].count { it < candidate.firstT }
+                    val retainedSecond = offsetParameters[next].count { it > candidate.secondT }
+                    retainedFirst >= 1 && retainedSecond >= 1
+                } ?: throw IllegalArgumentException(
+                    "هیچ تقاطع Offset برای برش امنِ هر دو منحنی نمونه کافی باقی نمی‌گذارد."
                 )
                 // انتهای trim باید روی منحنی Offset تحلیلی قرار بگیرد؛
                 // افزودن صرفِ نقطه میانی solver می‌تواند یک chord کوتاه بسازد.
