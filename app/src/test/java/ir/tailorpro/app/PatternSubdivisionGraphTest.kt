@@ -307,6 +307,53 @@ class PatternSubdivisionGraphTest {
         assertTrue(kotlin.math.abs(netArea - 84.0) < 1e-8)
     }
 
+
+    @Test
+    fun rejectsAdditionalFaceBoundaryWithOuterBoundaryOrientation() {
+        val graph = squareGraph()
+        val innerPoints = listOf(
+            PatternPointCm(3.0, 3.0),
+            PatternPointCm(7.0, 3.0),
+            PatternPointCm(7.0, 7.0),
+            PatternPointCm(3.0, 7.0)
+        )
+        val innerVertices = innerPoints.mapIndexed { index, point ->
+            PatternSubdivisionVertex("inner-$index", point)
+        }
+        val innerEdges = innerPoints.indices.map { index ->
+            val next = (index + 1) % innerPoints.size
+            PatternSubdivisionEdge(
+                id = "inner-edge-$index",
+                startVertexId = innerVertices[index].id,
+                endVertexId = innerVertices[next].id,
+                geometry = PatternSegment.Line(innerPoints[index], innerPoints[next]),
+                source = PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "inner-boundary",
+                    index,
+                    0.0,
+                    1.0
+                ),
+                leftFaceId = "fabric"
+            )
+        }
+        val face = graph.faces.single().copy(
+            additionalBoundaries = listOf(
+                innerEdges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+            )
+        )
+        val expanded = graph.copy(
+            vertices = graph.vertices + innerVertices,
+            edges = graph.edges + innerEdges,
+            faces = listOf(face)
+        )
+
+        val result = PatternSubdivisionGraphValidator.validate(expanded)
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("orientation opposite") })
+    }
+
+
     @Test
     fun rejectsFaceWhoseHoleCancelsItsOuterBoundaryArea() {
         val graph = squareGraph()
