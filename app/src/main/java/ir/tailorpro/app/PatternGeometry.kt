@@ -688,6 +688,11 @@ data class TailorPatternDocument(
                     if (!segment.start.isFinite() || !segment.end.isFinite()) {
                         add("مختصات لبه ${edge.id} باید محدود و عددی باشد.")
                     }
+                    if (segment is PatternSegment.Line &&
+                        segment.start.isFinite() && segment.end.isFinite() &&
+                        segment.start.distanceTo(segment.end) <= toleranceCm) {
+                        add("قطعه خطی لبه ${edge.id} طول صفر یا کمتر از تلرانس هندسی دارد.")
+                    }
                     if (segment is PatternSegment.CubicBezier &&
                         (!segment.control1.isFinite() || !segment.control2.isFinite())) {
                         add("نقاط کنترل منحنی لبه ${edge.id} معتبر نیستند.")
