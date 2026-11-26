@@ -626,14 +626,14 @@ class PatternMixedBoundaryOffsetTest {
             PatternPointCm(2.0, 1.0)
         )
         assertTrue(runCatching {
-            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, 1.0, 0.0)
+            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, -1.0, 0.0)
         }.isFailure)
     }
 
     @Test
     fun rejectsOffsetCuspAtAnalyticCurvatureSingularity() {
         // منحنی x=t و y=t²؛ در t=0 انحنا 2 cm⁻¹ است.
-        // زاپاس 0.5 cm در سمت +1، ضریب 1-a*k را دقیقاً صفر می‌کند.
+        // زاپاس 0.5 cm در سمت -1، ضریب 1-a*k را دقیقاً صفر می‌کند.
         val curve = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0),
             PatternPointCm(1.0 / 3.0, 0.0),
@@ -645,7 +645,7 @@ class PatternMixedBoundaryOffsetTest {
         }.isFailure)
         assertTrue(runCatching {
             PatternCubicOffsetSampler.flatten(
-                curve, allowanceCm = 0.5, side = 1.0
+                curve, allowanceCm = 0.5, side = -1.0
             )
         }.isFailure)
     }
@@ -683,7 +683,7 @@ class PatternMixedBoundaryOffsetTest {
         val justBeforeCusp = PatternCubicOffsetSampler.offsetDerivativeAt(
             curve,
             allowanceCm = 0.5 * (1.0 - 1e-8),
-            side = 1.0,
+            side = -1.0,
             t = 0.0
         )
         assertTrue(kotlin.math.hypot(justBeforeCusp.first, justBeforeCusp.second) > 1e-10)
@@ -692,13 +692,13 @@ class PatternMixedBoundaryOffsetTest {
             PatternCubicOffsetSampler.offsetDerivativeAt(
                 curve,
                 allowanceCm = 0.5 * (1.0 - 1e-12),
-                side = 1.0,
+                side = -1.0,
                 t = 0.0
             )
         }.isFailure)
 
         val oppositeSide = PatternCubicOffsetSampler.offsetDerivativeAt(
-            curve, allowanceCm = 0.5, side = -1.0, t = 0.0
+            curve, allowanceCm = 0.5, side = 1.0, t = 0.0
         )
         assertTrue(kotlin.math.hypot(oppositeSide.first, oppositeSide.second) > 0.0)
     }
