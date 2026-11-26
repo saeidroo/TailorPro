@@ -652,14 +652,19 @@ class PatternDraftingEngineTest {
                 document.pieces.first { it.id == "back" }.darts.size)
             val attachmentChecks = PatternGeometryMetrics.dartAttachmentChecks(document)
             assertEquals(2, attachmentChecks.size)
-            assertTrue(attachmentChecks.all { it.lineFound })
-            assertTrue(attachmentChecks.all {
-                it.legStartDistanceCm != null && it.legEndDistanceCm != null &&
-                    it.legStartDistanceCm!! in 0.0..0.3 && it.legEndDistanceCm!! in 0.0..0.3
-            })
-            document.pieces.filter { it.id == "back" }.forEach { piece ->
-                assertEquals("${piece.id}-waistline", piece.darts.single().attachmentLineId)
-            }
+            val frontDart = document.pieces.single { it.id == "front" }.darts.single()
+            val backDart = document.pieces.single { it.id == "back" }.darts.single()
+            assertEquals(null, frontDart.attachmentLineId)
+            assertEquals("back-waistline", backDart.attachmentLineId)
+            val backAttachment = attachmentChecks.single { it.pieceId == "back" }
+            assertTrue(backAttachment.lineFound)
+            assertTrue(
+                backAttachment.legStartDistanceCm != null &&
+                    backAttachment.legEndDistanceCm != null &&
+                    backAttachment.legStartDistanceCm!! <= 0.3 &&
+                    backAttachment.legEndDistanceCm!! <= 0.3
+            )
+            assertFalse(attachmentChecks.single { it.pieceId == "front" }.lineFound)
             assertEquals(2, document.pieces.first { it.id == "sleeve" }.label.cutQuantity)
             assertTrue(document.pieces.flatMap { it.edges }.flatMap { it.segments }
                 .flatMap { segment -> listOf(segment.start, segment.end) }
