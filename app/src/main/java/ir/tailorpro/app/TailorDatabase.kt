@@ -864,6 +864,9 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
                         )
                     }
                 }
+                val snapshotErrors = MeasurementSessionValidator.validateSnapshotValues(values) +
+                    MeasurementSessionValidator.validateSnapshotConsistency(values, observations)
+                require(snapshotErrors.isEmpty()) { snapshotErrors.joinToString(" ") }
                 val validation = MeasurementSessionValidator.validate(stored.session, observations)
                 require(validation.isValid) { validation.errors.joinToString(" ") }
                 db.update(
