@@ -53,10 +53,15 @@ object PatternVariableEdgeOffset {
                 require(segment.start.isFinite() && segment.end.isFinite()) { "مختصات لبه معتبر نیست." }
                 val flattened = when (segment) {
                     is PatternSegment.Line -> listOf(segment) to 0.0
-                    is PatternSegment.CubicBezier -> flattenCurve(
-                        segment, curveToleranceCm, maxSubdivisionDepth,
-                        maxApproximationSegments - lines.size
-                    )
+                    is PatternSegment.CubicBezier -> {
+                        require(hasRegularTangent(segment, toleranceCm)) {
+                            "منحنی در نقطه‌ای مشتق صفر دارد؛ Offset در نزدیکی cusp ایمن نیست."
+                        }
+                        flattenCurve(
+                            segment, curveToleranceCm, maxSubdivisionDepth,
+                            maxApproximationSegments - lines.size
+                        )
+                    }
                 }
                 maximumCurveError = max(maximumCurveError, flattened.second)
                 flattened.first.forEach { line ->
@@ -203,6 +208,46 @@ object PatternVariableEdgeOffset {
         }
         recurse(curve, 0)
         return output to maxError
+    }
+
+    /**
+     * Offset منحنی در نقطه‌ای با مشتق صفر تعریف نرمال یکتایی ندارد.
+     * ریشه‌های مشتق درجه‌دو را از هر دو مؤلفه جمع می‌کنیم و در بازه [0,1]
+     * مقدار بردار مشتق را با مقیاس طول منحنی می‌سنجیم.
+     */
+    private fun hasRegularTangent(curve: PatternSegment.CubicBezier, toleranceCm: Double): Boolean {
+        val p0 = curve.start
+        val p1 = curve.control1
+        val p2 = curve.control2
+        val p3 = curve.end
+        val ax = -p0.x + 3.0 * p1.x - 3.0 * p2.x + p3.x
+        val bx = 3.0 * p0.x - 6.0 * p1.x + 3.0 * p2.x
+        val cx = -3.0 * p0.x + 3.0 * p1.x
+        val ay = -p0.y + 3.0 * p1.y - 3.0 * p2.y + p3.y
+        val by = 3.0 * p0.y - 6.0 * p1.y + 3.0 * p2.y
+        val cy = -3.0 * p0.y + 3.0 * p1.y
+        val scale = maxOf(
+            p0.distanceTo(p1), p1.distanceTo(p2), p2.distanceTo(p3), toleranceCm
+        )
+        val threshold = maxOf(toleranceCm, scale * 1e-12)
+        fun roots(a: Double, b: Double, c: Double): List<Double> {
+            val epsilon = 1e-14 * maxOf(1.0, abs(a), abs(b), abs(c))
+            if (abs(a) <= epsilon) {
+                if (abs(b) <= epsilon) return emptyList()
+                return listOf(-c / b)
+            }
+            val discriminant = b * b - 4.0 * a * c
+            if (discriminant < 0.0) return emptyList()
+            val root = kotlin.math.sqrt(discriminant)
+            return listOf((-b - root) / (2.0 * a), (-b + root) / (2.0 * a))
+        }
+        val candidates = (listOf(0.0, 1.0) + roots(3.0 * ax, 2.0 * bx, cx) +
+            roots(3.0 * ay, 2.0 * by, cy)).filter { it in 0.0..1.0 }.distinct()
+        return candidates.none { t ->
+            val dx = 3.0 * ax * t * t + 2.0 * bx * t + cx
+            val dy = 3.0 * ay * t * t + 2.0 * by * t + cy
+            hypot(dx, dy) <= threshold
+        }
     }
 
     private fun point(origin: PatternPointCm, normal: Vec, distance: Double) =
