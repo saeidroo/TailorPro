@@ -82,6 +82,35 @@ data class MeasurementSessionValidation(
  * قابل سنجش است و این کلاس عمداً آن را حدس نمی‌زند.
  */
 object MeasurementSessionValidator {
+    /** گذار وضعیت جلسه؛ آرشیو برگشت‌ناپذیر است و جلسه کامل برای اصلاح باید بازبینی شود. */
+    fun isAllowedStatusTransition(
+        current: MeasurementSessionStatus,
+        next: MeasurementSessionStatus
+    ): Boolean = when (current) {
+        MeasurementSessionStatus.IN_PROGRESS ->
+            next in setOf(
+                MeasurementSessionStatus.IN_PROGRESS,
+                MeasurementSessionStatus.REVIEW_REQUIRED,
+                MeasurementSessionStatus.COMPLETE,
+                MeasurementSessionStatus.ARCHIVED
+            )
+        MeasurementSessionStatus.REVIEW_REQUIRED ->
+            next in setOf(
+                MeasurementSessionStatus.REVIEW_REQUIRED,
+                MeasurementSessionStatus.IN_PROGRESS,
+                MeasurementSessionStatus.COMPLETE,
+                MeasurementSessionStatus.ARCHIVED
+            )
+        MeasurementSessionStatus.COMPLETE ->
+            next in setOf(
+                MeasurementSessionStatus.COMPLETE,
+                MeasurementSessionStatus.REVIEW_REQUIRED,
+                MeasurementSessionStatus.ARCHIVED
+            )
+        MeasurementSessionStatus.ARCHIVED ->
+            next == MeasurementSessionStatus.ARCHIVED
+    }
+
     private val pairedKeys = mapOf(
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT to GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT,
         GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_RIGHT to GarmentMeasurementKey.FRONT_SHOULDER_SLOPE_LEFT,
