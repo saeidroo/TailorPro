@@ -21,6 +21,7 @@ object PatternEngineJsonAdapter {
         val sourcePieces = root.optJSONArray("pieces") ?: throw IllegalArgumentException("Pattern export has no pieces")
         require(sourcePieces.length() > 0) { "Pattern export has no pieces" }
 
+        val importWarnings = mutableListOf<String>()
         val pieces = (0 until sourcePieces.length()).map { index ->
             val source = sourcePieces.getJSONObject(index)
             val pieceId = source.optString("id").takeIf { it.isNotBlank() }
@@ -51,6 +52,9 @@ object PatternEngineJsonAdapter {
             for (notchIndex in 0 until sourceNotches.length()) {
                 val point = readPoint(sourceNotches.optJSONArray(notchIndex), "piece $pieceId notch $notchIndex")
                 val nearest = nearestEdge(point, points)
+                if (nearest.third > NOTCH_PROJECTION_WARNING_CM) {
+                    importWarnings += "علامت تطبیق $pieceId-notch-${notchIndex + 1} به نزدیک‌ترین لبه تصویر شده، اما فاصله تصویر ${nearest.third} سانتی‌متر است؛ محل آن باید بازبینی شود."
+                }
                 notches += PatternNotch("$pieceId-notch-${notchIndex + 1}", edges[nearest.first].id, nearest.second)
             }
             val grain = source.optJSONArray("grain")?.let {
@@ -84,7 +88,7 @@ object PatternEngineJsonAdapter {
                 "مرز دوخت از نقاط نمونه‌برداری‌شدهٔ موتور به قطعات خطی تبدیل شده؛ منحنی اصلی در JSON منبع حفظ شده است.",
                 "کانتور برش و زاپاس متفاوت لبه‌ها هنوز نرمال نشده‌اند؛ JSON اصلی برای جلوگیری از اتلاف داده نگهداری شده است.",
                 "معنای تا، سمت اضافه و روش بستن پنس در قالب legacy/1 ذخیره نشده است؛ پنس‌های واردشده تا تعیین صریح این اطلاعات برای ردیابی و بستن خودکار آماده نیستند."
-            )
+            ) + importWarnings
         )
     }
 
@@ -101,7 +105,9 @@ object PatternEngineJsonAdapter {
         return PatternPointCm(x, y)
     }
 
-    private fun nearestEdge(point: PatternPointCm, boundary: List<PatternPointCm>): Pair<Int, Double> {
+    private const val NOTCH_PROJECTION_WARNING_CM = 0.05
+
+    private fun nearestEdge(point: PatternPointCm, boundary: List<PatternPointCm>): Triple<Int, Double, Double> {
         var bestIndex = -1
         var bestDistance = Double.POSITIVE_INFINITY
         var bestOffset = 0.0
@@ -123,6 +129,6 @@ object PatternEngineJsonAdapter {
             }
         }
         require(bestIndex >= 0 && bestDistance.isFinite()) { "Unable to map notch to a boundary edge" }
-        return bestIndex to bestOffset
+        return Triple(bestIndex, bestOffset, bestDistance)
     }
 }
