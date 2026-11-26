@@ -2041,6 +2041,88 @@ data class PatternBoundaryChainPartition(
  * استخراج مسیرهای مکمل مرز قطعه. خروجی فقط هندسهٔ مسیرهاست؛
  * قطعه، پنس، metadata و شناسه‌های سند را تغییر نمی‌دهد.
  */
+/**
+ * موانع صریح انتقال metadata هنگام آماده‌سازی بستن پنس.
+ * این تحلیل هیچ metadataای را تغییر یا حذف نمی‌کند.
+ */
+enum class PatternDartClosureMetadataBlocker {
+    NOTCH_REQUIRES_EDGE_REMAP,
+    INTERNAL_LINE_REQUIRES_GEOMETRY_REMAP,
+    INTERNAL_PATH_REQUIRES_ANCHOR_REMAP,
+    GRAINLINE_REQUIRES_TRANSFORM_POLICY,
+    OTHER_DART_REQUIRES_TOPOLOGY_REMAP,
+    SEAM_PAIR_REQUIRES_DOCUMENT_REMAP,
+    SEAM_JOIN_REQUIRES_DOCUMENT_REMAP
+}
+
+data class PatternDartClosureMetadataPreflightResult(
+    val isSafeToProceed: Boolean,
+    val blockers: Set<PatternDartClosureMetadataBlocker>,
+    /** برچسب فاقد مختصات مکانی است؛ در این مرحله فقط بدون تغییر حفظ می‌شود. */
+    val preservedLabel: PatternLabel
+)
+
+/**
+ * دروازهٔ محافظ metadata برای عملیات closure آتی.
+ * تا زمان پیاده‌سازی remapper دقیق، هر metadata مکانی یا ارجاعیِ مرتبط باعث رد می‌شود.
+ */
+object PatternDartClosureMetadataPreflight {
+    fun analyze(
+        document: TailorPatternDocument,
+        pieceId: String,
+        dartId: String,
+        chain: PatternDartMovingBoundaryChain
+    ): PatternDartClosureMetadataPreflightResult {
+        val piece = document.pieces.singleOrNull { it.id == pieceId }
+            ?: throw IllegalArgumentException("قطعه یکتا با شناسه $pieceId در سند پیدا نشد.")
+        require(piece.darts.count { it.id == dartId } == 1) {
+            "پنس هدف باید دقیقاً یک بار در قطعه وجود داشته باشد."
+        }
+        val topology = PatternDartMovingBoundaryChainResolver.resolve(piece, dartId, chain)
+        require(topology.isValid) {
+            topology.message ?: "زنجیره مرزی برای بررسی metadata معتبر نیست."
+        }
+
+        val blockers = linkedSetOf<PatternDartClosureMetadataBlocker>()
+        if (piece.notches.any { it.edgeId in piece.edges.map(PatternEdge::id).toSet() }) {
+            blockers += PatternDartClosureMetadataBlocker.NOTCH_REQUIRES_EDGE_REMAP
+        }
+        if (piece.internalLines.isNotEmpty()) {
+            blockers += PatternDartClosureMetadataBlocker.INTERNAL_LINE_REQUIRES_GEOMETRY_REMAP
+        }
+        if (piece.internalPaths.isNotEmpty()) {
+            blockers += PatternDartClosureMetadataBlocker.INTERNAL_PATH_REQUIRES_ANCHOR_REMAP
+        }
+        if (piece.grainline != null) {
+            blockers += PatternDartClosureMetadataBlocker.GRAINLINE_REQUIRES_TRANSFORM_POLICY
+        }
+        if (piece.darts.any { it.id != dartId }) {
+            blockers += PatternDartClosureMetadataBlocker.OTHER_DART_REQUIRES_TOPOLOGY_REMAP
+        }
+
+        val edgeIds = piece.edges.map { it.id }.toSet()
+        if (document.seamPairs.any { pair ->
+            (pair.firstPieceId == pieceId && pair.firstEdgeId in edgeIds) ||
+                (pair.secondPieceId == pieceId && pair.secondEdgeId in edgeIds)
+        }) {
+            blockers += PatternDartClosureMetadataBlocker.SEAM_PAIR_REQUIRES_DOCUMENT_REMAP
+        }
+        fun PatternSeamPath.referencesPieceContour(): Boolean =
+            edges.any { it.pieceId == pieceId && it.edgeId in edgeIds }
+        if (document.seamJoins.any { join ->
+            join.firstPath.referencesPieceContour() || join.secondPath.referencesPieceContour()
+        }) {
+            blockers += PatternDartClosureMetadataBlocker.SEAM_JOIN_REQUIRES_DOCUMENT_REMAP
+        }
+
+        return PatternDartClosureMetadataPreflightResult(
+            isSafeToProceed = blockers.isEmpty(),
+            blockers = blockers,
+            preservedLabel = piece.label
+        )
+    }
+}
+
 object PatternBoundaryChainGeometryExtractor {
     fun extract(
         piece: PatternPieceGeometry,
