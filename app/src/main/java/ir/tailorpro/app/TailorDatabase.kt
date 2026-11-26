@@ -532,9 +532,10 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         legacyValues: Map<GarmentMeasurementKey, Double> = observations.associate {
             it.measurementKey to it.valueCm
         },
-        notes: String = ""
+        notes: String = "",
+        requiredKeys: Set<GarmentMeasurementKey> = emptySet()
     ): String {
-        val validation = MeasurementSessionValidator.validate(session, observations)
+        val validation = MeasurementSessionValidator.validate(session, observations, requiredKeys)
         require(validation.isValid) {
             validation.errors.joinToString(" ")
         }
@@ -582,9 +583,10 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         legacyValues: Map<GarmentMeasurementKey, Double> = observations.associate {
             it.measurementKey to it.valueCm
         },
-        notes: String = ""
+        notes: String = "",
+        requiredKeys: Set<GarmentMeasurementKey> = emptySet()
     ): Boolean {
-        val validation = MeasurementSessionValidator.validate(session, observations)
+        val validation = MeasurementSessionValidator.validate(session, observations, requiredKeys)
         require(validation.isValid) { validation.errors.joinToString(" ") }
         require(observations.isNotEmpty()) { "جلسه باید دست‌کم یک مشاهده اندازه بدن داشته باشد." }
         require(legacyValues.isNotEmpty()) { "حداقل یک اندازه برای snapshot سازگار لازم است." }
