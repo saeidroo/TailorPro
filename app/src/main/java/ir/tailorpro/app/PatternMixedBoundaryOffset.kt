@@ -149,7 +149,7 @@ internal object PatternBoundaryValidation {
                 val qy = (q.y - p.y) / localScale
                 val rx = (r.x - p.x) / localScale
                 val ry = (r.y - p.y) / localScale
-                require(listOf(qx, qy, rx, ry).all(Double::isFinite)) {
+                require(listOf(qx, qy, rx, ry).all { it.isFinite() }) {
                     "اختلاف مختصات مرز از محدوده محاسبات پایدار خارج است."
                 }
                 return qx * ry - qy * rx
