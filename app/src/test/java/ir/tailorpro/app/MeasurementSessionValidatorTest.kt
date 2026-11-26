@@ -101,6 +101,34 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun completeSessionRequiresVersionedProfileAndAllRequiredMeasurements() {
+        val complete = session(MeasurementSessionStatus.COMPLETE)
+        val oneMeasurement = listOf(observation(GarmentMeasurementKey.BUST, 92.0))
+
+        val withoutProfile = MeasurementSessionValidator.validate(complete, oneMeasurement)
+        assertFalse(withoutProfile.isValid)
+        assertTrue(withoutProfile.errors.any { it.contains("پروفایل نسخه‌دار") })
+
+        val withIncompleteProfile = MeasurementSessionValidator.validate(
+            complete,
+            oneMeasurement,
+            setOf(GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST)
+        )
+        assertFalse(withIncompleteProfile.isValid)
+        assertTrue(withIncompleteProfile.errors.any { it.contains("اندازه‌های ضروری پروفایل") })
+
+        val withCompleteProfile = MeasurementSessionValidator.validate(
+            complete,
+            listOf(
+                observation(GarmentMeasurementKey.BUST, 92.0),
+                observation(GarmentMeasurementKey.WAIST, 74.0)
+            ),
+            setOf(GarmentMeasurementKey.BUST, GarmentMeasurementKey.WAIST)
+        )
+        assertTrue(withCompleteProfile.isValid)
+    }
+
+    @Test
     fun completeSessionRequiresKnownCaptureMethod() {
         val unknownMethod = session(MeasurementSessionStatus.COMPLETE).copy(
             method = MeasurementCaptureMethod.UNKNOWN
