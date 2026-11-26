@@ -13,17 +13,22 @@ internal object PatternOffsetCandidateSearch {
 
     fun <C, T : Any> firstValid(
         candidates: List<C>,
-        maxEvaluations: Int,
+        evaluationLimit: Int,
+        currentEvaluations: () -> Int,
+        onEvaluation: () -> Unit,
         evaluate: (C) -> T?
     ): Outcome<T> {
-        require(maxEvaluations >= 0) { "بودجه ارزیابی کاندید باید نامنفی باشد." }
+        require(evaluationLimit >= 0) { "بودجه ارزیابی کاندید باید نامنفی باشد." }
         var evaluations = 0
-        for (index in candidates.indices) {
-            if (evaluations >= maxEvaluations) {
+        for (candidate in candidates) {
+            // The shared counter is checked for every candidate because a
+            // nested cubic-join search may consume the same global budget.
+            if (currentEvaluations() >= evaluationLimit) {
                 return Outcome(null, evaluations, budgetExhausted = true)
             }
+            onEvaluation()
             evaluations++
-            evaluate(candidates[index])?.let {
+            evaluate(candidate)?.let {
                 return Outcome(it, evaluations, budgetExhausted = false)
             }
         }
@@ -387,7 +392,9 @@ object PatternMixedBoundaryOffset {
 
                 val outcome = PatternOffsetCandidateSearch.firstValid(
                     candidates,
-                    candidateEvaluationBudget - candidateEvaluations
+                    candidateEvaluationBudget,
+                    currentEvaluations = { candidateEvaluations },
+                    onEvaluation = { candidateEvaluations++ }
                 ) { candidate ->
                     try {
                         require(paths[index].size == parameters[index].size &&
@@ -435,7 +442,6 @@ object PatternMixedBoundaryOffset {
                         null
                     }
                 }
-                candidateEvaluations += outcome.evaluations
                 outcome.value?.let { return it }
                 if (outcome.budgetExhausted) return null            }
             return finishBoundary(paths, joins)
