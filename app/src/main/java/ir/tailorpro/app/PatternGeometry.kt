@@ -2016,3 +2016,140 @@ object PatternDartMovingBoundaryChainResolver {
         return PatternBoundaryChainResolution(chain, null, null)
     }
 }
+
+
+/** هندسه دقیق زنجیره مرزی انتخاب‌شده؛ فقط مسیر استخراج‌شده را نگه می‌دارد. */
+data class PatternBoundaryChainGeometry(
+    val segments: List<PatternSegment>,
+    val start: PatternPointCm,
+    val end: PatternPointCm
+)
+
+/**
+ * استخراج هندسی زنجیرهٔ متحرک با حفظ دقیق Line و CubicBezier.
+ * هیچ تبدیلی اعمال نمی‌شود و هیچ metadata یا قطعه‌ای تغییر نمی‌کند.
+ */
+object PatternBoundaryChainGeometryExtractor {
+    fun extract(
+        piece: PatternPieceGeometry,
+        dartId: String,
+        chain: PatternDartMovingBoundaryChain,
+        toleranceCm: Double = TailorPatternDocument.DEFAULT_GEOMETRY_TOLERANCE_CM
+    ): PatternBoundaryChainGeometry {
+        val resolution = PatternDartMovingBoundaryChainResolver.resolve(
+            piece, dartId, chain, toleranceCm
+        )
+        require(resolution.isValid) {
+            resolution.message ?: "زنجیره مرزی برای استخراج هندسه معتبر نیست."
+        }
+        val edges = piece.edges.associateBy { it.id }
+        val direction = chain.traversals.first().direction
+
+        fun edge(id: String) = edges[id]
+            ?: throw IllegalArgumentException("لبه $id در قطعه پیدا نشد.")
+
+        fun slice(segment: PatternSegment, from: Double, to: Double): PatternSegment {
+            require(from.isFinite() && to.isFinite() && from >= 0.0 &&
+                to <= 1.0 && from < to) { "بازه پارامتری استخراج segment معتبر نیست." }
+            val clippedAtEnd = if (to == 1.0) segment
+                else PatternSegmentOperations.splitAt(segment, to).first
+            return if (from == 0.0) clippedAtEnd
+                else PatternSegmentOperations.splitAt(clippedAtEnd, from / to).second
+        }
+
+        fun direct(edge: PatternEdge, from: PatternEdgeAnchor, to: PatternEdgeAnchor): List<PatternSegment> {
+            val forward = direction == PatternBoundaryTraversalDirection.FORWARD
+            val firstIndex = from.segmentIndex
+            val lastIndex = to.segmentIndex
+            if (firstIndex == lastIndex) {
+                val part = if (forward) slice(edge.segments[firstIndex], from.t, to.t)
+                    else PatternSegmentOperations.reversed(slice(edge.segments[firstIndex], to.t, from.t))
+                return listOf(part)
+            }
+            val result = mutableListOf<PatternSegment>()
+            if (forward) {
+                result += slice(edge.segments[firstIndex], from.t, 1.0)
+                for (i in firstIndex + 1 until lastIndex) result += edge.segments[i]
+                result += slice(edge.segments[lastIndex], 0.0, to.t)
+            } else {
+                result += PatternSegmentOperations.reversed(
+                    slice(edge.segments[firstIndex], 0.0, from.t)
+                )
+                for (i in firstIndex - 1 downTo lastIndex + 1) {
+                    result += PatternSegmentOperations.reversed(edge.segments[i])
+                }
+                result += PatternSegmentOperations.reversed(
+                    slice(edge.segments[lastIndex], to.t, 1.0)
+                )
+            }
+            return result
+        }
+
+        fun fromAnchorToBoundary(edge: PatternEdge, anchor: PatternEdgeAnchor): List<PatternSegment> {
+            val result = mutableListOf<PatternSegment>()
+            if (direction == PatternBoundaryTraversalDirection.FORWARD) {
+                result += slice(edge.segments[anchor.segmentIndex], anchor.t, 1.0)
+                result += edge.segments.drop(anchor.segmentIndex + 1)
+            } else {
+                result += PatternSegmentOperations.reversed(
+                    slice(edge.segments[anchor.segmentIndex], 0.0, anchor.t)
+                )
+                for (i in anchor.segmentIndex - 1 downTo 0) {
+                    result += PatternSegmentOperations.reversed(edge.segments[i])
+                }
+            }
+            return result
+        }
+
+        fun fromBoundaryToAnchor(edge: PatternEdge, anchor: PatternEdgeAnchor): List<PatternSegment> {
+            val result = mutableListOf<PatternSegment>()
+            if (direction == PatternBoundaryTraversalDirection.FORWARD) {
+                result += edge.segments.take(anchor.segmentIndex)
+                result += slice(edge.segments[anchor.segmentIndex], 0.0, anchor.t)
+            } else {
+                for (i in edge.segments.lastIndex downTo anchor.segmentIndex + 1) {
+                    result += PatternSegmentOperations.reversed(edge.segments[i])
+                }
+                result += PatternSegmentOperations.reversed(
+                    slice(edge.segments[anchor.segmentIndex], anchor.t, 1.0)
+                )
+            }
+            return result
+        }
+
+        val traversals = chain.traversals
+        val sameEdge = traversals.first().edgeId == traversals.last().edgeId
+        val segments = if (traversals.size == 1) {
+            direct(edge(traversals.single().edgeId), chain.movingAnchor, chain.fixedAnchor)
+        } else {
+            val result = mutableListOf<PatternSegment>()
+            result += fromAnchorToBoundary(edge(traversals.first().edgeId), chain.movingAnchor)
+            traversals.subList(1, traversals.lastIndex).forEach { traversal ->
+                val full = edge(traversal.edgeId).segments
+                result += if (direction == PatternBoundaryTraversalDirection.FORWARD) full
+                    else PatternSegmentOperations.reversed(full)
+            }
+            result += fromBoundaryToAnchor(edge(traversals.last().edgeId), chain.fixedAnchor)
+            result
+        }
+        require(segments.isNotEmpty()) { "استخراج زنجیره مرزی هیچ segmentی تولید نکرد." }
+        val startPoint = PatternSegmentOperations.splitAt(
+            edge(chain.movingAnchor.edgeId).segments[chain.movingAnchor.segmentIndex],
+            chain.movingAnchor.t
+        ).splitPoint
+        val endPoint = PatternSegmentOperations.splitAt(
+            edge(chain.fixedAnchor.edgeId).segments[chain.fixedAnchor.segmentIndex],
+            chain.fixedAnchor.t
+        ).splitPoint
+        require(segments.first().start.distanceTo(startPoint) <= toleranceCm &&
+            segments.last().end.distanceTo(endPoint) <= toleranceCm) {
+            "ابتدا یا انتهای هندسه استخراج‌شده با anchorهای تأییدشده منطبق نیست."
+        }
+        segments.zipWithNext().forEach { (a, b) ->
+            require(a.end.distanceTo(b.start) <= toleranceCm) {
+                "قطعات هندسه استخراج‌شده پیوسته نیستند."
+            }
+        }
+        return PatternBoundaryChainGeometry(segments, startPoint, endPoint)
+    }
+}
