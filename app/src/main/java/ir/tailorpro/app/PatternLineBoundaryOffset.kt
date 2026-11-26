@@ -26,7 +26,8 @@ object PatternLineBoundaryOffset {
         miterLimit: Double = 8.0,
         toleranceCm: Double = 1e-8,
         curveToleranceCm: Double = 0.02,
-        maxSubdivisionDepth: Int = 18
+        maxSubdivisionDepth: Int = 18,
+        maxApproximationSegments: Int = 65536
     ): Result {
         require(allowanceCm.isFinite() && allowanceCm > 0.0) {
             "مقدار زاپاس باید محدود و مثبت باشد."
@@ -45,7 +46,9 @@ object PatternLineBoundaryOffset {
             "مرز قطعه خالی است."
         }
 
-        val flattened = flattenBoundary(piece, curveToleranceCm, maxSubdivisionDepth)
+        val flattened = flattenBoundary(
+            piece, curveToleranceCm, maxSubdivisionDepth, maxApproximationSegments
+        )
         val lines = flattened.first
         lines.zipWithNext().forEach { (a, b) ->
             require(a.end.distanceTo(b.start) <= toleranceCm) {
@@ -154,12 +157,16 @@ object PatternLineBoundaryOffset {
     private fun flattenBoundary(
         piece: PatternPieceGeometry,
         curveToleranceCm: Double,
-        maxDepth: Int
+        maxDepth: Int,
+        maxSegments: Int
     ): Pair<List<PatternSegment.Line>, Double> {
         val output = ArrayList<PatternSegment.Line>()
         var maximumError = 0.0
 
         fun appendLine(line: PatternSegment.Line) {
+            require(output.size < maxSegments) {
+                "تعداد قطعات تقریب از سقف ایمنی تعیین‌شده عبور کرد."
+            }
             require(line.start.isFinite() && line.end.isFinite()) { "مختصات خط مرزی معتبر نیست." }
             output += line
         }
