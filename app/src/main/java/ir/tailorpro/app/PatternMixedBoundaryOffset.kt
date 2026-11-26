@@ -177,16 +177,16 @@ object PatternMixedBoundaryOffset {
             require(speed.isFinite() && speed > toleranceCm) {
                 "مشتق منحنی در نقطه اتصال صفر یا نامعتبر است."
             }
-            val ddx = if (atEnd) {
+            val ddx = (if (atEnd) {
                 segment.end.x - 2.0 * segment.control2.x + segment.control1.x
             } else {
                 segment.start.x - 2.0 * segment.control1.x + segment.control2.x
-            } * 6.0
-            val ddy = if (atEnd) {
+            }) * 6.0
+            val ddy = (if (atEnd) {
                 segment.end.y - 2.0 * segment.control2.y + segment.control1.y
             } else {
                 segment.start.y - 2.0 * segment.control1.y + segment.control2.y
-            } * 6.0
+            }) * 6.0
             // مشتق نرمال چرخیده‌شده برای مشتق Offset دقیق محاسبه می‌شود.
             val dot = tangent.x * ddx + tangent.y * ddy
             val speedCubed = speed * speed * speed
