@@ -398,12 +398,16 @@ class MeasurementSessionValidatorTest {
                 it.status == MeasurementProtocolStatus.DOCUMENTED_GEOMETRY_ONLY
             }
         )
-        assertEquals(19, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
+        assertEquals(18, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
         assertEquals(
-            4,
+            5,
             MeasurementProtocolCatalog.allDefinitions.count {
                 it.status == MeasurementProtocolStatus.NOT_APPLICABLE
             }
+        )
+        assertTrue(
+            MeasurementProtocolCatalog.definition(GarmentMeasurementKey.FRONT_CROSS_BACK).status ==
+                MeasurementProtocolStatus.NOT_APPLICABLE
         )
 
         MeasurementProtocolCatalog.documentedEndpointDefinitions.forEach { definition ->
