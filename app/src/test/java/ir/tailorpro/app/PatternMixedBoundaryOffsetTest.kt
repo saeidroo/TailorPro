@@ -517,20 +517,22 @@ class PatternMixedBoundaryOffsetTest {
 
     @Test
     fun cubicOffsetJoinSolverFindsInteriorIntersection() {
-        val horizontal = PatternSegment.CubicBezier(
-            PatternPointCm(0.0, 1.0),
-            PatternPointCm(2.0 / 3.0, 1.0),
-            PatternPointCm(4.0 / 3.0, 1.0),
-            PatternPointCm(2.0, 1.0)
+        // منحنی اول یک قوس واقعی (نه خط مکعبی) است:
+        // x=2t و y=2t(1-t)، پس در t=0.5 نقطه (1,0.5) است.
+        val curved = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 2.0 / 3.0),
+            PatternPointCm(4.0 / 3.0, 2.0 / 3.0),
+            PatternPointCm(2.0, 0.0)
         )
         val vertical = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, -1.0),
             PatternPointCm(1.0, 0.0),
-            PatternPointCm(1.0, 2.0 / 3.0),
-            PatternPointCm(1.0, 4.0 / 3.0),
+            PatternPointCm(1.0, 1.0),
             PatternPointCm(1.0, 2.0)
         )
         val result = PatternCubicOffsetJoinSolver.solve(
-            horizontal, vertical,
+            curved, vertical,
             allowanceCm = 0.0,
             firstSide = 1.0,
             secondSide = 1.0,
@@ -539,8 +541,10 @@ class PatternMixedBoundaryOffsetTest {
         )
         assertTrue(kotlin.math.abs(result.firstT - 0.5) < 1e-7)
         assertTrue(kotlin.math.abs(result.secondT - 0.5) < 1e-7)
-        assertTrue(result.point.distanceTo(PatternPointCm(1.0, 1.0)) < 1e-7)
+        assertTrue(result.point.distanceTo(PatternPointCm(1.0, 0.5)) < 1e-7)
         assertTrue(result.residualCm <= 1e-7)
+        assertTrue(result.firstT in 0.0..1.0 && result.secondT in 0.0..1.0)
+        assertTrue(result.iterations in 0..32)
     }
 
     @Test
