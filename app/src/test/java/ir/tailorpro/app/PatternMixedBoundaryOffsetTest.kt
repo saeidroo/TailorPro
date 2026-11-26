@@ -1036,4 +1036,52 @@ class PatternMixedBoundaryOffsetTest {
         assertEquals("زاپاس باید محدود و نامنفی باشد.", failure?.message)
     }
 
+
+    @Test
+    fun candidateSearchRejectsInvalidBranchAndReturnsNextValidCandidate() {
+        val visited = mutableListOf<Int>()
+        val outcome = PatternOffsetCandidateSearch.firstValid(
+            candidates = listOf(10, 20, 30),
+            maxEvaluations = 3
+        ) { candidate ->
+            visited += candidate
+            if (candidate == 20) "valid-$candidate" else null
+        }
+        assertEquals(listOf(10, 20), visited)
+        assertEquals("valid-20", outcome.value)
+        assertEquals(2, outcome.evaluations)
+        assertTrue(!outcome.budgetExhausted)
+    }
+
+    @Test
+    fun candidateSearchStopsAtBudgetWithoutEvaluatingFurtherBranches() {
+        val visited = mutableListOf<Int>()
+        val outcome = PatternOffsetCandidateSearch.firstValid(
+            candidates = listOf(1, 2, 3, 4),
+            maxEvaluations = 2
+        ) { candidate ->
+            visited += candidate
+            null
+        }
+        assertEquals(listOf(1, 2), visited)
+        assertEquals(2, outcome.evaluations)
+        assertTrue(outcome.value == null)
+        assertTrue(outcome.budgetExhausted)
+    }
+
+    @Test
+    fun candidateSearchUsesStableInputOrder() {
+        val visited = mutableListOf<String>()
+        val outcome = PatternOffsetCandidateSearch.firstValid(
+            candidates = listOf("first", "second", "third"),
+            maxEvaluations = 3
+        ) { candidate ->
+            visited += candidate
+            candidate.takeIf { it == "third" }
+        }
+        assertEquals(listOf("first", "second", "third"), visited)
+        assertEquals("third", outcome.value)
+        assertEquals(3, outcome.evaluations)
+    }
+
 }
