@@ -347,10 +347,19 @@ object PatternMixedBoundaryOffset {
     }
 
     private fun area(points: List<PatternPointCm>): Double {
+        // Translate to a local origin before the shoelace sum. Using absolute
+        // coordinates causes catastrophic cancellation for small pieces placed
+        // far from (0, 0), even though their geometry is otherwise well-scaled.
+        val origin = points.first()
         var twice = 0.0
         points.indices.forEach { i ->
-            val a = points[i]; val b = points[(i + 1) % points.size]
-            twice += a.x * b.y - b.x * a.y
+            val a = points[i]
+            val b = points[(i + 1) % points.size]
+            val ax = a.x - origin.x
+            val ay = a.y - origin.y
+            val bx = b.x - origin.x
+            val by = b.y - origin.y
+            twice += ax * by - bx * ay
         }
         return twice / 2.0
     }
