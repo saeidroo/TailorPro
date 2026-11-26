@@ -4,11 +4,12 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * Offset مرز ترکیبی با دقیقاً یک منحنی مکعبی و حداقل سه قطعه خطی.
+ * Offset مرز ترکیبی با یک یا چند منحنی مکعبی و حداقل سه قطعه خطی.
  *
  * منحنی مستقیماً با sampler هندسی Offset می‌شود؛ نقاط آن هرگز دوباره
  * به Offset چندضلعی داده نمی‌شوند. اتصال منحنی به خط فقط در حالت مماس
  * هم‌جهت پذیرفته می‌شود. گوشه‌های خط-خط با تقاطع miter محدود می‌شوند.
+ * زاپاس ثبت‌شده هر لبه باید با مقدار یکنواخت درخواستی برابر باشد؛
  * این API عمداً زاپاس متغیر و اتصال گوشه نامماس را حدس نمی‌زند.
  */
 object PatternMixedBoundaryOffset {
@@ -42,13 +43,16 @@ object PatternMixedBoundaryOffset {
         require(allowanceCm.isFinite() && allowanceCm > 0.0)
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
         require(miterLimit.isFinite() && miterLimit >= 1.0)
-        require(piece.edges.isNotEmpty() && piece.edges.all { it.seamAllowanceCm == piece.edges.first().seamAllowanceCm }) {
-            "این مسیر فقط مرز با زاپاس یکنواخت را می‌پذیرد."
+        require(piece.edges.isNotEmpty() && piece.edges.all {
+            it.segments.isNotEmpty() && it.seamAllowanceCm.isFinite() &&
+                abs(it.seamAllowanceCm - allowanceCm) <= toleranceCm
+        }) {
+            "زاپاس ثبت‌شده تمام لبه‌ها باید با زاپاس یکنواخت درخواستی برابر باشد."
         }
         val segments = piece.edges.flatMap { it.segments }
-        require(segments.count { it is PatternSegment.CubicBezier } == 1 &&
+        require(segments.count { it is PatternSegment.CubicBezier } >= 1 &&
             segments.count { it is PatternSegment.Line } >= 3) {
-            "مرز باید دقیقاً یک منحنی مکعبی و حداقل سه قطعه خطی داشته باشد."
+            "مرز باید حداقل یک منحنی مکعبی و سه قطعه خطی داشته باشد."
         }
         require(segments.all { it.start.isFinite() && it.end.isFinite() }) {
             "مختصات مرز باید محدود باشند."
@@ -61,7 +65,6 @@ object PatternMixedBoundaryOffset {
         }
 
         // جهت مرز از نمونه‌های خود منحنی و خطوط محاسبه می‌شود.
-        val cubic = segments.single { it is PatternSegment.CubicBezier } as PatternSegment.CubicBezier
         val raw = mutableListOf<PatternPointCm>()
         segments.forEach { segment ->
             when (segment) {
@@ -76,6 +79,7 @@ object PatternMixedBoundaryOffset {
             }
         }
         require(raw.size >= 4)
+        validateSimple(raw, toleranceCm)
         val area = area(raw)
         require(area.isFinite() && abs(area) > toleranceCm * toleranceCm) {
             "مساحت علامت‌دار مرز برای تعیین بیرون معتبر نیست."
