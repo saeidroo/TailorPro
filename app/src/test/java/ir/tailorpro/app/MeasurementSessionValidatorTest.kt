@@ -289,6 +289,23 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun landmarkIdsMustComeFromTheDocumentedCatalog() {
+        assertTrue(MeasurementLandmarkCatalog.isKnown("front_neck_point"))
+        assertTrue(MeasurementLandmarkCatalog.isKnown("left_shoulder_tip"))
+        assertFalse(MeasurementLandmarkCatalog.isKnown("invented_point"))
+
+        val result = MeasurementSessionValidator.validate(
+            session(),
+            listOf(observation(GarmentMeasurementKey.BUST).copy(
+                startLandmarkId = "invented_point",
+                endLandmarkId = "right_bust_apex"
+            ))
+        )
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("فرهنگ نقاط استاندارد") })
+    }
+
+    @Test
     fun rejectsMismatchedSideMetadataAndIncompleteLandmarkPair() {
         val wrongSide = observation(
             GarmentMeasurementKey.SIDE_LENGTH_LEFT, 20.0, MeasurementSide.RIGHT
