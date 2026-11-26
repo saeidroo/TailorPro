@@ -158,6 +158,45 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(result.signedAreaCm2 > 0.0)
     }
 
+    private fun nonTangentCubicPairPiece(): PatternPieceGeometry {
+        val segments = listOf<PatternSegment>(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(8.0, 0.0),
+                PatternPointCm(8.0, 1.0),
+                PatternPointCm(9.0, 2.0),
+                PatternPointCm(10.0, 2.0)
+            ),
+            PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 2.0),
+                PatternPointCm(11.0, 2.0),
+                PatternPointCm(10.0, 3.0),
+                PatternPointCm(10.0, 4.0)
+            ),
+            PatternSegment.Line(PatternPointCm(10.0, 4.0), PatternPointCm(10.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
+        )
+        return PatternPieceGeometry(
+            id = "non-tangent-cubic-pair",
+            title = "آزمون اتصال دو منحنی",
+            edges = segments.mapIndexed { index, segment ->
+                PatternEdge("cubic-pair-$index", listOf(segment), 0.5)
+            },
+            label = PatternLabel("آزمون")
+        )
+    }
+
+    @Test
+    fun rejectsNonTangentCubicToCubicJoinUntilDedicatedSolverExists() {
+        try {
+            PatternMixedBoundaryOffset.offset(nonTangentCubicPairPiece(), 0.5)
+            throw AssertionError("اتصال غیرمماس دو منحنی باید فعلاً رد شود.")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("منحنی-منحنی"))
+        }
+    }
+
     @Test
     fun offsetsBoundaryWithTwoCubicSegments() {
         val segments = listOf<PatternSegment>(
