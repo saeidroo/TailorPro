@@ -195,9 +195,9 @@ object MeasurementSessionValidator {
                     if (hasLandmarks) {
                         errors += "برای این اندازه مسیر هندسی تعریف شده، اما دو نقطه انتهایی مستند نشده است."
                     }
-                    if (observation.techniqueId != null &&
-                        observation.techniqueId != protocol.techniqueId
-                    ) {
+                    if (observation.techniqueId.isNullOrBlank()) {
+                        errors += "شناسه روش برداشت برای این مسیر هندسی الزامی است."
+                    } else if (observation.techniqueId != protocol.techniqueId) {
                         errors += "روش ثبت‌شده با روش مستند این اندازه مطابقت ندارد."
                     }
                 }
