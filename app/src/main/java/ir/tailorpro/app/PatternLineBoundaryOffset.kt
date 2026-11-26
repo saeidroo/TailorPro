@@ -167,6 +167,43 @@ object PatternLineBoundaryOffset {
     }
 
     /**
+     * مشتق منحنی مکعبی یک چندجمله‌ای درجه‌دو است. ریشه‌های هر دو مؤلفه
+     * بررسی می‌شوند تا نقطه‌ای با بردار مماس صفر یا نزدیک صفر رد شود.
+     */
+    private fun hasRegularTangent(curve: PatternSegment.CubicBezier, toleranceCm: Double): Boolean {
+        val p0 = curve.start
+        val p1 = curve.control1
+        val p2 = curve.control2
+        val p3 = curve.end
+        val ax = -p0.x + 3.0 * p1.x - 3.0 * p2.x + p3.x
+        val bx = 3.0 * p0.x - 6.0 * p1.x + 3.0 * p2.x
+        val cx = -3.0 * p0.x + 3.0 * p1.x
+        val ay = -p0.y + 3.0 * p1.y - 3.0 * p2.y + p3.y
+        val by = 3.0 * p0.y - 6.0 * p1.y + 3.0 * p2.y
+        val cy = -3.0 * p0.y + 3.0 * p1.y
+        val scale = maxOf(p0.distanceTo(p1), p1.distanceTo(p2), p2.distanceTo(p3), toleranceCm)
+        val threshold = maxOf(toleranceCm, scale * 1e-12)
+        fun roots(a: Double, b: Double, c: Double): List<Double> {
+            val epsilon = 1e-14 * maxOf(1.0, abs(a), abs(b), abs(c))
+            if (abs(a) <= epsilon) {
+                if (abs(b) <= epsilon) return emptyList()
+                return listOf(-c / b)
+            }
+            val discriminant = b * b - 4.0 * a * c
+            if (discriminant < 0.0) return emptyList()
+            val root = kotlin.math.sqrt(discriminant)
+            return listOf((-b - root) / (2.0 * a), (-b + root) / (2.0 * a))
+        }
+        val candidates = (listOf(0.0, 1.0) + roots(3.0 * ax, 2.0 * bx, cx) +
+            roots(3.0 * ay, 2.0 * by, cy)).filter { it in 0.0..1.0 }.distinct()
+        return candidates.none { t ->
+            val dx = 3.0 * ax * t * t + 2.0 * bx * t + cx
+            val dy = 3.0 * ay * t * t + 2.0 * by * t + cy
+            hypot(dx, dy) <= threshold
+        }
+    }
+
+    /**
      * تقریب تطبیقی منحنی با تقسیم de Casteljau.
      * بیشینه فاصله نقاط کنترل از پاره‌خط وتر، کران محافظه‌کارانه‌ای
      * برای انحراف منحنی در هر قطعه است؛ در صورت نرسیدن به تلرانس، شکست می‌خوریم.
@@ -219,6 +256,9 @@ object PatternLineBoundaryOffset {
                 is PatternSegment.CubicBezier -> {
                     require(segment.control1.isFinite() && segment.control2.isFinite()) {
                         "نقاط کنترل منحنی معتبر نیستند."
+                    }
+                    require(hasRegularTangent(segment, curveToleranceCm)) {
+                        "منحنی در نقطه‌ای مشتق صفر دارد؛ Offset در نزدیکی cusp ایمن نیست."
                     }
                     split(segment, 0)
                 }
