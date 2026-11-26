@@ -693,22 +693,12 @@ object PatternNotchSplitOwnershipResolver {
         require(location.segmentIndex in sourceEdge.segments.indices) {
             "شماره segment منبع برای Notch معتبر نیست."
         }
-        require(split.before.segments.size == first.segmentIndex + 1 &&
-            split.interval.segments.size == second.segmentIndex - first.segmentIndex + 1 &&
-            split.after.segments.size == sourceEdge.segments.size - second.segmentIndex) {
-            "ساختار segmentهای خروجی با محل‌های برش منبع سازگار نیست."
-        }
-        val firstPoint = PatternSegmentOperations.splitAt(
-            sourceEdge.segments[first.segmentIndex], first.t
-        ).splitPoint
-        val secondPoint = PatternSegmentOperations.splitAt(
-            sourceEdge.segments[second.segmentIndex], second.t
-        ).splitPoint
-        require(split.before.segments.last().end == firstPoint &&
-            split.interval.segments.first().start == firstPoint &&
-            split.interval.segments.last().end == secondPoint &&
-            split.after.segments.first().start == secondPoint) {
-            "هندسه خروجی با anchorهای برش edge منبع مطابقت ندارد."
+        val expectedSplit = PatternEdgeIntervalOperations.splitBetween(
+            sourceEdge, first, second,
+            split.before.id, split.interval.id, split.after.id
+        )
+        require(split == expectedSplit) {
+            "هندسه و ترتیب segmentهای خروجی دقیقاً با split edge منبع مطابقت ندارد."
         }
 
         val index = location.segmentIndex
