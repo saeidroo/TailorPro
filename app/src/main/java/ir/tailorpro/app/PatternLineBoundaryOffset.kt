@@ -150,6 +150,11 @@ object PatternLineBoundaryOffset {
         require(outputArea.isFinite() && abs(outputArea) > toleranceCm * toleranceCm) {
             "مساحت مرز Offset شده معتبر نیست."
         }
+        // Offset بیرونی نباید جهت دور زدن مرز را وارونه کند؛ وارونگی نشانه
+        // فروپاشی یا عبور هندسه از خودش است، حتی اگر تقاطع ساده‌ای پیدا نشود.
+        require(outputArea * area > 0.0) {
+            "مرز Offset شده جهت خود را از دست داده یا وارونه شده است."
+        }
         return Result(
             boundary = closed,
             signedAreaCm2 = outputArea,
