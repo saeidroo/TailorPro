@@ -459,7 +459,9 @@ data class PatternSubdivisionDartFeature(
     val legEndAnchor: PatternSubdivisionGuideAnchor,
     val foldDirection: PatternDartFoldDirection,
     val excessSide: PatternDartExcessSide,
-    val foldMethod: PatternDartFoldMethod
+    val foldMethod: PatternDartFoldMethod,
+    /** تبدیل فقط پس از اثبات برابری شعاع دو ساق ساخته می‌شود؛ هنوز روی قطعه اعمال نمی‌شود. */
+    val foldTransform: PatternDartFoldTransform
 )
 
 /** گردآوری داده‌های پنس؛ دستور تا باید صریح و anchorها منطبق باشند. */
@@ -490,6 +492,9 @@ object PatternSubdivisionDartFeatureResolver {
         require(dart.legStart.distanceTo(dart.legEnd) > toleranceCm) {
             "دو ساق پنس باید از یکدیگر فاصله داشته باشند."
         }
+        // پیش‌شرط هندسی بستن صلب: دو ساق باید از رأس طول برابر داشته باشند.
+        // این تبدیل صرفاً در plan ذخیره می‌شود و هنوز هیچ هندسه‌ای را تغییر نمی‌دهد.
+        val foldTransform = PatternDartFoldTransform.from(dart, toleranceCm)
         val anchors = PatternSubdivisionDartGuideAnchorResolver.resolve(
             piece = piece, graph = graph, dartId = dartId, toleranceCm = toleranceCm
         )
@@ -508,7 +513,8 @@ object PatternSubdivisionDartFeatureResolver {
             legEndAnchor = anchors.legEnd,
             foldDirection = dart.foldDirection,
             excessSide = dart.excessSide,
-            foldMethod = dart.foldMethod
+            foldMethod = dart.foldMethod,
+            foldTransform = foldTransform
         )
     }
 }
