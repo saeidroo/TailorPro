@@ -84,6 +84,26 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun acceptsRegularCubicWithSmallNonZeroEndpointTangent() {
+        val start = PatternPointCm(0.0, 0.0)
+        val end = PatternPointCm(10.0, 0.0)
+        val curve = PatternSegment.CubicBezier(
+            start, PatternPointCm(0.001, 0.0),
+            PatternPointCm(9.999, 0.0), end
+        )
+        val base = piece(listOf(
+            start, end, PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)
+        ))
+        val changed = base.copy(edges = base.edges.toMutableList().also {
+            it[0] = PatternEdge("shallow-tangent", listOf(curve))
+        })
+        val result = PatternLineBoundaryOffset.offset(
+            changed, allowanceCm = 0.5, curveToleranceCm = 0.02
+        )
+        assertTrue(result.boundary.all { it.isFinite() })
+    }
+
+    @Test
     fun rejectsCubicCurveWithInteriorZeroTangent() {
         val input = piece(listOf(
             PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0),
