@@ -558,6 +558,7 @@ object PatternSegmentArcLengthOperations {
         }
         if (distanceCm <= toleranceCm) return 0.0
         if (total - distanceCm <= toleranceCm) return 1.0
+        if (segment is PatternSegment.Line) return distanceCm / total
         var low = 0.0
         var high = 1.0
         repeat(64) {
@@ -671,7 +672,9 @@ object PatternNotchSplitOwnershipResolver {
         first: PatternEdgeAnchor,
         second: PatternEdgeAnchor,
         split: PatternEdgeIntervalSplit,
-        ambiguityToleranceT: Double = 1e-12
+        ambiguityToleranceT: Double = 1e-12,
+        ambiguityToleranceCm: Double = 1e-8,
+        arcLengthToleranceCm: Double = 1e-8
     ): PatternNotchOwnership {
         require(sourceEdge.id == location.edgeId &&
             location.edgeId == first.edgeId && first.edgeId == second.edgeId) {
@@ -685,7 +688,10 @@ object PatternNotchSplitOwnershipResolver {
             "دو anchor برش باید در ترتیب صعودی edge باشند."
         }
         require(location.segmentIndex >= 0 && location.t.isFinite() && location.t in 0.0..1.0)
+        require(location.offsetWithinSegmentCm.isFinite() && location.offsetWithinSegmentCm >= 0.0)
         require(ambiguityToleranceT.isFinite() && ambiguityToleranceT >= 0.0)
+        require(ambiguityToleranceCm.isFinite() && ambiguityToleranceCm >= 0.0)
+        require(arcLengthToleranceCm.isFinite() && arcLengthToleranceCm > 0.0)
         require(split.before.id != split.interval.id &&
             split.before.id != split.after.id && split.interval.id != split.after.id)
         require(first.segmentIndex in sourceEdge.segments.indices &&
@@ -704,26 +710,40 @@ object PatternNotchSplitOwnershipResolver {
         val index = location.segmentIndex
         val t = location.t
 
-        fun rejectNear(anchorT: Double) {
-            require(t == anchorT || kotlin.math.abs(t - anchorT) > ambiguityToleranceT) {
-                "موقعیت Notch به محل برش بسیار نزدیک است؛ مالکیت بدون ابهام قابل تعیین نیست."
-            }
+        fun offsetDeltaFrom(anchor: PatternEdgeAnchor): Double {
+            val anchorOffset = PatternSegmentArcLengthOperations.length(
+                sourceEdge.segments[anchor.segmentIndex],
+                0.0,
+                anchor.t,
+                arcLengthToleranceCm
+            )
+            return location.offsetWithinSegmentCm - anchorOffset
         }
-        if (index == first.segmentIndex) {
-            rejectNear(first.t)
-            if (t == first.t) {
-                return PatternNotchOwnership.OnSplitVertex(
-                    location.edgeId, index, first.t, split.before.id, split.interval.id
-                )
+        fun validateAnchorSide(anchor: PatternEdgeAnchor): Double {
+            val delta = offsetDeltaFrom(anchor)
+            if (delta == 0.0) return delta
+            require(kotlin.math.abs(delta) > ambiguityToleranceCm) {
+                "موقعیت Notch از نظر طول قوس به محل برش بسیار نزدیک است؛ مالکیت بدون ابهام قابل تعیین نیست."
             }
+            require((delta < 0.0 && t < anchor.t) || (delta > 0.0 && t > anchor.t)) {
+                "پارامتر Notch با ترتیب طول قوس نسبت به محل برش سازگار نیست."
+            }
+            require(kotlin.math.abs(t - anchor.t) > ambiguityToleranceT) {
+                "پارامتر Notch از نظر عددی به محل برش بسیار نزدیک است."
+            }
+            return delta
         }
-        if (index == second.segmentIndex) {
-            rejectNear(second.t)
-            if (t == second.t) {
-                return PatternNotchOwnership.OnSplitVertex(
-                    location.edgeId, index, second.t, split.interval.id, split.after.id
-                )
-            }
+        val firstDelta = if (index == first.segmentIndex) validateAnchorSide(first) else null
+        val secondDelta = if (index == second.segmentIndex) validateAnchorSide(second) else null
+        if (firstDelta == 0.0) {
+            return PatternNotchOwnership.OnSplitVertex(
+                location.edgeId, index, first.t, split.before.id, split.interval.id
+            )
+        }
+        if (secondDelta == 0.0) {
+            return PatternNotchOwnership.OnSplitVertex(
+                location.edgeId, index, second.t, split.interval.id, split.after.id
+            )
         }
 
         return when {
@@ -1532,8 +1552,9 @@ object PatternNotchBatchOwnershipResolver {
         }
         val sourceEdge = sourceMatches.single()
         val outputIds = setOf(split.before.id, split.interval.id, split.after.id)
-        require(outputIds.size == 3 && outputIds.none { it.isBlank() }) {
-            "شناسه لبه‌های خروجی باید غیرخالی و یکتا باشد."
+        require(outputIds.size == 3 && outputIds.none { it.isBlank() } &&
+            sourceEdgeId !in outputIds) {
+            "شناسه لبه‌های خروجی باید غیرخالی، یکتا و متفاوت از شناسه لبه منبع باشد."
         }
         require(piece.edges.none { it.id != sourceEdgeId && it.id in outputIds }) {
             "شناسه یکی از لبه‌های خروجی با لبه دیگری از قطعه تداخل دارد."
@@ -1551,7 +1572,10 @@ object PatternNotchBatchOwnershipResolver {
                 notch, sourceEdge, toleranceCm
             )
             val ownership = PatternNotchSplitOwnershipResolver.resolve(
-                sourceEdge, location, first, second, split, ambiguityToleranceT
+                sourceEdge, location, first, second, split,
+                ambiguityToleranceT = ambiguityToleranceT,
+                ambiguityToleranceCm = toleranceCm,
+                arcLengthToleranceCm = toleranceCm / sourceEdge.segments.size
             )
             PatternNotchBatchOwnershipEntry(
                 notchId = notch.id,
