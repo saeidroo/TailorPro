@@ -32,6 +32,16 @@ internal object PatternCubicOffsetJoinSolver {
         maxIterations: Int = 32,
         singularityTolerance: Double = 1e-10
     ): Intersection {
+        // Validate caller configuration before trying seeds. Otherwise a bad
+        // allowance/tolerance could be swallowed as an ordinary failed basin.
+        require(allowanceCm.isFinite() && allowanceCm >= 0.0) {
+            "زاپاس باید محدود و نامنفی باشد."
+        }
+        require(firstSide.isFinite() && abs(firstSide) == 1.0)
+        require(secondSide.isFinite() && abs(secondSide) == 1.0)
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(maxIterations in 1..128)
+        require(singularityTolerance.isFinite() && singularityTolerance > 0.0)
         require(initialFirstT.isFinite() && initialFirstT in 0.0..1.0)
         require(initialSecondT.isFinite() && initialSecondT in 0.0..1.0)
 
