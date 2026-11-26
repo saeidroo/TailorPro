@@ -81,9 +81,9 @@ object PatternSleeveWalkingStepResolver {
             request.state.activePivot.localPoint,
             request.contactToleranceCm
         )
-        if (consumedLocations.isEmpty()) {
-            return Result(Status.AMBIGUOUS_CONTACT, contactResult = contacts)
-        }
+        // Some callers may supply an assembly pin that is not represented
+        // as a vertex on the trimmed cap path. In that case there is no
+        // path location to suppress; keep all solver contacts unchanged.
         val nextContacts = contacts.contacts.filterNot { contact ->
             val contactLocation = PatternWalkingPathLocationResolver.Location(
                 contact.firstSegmentIndex,
