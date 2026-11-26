@@ -503,6 +503,24 @@ object PatternEdgeIntervalOperations {
         require(edge.id.isNotBlank() && edge.segments.isNotEmpty()) {
             "لبه منبع باید شناسه و حداقل یک segment داشته باشد."
         }
+        require(edge.seamAllowanceCm.isFinite() && edge.seamAllowanceCm >= 0.0) {
+            "زاپاس دوخت لبه منبع باید عددی و نامنفی باشد."
+        }
+        edge.segments.forEach { segment ->
+            require(segment.start.isFinite() && segment.end.isFinite()) {
+                "مختصات segmentهای لبه منبع باید محدود باشند."
+            }
+            if (segment is PatternSegment.CubicBezier) {
+                require(segment.control1.isFinite() && segment.control2.isFinite()) {
+                    "نقاط کنترل منحنی‌های لبه منبع باید محدود باشند."
+                }
+            }
+        }
+        edge.segments.zipWithNext().forEach { (left, right) ->
+            require(left.end.distanceTo(right.start) <= PatternDartFoldTransform.DEFAULT_TOLERANCE_CM) {
+                "segmentهای لبه منبع باید پیوسته باشند."
+            }
+        }
         val ids = listOf(beforeEdgeId, intervalEdgeId, afterEdgeId)
         require(ids.all { it.isNotBlank() } && ids.toSet().size == ids.size) {
             "شناسه سه لبه خروجی باید غیرخالی و یکتا باشند."
