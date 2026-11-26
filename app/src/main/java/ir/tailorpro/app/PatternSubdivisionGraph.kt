@@ -146,6 +146,9 @@ object PatternSubdivisionGraphFactory {
     fun fromPieceContour(piece: PatternPieceGeometry): PatternSubdivisionGraph {
         require(piece.id.isNotBlank())
         require(piece.edges.isNotEmpty()) { "قطعه برای ساخت subdivision باید حداقل یک edge داشته باشد." }
+        require(piece.edges.map { it.id }.distinct().size == piece.edges.size) {
+            "شناسهٔ edgeهای قطعه باید یکتا باشد."
+        }
         val sourceSegments = piece.edges.flatMap { edge ->
             require(edge.id.isNotBlank() && edge.segments.isNotEmpty()) {
                 "هر edge باید شناسه و حداقل یک segment داشته باشد."
@@ -272,6 +275,10 @@ object PatternSubdivisionGraphValidator {
             }
             if (!edge.geometry.start.isFinite() || !edge.geometry.end.isFinite()) {
                 errors += "Edge ${edge.id} has non-finite geometry."
+            }
+            if (edge.geometry is PatternSegment.CubicBezier &&
+                (!edge.geometry.control1.isFinite() || !edge.geometry.control2.isFinite())) {
+                errors += "Edge ${edge.id} has non-finite curve control points."
             }
             if (edge.startVertexId == edge.endVertexId) {
                 errors += "Edge ${edge.id} cannot start and end at the same vertex."
