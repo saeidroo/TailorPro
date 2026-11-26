@@ -176,6 +176,11 @@ object PatternMixedBoundaryOffset {
             val end = aPath.last()
             val start = bPath.first()
             val originalVertex = a.end
+            // اتصال دو منحنی به حل‌گر مستقل نیاز دارد؛ تقاطع مماس‌های نمونه‌ای
+            // به‌تنهایی برای این حالت تضمین هندسی کافی ایجاد نمی‌کند.
+            require(!(a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier)) {
+                "اتصال غیرمماس منحنی-منحنی تا زمان پیاده‌سازی حل‌گر اختصاصی پشتیبانی نمی‌شود."
+            }
             val da = endpointDirection(aPath, atEnd = true)
             val db = endpointDirection(bPath, atEnd = false)
             val denominator = da.cross(db)
