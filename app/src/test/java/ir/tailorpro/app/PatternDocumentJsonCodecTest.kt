@@ -62,6 +62,13 @@ class PatternDocumentJsonCodecTest {
     }
 
 
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNumericStringCoordinatesInsteadOfCoercingThem() {
+        PatternDocumentJsonCodec.fromJson(
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"x\\":1.0", "\\"x\\":\\"1.0\\"")
+        )
+    }
+
     @Test
     fun databaseRecordValidationAcceptsVersionTwoAndChecksRevisionAndGarment() {
         val document = sampleDocument()
