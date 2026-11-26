@@ -603,7 +603,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
                 arrayOf(session.sessionId, session.customerId.toString())
             ).use { cursor ->
                 if (cursor.moveToFirst()) {
-                    runCatching { MeasurementSessionStatus.valueOf(cursor.getString(0)) }.getOrNull()
+                    readStoredMeasurementEnum<MeasurementSessionStatus>(cursor.getString(0), "status")
                 } else null
             } ?: throw IllegalStateException("وضعیت فعلی جلسه قابل بازیابی نیست.")
             require(
