@@ -260,27 +260,6 @@ class PatternSubdivisionGraphTest {
             "i3" to PatternPointCm(7.0, 3.0)
         )
         val vertices = points.map { (id, point) -> PatternSubdivisionVertex(id, point) }
-        fun cycle(prefix: String, ids: List<String>): List<PatternSubdivisionBoundaryUse> {
-            return ids.indices.map { index ->
-                val from = ids[index]
-                val to = ids[(index + 1) % ids.size]
-                val edgeId = "$prefix-$index"
-                val edge = PatternSubdivisionEdge(
-                    id = edgeId,
-                    startVertexId = from,
-                    endVertexId = to,
-                    geometry = PatternSegment.Line(points.getValue(from), points.getValue(to)),
-                    source = PatternSubdivisionSourceRef(
-                        PatternSubdivisionSourceKind.GENERATED_CUT, edgeId, 0, 0.0, 1.0
-                    ),
-                    leftFaceId = "material"
-                )
-                edge
-            }.map { edge ->
-                // Edges are collected separately below; all uses follow their directed edge.
-                PatternSubdivisionBoundaryUse(edge.id, true)
-            }
-        }
         val outerIds = listOf("o0", "o1", "o2", "o3")
         val holeIds = listOf("i0", "i1", "i2", "i3")
         val outerEdges = outerIds.indices.map { index ->
@@ -332,7 +311,6 @@ class PatternSubdivisionGraphTest {
     fun rejectsFaceWhoseHoleCancelsItsOuterBoundaryArea() {
         val graph = squareGraph()
         val outer = graph.faces.single().boundary
-        val reversedHole = outer.reversed().map { it.copy(forward = !it.forward) }
         val holeEdges = graph.edges.mapIndexed { index, edge ->
             edge.copy(
                 id = "hole-$index",
@@ -351,7 +329,7 @@ class PatternSubdivisionGraphTest {
         }
         val face = graph.faces.single().copy(
             additionalBoundaries = listOf(
-                holeEdges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+                holeEdges.reversed().map { PatternSubdivisionBoundaryUse(it.id, true) }
             )
         )
         val expanded = graph.copy(
