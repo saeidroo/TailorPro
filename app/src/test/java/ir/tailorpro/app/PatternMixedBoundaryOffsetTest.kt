@@ -497,6 +497,45 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun offsetsTwoCubicConcaveBoundaryInBothWindings() {
+        val forward = positiveAllowanceInteriorCubicJoinPiece()
+        val reversed = forward.copy(
+            id = "positive-allowance-interior-cubic-join-reversed",
+            title = "اتصال داخلی دو منحنی با جهت معکوس",
+            edges = forward.edges.asReversed().mapIndexed { index, edge ->
+                val segment = edge.segments.single()
+                val reversedSegment = when (segment) {
+                    is PatternSegment.Line ->
+                        PatternSegment.Line(segment.end, segment.start)
+                    is PatternSegment.CubicBezier ->
+                        PatternSegment.CubicBezier(
+                            segment.end, segment.control2, segment.control1, segment.start
+                        )
+                }
+                PatternEdge("reversed-edge-$index", listOf(reversedSegment), edge.seamAllowanceCm)
+            }
+        )
+
+        val forwardResult = PatternMixedBoundaryOffset.offset(forward, allowanceCm = 0.5)
+        val reversedResult = PatternMixedBoundaryOffset.offset(reversed, allowanceCm = 0.5)
+
+        assertTrue("جهت مرز اصلی باید حفظ شود.", forwardResult.signedAreaCm2 > 0.0)
+        assertTrue("جهت مرز معکوس باید حفظ شود.", reversedResult.signedAreaCm2 < 0.0)
+        listOf(forwardResult, reversedResult).forEach { result ->
+            assertEquals(result.boundary.first(), result.boundary.last())
+            assertTrue(result.boundary.all(PatternPointCm::isFinite))
+            PatternBoundaryValidation.validateSimple(
+                result.boundary.dropLast(1), tolerance = 0.01
+            )
+        }
+        assertEquals(
+            kotlin.math.abs(forwardResult.signedAreaCm2),
+            kotlin.math.abs(reversedResult.signedAreaCm2),
+            1e-5
+        )
+    }
+
+    @Test
     fun offsetsBoundaryWithTwoCubicSegments() {
         val segments = listOf<PatternSegment>(
             PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
