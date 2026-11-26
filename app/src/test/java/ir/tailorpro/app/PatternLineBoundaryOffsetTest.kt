@@ -57,6 +57,8 @@ class PatternLineBoundaryOffsetTest {
         assertTrue(result.boundary.size > 4)
         assertEquals(result.boundary.first(), result.boundary.last())
         assertTrue(result.boundary.all { it.isFinite() })
+        // Bevel fallback must preserve the input boundary winding.
+        assertTrue(result.signedAreaCm2 > 0.0)
     }
 
     @Test
