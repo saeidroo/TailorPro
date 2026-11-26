@@ -15,6 +15,7 @@ object PatternSleeveWalkingDraftingIntegrator {
         APPLIED,
         INVALID_INPUT,
         INITIAL_PATH_EXTRACTION_FAILED,
+        INITIAL_SEAM_EASE_MISMATCH,
         WALKING_FAILED,
         INCOMPLETE_WALKING,
         PATH_MEASUREMENT_FAILED,
@@ -82,6 +83,51 @@ object PatternSleeveWalkingDraftingIntegrator {
 
         val front = extracted.front
         val back = extracted.back
+
+        // Verify the source draft's measured seam-length relationship before
+        // attempting any rotation search. The declared ease is design data;
+        // it must agree with the actual sleeve-cap and armhole geometry.
+        fun measuredPathLength(path: List<PatternSegment>, id: String): PatternCurveSampler.ArcLengthMeasurement? =
+            try {
+                PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+                    PatternEdge(id, path),
+                    absoluteToleranceCm = easeToleranceCm / 4.0
+                ).takeIf { it.converged && it.lengthCm.isFinite() &&
+                    it.estimatedAbsoluteErrorCm.isFinite() }
+            } catch (_: IllegalArgumentException) {
+                null
+            } catch (_: IllegalStateException) {
+                null
+            }
+
+        val frontSleeveLength = measuredPathLength(front.sleeveCapPath, "front-sleeve-cap")
+        val frontArmholeLength = measuredPathLength(front.armholePath, "front-armhole")
+        val backSleeveLength = measuredPathLength(back.sleeveCapPath, "back-sleeve-cap")
+        val backArmholeLength = measuredPathLength(back.armholePath, "back-armhole")
+        if (frontSleeveLength == null || frontArmholeLength == null ||
+            backSleeveLength == null || backArmholeLength == null
+        ) return Result(
+            Status.PATH_MEASUREMENT_FAILED,
+            message = "اندازه‌گیری طول واقعی یکی از مسیرهای پیمایش همگرا نشد."
+        )
+
+        fun easeMatches(
+            sleeve: PatternCurveSampler.ArcLengthMeasurement,
+            armhole: PatternCurveSampler.ArcLengthMeasurement,
+            expectedEase: Double
+        ): Boolean {
+            val actualEase = sleeve.lengthCm - armhole.lengthCm
+            val measurementError = sleeve.estimatedAbsoluteErrorCm +
+                armhole.estimatedAbsoluteErrorCm
+            return actualEase.isFinite() &&
+                abs(actualEase - expectedEase) <= easeToleranceCm + measurementError
+        }
+        if (!easeMatches(frontSleeveLength, frontArmholeLength, front.expectedEaseCm) ||
+            !easeMatches(backSleeveLength, backArmholeLength, back.expectedEaseCm)
+        ) return Result(
+            Status.INITIAL_SEAM_EASE_MISMATCH,
+            message = "اختلاف طول واقعی تاج آستین و حلقه با آزادی ثبت‌شده در سند الگو مطابقت ندارد."
+        )
         val frontContext = HalfContext(
             front.state, front.sleeveCapPath, front.armholePath, front.expectedEaseCm
         )
@@ -162,31 +208,6 @@ object PatternSleeveWalkingDraftingIntegrator {
         // A null step plan means the builder stopped; it is NOT proof that both
         // seam paths were traversed. Require measured endpoint completion before
         // accepting the sequence or placing any notches.
-        fun measuredPathLength(path: List<PatternSegment>, id: String): PatternCurveSampler.ArcLengthMeasurement? =
-            try {
-                PatternGeometryMetrics.edgeArcLengthMeasurementCm(
-                    PatternEdge(id, path),
-                    absoluteToleranceCm = easeToleranceCm / 4.0
-                ).takeIf { it.converged && it.lengthCm.isFinite() &&
-                    it.estimatedAbsoluteErrorCm.isFinite() }
-            } catch (_: IllegalArgumentException) {
-                null
-            } catch (_: IllegalStateException) {
-                null
-            }
-
-        val frontSleeveLength = measuredPathLength(front.sleeveCapPath, "front-sleeve-cap")
-        val frontArmholeLength = measuredPathLength(front.armholePath, "front-armhole")
-        val backSleeveLength = measuredPathLength(back.sleeveCapPath, "back-sleeve-cap")
-        val backArmholeLength = measuredPathLength(back.armholePath, "back-armhole")
-        if (frontSleeveLength == null || frontArmholeLength == null ||
-            backSleeveLength == null || backArmholeLength == null
-        ) return Result(
-            Status.PATH_MEASUREMENT_FAILED,
-            walking = walking,
-            message = "اندازه‌گیری طول واقعی یکی از مسیرهای پیمایش همگرا نشد."
-        )
-
         fun reachedEnd(progress: Double, measured: PatternCurveSampler.ArcLengthMeasurement): Boolean {
             val allowed = easeToleranceCm + measured.estimatedAbsoluteErrorCm
             return progress.isFinite() && progress <= measured.lengthCm + allowed &&
