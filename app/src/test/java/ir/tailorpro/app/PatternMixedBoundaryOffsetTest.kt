@@ -1042,7 +1042,9 @@ class PatternMixedBoundaryOffsetTest {
         val visited = mutableListOf<Int>()
         val outcome = PatternOffsetCandidateSearch.firstValid(
             candidates = listOf(10, 20, 30),
-            maxEvaluations = 3
+            evaluationLimit = 3,
+            currentEvaluations = { visited.size },
+            onEvaluation = { }
         ) { candidate ->
             visited += candidate
             if (candidate == 20) "valid-$candidate" else null
@@ -1058,7 +1060,9 @@ class PatternMixedBoundaryOffsetTest {
         val visited = mutableListOf<Int>()
         val outcome = PatternOffsetCandidateSearch.firstValid(
             candidates = listOf(1, 2, 3, 4),
-            maxEvaluations = 2
+            evaluationLimit = 2,
+            currentEvaluations = { visited.size },
+            onEvaluation = { }
         ) { candidate ->
             visited += candidate
             null
@@ -1074,7 +1078,9 @@ class PatternMixedBoundaryOffsetTest {
         val visited = mutableListOf<String>()
         val outcome = PatternOffsetCandidateSearch.firstValid(
             candidates = listOf("first", "second", "third"),
-            maxEvaluations = 3
+            evaluationLimit = 3,
+            currentEvaluations = { visited.size },
+            onEvaluation = { }
         ) { candidate ->
             visited += candidate
             candidate.takeIf { it == "third" }
@@ -1082,6 +1088,36 @@ class PatternMixedBoundaryOffsetTest {
         assertEquals(listOf("first", "second", "third"), visited)
         assertEquals("third", outcome.value)
         assertEquals(3, outcome.evaluations)
+    }
+
+
+    @Test
+    fun nestedCandidateSearchesShareOneGlobalEvaluationBudget() {
+        var evaluations = 0
+        val visited = mutableListOf<String>()
+        val outer = PatternOffsetCandidateSearch.firstValid(
+            candidates = listOf("outer-1", "outer-2"),
+            evaluationLimit = 2,
+            currentEvaluations = { evaluations },
+            onEvaluation = { evaluations++ }
+        ) { candidate ->
+            visited += candidate
+            if (candidate == "outer-1") {
+                PatternOffsetCandidateSearch.firstValid(
+                    candidates = listOf("nested"),
+                    evaluationLimit = 2,
+                    currentEvaluations = { evaluations },
+                    onEvaluation = { evaluations++ }
+                ) {
+                    visited += it
+                    null
+                }
+            }
+            null
+        }
+        assertEquals(listOf("outer-1", "nested"), visited)
+        assertEquals(2, evaluations)
+        assertTrue(outer.budgetExhausted)
     }
 
 }
