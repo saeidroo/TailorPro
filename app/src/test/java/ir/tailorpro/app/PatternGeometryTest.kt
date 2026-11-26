@@ -1700,7 +1700,10 @@ class PatternGeometryTest {
 
     @Test
     fun movingBoundaryChainAcceptsExplicitForwardPath() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.8), PatternEdgeAnchor("top", 0, 0.8),
             listOf(
@@ -1716,7 +1719,10 @@ class PatternGeometryTest {
 
     @Test
     fun movingBoundaryChainAcceptsExplicitReversePath() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(0.0, 8.0), legEnd = PatternPointCm(2.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.2), PatternEdgeAnchor("left", 0, 0.2),
             listOf(
@@ -1730,7 +1736,10 @@ class PatternGeometryTest {
 
     @Test
     fun movingBoundaryChainRejectsDisconnectedTraversal() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.8), PatternEdgeAnchor("top", 0, 0.8),
             listOf(
@@ -1746,7 +1755,10 @@ class PatternGeometryTest {
 
     @Test
     fun movingBoundaryChainRejectsMixedDirections() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.8), PatternEdgeAnchor("top", 0, 0.8),
             listOf(
