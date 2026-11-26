@@ -177,15 +177,17 @@ object MeasurementSessionValidator {
             val hasLandmarks = startLandmark != null && endLandmark != null
             when (protocol.status) {
                 MeasurementProtocolStatus.DOCUMENTED_ENDPOINTS -> {
-                    if (hasLandmarks &&
-                        (startLandmark != protocol.startLandmarkId ||
-                            endLandmark != protocol.endLandmarkId)
+                    if (!hasLandmarks) {
+                        errors += "برای این اندازه، ثبت هر دو نقطه مرجع مستند الزامی است."
+                    } else if (
+                        startLandmark != protocol.startLandmarkId ||
+                        endLandmark != protocol.endLandmarkId
                     ) {
                         errors += "نقاط ثبت‌شده با نقاط مرجع مستند این اندازه مطابقت ندارند."
                     }
-                    if (observation.techniqueId != null &&
-                        observation.techniqueId != protocol.techniqueId
-                    ) {
+                    if (observation.techniqueId.isNullOrBlank()) {
+                        errors += "شناسه روش مستند برای این اندازه الزامی است."
+                    } else if (observation.techniqueId != protocol.techniqueId) {
                         errors += "روش ثبت‌شده با روش مستند این اندازه مطابقت ندارد."
                     }
                 }
