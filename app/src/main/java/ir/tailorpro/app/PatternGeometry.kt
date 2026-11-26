@@ -2084,17 +2084,17 @@ object PatternBoundaryChainGeometryExtractor {
             ?: error("لبه پایانی زنجیره پیدا نشد.")
 
         val complement = mutableListOf<PatternBoundaryTraversal>()
-        if (chain.traversals.size == piece.edges.size + 1 &&
-            firstIndex == lastIndex && chain.traversals.dropLast(1)
-                .map { it.edgeId }.distinct().size == piece.edges.size) {
-            complement += PatternBoundaryTraversal(
-                chain.fixedAnchor.edgeId, direction
-            )
+        val sameEdge = firstIndex == lastIndex
+        val movingIsFullWrap = sameEdge &&
+            chain.traversals.size == piece.edges.size + 1 &&
+            chain.traversals.dropLast(1).map { it.edgeId }.distinct().size == piece.edges.size
+        if (movingIsFullWrap) {
+            complement += PatternBoundaryTraversal(chain.fixedAnchor.edgeId, direction)
         } else {
             var index = lastIndex
             complement += PatternBoundaryTraversal(piece.edges[index].id, direction)
             var guard = 0
-            while (index != firstIndex) {
+            do {
                 index = when (direction) {
                     PatternBoundaryTraversalDirection.FORWARD -> (index + 1) % piece.edges.size
                     PatternBoundaryTraversalDirection.REVERSE -> (index - 1 + piece.edges.size) % piece.edges.size
@@ -2104,6 +2104,10 @@ object PatternBoundaryChainGeometryExtractor {
                 require(guard <= piece.edges.size) {
                     "ساخت مسیر مکمل مرز به دور نامعتبر یا تکراری رسید."
                 }
+            } while (index != firstIndex)
+            if (!sameEdge) require(complement.first().edgeId == chain.traversals.last().edgeId &&
+                complement.last().edgeId == chain.traversals.first().edgeId) {
+                "ترتیب مسیر مکمل با مرز منبع سازگار نیست."
             }
         }
 
