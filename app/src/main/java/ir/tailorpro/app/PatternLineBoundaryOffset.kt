@@ -233,6 +233,36 @@ object PatternLineBoundaryOffset {
     }
 
     /**
+     * Offset یک لبه مکعبی در سمت بیرونی مرز بسته، با اتکا به جهت مساحت مرز.
+     *
+     * این تابع فقط قطعه منحنی را نمونه‌برداری می‌کند؛ اتصال ابتدا و انتهای آن
+     * به لبه‌های مجاور و ساخت مرز بسته عمداً در این API انجام نمی‌شود.
+     * برای مرز پادساعت‌گرد نرمال راست و برای مرز ساعت‌گرد نرمال چپ بیرونی است.
+     */
+    fun offsetCubicBoundaryEdge(
+        curve: PatternSegment.CubicBezier,
+        allowanceCm: Double,
+        boundarySignedAreaCm2: Double,
+        toleranceCm: Double = 0.01,
+        maxSubdivisionDepth: Int = 20,
+        maxSegments: Int = 65536,
+        maxTangentTurnDegrees: Double = 5.0
+    ): PatternCubicOffsetSampler.Result {
+        require(boundarySignedAreaCm2.isFinite() && boundarySignedAreaCm2 != 0.0) {
+            "مساحت علامت‌دار مرز باید محدود و غیرصفر باشد تا سمت بیرونی تعیین شود."
+        }
+        return offsetCubicCurve(
+            curve = curve,
+            allowanceCm = allowanceCm,
+            side = if (boundarySignedAreaCm2 > 0.0) 1.0 else -1.0,
+            toleranceCm = toleranceCm,
+            maxSubdivisionDepth = maxSubdivisionDepth,
+            maxSegments = maxSegments,
+            maxTangentTurnDegrees = maxTangentTurnDegrees
+        )
+    }
+
+    /**
      * مشتق منحنی مکعبی یک چندجمله‌ای درجه‌دو است. ریشه‌های هر دو مؤلفه
      * بررسی می‌شوند تا نقطه‌ای با بردار مماس صفر یا نزدیک صفر رد شود.
      */
