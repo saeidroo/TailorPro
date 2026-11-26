@@ -591,4 +591,39 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(sampled.points.all(PatternPointCm::isFinite))
     }
 
+
+    @Test
+    fun exactCubicOffsetPointMatchesAdaptiveSamplerAtKnownParameter() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(2.0, 0.0),
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(4.0, 2.0)
+        )
+        val allowance = 0.75
+        val side = 1.0
+        val t = 0.375
+        val exact = PatternCubicOffsetSampler.offsetPointAt(
+            curve, allowance, side, t
+        )
+        val u = 1.0 - t
+        val x = u*u*u*curve.start.x + 3*u*u*t*curve.control1.x +
+            3*u*t*t*curve.control2.x + t*t*t*curve.end.x
+        val y = u*u*u*curve.start.y + 3*u*u*t*curve.control1.y +
+            3*u*t*t*curve.control2.y + t*t*t*curve.end.y
+        val dx = 3*u*u*(curve.control1.x-curve.start.x) +
+            6*u*t*(curve.control2.x-curve.control1.x) +
+            3*t*t*(curve.end.x-curve.control2.x)
+        val dy = 3*u*u*(curve.control1.y-curve.start.y) +
+            6*u*t*(curve.control2.y-curve.control1.y) +
+            3*t*t*(curve.end.y-curve.control2.y)
+        val speed = kotlin.math.hypot(dx, dy)
+        val expected = PatternPointCm(
+            x + allowance * dy / speed,
+            y - allowance * dx / speed
+        )
+        assertEquals(expected.x, exact.x, 1e-12)
+        assertEquals(expected.y, exact.y, 1e-12)
+    }
+
 }
