@@ -1,5 +1,36 @@
 package ir.tailorpro.app
 
+/**
+ * Deterministic, budgeted candidate evaluation shared by geometric join search.
+ * A null evaluation rejects only that candidate; the next candidate is tried.
+ */
+internal object PatternOffsetCandidateSearch {
+    data class Outcome<T : Any>(
+        val value: T?,
+        val evaluations: Int,
+        val budgetExhausted: Boolean
+    )
+
+    fun <C, T : Any> firstValid(
+        candidates: List<C>,
+        maxEvaluations: Int,
+        evaluate: (C) -> T?
+    ): Outcome<T> {
+        require(maxEvaluations >= 0) { "بودجه ارزیابی کاندید باید نامنفی باشد." }
+        var evaluations = 0
+        for (index in candidates.indices) {
+            if (evaluations >= maxEvaluations) {
+                return Outcome(null, evaluations, budgetExhausted = true)
+            }
+            evaluations++
+            evaluate(candidates[index])?.let {
+                return Outcome(it, evaluations, budgetExhausted = false)
+            }
+        }
+        return Outcome(null, evaluations, budgetExhausted = false)
+    }
+}
+
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -354,16 +385,17 @@ object PatternMixedBoundaryOffset {
                     emptyList()
                 }
 
-                for (candidate in candidates) {
-                    if (candidateEvaluations >= candidateEvaluationBudget) break
-                    candidateEvaluations++
+                val outcome = PatternOffsetCandidateSearch.firstValid(
+                    candidates,
+                    candidateEvaluationBudget - candidateEvaluations
+                ) { candidate ->
                     try {
                         require(paths[index].size == parameters[index].size &&
                             paths[next].size == parameters[next].size
                         ) { "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است." }
                         val retainedFirst = parameters[index].count { it < candidate.firstT }
                         val retainedSecond = parameters[next].count { it > candidate.secondT }
-                        if (retainedFirst < 1 || retainedSecond < 1) continue
+                        if (retainedFirst < 1 || retainedSecond < 1) return@firstValid null
 
                         val firstExact = PatternCubicOffsetSampler.offsetPointAt(
                             firstSegment, allowanceCm, side, candidate.firstT
@@ -374,7 +406,7 @@ object PatternMixedBoundaryOffset {
                         require(firstExact.isFinite() && secondExact.isFinite()) {
                             "نقطه دقیق برش منحنی Offset معتبر نیست."
                         }
-                        if (firstExact.distanceTo(secondExact) > toleranceCm) continue
+                        if (firstExact.distanceTo(secondExact) > toleranceCm) return@firstValid null
                         val sharedJoin = firstExact
                         val firstTrimmed = PatternOffsetPathTrimming.before(
                             paths[index], parameters[index], candidate.firstT, sharedJoin
@@ -382,7 +414,9 @@ object PatternMixedBoundaryOffset {
                         val secondTrimmed = PatternOffsetPathTrimming.after(
                             paths[next], parameters[next], candidate.secondT, sharedJoin
                         )
-                        if (firstTrimmed.first.size < 2 || secondTrimmed.first.size < 2) continue
+                        if (firstTrimmed.first.size < 2 || secondTrimmed.first.size < 2) {
+                            return@firstValid null
+                        }
 
                         val nextPaths = paths.toMutableList()
                         val nextParameters = parameters.toMutableList()
@@ -395,13 +429,15 @@ object PatternMixedBoundaryOffset {
 
                         searchJoins(
                             index + 1, nextPaths, nextParameters, nextJoins
-                        )?.let { return it }
+                        )
                     } catch (_: IllegalArgumentException) {
                         // Reject only this candidate branch; continue deterministically.
+                        null
                     }
                 }
-                return null
-            }
+                candidateEvaluations += outcome.evaluations
+                outcome.value?.let { return it }
+                if (outcome.budgetExhausted) return null            }
             return finishBoundary(paths, joins)
         }
 
