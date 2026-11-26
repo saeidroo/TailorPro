@@ -188,6 +188,116 @@ object MeasurementProtocolCatalog {
             GarmentMeasurementKey.NECK, MeasurementGeometryKind.CIRCUMFERENCE,
             "neck_base_circumference",
             "دور گردن در محل اتصال گردن و سرشانه؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.BACK_NECK_WIDTH, MeasurementGeometryKind.WIDTH,
+            "back_neck_width_center_to_side",
+            "عرض گردن پشت از خط مرکزی پشت در محل گردن تا اتصال گردن و سرشانه در یک سمت؛ کلید فعلی سمت را مستقل نگه نمی‌دارد."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.FRONT_BUST_DEPTH, MeasurementGeometryKind.DEPTH,
+            "front_shoulder_tip_to_bust_apex",
+            "عمق سینه جلو از نوک سرشانه تا برجسته‌ترین نقطه همان سینه؛ کلید فعلی سمت را مستقل نگه نمی‌دارد."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.FRONT_BUST_ARC, MeasurementGeometryKind.CONTOUR,
+            "front_center_over_bust_to_side_below_underarm_5cm",
+            "قوس جلو از خط مرکزی روی برجستگی سینه تا نقطه ۵٫۰۸ سانتی‌متر پایین‌تر از زیر صفحه بازو در پهلو."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.BACK_ARC, MeasurementGeometryKind.CONTOUR,
+            "back_center_to_side_below_underarm",
+            "قوس پشت از خط مرکزی پشت تا پایین صفحه بازو در پهلو."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.FRONT_WAIST_ARC, MeasurementGeometryKind.CONTOUR,
+            "front_waist_center_to_side",
+            "قوس کمر جلو از خط مرکزی جلو روی خط طبیعی کمر تا درز پهلو."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.BACK_WAIST_ARC, MeasurementGeometryKind.CONTOUR,
+            "back_waist_center_to_side",
+            "قوس کمر پشت از خط مرکزی پشت روی خط طبیعی کمر تا درز پهلو."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.FRONT_DART_PLACEMENT, MeasurementGeometryKind.WIDTH,
+            "front_waist_center_to_dart_or_princess_line",
+            "فاصله افقی از خط مرکزی جلو در محل کمر تا خط پهلو یا خط پرنسسیِ تعیین‌کننده محل پنس."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.BACK_DART_PLACEMENT, MeasurementGeometryKind.WIDTH,
+            "back_waist_center_to_waist_dart",
+            "فاصله افقی از خط مرکزی پشت در محل کمر تا محل پنس کمر پشت."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.FRONT_CROSS, MeasurementGeometryKind.WIDTH,
+            "front_cross_full_bilateral_then_half",
+            "عرض کامل دوطرفه جلو در نقطه راهنمای ۲٫۵۴ سانتی‌متر بالاتر از وسط حلقه؛ موتور مقدار را نصف می‌کند."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.BACK_CROSS, MeasurementGeometryKind.WIDTH,
+            "back_cross_full_bilateral_then_half",
+            "عرض کامل دوطرفه پشت در نقطه راهنمای ۲٫۵۴ سانتی‌متر بالاتر از وسط حلقه؛ موتور مقدار را نصف می‌کند."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.BUST_POINT_DISTANCE, MeasurementGeometryKind.WIDTH,
+            "bust_apex_to_apex_full_distance",
+            "فاصله کامل بین دو نوک سینه؛ با نیم‌فاصله سینه که در کلید جداگانه ثبت می‌شود یکی نیست."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.SLEEVE_LENGTH, MeasurementGeometryKind.CONTOUR,
+            "shoulder_to_wrist_over_natural_elbow",
+            "طول آستین از سرشانه تا مچ با عبور از خمیدگی طبیعی آرنج."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.HEAD_CIRCUMFERENCE, MeasurementGeometryKind.CIRCUMFERENCE,
+            "head_circumference_forehead_to_occiput",
+            "دور سر از پیشانی و برجسته‌ترین قسمت پشت سر؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.PALM_CIRCUMFERENCE, MeasurementGeometryKind.CIRCUMFERENCE,
+            "palm_circumference_without_thumb",
+            "دور پهن‌ترین قسمت کف دست بدون انگشت شست؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.SEAT, MeasurementGeometryKind.CIRCUMFERENCE,
+            "seat_circumference_fullest_level",
+            "دور برجسته‌ترین بخش نشیمنگاه در حالت ایستاده؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.ANKLE, MeasurementGeometryKind.CIRCUMFERENCE,
+            "ankle_circumference_at_hem_level",
+            "دور مچ پا در محل لبه موردنظر شلوار؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.UPPER_ARM, MeasurementGeometryKind.CIRCUMFERENCE,
+            "upper_arm_fullest_circumference",
+            "دور پرترین قسمت بازو؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.WRIST, MeasurementGeometryKind.CIRCUMFERENCE,
+            "wrist_circumference",
+            "دور مچ دست؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.ARMHOLE, MeasurementGeometryKind.CIRCUMFERENCE,
+            "armhole_body_circumference",
+            "دور حلقه آستین روی خط اتصال تنه و آستین؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.THIGH, MeasurementGeometryKind.CIRCUMFERENCE,
+            "thigh_fullest_circumference",
+            "دور پرترین قسمت ران؛ مسیر بسته."
+        ),
+        geometryOnly(
+            GarmentMeasurementKey.KNEE, MeasurementGeometryKind.CIRCUMFERENCE,
+            "knee_slightly_bent_circumference",
+            "دور زانو در حالت کمی خم؛ مسیر بسته."
+        ),
+        endpoints(
+            GarmentMeasurementKey.CHILD_HEIGHT, MeasurementGeometryKind.LINEAR,
+            "head_top", "floor", "vertical_standing",
+            "قد کودک بدون کفش از بالاترین نقطه سر تا سطح زمین."
         )
     ).associateBy { it.key }
 
