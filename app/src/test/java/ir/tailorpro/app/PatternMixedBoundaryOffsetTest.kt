@@ -551,6 +551,30 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun closingCubicJoinIsResolvedBeforeTheAdjacentStartJoin() {
+        val original = positiveAllowanceInteriorCubicJoinPiece()
+        // Rotate the edge list so the cubic-cubic join crosses the list boundary.
+        // Its trim must be applied before the neighboring cubic-line join is fixed.
+        val rotatedEdges = original.edges.drop(4) + original.edges.take(4)
+        val rotated = original.copy(
+            id = "positive-allowance-closing-cubic-join",
+            title = "اتصال منحنی در مرز بسته",
+            edges = rotatedEdges
+        )
+
+        val baseline = PatternMixedBoundaryOffset.offset(original, allowanceCm = 0.5)
+        val result = PatternMixedBoundaryOffset.offset(rotated, allowanceCm = 0.5)
+
+        assertTrue(result.boundary.first() == result.boundary.last())
+        assertTrue(result.boundary.all(PatternPointCm::isFinite))
+        assertTrue(result.signedAreaCm2 > 0.0)
+        assertEquals(baseline.signedAreaCm2, result.signedAreaCm2, 1e-5)
+        PatternBoundaryValidation.validateSimple(
+            result.boundary.dropLast(1), tolerance = 0.01
+        )
+    }
+
+    @Test
     fun offsetsTwoCubicConcaveBoundaryInBothWindings() {
         val forward = positiveAllowanceInteriorCubicJoinPiece()
         val reversed = forward.copy(
