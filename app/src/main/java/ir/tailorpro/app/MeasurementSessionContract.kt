@@ -165,6 +165,10 @@ object MeasurementSessionValidator {
                 errors += "شناسه نقاط ابتدا و انتها نباید خالی باشد."
             } else if (startLandmark != null && startLandmark == endLandmark) {
                 errors += "نقطه ابتدا و انتها نمی‌توانند یکسان باشند."
+            } else if (startLandmark != null &&
+                (!MeasurementLandmarkCatalog.isKnown(startLandmark) ||
+                    !MeasurementLandmarkCatalog.isKnown(endLandmark!!))) {
+                errors += "شناسه نقطه ابتدا یا انتها در فرهنگ نقاط استاندارد تعریف نشده است."
             }
             if (observation.techniqueId != null && observation.techniqueId.isBlank()) {
                 errors += "شناسه روش اندازه‌گیری در صورت ثبت نباید خالی باشد."
