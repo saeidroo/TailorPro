@@ -81,19 +81,29 @@ object PatternMixedBoundaryOffset {
         val raw = mutableListOf<PatternPointCm>()
         segments.forEach { segment ->
             when (segment) {
-                is PatternSegment.Line -> raw += segment.start
+                is PatternSegment.Line -> {
+                    require(raw.size < maxSegments) {
+                        "تعداد کل نقاط نمونه‌برداری مرز از سقف مجاز بیشتر است."
+                    }
+                    raw += segment.start
+                }
                 is PatternSegment.CubicBezier -> {
+                    // سقف باقی‌مانده پیش از تخصیص حافظه به sampler داده می‌شود؛
+                    // کنترل پس از تولید به‌تنهایی جلوی نمونه‌برداری بیش‌ازحد را نمی‌گیرد.
+                    val remainingRawPoints = maxSegments - raw.size
+                    require(remainingRawPoints >= 1) {
+                        "بودجه نمونه‌برداری مرز پیش از پردازش منحنی تمام شده است."
+                    }
                     val samples = PatternCubicOffsetSampler.flatten(
                         segment, 0.0, side = 1.0, toleranceCm = curveToleranceCm,
-                        maxDepth = maxSubdivisionDepth, maxSegments = maxSegments
+                        maxDepth = maxSubdivisionDepth, maxSegments = remainingRawPoints + 1
                     )
                     raw += samples.points.dropLast(1)
                 }
             }
         }
-        require(raw.size >= 4)
-        require(raw.size <= maxSegments) {
-            "تعداد کل نقاط نمونه‌برداری مرز از سقف مجاز بیشتر است."
+        require(raw.size >= 4 && raw.size <= maxSegments) {
+            "تعداد کل نقاط نمونه‌برداری مرز خارج از محدوده مجاز است."
         }
         validateSimple(raw, toleranceCm)
         val area = area(raw)
@@ -104,6 +114,9 @@ object PatternMixedBoundaryOffset {
 
         var maxDeviation = 0.0
         var totalOffsetSamples = 0
+        val offsetSampleBudget = maxSegments + segments.count {
+            it is PatternSegment.CubicBezier
+        }
         val offsetPaths = segments.map { segment ->
             when (segment) {
                 is PatternSegment.Line -> {
@@ -114,17 +127,19 @@ object PatternMixedBoundaryOffset {
                     listOf(point(segment.start, n), point(segment.end, n))
                 }
                 is PatternSegment.CubicBezier -> {
+                    val remainingOffsetSamples = offsetSampleBudget - totalOffsetSamples
+                    require(remainingOffsetSamples >= 2) {
+                        "بودجه نمونه‌برداری Offset پیش از پردازش منحنی تمام شده است."
+                    }
                     val sampled = PatternLineBoundaryOffset.offsetCubicBoundaryEdge(
                         segment, allowanceCm, area, curveToleranceCm,
-                        maxSubdivisionDepth, maxSegments
+                        maxSubdivisionDepth, remainingOffsetSamples
                     )
-                    require(sampled.points.size >= 2)
+                    require(sampled.points.size in 2..remainingOffsetSamples)
                     maxDeviation = maxOf(maxDeviation, sampled.maxSampledOffsetDeviationCm)
                     sampled.points.also {
                         totalOffsetSamples += it.size
-                        require(totalOffsetSamples <= maxSegments + segments.count {
-                            it is PatternSegment.CubicBezier
-                        }) {
+                        require(totalOffsetSamples <= offsetSampleBudget) {
                             "تعداد کل نقاط Offset شده از سقف نمونه‌برداری مرز بیشتر است."
                         }
                         require(it.all(PatternPointCm::isFinite))
