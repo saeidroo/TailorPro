@@ -2,7 +2,6 @@ package ir.tailorpro.app
 
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.sqrt
 
 /**
  * تولید زاپاس یکنواخت برای مرزهای خطی و Bézier مکعبی.
