@@ -41,6 +41,9 @@ object PatternWalkingArcPositionResolver {
 
         val total = measure(path, absoluteToleranceCm, maxDepth)
             ?: return Result(Status.MEASUREMENT_FAILED)
+        if (!total.converged) {
+            return Result(Status.MEASUREMENT_FAILED, totalLengthCm = total.lengthCm)
+        }
         val prefixSegments = path.take(segmentIndex).toMutableList()
         when {
             segmentParameter <= 0.0 -> Unit
@@ -50,6 +53,7 @@ object PatternWalkingArcPositionResolver {
             ).first
         }
 
+        var prefixErrorCm = 0.0
         val prefixLength = if (prefixSegments.isEmpty()) {
             0.0
         } else {
@@ -58,6 +62,7 @@ object PatternWalkingArcPositionResolver {
             if (!prefix.converged) {
                 return Result(Status.MEASUREMENT_FAILED, totalLengthCm = total.lengthCm)
             }
+            prefixErrorCm = prefix.estimatedAbsoluteErrorCm
             prefix.lengthCm
         }
         if (!total.converged || !prefixLength.isFinite() ||
@@ -74,7 +79,7 @@ object PatternWalkingArcPositionResolver {
             distanceFromTraversalStartCm = traversal,
             distanceFromPathStartCm = canonical,
             totalLengthCm = total.lengthCm,
-            estimatedAbsoluteErrorCm = total.estimatedAbsoluteErrorCm
+            estimatedAbsoluteErrorCm = total.estimatedAbsoluteErrorCm + prefixErrorCm
         )
     }
 
