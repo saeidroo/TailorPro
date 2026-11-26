@@ -38,7 +38,9 @@ object PatternMixedBoundaryOffset {
         miterLimit: Double = 8.0,
         curveToleranceCm: Double = 0.005,
         maxSubdivisionDepth: Int = 20,
-        maxSegments: Int = 65536
+        maxSegments: Int = 65536,
+        joinStyle: PatternLineBoundaryOffset.JoinStyle = PatternLineBoundaryOffset.JoinStyle.MITER,
+        maxRoundStepDegrees: Double = 15.0
     ): Result {
         require(allowanceCm.isFinite() && allowanceCm > 0.0)
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
@@ -51,6 +53,11 @@ object PatternMixedBoundaryOffset {
         }
         require(maxSegments >= 2) {
             "سقف قطعات نمونه‌برداری باید حداقل دو باشد."
+        }
+        require(maxRoundStepDegrees.isFinite() &&
+            maxRoundStepDegrees > 0.0 && maxRoundStepDegrees <= 90.0
+        ) {
+            "گام زاویه‌ای اتصال گرد باید بیشتر از صفر و حداکثر ۹۰ درجه باشد."
         }
         require(piece.edges.isNotEmpty() && piece.edges.all {
             it.segments.isNotEmpty() && it.seamAllowanceCm.isFinite() &&
@@ -154,7 +161,7 @@ object PatternMixedBoundaryOffset {
                 vector(segment.start, segment.control1)
             } else vector(segment.control2, segment.end)
         }
-        val joins = ArrayList<PatternPointCm>(segments.size)
+        val joins = ArrayList<List<PatternPointCm>>(segments.size)
         for (i in segments.indices) {
             val next = (i + 1) % segments.size
             val a = segments[i]
@@ -174,7 +181,7 @@ object PatternMixedBoundaryOffset {
                 require(end.distanceTo(start) <= toleranceCm) {
                     "نقاط Offset در اتصال مماسی منحنی و خط منطبق نیستند."
                 }
-                joins += PatternPointCm((end.x + start.x) / 2.0, (end.y + start.y) / 2.0)
+                joins += listOf(PatternPointCm((end.x + start.x) / 2.0, (end.y + start.y) / 2.0))
             } else {
                 val da = vector(aPath.first(), aPath.last())
                 val db = vector(bPath.first(), bPath.last())
@@ -184,19 +191,39 @@ object PatternMixedBoundaryOffset {
                 }
                 val t = vector(end, start).cross(db) / denominator
                 val intersection = point(end, da * t)
-                require(intersection.isFinite() &&
-                    intersection.distanceTo(a.end) <= allowanceCm * miterLimit + toleranceCm) {
-                    "اتصال miter از حد مجاز عبور می‌کند."
+                require(intersection.isFinite()) { "تقاطع گوشه Offset معتبر نیست." }
+                val turn = da.cross(db)
+                val convex = turn * side > 0.0
+                val previousNormal = V(side * da.y / da.length(), -side * da.x / da.length())
+                val currentNormal = V(side * db.y / db.length(), -side * db.x / db.length())
+                val previousPoint = point(a.end, currentNormal * 0.0 + previousNormal * allowanceCm)
+                val currentPoint = point(b.start, currentNormal * allowanceCm)
+                val exceedsMiterLimit =
+                    intersection.distanceTo(a.end) > allowanceCm * miterLimit + toleranceCm
+                val joinPoints = if (!convex) {
+                    require(!exceedsMiterLimit) {
+                        "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست."
+                    }
+                    listOf(intersection)
+                } else when (joinStyle) {
+                    PatternLineBoundaryOffset.JoinStyle.MITER -> {
+                        require(!exceedsMiterLimit) { "اتصال miter از حد مجاز عبور می‌کند." }
+                        listOf(intersection)
+                    }
+                    PatternLineBoundaryOffset.JoinStyle.BEVEL ->
+                        listOf(previousPoint, currentPoint)
+                    PatternLineBoundaryOffset.JoinStyle.ROUND ->
+                        roundJoin(a.end, previousNormal, currentNormal, allowanceCm, side, maxRoundStepDegrees)
                 }
-                joins += intersection
+                joins += joinPoints
             }
         }
 
         val output = ArrayList<PatternPointCm>()
-        output += joins.last()
+        output.addAll(joins.last())
         offsetPaths.forEachIndexed { index, path ->
             output.addAll(path.drop(1))
-            output += joins[index]
+            output.addAll(joins[index])
         }
         // حذف نقاط متوالی تکراری بدون تغییر ترتیب مرز
         val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
@@ -211,6 +238,35 @@ object PatternMixedBoundaryOffset {
             "مرز Offset شده مساحت معتبر یا جهت اولیه را حفظ نکرده است."
         }
         return Result(compact + compact.first(), resultArea, maxDeviation)
+    }
+
+    /** اتصال گرد فقط برای گوشه محدب خط-خط؛ گوشه مقعر از تقاطع محدود استفاده می‌کند. */
+    private fun roundJoin(
+        vertex: PatternPointCm,
+        previousNormal: V,
+        currentNormal: V,
+        radius: Double,
+        orientationSign: Double,
+        maxStepDegrees: Double
+    ): List<PatternPointCm> {
+        val start = kotlin.math.atan2(previousNormal.y, previousNormal.x)
+        val end = kotlin.math.atan2(currentNormal.y, currentNormal.x)
+        var sweep = end - start
+        if (orientationSign > 0.0) {
+            while (sweep <= 0.0) sweep += 2.0 * Math.PI
+        } else {
+            while (sweep >= 0.0) sweep -= 2.0 * Math.PI
+        }
+        val steps = maxOf(1, kotlin.math.ceil(
+            abs(sweep) / Math.toRadians(maxStepDegrees)
+        ).toInt())
+        return (0..steps).map { step ->
+            val angle = start + sweep * step / steps
+            PatternPointCm(
+                vertex.x + radius * kotlin.math.cos(angle),
+                vertex.y + radius * kotlin.math.sin(angle)
+            )
+        }
     }
 
     private fun area(points: List<PatternPointCm>): Double {
