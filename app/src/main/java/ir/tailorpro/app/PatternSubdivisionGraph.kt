@@ -478,12 +478,29 @@ object PatternSubdivisionGraphValidator {
         graph.guides.forEach { guide ->
             if (guide.id.isBlank()) errors += "Guide identifier cannot be blank."
             if (guide.segments.isEmpty()) errors += "Guide ${guide.id} must contain at least one segment."
+            val firstSource = guide.segments.firstOrNull()?.source
             guide.segments.forEachIndexed { index, segment ->
                 if (segment.source.kind !in setOf(
                         PatternSubdivisionSourceKind.INTERNAL_LINE,
                         PatternSubdivisionSourceKind.INTERNAL_PATH
                     )) {
                     errors += "Guide ${guide.id} has a source kind that is not an internal guide."
+                }
+                if (firstSource != null &&
+                    (segment.source.kind != firstSource.kind ||
+                        segment.source.sourceId != firstSource.sourceId ||
+                        segment.source.segmentIndex != index)) {
+                    errors += "Guide ${guide.id} has inconsistent source mapping at segment $index."
+                }
+                if (firstSource != null) {
+                    val expectedGuideId = when (firstSource.kind) {
+                        PatternSubdivisionSourceKind.INTERNAL_LINE -> "internal-line:${firstSource.sourceId}"
+                        PatternSubdivisionSourceKind.INTERNAL_PATH -> "internal-path:${firstSource.sourceId}"
+                        else -> null
+                    }
+                    if (expectedGuideId != guide.id) {
+                        errors += "Guide ${guide.id} identifier does not match its source mapping."
+                    }
                 }
                 if (!segment.geometry.start.isFinite() || !segment.geometry.end.isFinite()) {
                     errors += "Guide ${guide.id} segment $index has non-finite geometry."
