@@ -2143,4 +2143,6 @@ Gradle آن تا زمان ثبت نتیجه معتبر CI تأیید نشده ا
 
 آزمون `rigidPieceTransformMovesEveryGeometricLayerAndPreservesMetadata` چرخش ۹۰ درجه همراه انتقال را روی قطعه مصنوعی بررسی می‌کند؛ مختصات endpoint و control point منحنی، ساق‌های پنس، خطوط داخلی، grainline، زاپاس، notch و metadata کنترل می‌شوند.
 
+متد `PatternDartFoldTransform.asRigidTransform()` نیز تبدیل محلیِ تا حول رأس پنس را به یک `PatternRigidTransform2D` معادل تبدیل می‌کند؛ انتقال جبرانی طوری محاسبه می‌شود که رأس پنس ثابت بماند و ساق متحرک روی ساق ثابت قرار گیرد. آزمون `dartFoldRigidTransformMatchesPointAndBezierFold` برابری تبدیل نقطه و control pointهای Bézier را با مسیر قبلی fold بررسی می‌کند.
+
 این primitive فقط تبدیل کل قطعه را انجام می‌دهد. انتخاب زیرمجموعه متحرک یک پنس، استخراج و حذف دهانه، جهت‌گذاری صحیح مسیر مرزی، اتصال outline و به‌روزرسانی seam references هنوز پیاده‌سازی نشده‌اند. بنابراین این تغییر close-dart نیست و نباید برای تولید قطعه آماده برش استفاده شود. اجرای Gradle نیز تا زمان مشاهده نتیجه معتبر build/test تأیید نشده است.
