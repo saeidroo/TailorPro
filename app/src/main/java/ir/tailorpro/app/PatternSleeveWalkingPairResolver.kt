@@ -20,8 +20,8 @@ object PatternSleeveWalkingPairResolver {
     data class Request(
         val front: PatternSleeveWalkingAngleSearchResolver.Request,
         val back: PatternSleeveWalkingAngleSearchResolver.Request,
-        val expectedFrontEaseAdvanceCm: Double,
-        val expectedBackEaseAdvanceCm: Double,
+        val expectedFrontEaseAdvanceCm: Double?,
+        val expectedBackEaseAdvanceCm: Double?,
         val frontEaseToleranceCm: Double = 0.05,
         val backEaseToleranceCm: Double = 0.05
     )
@@ -37,8 +37,8 @@ object PatternSleeveWalkingPairResolver {
     fun resolve(request: Request): Result {
         if (request.front.state.side != PatternSleeveWalkingSide.FRONT ||
             request.back.state.side != PatternSleeveWalkingSide.BACK ||
-            !request.expectedFrontEaseAdvanceCm.isFinite() ||
-            !request.expectedBackEaseAdvanceCm.isFinite() ||
+            (request.expectedFrontEaseAdvanceCm != null && !request.expectedFrontEaseAdvanceCm.isFinite()) ||
+            (request.expectedBackEaseAdvanceCm != null && !request.expectedBackEaseAdvanceCm.isFinite()) ||
             !request.frontEaseToleranceCm.isFinite() || request.frontEaseToleranceCm <= 0.0 ||
             !request.backEaseToleranceCm.isFinite() || request.backEaseToleranceCm <= 0.0
         ) return Result(Status.INVALID_INPUT)
@@ -69,12 +69,18 @@ object PatternSleeveWalkingPairResolver {
         val backEase = backSleeveProgress - request.back.state.sleeveProgressCm -
             (backArmholeProgress - request.back.state.armholeProgressCm)
 
-        if (kotlin.math.abs(frontEase - request.expectedFrontEaseAdvanceCm) >
+        // A null incremental target means the drafting method has not
+        // prescribed how ease is distributed step-by-step. The sequence still
+        // records measured ease, and the drafting integrator must validate the
+        // aggregate against the declared seam ease before publishing notches.
+        if (request.expectedFrontEaseAdvanceCm != null &&
+            kotlin.math.abs(frontEase - request.expectedFrontEaseAdvanceCm) >
             request.frontEaseToleranceCm
         ) return Result(
             Status.FRONT_EASE_MISMATCH, front, back, frontEase, backEase
         )
-        if (kotlin.math.abs(backEase - request.expectedBackEaseAdvanceCm) >
+        if (request.expectedBackEaseAdvanceCm != null &&
+            kotlin.math.abs(backEase - request.expectedBackEaseAdvanceCm) >
             request.backEaseToleranceCm
         ) return Result(
             Status.BACK_EASE_MISMATCH, front, back, frontEase, backEase
