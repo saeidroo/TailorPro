@@ -49,6 +49,44 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun mixedBoundarySelfIntersectionToleranceScalesWithGeometry() {
+        val base = roundedCornerPiece()
+        listOf(1e-3, 1.0, 1e3).forEach { scale ->
+            fun scaled(point: PatternPointCm) =
+                PatternPointCm(point.x * scale, point.y * scale)
+            val piece = PatternPieceGeometry(
+                id = "scaled-mixed-$scale",
+                title = "آزمون مقیاس مرز ترکیبی",
+                edges = base.edges.map { edge ->
+                    val segment = edge.segments.single()
+                    val transformed = when (segment) {
+                        is PatternSegment.Line ->
+                            PatternSegment.Line(scaled(segment.start), scaled(segment.end))
+                        is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                            scaled(segment.start), scaled(segment.control1),
+                            scaled(segment.control2), scaled(segment.end)
+                        )
+                    }
+                    PatternEdge(edge.id, listOf(transformed), edge.seamAllowanceCm * scale)
+                },
+                label = base.label
+            )
+            val result = PatternMixedBoundaryOffset.offset(
+                piece,
+                allowanceCm = 0.5 * scale,
+                toleranceCm = 1e-8 * scale,
+                curveToleranceCm = 1e-3 * scale
+            )
+            assertTrue("مرز در مقیاس $scale باید ساده و معتبر بماند.", result.signedAreaCm2 > 0.0)
+            assertEquals(result.boundary.first(), result.boundary.last())
+            assertTrue(result.boundary.all(PatternPointCm::isFinite))
+            assertTrue(
+                kotlin.math.abs(result.signedAreaCm2 / (scale * scale) - 100.0) < 2.0
+            )
+        }
+    }
+
+    @Test
     fun tangentCubicLineJoinsRemainConnectedWithoutArtificialMiter() {
         val result = PatternMixedBoundaryOffset.offset(
             roundedCornerPiece(), allowanceCm = 0.5,
