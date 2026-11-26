@@ -42,7 +42,10 @@ class PatternEngineJsonAdapterTest {
         assertEquals(5.0, piece.grainline!!.start.x, 0.0001)
         assertTrue(imported.document.validate().isEmpty())
         assertEquals(source, imported.sourceJson)
-        assertEquals(2, imported.warnings.size)
+        assertEquals(3, imported.warnings.size)
+        assertTrue(imported.warnings.any { warning ->
+            warning.contains("معنای تا") && warning.contains("ردیابی و بستن خودکار آماده نیستند")
+        })
     }
 
     @Test
