@@ -98,17 +98,21 @@ internal object PatternBoundaryValidation {
             val previous = points[(i - 1 + points.size) % points.size]
             val vertex = points[i]
             val next = points[(i + 1) % points.size]
-            val incoming = V(previous.x - vertex.x, previous.y - vertex.y)
-            val outgoing = V(next.x - vertex.x, next.y - vertex.y)
-            val incomingLength = incoming.length()
-            val outgoingLength = outgoing.length()
+            val incomingX = previous.x - vertex.x
+            val incomingY = previous.y - vertex.y
+            val outgoingX = next.x - vertex.x
+            val outgoingY = next.y - vertex.y
+            val incomingLength = hypot(incomingX, incomingY)
+            val outgoingLength = hypot(outgoingX, outgoingY)
             require(incomingLength.isFinite() && outgoingLength.isFinite() &&
                 incomingLength > tolerance && outgoingLength > tolerance) {
                 "مرز Offset شده ضلع با طول صفر یا نامعتبر دارد."
             }
+            val cross = incomingX * outgoingY - incomingY * outgoingX
+            val dot = incomingX * outgoingX + incomingY * outgoingY
             val localEpsilon = tolerance * maxOf(tolerance, incomingLength, outgoingLength)
-            val collinear = abs(incoming.cross(outgoing)) <= localEpsilon
-            val overlaps = incoming.dot(outgoing) > tolerance * tolerance
+            val collinear = abs(cross) <= localEpsilon
+            val overlaps = dot > tolerance * tolerance
             require(!(collinear && overlaps)) {
                 "دو ضلع مجاور مرز روی یکدیگر برگشته و هم‌پوشانی دارند."
             }
