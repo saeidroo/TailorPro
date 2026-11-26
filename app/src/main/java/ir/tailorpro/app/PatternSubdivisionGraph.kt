@@ -295,6 +295,7 @@ object PatternSubdivisionGraphValidator {
                 return@forEach
             }
             var totalSignedArea = 0.0
+            var outerCycleOrientation = 0
             var allCyclesMeasurable = true
             face.boundaryCycles.forEachIndexed cycleLoop@{ cycleIndex, cycle ->
                 if (cycle.size < 3) {
@@ -342,7 +343,16 @@ object PatternSubdivisionGraphValidator {
                     if (!cycleArea.isFinite()) {
                         errors += "Face ${face.id} boundary cycle $cycleIndex has non-finite area."
                         allCyclesMeasurable = false
+                    } else if (abs(cycleArea) <= minimumFaceAreaCm2) {
+                        errors += "Face ${face.id} boundary cycle $cycleIndex has zero or negligible area."
+                        allCyclesMeasurable = false
                     } else {
+                        val orientation = if (cycleArea > 0.0) 1 else -1
+                        if (cycleIndex == 0) {
+                            outerCycleOrientation = orientation
+                        } else if (orientation == outerCycleOrientation) {
+                            errors += "Face ${face.id} additional boundary cycle $cycleIndex must have orientation opposite to its outer boundary."
+                        }
                         totalSignedArea += cycleArea
                     }
                 } else {
