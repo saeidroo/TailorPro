@@ -209,7 +209,7 @@ object PatternLineBoundaryOffset {
      * به offset چندضلعی سپرده شوند. اتصال به مرز بسته و گوشه‌ها در API جداگانه
      * انجام می‌شود؛ این تابع عمداً آن اتصال را حدس نمی‌زند.
      */
-    fun offsetCubicCurve(
+    internal fun offsetCubicCurve(
         curve: PatternSegment.CubicBezier,
         allowanceCm: Double,
         side: Double = 1.0,
@@ -239,7 +239,7 @@ object PatternLineBoundaryOffset {
      * به لبه‌های مجاور و ساخت مرز بسته عمداً در این API انجام نمی‌شود.
      * برای مرز پادساعت‌گرد نرمال راست و برای مرز ساعت‌گرد نرمال چپ بیرونی است.
      */
-    fun offsetCubicBoundaryEdge(
+    internal fun offsetCubicBoundaryEdge(
         curve: PatternSegment.CubicBezier,
         allowanceCm: Double,
         boundarySignedAreaCm2: Double,
