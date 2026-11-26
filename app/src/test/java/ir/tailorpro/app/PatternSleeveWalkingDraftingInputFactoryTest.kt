@@ -47,12 +47,14 @@ class PatternSleeveWalkingDraftingInputFactoryTest {
     fun extractsBothHalvesAndUsesDocumentEase() {
         val result = PatternSleeveWalkingDraftingInputFactory.create(document())
         assertEquals(PatternSleeveWalkingDraftingInputFactory.Status.READY, result.status)
-        assertEquals(PatternSleeveWalkingSide.FRONT, result.front!!.state.side)
-        assertEquals(PatternSleeveWalkingSide.BACK, result.back!!.state.side)
-        assertEquals(1.75, result.front.expectedEaseCm, 0.0)
-        assertEquals(1.25, result.back.expectedEaseCm, 0.0)
-        assertNotNull(result.front.sleeveCapPath.single())
-        assertNotNull(result.back.armholePath.single())
+        val front = result.front!!
+        val back = result.back!!
+        assertEquals(PatternSleeveWalkingSide.FRONT, front.state.side)
+        assertEquals(PatternSleeveWalkingSide.BACK, back.state.side)
+        assertEquals(1.75, front.expectedEaseCm, 0.0)
+        assertEquals(1.25, back.expectedEaseCm, 0.0)
+        assertNotNull(front.sleeveCapPath.single())
+        assertNotNull(back.armholePath.single())
     }
 
     @Test
