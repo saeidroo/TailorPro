@@ -82,6 +82,60 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun analyticOffsetDerivativeMatchesOneSidedFiniteDifferenceAtBothEndpoints() {
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.5),
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(4.0, 3.0)
+        )
+        val allowance = 0.7
+        val step = 1e-6
+
+        fun offsetPoint(t: Double, side: Double): PatternPointCm {
+            val u = 1.0 - t
+            val x = u*u*u*curve.start.x + 3*u*u*t*curve.control1.x +
+                3*u*t*t*curve.control2.x + t*t*t*curve.end.x
+            val y = u*u*u*curve.start.y + 3*u*u*t*curve.control1.y +
+                3*u*t*t*curve.control2.y + t*t*t*curve.end.y
+            val dx = 3*u*u*(curve.control1.x-curve.start.x) +
+                6*u*t*(curve.control2.x-curve.control1.x) +
+                3*t*t*(curve.end.x-curve.control2.x)
+            val dy = 3*u*u*(curve.control1.y-curve.start.y) +
+                6*u*t*(curve.control2.y-curve.control1.y) +
+                3*t*t*(curve.end.y-curve.control2.y)
+            val speed = kotlin.math.hypot(dx, dy)
+            return PatternPointCm(
+                x + allowance*side*dy/speed,
+                y - allowance*side*dx/speed
+            )
+        }
+
+        listOf(-1.0, 1.0).forEach { side ->
+            listOf(0.0, 1.0).forEach { endpoint ->
+                val before = if (endpoint == 0.0) offsetPoint(0.0, side)
+                    else offsetPoint(1.0-step, side)
+                val after = if (endpoint == 0.0) offsetPoint(step, side)
+                    else offsetPoint(1.0, side)
+                val numerical = Pair(
+                    (after.x-before.x)/step,
+                    (after.y-before.y)/step
+                )
+                val analytic = PatternCubicOffsetSampler.offsetDerivativeAt(
+                    curve, allowance, side, endpoint
+                )
+                assertTrue(
+                    "مشتق تحلیلی Offset باید با تفاضل محدود در دو انتها و هر دو سمت سازگار باشد.",
+                    kotlin.math.hypot(
+                        analytic.first-numerical.first,
+                        analytic.second-numerical.second
+                    ) < 1e-4
+                )
+            }
+        }
+    }
+
+    @Test
     fun mixedBoundaryPreservesClockwiseWinding() {
         val result = PatternMixedBoundaryOffset.offset(
             roundedCornerPiece(reverse = true), allowanceCm = 0.5
