@@ -444,6 +444,75 @@ object PatternSubdivisionDartGuideAnchorResolver {
     }
 }
 
+
+/**
+ * اتصال معنایی یک پنس به subdivision بدون تفسیر ساق‌ها به‌عنوان cut edge.
+ * این feature هندسه و دستور تا را یک‌جا ثبت می‌کند؛ هیچ face split، cut،
+ * rotation یا seam trueing در این مرحله انجام نمی‌شود.
+ */
+data class PatternSubdivisionDartFeature(
+    val dartId: String,
+    val apex: PatternPointCm,
+    val legStart: PatternPointCm,
+    val legEnd: PatternPointCm,
+    val legStartAnchor: PatternSubdivisionGuideAnchor,
+    val legEndAnchor: PatternSubdivisionGuideAnchor,
+    val foldDirection: PatternDartFoldDirection,
+    val excessSide: PatternDartExcessSide,
+    val foldMethod: PatternDartFoldMethod
+)
+
+/** گردآوری داده‌های پنس؛ دستور تا باید صریح و anchorها منطبق باشند. */
+object PatternSubdivisionDartFeatureResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        graph: PatternSubdivisionGraph,
+        dartId: String,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternSubdivisionDartFeature {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس feature پنس باید مثبت و معتبر باشد."
+        }
+        val dart = piece.darts.singleOrNull { it.id == dartId }
+            ?: throw IllegalArgumentException("پنس یکتا با شناسه $dartId در قطعه پیدا نشد.")
+        require(dart.apex.isFinite() && dart.legStart.isFinite() && dart.legEnd.isFinite()) {
+            "مختصات رأس و ساق‌های پنس باید معتبر باشند."
+        }
+        require(dart.foldDirection != PatternDartFoldDirection.UNSPECIFIED) {
+            "جهت خواب پنس مشخص نشده است."
+        }
+        require(dart.excessSide != PatternDartExcessSide.UNSPECIFIED) {
+            "سمت اضافه پارچه در پنس مشخص نشده است."
+        }
+        require(dart.foldMethod != PatternDartFoldMethod.UNSPECIFIED) {
+            "روش شکل‌دهی اضافه پنس مشخص نشده است."
+        }
+        require(dart.legStart.distanceTo(dart.legEnd) > toleranceCm) {
+            "دو ساق پنس باید از یکدیگر فاصله داشته باشند."
+        }
+        val anchors = PatternSubdivisionDartGuideAnchorResolver.resolve(
+            piece = piece, graph = graph, dartId = dartId, toleranceCm = toleranceCm
+        )
+        require(
+            anchors.legStart.point.distanceTo(dart.legStart) <= toleranceCm &&
+                anchors.legEnd.point.distanceTo(dart.legEnd) <= toleranceCm
+        ) {
+            "Anchorهای subdivision با ساق‌های ثبت‌شده در پنس منطبق نیستند."
+        }
+        return PatternSubdivisionDartFeature(
+            dartId = dart.id,
+            apex = dart.apex,
+            legStart = dart.legStart,
+            legEnd = dart.legEnd,
+            legStartAnchor = anchors.legStart,
+            legEndAnchor = anchors.legEnd,
+            foldDirection = dart.foldDirection,
+            excessSide = dart.excessSide,
+            foldMethod = dart.foldMethod
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
