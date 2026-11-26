@@ -1039,10 +1039,11 @@ data class PatternDartFoldedSeam(
 /** سنجه زاویه‌ای اتصال دو سوی درز پس از تا؛ برای تشخیص نیاز به trueing، نه اصلاح خودکار. */
 data class PatternDartSeamJoinAnalysis(
     val signedTurnRadians: Double,
-    val absoluteTurnRadians: Double
+    val absoluteTurnRadians: Double,
+    val angularToleranceRadians: Double = DEFAULT_ANGULAR_TOLERANCE_RADIANS
 ) {
     val isTangentContinuous: Boolean
-        get() = absoluteTurnRadians <= DEFAULT_ANGULAR_TOLERANCE_RADIANS
+        get() = absoluteTurnRadians <= angularToleranceRadians
 
     companion object {
         const val DEFAULT_ANGULAR_TOLERANCE_RADIANS = 1e-4
@@ -1093,7 +1094,7 @@ object PatternDartSeamJoinAnalyzer {
         val cross = a.first * b.second - a.second * b.first
         val dot = a.first * b.first + a.second * b.second
         val signed = kotlin.math.atan2(cross, dot)
-        return PatternDartSeamJoinAnalysis(signed, kotlin.math.abs(signed))
+        return PatternDartSeamJoinAnalysis(signed, kotlin.math.abs(signed), angularToleranceRadians)
     }
 }
 
