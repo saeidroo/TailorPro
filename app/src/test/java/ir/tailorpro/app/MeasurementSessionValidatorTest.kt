@@ -162,6 +162,31 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun snapshotAcceptsOnlyValidBodyMeasurements() {
+        val errors = MeasurementSessionValidator.validateSnapshotValues(
+            mapOf(
+                GarmentMeasurementKey.BUST to 92.0,
+                GarmentMeasurementKey.WAIST to 74.0
+            )
+        )
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun snapshotRejectsGarmentLegacyAndInvalidBodyValues() {
+        val errors = MeasurementSessionValidator.validateSnapshotValues(
+            mapOf(
+                GarmentMeasurementKey.DRESS_LENGTH to 65.0,
+                GarmentMeasurementKey.FRONT_CROSS_BACK to 32.0,
+                GarmentMeasurementKey.BUST to Double.NaN
+            )
+        )
+        assertEquals(3, errors.size)
+        assertTrue(errors.any { it.contains("فقط می‌تواند شامل اندازه‌های بدن") })
+        assertTrue(errors.any { it.contains("عدد معتبر") })
+    }
+
+    @Test
     fun requiredKeysAreEvaluatedWithoutInventingMissingValues() {
         val required = setOf(
             GarmentMeasurementKey.BUST,
