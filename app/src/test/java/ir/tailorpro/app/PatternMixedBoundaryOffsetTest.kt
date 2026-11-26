@@ -279,13 +279,14 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
-    fun rejectsNonTangentCubicToCubicJoinUntilDedicatedSolverExists() {
-        try {
-            PatternMixedBoundaryOffset.offset(nonTangentCubicPairPiece(), 0.5)
-            throw AssertionError("اتصال غیرمماس دو منحنی باید فعلاً رد شود.")
-        } catch (expected: IllegalArgumentException) {
-            assertTrue(expected.message.orEmpty().contains("منحنی-منحنی"))
-        }
+    fun mixedBoundaryUsesDedicatedSolverForAdjacentCubicOffsets() {
+        val result = PatternMixedBoundaryOffset.offset(
+            nonTangentCubicPairPiece(), 0.5
+        )
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.size > 6)
+        assertTrue(result.boundary.all(PatternPointCm::isFinite))
+        assertTrue(result.signedAreaCm2 > 0.0)
     }
 
     @Test
