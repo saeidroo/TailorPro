@@ -943,7 +943,7 @@ class PatternSubdivisionGraphTest {
             )
         )
         val feature = PatternSubdivisionDartFeatureResolver.resolve(
-            piece, PatternSubdivisionGraphFactory.fromPieceContour(piece), piece.darts.single().id
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
         )
         val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
             feature, twoFaceCutGraphForFoldPlan(), "left", "right",
@@ -1006,13 +1006,22 @@ class PatternSubdivisionGraphTest {
         val split = PatternEdgeIntervalOperations.splitBetween(
             source, first, second, "notch-before", "notch-middle", "notch-after"
         )
-        val error = runCatching {
+        val missingDartError = runCatching {
             PatternSubdivisionNotchRemappingPlanResolver.resolve(
                 piece.copy(darts = emptyList()), foldPlan,
                 PatternSubdivisionNotchSplitRequest(source.id, first, second, split)
             )
         }.exceptionOrNull()
-        assertTrue(error is IllegalArgumentException)
+        assertTrue(missingDartError is IllegalArgumentException)
+
+        val ambiguousError = runCatching {
+            PatternSubdivisionNotchRemappingPlanResolver.resolve(
+                piece, foldPlan,
+                PatternSubdivisionNotchSplitRequest(source.id, first, second, split)
+            )
+        }.exceptionOrNull()
+        assertTrue(ambiguousError is IllegalArgumentException)
+        assertTrue(ambiguousError?.message?.contains("بسیار نزدیک") == true)
     }
 
 }
