@@ -11,7 +11,10 @@ object PatternSleeveWalkingStepResolver {
         NO_CONTACT,
         MULTIPLE_CONTACTS,
         OVERLAPPING_CONTACT,
-        AMBIGUOUS_CONTACT
+        AMBIGUOUS_CONTACT,
+        SLEEVE_NOT_ADVANCED,
+        ARMHOLE_NOT_ADVANCED,
+        PROGRESS_MEASUREMENT_FAILED
     }
 
     data class Request(
@@ -20,7 +23,13 @@ object PatternSleeveWalkingStepResolver {
         val armholePath: List<PatternSegment>,
         val armholeTransform: PatternRigidTransform2D,
         val proposedDeltaRadians: Double,
-        val contactToleranceCm: Double = 1e-7
+        val contactToleranceCm: Double = 1e-7,
+        val sleeveDirection: PatternWalkingArcPositionResolver.Direction =
+            PatternWalkingArcPositionResolver.Direction.FORWARD,
+        val armholeDirection: PatternWalkingArcPositionResolver.Direction =
+            PatternWalkingArcPositionResolver.Direction.FORWARD,
+        val minimumProgressCm: Double = 1e-5,
+        val arcLengthToleranceCm: Double = 1e-6
     )
 
     data class Result(
@@ -28,7 +37,9 @@ object PatternSleeveWalkingStepResolver {
         val contact: PatternWalkingContact? = null,
         val nextState: PatternSleeveWalkingState? = null,
         val contactLocalPoint: PatternPointCm? = null,
-        val contactResult: PatternWalkingContactResult? = null
+        val contactResult: PatternWalkingContactResult? = null,
+        val sleeveProgressCm: Double? = null,
+        val armholeProgressCm: Double? = null
     )
 
     fun resolve(request: Request): Result {
@@ -83,6 +94,40 @@ object PatternSleeveWalkingStepResolver {
         }
 
         val contact = nextContacts.single()
+        val progress = PatternWalkingContactProgressResolver.resolve(
+            PatternWalkingContactProgressResolver.Request(
+                contact = contact,
+                sleeveCapPath = request.sleeveCapPath,
+                armholePath = request.armholePath,
+                sleeveDirection = request.sleeveDirection,
+                armholeDirection = request.armholeDirection,
+                previousSleeveProgressCm = request.state.sleeveProgressCm,
+                previousArmholeProgressCm = request.state.armholeProgressCm,
+                minimumProgressCm = request.minimumProgressCm,
+                absoluteToleranceCm = request.arcLengthToleranceCm
+            )
+        )
+        val progressStatus = when (progress.status) {
+            PatternWalkingContactProgressResolver.Status.ACCEPTED -> null
+            PatternWalkingContactProgressResolver.Status.SLEEVE_NOT_ADVANCED ->
+                Status.SLEEVE_NOT_ADVANCED
+            PatternWalkingContactProgressResolver.Status.ARMHOLE_NOT_ADVANCED ->
+                Status.ARMHOLE_NOT_ADVANCED
+            PatternWalkingContactProgressResolver.Status.MEASUREMENT_FAILED ->
+                Status.PROGRESS_MEASUREMENT_FAILED
+            PatternWalkingContactProgressResolver.Status.INVALID_INPUT ->
+                Status.AMBIGUOUS_CONTACT
+        }
+        if (progressStatus != null) {
+            return Result(
+                status = progressStatus,
+                contact = contact,
+                contactResult = contacts,
+                sleeveProgressCm = progress.sleeveProgressCm,
+                armholeProgressCm = progress.armholeProgressCm
+            )
+        }
+
         val localPoint = rotated.transform.inverse().transformPoint(contact.point)
         if (!localPoint.isFinite()) {
             return Result(Status.AMBIGUOUS_CONTACT, contactResult = contacts)
@@ -94,14 +139,18 @@ object PatternSleeveWalkingStepResolver {
             activePivot = PatternWalkingPivot(localPoint, contact.point),
             stepIndex = request.state.stepIndex + 1,
             accumulatedRotationRadians = rotated.accumulatedRotationRadians,
-            pinToleranceCm = request.state.pinToleranceCm
+            pinToleranceCm = request.state.pinToleranceCm,
+            sleeveProgressCm = progress.sleeveProgressCm!!,
+            armholeProgressCm = progress.armholeProgressCm!!
         )
         return Result(
             status = Status.ACCEPTED,
             contact = contact,
             nextState = nextState,
             contactLocalPoint = localPoint,
-            contactResult = contacts
+            contactResult = contacts,
+            sleeveProgressCm = progress.sleeveProgressCm,
+            armholeProgressCm = progress.armholeProgressCm
         )
     }
 }
