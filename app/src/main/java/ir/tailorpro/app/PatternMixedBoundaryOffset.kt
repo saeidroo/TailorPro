@@ -167,41 +167,16 @@ object PatternMixedBoundaryOffset {
                 return direction
             }
             require(segment is PatternSegment.CubicBezier)
-            val dx = if (atEnd) segment.end.x - segment.control2.x
-                else segment.control1.x - segment.start.x
-            val dy = if (atEnd) segment.end.y - segment.control2.y
-                else segment.control1.y - segment.start.y
-            val scale = 3.0
-            val tangent = V(dx * scale, dy * scale)
-            val speed = tangent.length()
-            require(speed.isFinite() && speed > toleranceCm) {
-                "مشتق منحنی در نقطه اتصال صفر یا نامعتبر است."
-            }
-            val ddx = (if (atEnd) {
-                segment.end.x - 2.0 * segment.control2.x + segment.control1.x
-            } else {
-                segment.start.x - 2.0 * segment.control1.x + segment.control2.x
-            }) * 6.0
-            val ddy = (if (atEnd) {
-                segment.end.y - 2.0 * segment.control2.y + segment.control1.y
-            } else {
-                segment.start.y - 2.0 * segment.control1.y + segment.control2.y
-            }) * 6.0
-            // مشتق نرمال چرخیده‌شده برای مشتق Offset دقیق محاسبه می‌شود.
-            val dot = tangent.x * ddx + tangent.y * ddy
-            val speedCubed = speed * speed * speed
-            val dnx = side * (ddy / speed - tangent.y * dot / speedCubed)
-            val dny = -side * (ddx / speed - tangent.x * dot / speedCubed)
-            val offsetDerivative = V(tangent.x + allowanceCm * dnx,
-                tangent.y + allowanceCm * dny)
-            require(offsetDerivative.length().isFinite() &&
-                offsetDerivative.length() > toleranceCm) {
+            val offsetDerivative = PatternCubicOffsetSampler.offsetDerivativeAt(
+                segment, allowanceCm, side, if (atEnd) 1.0 else 0.0
+            )
+            val direction = V(offsetDerivative.first, offsetDerivative.second)
+            require(direction.length().isFinite() && direction.length() > toleranceCm) {
                 "مشتق مسیر Offset منحنی در نقطه اتصال صفر یا نامعتبر است."
             }
-            // در این API فقط جهت مماس لازم است؛ n محاسبه‌شده برای شفافیت
-            // رابطه مشتق Offset نگه داشته می‌شود و در مقدار مشتق وارد شده است.
-            return offsetDerivative
+            return direction
         }
+
         val joins = ArrayList<List<PatternPointCm>>(segments.size)
         for (i in segments.indices) {
             val next = (i + 1) % segments.size
