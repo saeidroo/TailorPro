@@ -2013,6 +2013,59 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun reverseBoundaryOwnershipFollowsReversedMultiSegmentSourceOrder() {
+        val base = boundaryChainTestPiece()
+        val leftMiddle = PatternPointCm(0.0, 5.0)
+        val topMiddle = PatternPointCm(5.0, 10.0)
+        val piece = base.copy(
+            edges = listOf(
+                base.edges[0],
+                base.edges[1],
+                PatternEdge("top", listOf(
+                    PatternSegment.Line(PatternPointCm(10.0, 10.0), topMiddle),
+                    PatternSegment.Line(topMiddle, PatternPointCm(0.0, 10.0))
+                )),
+                PatternEdge("left", listOf(
+                    PatternSegment.Line(PatternPointCm(0.0, 10.0), leftMiddle),
+                    PatternSegment.Line(leftMiddle, PatternPointCm(0.0, 0.0))
+                ))
+            ),
+            darts = listOf(base.darts.single().copy(
+                legStart = PatternPointCm(2.0, 10.0),
+                legEnd = PatternPointCm(2.0, 0.0)
+            ))
+        )
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            PatternEdgeAnchor("top", 1, 0.6),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.REVERSE),
+                PatternBoundaryTraversal("left", PatternBoundaryTraversalDirection.REVERSE),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.REVERSE)
+            )
+        )
+
+        val moving = PatternBoundaryChainGeometryExtractor.extract(piece, "chain-dart", chain)
+
+        assertEquals(
+            listOf(
+                "bottom" to 0,
+                "left" to 1,
+                "left" to 0,
+                "top" to 1
+            ),
+            moving.ownership.map { it.sourceEdgeId to it.sourceSegmentIndex }
+        )
+        assertEquals(0.0, moving.ownership[0].sourceTStart, 1e-9)
+        assertEquals(0.2, moving.ownership[0].sourceTEnd, 1e-9)
+        assertEquals(0.6, moving.ownership.last().sourceTStart, 1e-9)
+        assertEquals(1.0, moving.ownership.last().sourceTEnd, 1e-9)
+        assertTrue(moving.ownership.all {
+            it.traversalDirection == PatternBoundaryTraversalDirection.REVERSE
+        })
+    }
+
+    @Test
     fun boundaryChainPartitionComplementsSameEdgeDirectIntervalWithContourWrap() {
         val base = boundaryChainTestPiece()
         val piece = base.copy(darts = listOf(base.darts.single().copy(
