@@ -505,7 +505,8 @@ object PatternDraftingEngine {
                 dartApex,
                 dartLegStart,
                 dartLegEnd,
-                attachmentLineId = "$id-waistline",
+                // Front F/R do not yet share a proven attachment line; do not publish a false anchor.
+                attachmentLineId = if (front) null else "$id-waistline",
                 // آرمسترانگ: اضافه پنس کمر به سمت مرکز جلو/پشت خوابانده می‌شود.
                 // شکل نهایی درز با کاپ‌کردن الگو و ردیابی خط درز تعیین می‌شود.
                 foldDirection = PatternDartFoldDirection.TOWARD_CENTERLINE,
