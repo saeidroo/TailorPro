@@ -93,6 +93,76 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun seamPathResolverRejectsUnknownPieceAndUnknownEdge() {
+        val document = rectangleDocument()
+        val missingPiece = PatternSeamPath(
+            listOf(PatternSeamEdgeRef("missing-piece", "edge-1"))
+        )
+        val missingEdge = PatternSeamPath(
+            listOf(PatternSeamEdgeRef("front", "missing-edge"))
+        )
+        val transforms = mapOf("front" to PatternRigidTransform2D())
+
+        assertTrue(runCatching {
+            PatternSeamPathResolver.resolve(document, missingPiece, transforms)
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternSeamPathResolver.resolve(document, missingEdge, transforms)
+        }.isFailure)
+    }
+
+    @Test
+    fun seamPathResolverReversesCubicBezierControlPointsAndEndpoints() {
+        val document = rectangleDocument().let { source ->
+            val piece = source.pieces.single()
+            val changed = piece.edges.map { edge ->
+                if (edge.id == "edge-1") edge.copy(segments = listOf(
+                    PatternSegment.CubicBezier(
+                        PatternPointCm(0.0, 0.0),
+                        PatternPointCm(20.0, 10.0),
+                        PatternPointCm(80.0, 10.0),
+                        PatternPointCm(100.0, 0.0)
+                    )
+                )) else edge
+            }
+            source.copy(pieces = listOf(piece.copy(edges = changed)))
+        }
+        val resolved = PatternSeamPathResolver.resolve(
+            document,
+            PatternSeamPath(listOf(PatternSeamEdgeRef("front", "edge-1", reversed = true))),
+            mapOf("front" to PatternRigidTransform2D())
+        )
+        val curve = resolved.segments.single() as PatternSegment.CubicBezier
+
+        assertEquals(PatternPointCm(100.0, 0.0), curve.start)
+        assertEquals(PatternPointCm(80.0, 10.0), curve.control1)
+        assertEquals(PatternPointCm(20.0, 10.0), curve.control2)
+        assertEquals(PatternPointCm(0.0, 0.0), curve.end)
+    }
+
+    @Test
+    fun seamPathResolverRejectsDiscontinuousSegmentsInsideReversedEdge() {
+        val document = rectangleDocument().let { source ->
+            val piece = source.pieces.single()
+            val changed = piece.edges.map { edge ->
+                if (edge.id == "edge-1") edge.copy(segments = listOf(
+                    PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(40.0, 0.0)),
+                    PatternSegment.Line(PatternPointCm(41.0, 0.0), PatternPointCm(100.0, 0.0))
+                )) else edge
+            }
+            source.copy(pieces = listOf(piece.copy(edges = changed)))
+        }
+
+        assertTrue(runCatching {
+            PatternSeamPathResolver.resolve(
+                document,
+                PatternSeamPath(listOf(PatternSeamEdgeRef("front", "edge-1", reversed = true))),
+                mapOf("front" to PatternRigidTransform2D())
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun closedRectangleWithCentimetreGeometryIsValid() {
         assertTrue(rectangleDocument().validate().toString(), rectangleDocument().validate().isEmpty())
     }
