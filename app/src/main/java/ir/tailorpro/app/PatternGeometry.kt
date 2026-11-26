@@ -1880,3 +1880,139 @@ object PatternDartClosurePreflight {
         return PatternDartClosurePreflightResult(topology, interval, emptyList())
     }
 }
+
+
+/** جهت پیمایش یک لبه در contour؛ مستقل از جهت تا یا مقدار اضافه پنس است. */
+enum class PatternBoundaryTraversalDirection { FORWARD, REVERSE }
+
+data class PatternBoundaryTraversal(
+    val edgeId: String,
+    val direction: PatternBoundaryTraversalDirection
+)
+
+/** انتخاب صریح مسیر متحرک از anchor ساق متحرک تا anchor ساق ثابت. */
+data class PatternDartMovingBoundaryChain(
+    val movingAnchor: PatternEdgeAnchor,
+    val fixedAnchor: PatternEdgeAnchor,
+    val traversals: List<PatternBoundaryTraversal>
+)
+
+enum class PatternBoundaryChainFailure {
+    INVALID_BOUNDARY, INVALID_ANCHOR, ANCHOR_EDGE_MISMATCH, EMPTY_CHAIN,
+    MIXED_TRAVERSAL_DIRECTION, DISCONNECTED_CHAIN, DUPLICATE_EDGE,
+    INVALID_SAME_EDGE_ROUTE, DART_LEG_MISMATCH
+}
+
+data class PatternBoundaryChainResolution(
+    val chain: PatternDartMovingBoundaryChain?,
+    val failure: PatternBoundaryChainFailure?,
+    val message: String?
+) {
+    val isValid: Boolean get() = chain != null && failure == null
+}
+
+/**
+ * مسیر مرزی را بدون حدس‌زدن جهت یا سمت متحرک اعتبارسنجی می‌کند.
+ * ترتیب piece.edges مرجع contour است؛ هیچ هندسه یا metadata تغییر نمی‌کند.
+ */
+object PatternDartMovingBoundaryChainResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        dartId: String,
+        chain: PatternDartMovingBoundaryChain,
+        toleranceCm: Double = TailorPatternDocument.DEFAULT_GEOMETRY_TOLERANCE_CM
+    ): PatternBoundaryChainResolution {
+        fun fail(reason: PatternBoundaryChainFailure, message: String) =
+            PatternBoundaryChainResolution(null, reason, message)
+
+        val topology = runCatching {
+            PatternBoundaryTopologyAnalyzer.analyze(piece.edges, toleranceCm)
+        }.getOrElse {
+            return fail(PatternBoundaryChainFailure.INVALID_BOUNDARY,
+                it.message ?: "تحلیل مرز قطعه ناموفق بود.")
+        }
+        if (!topology.isValid) return fail(
+            PatternBoundaryChainFailure.INVALID_BOUNDARY, topology.errors.joinToString("؛ ")
+        )
+        if (chain.traversals.isEmpty()) return fail(
+            PatternBoundaryChainFailure.EMPTY_CHAIN, "زنجیره مرزی متحرک نباید خالی باشد."
+        )
+        if (chain.movingAnchor.edgeId != chain.traversals.first().edgeId ||
+            chain.fixedAnchor.edgeId != chain.traversals.last().edgeId) return fail(
+            PatternBoundaryChainFailure.ANCHOR_EDGE_MISMATCH,
+            "لبه anchorهای ابتدا و انتها باید با اولین و آخرین لبه زنجیره یکسان باشند."
+        )
+
+        fun validAnchor(anchor: PatternEdgeAnchor): Boolean {
+            val edge = piece.edges.singleOrNull { it.id == anchor.edgeId } ?: return false
+            return anchor.segmentIndex in edge.segments.indices &&
+                anchor.t.isFinite() && anchor.t > 0.0 && anchor.t < 1.0
+        }
+        if (!validAnchor(chain.movingAnchor) || !validAnchor(chain.fixedAnchor)) return fail(
+            PatternBoundaryChainFailure.INVALID_ANCHOR,
+            "یکی از anchorها خارج از محدوده معتبر لبه یا پارامتر است."
+        )
+
+        val directions = chain.traversals.map { it.direction }.distinct()
+        if (directions.size != 1) return fail(
+            PatternBoundaryChainFailure.MIXED_TRAVERSAL_DIRECTION,
+            "جهت پیمایش در تمام اعضای یک زنجیره باید یکسان باشد."
+        )
+        val edgeIndices = piece.edges.mapIndexed { index, edge -> edge.id to index }.toMap()
+        val indices = chain.traversals.map { traversal ->
+            edgeIndices[traversal.edgeId] ?: return fail(
+                PatternBoundaryChainFailure.DISCONNECTED_CHAIN,
+                "یکی از لبه‌های زنجیره در مرز قطعه وجود ندارد."
+            )
+        }
+        val direction = directions.single()
+        for (i in 0 until indices.lastIndex) {
+            val expected = when (direction) {
+                PatternBoundaryTraversalDirection.FORWARD -> (indices[i] + 1) % piece.edges.size
+                PatternBoundaryTraversalDirection.REVERSE -> (indices[i] - 1 + piece.edges.size) % piece.edges.size
+            }
+            if (indices[i + 1] != expected) return fail(
+                PatternBoundaryChainFailure.DISCONNECTED_CHAIN,
+                "لبه‌های زنجیره در ترتیب و جهت انتخاب‌شده مجاور نیستند."
+            )
+        }
+
+        val sameEdge = chain.traversals.first().edgeId == chain.traversals.last().edgeId
+        if (sameEdge && chain.traversals.size == 1) {
+            val a = chain.movingAnchor
+            val b = chain.fixedAnchor
+            val cmp = if (a.segmentIndex != b.segmentIndex)
+                a.segmentIndex.compareTo(b.segmentIndex) else a.t.compareTo(b.t)
+            val ordered = when (direction) {
+                PatternBoundaryTraversalDirection.FORWARD -> cmp < 0
+                PatternBoundaryTraversalDirection.REVERSE -> cmp > 0
+            }
+            if (!ordered) return fail(
+                PatternBoundaryChainFailure.INVALID_SAME_EDGE_ROUTE,
+                "ترتیب anchorها با مسیر مستقیم و جهت انتخاب‌شده سازگار نیست."
+            )
+        } else if (sameEdge) {
+            val fullWrap = chain.traversals.size == piece.edges.size + 1 &&
+                indices.first() == indices.last() &&
+                indices.dropLast(1).distinct().size == piece.edges.size
+            if (!fullWrap) return fail(
+                PatternBoundaryChainFailure.INVALID_SAME_EDGE_ROUTE,
+                "مسیر دور contour باید تمام لبه‌ها را دقیقاً یک‌بار طی کند و به لبه آغازین بازگردد."
+            )
+        } else if (indices.distinct().size != indices.size) return fail(
+            PatternBoundaryChainFailure.DUPLICATE_EDGE,
+            "تکرار لبه در میانه زنجیره مرزی مجاز نیست."
+        )
+
+        val legCheck = runCatching {
+            PatternDartBoundaryAnchorResolver.resolve(
+                piece, dartId, chain.movingAnchor, chain.fixedAnchor, toleranceCm
+            )
+        }
+        if (legCheck.isFailure) return fail(
+            PatternBoundaryChainFailure.DART_LEG_MISMATCH,
+            legCheck.exceptionOrNull()?.message ?: "anchorها با ساق‌های پنس تطبیق ندارند."
+        )
+        return PatternBoundaryChainResolution(chain, null, null)
+    }
+}
