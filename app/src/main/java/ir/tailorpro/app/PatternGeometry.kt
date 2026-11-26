@@ -625,6 +625,150 @@ object PatternNotchSourceLocator {
     }
 }
 
+/** مالکیت توپولوژیک Notch پس از تقسیم یک edge. */
+sealed interface PatternNotchOwnership {
+    /** Notch روی یک segment از یکی از edgeهای خروجی قرار دارد. */
+    data class OnEdge(
+        val edgeId: String,
+        val segmentIndex: Int,
+        val t: Double
+    ) : PatternNotchOwnership {
+        init {
+            require(edgeId.isNotBlank())
+            require(segmentIndex >= 0)
+            require(t.isFinite() && t in 0.0..1.0)
+        }
+    }
+
+    /** Notch دقیقاً روی رأس ایجادشده از split قرار دارد. */
+    data class OnSplitVertex(
+        val sourceEdgeId: String,
+        val sourceSegmentIndex: Int,
+        val sourceT: Double,
+        val previousEdgeId: String,
+        val nextEdgeId: String
+    ) : PatternNotchOwnership {
+        init {
+            require(sourceEdgeId.isNotBlank() && previousEdgeId.isNotBlank() && nextEdgeId.isNotBlank())
+            require(sourceSegmentIndex >= 0)
+            require(sourceT.isFinite() && sourceT > 0.0 && sourceT < 1.0)
+            require(previousEdgeId != nextEdgeId)
+        }
+    }
+}
+
+/**
+ * انتقال مالکیت پارامتریک Notch از edge منبع به یکی از سه edge حاصل از splitBetween.
+ * نگاشت پارامترها از روابط دقیق De Casteljau به دست می‌آید؛ هیچ projection یا snapping انجام نمی‌شود.
+ *
+ * موقعیت دقیقاً برابر anchor برش به OnSplitVertex تبدیل می‌شود. اگر موقعیت در فاصله
+ * عددی بسیار کوچک از anchor باشد اما برابر نباشد، عملیات رد می‌شود تا مالکیت حدس زده نشود.
+ */
+object PatternNotchSplitOwnershipResolver {
+    fun resolve(
+        location: PatternNotchSourceLocation,
+        first: PatternEdgeAnchor,
+        second: PatternEdgeAnchor,
+        split: PatternEdgeIntervalSplit,
+        ambiguityToleranceT: Double = 1e-12
+    ): PatternNotchOwnership {
+        require(location.edgeId == first.edgeId && first.edgeId == second.edgeId) {
+            "موقعیت Notch و هر دو anchor باید به edge منبع یکسان تعلق داشته باشند."
+        }
+        require(first.segmentIndex >= 0 && second.segmentIndex >= 0)
+        require(first.t.isFinite() && second.t.isFinite() &&
+            first.t > 0.0 && first.t < 1.0 && second.t > 0.0 && second.t < 1.0)
+        require(first.segmentIndex < second.segmentIndex ||
+            (first.segmentIndex == second.segmentIndex && first.t < second.t)) {
+            "دو anchor برش باید در ترتیب صعودی edge باشند."
+        }
+        require(location.segmentIndex >= 0 && location.t.isFinite() && location.t in 0.0..1.0)
+        require(ambiguityToleranceT.isFinite() && ambiguityToleranceT >= 0.0)
+        require(split.before.id != split.interval.id &&
+            split.before.id != split.after.id && split.interval.id != split.after.id)
+
+        val index = location.segmentIndex
+        val t = location.t
+
+        fun rejectNear(anchorT: Double) {
+            require(t == anchorT || kotlin.math.abs(t - anchorT) > ambiguityToleranceT) {
+                "موقعیت Notch به محل برش بسیار نزدیک است؛ مالکیت بدون ابهام قابل تعیین نیست."
+            }
+        }
+        if (index == first.segmentIndex) {
+            rejectNear(first.t)
+            if (t == first.t) {
+                return PatternNotchOwnership.OnSplitVertex(
+                    location.edgeId, index, first.t, split.before.id, split.interval.id
+                )
+            }
+        }
+        if (index == second.segmentIndex) {
+            rejectNear(second.t)
+            if (t == second.t) {
+                return PatternNotchOwnership.OnSplitVertex(
+                    location.edgeId, index, second.t, split.interval.id, split.after.id
+                )
+            }
+        }
+
+        return when {
+            index < first.segmentIndex -> PatternNotchOwnership.OnEdge(
+                split.before.id, index, t
+            )
+            index == first.segmentIndex && t < first.t -> PatternNotchOwnership.OnEdge(
+                split.before.id, index, t / first.t
+            )
+            index > first.segmentIndex && index < second.segmentIndex ->
+                PatternNotchOwnership.OnEdge(
+                    split.interval.id, index - first.segmentIndex,
+                    if (index == first.segmentIndex + 1 && first.segmentIndex != second.segmentIndex)
+                        t else t
+                )
+            index == first.segmentIndex && t > first.t &&
+                first.segmentIndex == second.segmentIndex ->
+                PatternNotchOwnership.OnEdge(
+                    split.interval.id, 0, (t - first.t) / (second.t - first.t)
+                )
+            index == first.segmentIndex && t > first.t ->
+                PatternNotchOwnership.OnEdge(
+                    split.interval.id, 0, (t - first.t) / (1.0 - first.t)
+                )
+            index == second.segmentIndex && t < second.t ->
+                PatternNotchOwnership.OnEdge(
+                    split.interval.id, second.segmentIndex - first.segmentIndex,
+                    t / second.t
+                )
+            index == second.segmentIndex && t > second.t ->
+                PatternNotchOwnership.OnEdge(
+                    split.after.id, 0, (t - second.t) / (1.0 - second.t)
+                )
+            index > second.segmentIndex ->
+                PatternNotchOwnership.OnEdge(
+                    split.after.id, index - second.segmentIndex, t
+                )
+            else -> throw IllegalArgumentException(
+                "موقعیت Notch خارج از بازه‌های قابل نگاشت این split است."
+            )
+        }.also { ownership ->
+            val expectedEdge = when (ownership) {
+                is PatternNotchOwnership.OnEdge -> when (ownership.edgeId) {
+                    split.before.id -> split.before
+                    split.interval.id -> split.interval
+                    split.after.id -> split.after
+                    else -> error("شناسه edge خروجی ناشناخته است.")
+                }
+                is PatternNotchOwnership.OnSplitVertex -> null
+            }
+            if (ownership is PatternNotchOwnership.OnEdge) {
+                require(ownership.segmentIndex in expectedEdge!!.segments.indices) {
+                    "نگاشت مالکیت به segment خروجی معتبر نیست."
+                }
+            }
+        }
+    }
+}
+
 data class PatternEdge(
     val id: String,
     val segments: List<PatternSegment>,
