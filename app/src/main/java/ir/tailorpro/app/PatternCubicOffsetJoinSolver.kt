@@ -1,6 +1,7 @@
 package ir.tailorpro.app
 
 import kotlin.math.abs
+import kotlin.math.round
 
 /**
  * حل‌گر عددی تقاطع دو منحنی Offset مکعبی در بازه پارامتری محدود.
@@ -65,7 +66,8 @@ internal object PatternCubicOffsetJoinSolver {
         }
         return candidates.distinctBy { Pair(it.firstT, it.secondT) }.minWithOrNull(
             compareBy<Intersection> {
-                abs(it.firstT - initialFirstT) + abs(it.secondT - initialSecondT)
+                round((abs(it.firstT - initialFirstT) +
+                    abs(it.secondT - initialSecondT)) * 1e8).toLong()
             }.thenByDescending { it.firstT }
                 .thenBy { it.secondT }
                 .thenBy { it.residualCm }
