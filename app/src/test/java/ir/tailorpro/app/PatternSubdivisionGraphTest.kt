@@ -139,6 +139,63 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun buildsClosedContourFromPieceWithoutPromotingInternalGuidesToCuts() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val p2 = PatternPointCm(10.0, 10.0)
+        val p3 = PatternPointCm(0.0, 10.0)
+        val piece = PatternPieceGeometry(
+            id = "back-block",
+            title = "Back block",
+            edges = listOf(
+                PatternEdge("top", listOf(PatternSegment.Line(p0, p1))),
+                PatternEdge("right", listOf(PatternSegment.Line(p1, p2))),
+                PatternEdge("bottom", listOf(PatternSegment.Line(p2, p3))),
+                PatternEdge("left", listOf(PatternSegment.Line(p3, p0)))
+            ),
+            internalLines = listOf(
+                PatternInternalLine("waistline-guide", listOf(
+                    PatternPointCm(0.0, 8.0), PatternPointCm(10.0, 8.0)
+                ))
+            ),
+            label = PatternLabel("Back")
+        )
+
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(piece)
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertTrue(result.errors.joinToString(), result.isValid)
+        assertTrue(graph.vertices.size == 4)
+        assertTrue(graph.edges.size == 4)
+        assertTrue(graph.faces.size == 1)
+        assertTrue(graph.edges.all { it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE })
+        assertTrue(graph.edges.none { it.source.sourceId == "waistline-guide" })
+    }
+
+    @Test
+    fun rejectsOpenPieceContourInsteadOfSnappingItsEndpoints() {
+        val p0 = PatternPointCm(0.0, 0.0)
+        val p1 = PatternPointCm(10.0, 0.0)
+        val p2 = PatternPointCm(10.0, 10.0)
+        val p3 = PatternPointCm(0.0, 10.0)
+        val piece = PatternPieceGeometry(
+            id = "open-block",
+            title = "Open block",
+            edges = listOf(
+                PatternEdge("top", listOf(PatternSegment.Line(p0, p1))),
+                PatternEdge("right", listOf(PatternSegment.Line(p1, p2))),
+                PatternEdge("bottom", listOf(PatternSegment.Line(p2, p3)))
+            ),
+            label = PatternLabel("Open")
+        )
+
+        val error = runCatching {
+            PatternSubdivisionGraphFactory.fromPieceContour(piece)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("بسته نیست") == true)
+    }
+
+    @Test
     fun rejectsZeroAreaFace() {
         val graph = squareGraph()
         val vertices = graph.vertices.mapIndexed { index, vertex ->
