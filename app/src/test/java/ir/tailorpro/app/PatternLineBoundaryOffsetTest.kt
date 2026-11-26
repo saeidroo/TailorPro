@@ -61,6 +61,16 @@ class PatternLineBoundaryOffsetTest {
     }
 
     @Test
+    fun rejectsSelfIntersectingInputEvenWhenItsSignedAreaIsNonZero() {
+        val input = piece(listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(4.0, 4.0),
+            PatternPointCm(0.0, 4.0), PatternPointCm(4.0, 0.0),
+            PatternPointCm(5.0, -2.0)
+        ))
+        assertTrue(runCatching { PatternLineBoundaryOffset.offset(input, 0.5) }.isFailure)
+    }
+
+    @Test
     fun rejectsSelfIntersectingOffset() {
         // A narrow concave neck collapses when expanded outwards.
         val input = piece(listOf(
