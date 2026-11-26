@@ -81,7 +81,7 @@ class PatternSleeveWalkingSequenceResolverTest {
             PatternSleeveWalkingSequenceResolver.Request(front, back) { _, _, _ -> stale }
         )
 
-        assertEquals(PatternSleeveWalkingSequenceResolver.Status.STEP_LIMIT_REACHED, result.status)
+        assertEquals(PatternSleeveWalkingSequenceResolver.Status.INVALID_INPUT, result.status)
         assertEquals(1, result.completedSteps.size)
         assertEquals(1, result.frontState.stepIndex)
         assertEquals(1, result.backState.stepIndex)
