@@ -1946,4 +1946,100 @@ class PatternGeometryTest {
         assertEquals(lastPoint, extracted.end)
     }
 
+
+    @Test
+    fun boundaryChainPartitionProducesComplementaryForwardPaths() {
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(2.0, 10.0), legEnd = PatternPointCm(8.0, 0.0)
+        )))
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("top", 0, 0.8),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+
+        val partition = PatternBoundaryChainGeometryExtractor.partition(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(8.0, 0.0), partition.moving.start)
+        assertEquals(PatternPointCm(2.0, 10.0), partition.moving.end)
+        assertEquals(PatternPointCm(2.0, 10.0), partition.fixed.start)
+        assertEquals(PatternPointCm(8.0, 0.0), partition.fixed.end)
+        assertEquals(listOf("bottom", "right", "top"), partition.movingSourceEdgeIds)
+        assertEquals(listOf("top", "left", "bottom"), partition.fixedSourceEdgeIds)
+        assertEquals(PatternPointCm(0.0, 0.0), partition.fixed.segments[1].end)
+    }
+
+    @Test
+    fun boundaryChainPartitionProducesComplementaryReversePaths() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            PatternEdgeAnchor("left", 0, 0.2),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.REVERSE),
+                PatternBoundaryTraversal("left", PatternBoundaryTraversalDirection.REVERSE)
+            )
+        )
+
+        val partition = PatternBoundaryChainGeometryExtractor.partition(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(2.0, 0.0), partition.moving.start)
+        assertEquals(PatternPointCm(0.0, 8.0), partition.moving.end)
+        assertEquals(PatternPointCm(0.0, 8.0), partition.fixed.start)
+        assertEquals(PatternPointCm(2.0, 0.0), partition.fixed.end)
+        assertEquals(listOf("left", "top", "right", "bottom"), partition.fixedSourceEdgeIds)
+    }
+
+    @Test
+    fun boundaryChainPartitionComplementsSameEdgeDirectIntervalWithContourWrap() {
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(8.0, 0.0), legEnd = PatternPointCm(2.0, 0.0)
+        )))
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            listOf(PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD))
+        )
+
+        val partition = PatternBoundaryChainGeometryExtractor.partition(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(2.0, 0.0), partition.moving.start)
+        assertEquals(PatternPointCm(8.0, 0.0), partition.moving.end)
+        assertEquals(PatternPointCm(8.0, 0.0), partition.fixed.start)
+        assertEquals(PatternPointCm(2.0, 0.0), partition.fixed.end)
+        assertEquals(listOf("bottom", "right", "top", "left", "bottom"), partition.fixedSourceEdgeIds)
+        assertEquals(5, partition.fixed.segments.size)
+    }
+
+    @Test
+    fun boundaryChainPartitionComplementsSameEdgeFullContourWrapWithDirectInterval() {
+        val piece = boundaryChainTestPiece()
+        val chain = PatternDartMovingBoundaryChain(
+            PatternEdgeAnchor("bottom", 0, 0.8),
+            PatternEdgeAnchor("bottom", 0, 0.2),
+            listOf(
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("right", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("top", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("left", PatternBoundaryTraversalDirection.FORWARD),
+                PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.FORWARD)
+            )
+        )
+
+        val partition = PatternBoundaryChainGeometryExtractor.partition(piece, "chain-dart", chain)
+
+        assertEquals(PatternPointCm(8.0, 0.0), partition.moving.start)
+        assertEquals(PatternPointCm(2.0, 0.0), partition.moving.end)
+        assertEquals(PatternPointCm(2.0, 0.0), partition.fixed.start)
+        assertEquals(PatternPointCm(8.0, 0.0), partition.fixed.end)
+        assertEquals(listOf("bottom"), partition.fixedSourceEdgeIds)
+        assertEquals(1, partition.fixed.segments.size)
+    }
+
 }
