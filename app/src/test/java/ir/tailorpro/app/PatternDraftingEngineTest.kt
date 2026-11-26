@@ -2374,6 +2374,73 @@ class PatternDraftingEngineTest {
 
 
     @Test
+    fun internalCurvedPathsResolveEachDartLegAgainstItsOwnIndependentPath() {
+        val firstCurve = PatternSegment.CubicBezier(
+            start = PatternPointCm(0.0, 0.0),
+            control1 = PatternPointCm(3.0, -1.0),
+            control2 = PatternPointCm(7.0, -1.0),
+            end = PatternPointCm(10.0, 0.0)
+        )
+        val secondCurve = PatternSegment.CubicBezier(
+            start = PatternPointCm(0.0, 10.0),
+            control1 = PatternPointCm(3.0, 11.0),
+            control2 = PatternPointCm(7.0, 11.0),
+            end = PatternPointCm(10.0, 10.0)
+        )
+        val firstPoint = PatternSegmentOperations.splitAt(firstCurve, 0.5).splitPoint
+        val secondPoint = PatternSegmentOperations.splitAt(secondCurve, 0.5).splitPoint
+        val dart = PatternDart(
+            id = "front-waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = firstPoint,
+            legEnd = secondPoint
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "پیش",
+            edges = emptyList(),
+            darts = listOf(dart),
+            label = PatternLabel("آزمون"),
+            internalPaths = listOf(
+                PatternInternalPath("waist-left-curve", listOf(firstCurve)),
+                PatternInternalPath("waist-right-curve", listOf(secondCurve))
+            )
+        )
+
+        val resolved = PatternDartInternalPathAnchorResolver.resolve(
+            piece = piece,
+            dartId = dart.id,
+            legStart = PatternInternalPathAnchor("waist-left-curve", 0, 0.5),
+            legEnd = PatternInternalPathAnchor("waist-right-curve", 0, 0.5),
+            toleranceCm = 1e-9
+        )
+
+        assertEquals("waist-left-curve", resolved.legStart.pathId)
+        assertEquals("waist-right-curve", resolved.legEnd.pathId)
+        assertEquals(firstPoint.x, resolved.legStartPoint.x, 1e-12)
+        assertEquals(firstPoint.y, resolved.legStartPoint.y, 1e-12)
+        assertEquals(secondPoint.x, resolved.legEndPoint.x, 1e-12)
+        assertEquals(secondPoint.y, resolved.legEndPoint.y, 1e-12)
+
+        assertTrue(runCatching {
+            PatternDartInternalPathAnchorResolver.resolve(
+                piece = piece,
+                dartId = dart.id,
+                legStart = PatternInternalPathAnchor("waist-left-curve", 0, 0.0),
+                legEnd = PatternInternalPathAnchor("waist-right-curve", 0, 0.5)
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternDartInternalPathAnchorResolver.resolve(
+                piece = piece,
+                dartId = dart.id,
+                legStart = PatternInternalPathAnchor("missing-path", 0, 0.5),
+                legEnd = PatternInternalPathAnchor("waist-right-curve", 0, 0.5)
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun realBackDraftWaistDartLegsResolveToExplicitInternalLineAnchorsForAllModels() {
         listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
