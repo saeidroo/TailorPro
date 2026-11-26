@@ -1216,7 +1216,7 @@ class PatternMixedBoundaryOffsetTest {
 
     @Test
     fun cubicOffsetPointAndDerivativeAreScaleInvariant() {
-        listOf(1e-100, 1.0, 1e100).forEach { scale ->
+        fun evaluate(scale: Double): Pair<PatternPointCm, Pair<Double, Double>> {
             val curve = PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 0.0),
                 PatternPointCm(scale / 3.0, 0.0),
@@ -1231,6 +1231,18 @@ class PatternMixedBoundaryOffsetTest {
             )
             assertTrue(point.isFinite())
             assertTrue(derivative.first.isFinite() && derivative.second.isFinite())
+            return point to derivative
+        }
+
+        val reference = evaluate(1.0)
+        listOf(1e-100, 1.0, 1e100).forEach { scale ->
+            val actual = evaluate(scale)
+            // Compare dimensionless coordinates and derivatives, not merely
+            // finiteness: a scale-dependent geometric error must fail here.
+            assertEquals(reference.first.x, actual.first.x / scale, 1e-10)
+            assertEquals(reference.first.y, actual.first.y / scale, 1e-10)
+            assertEquals(reference.second.first, actual.second.first / scale, 1e-10)
+            assertEquals(reference.second.second, actual.second.second / scale, 1e-10)
         }
     }
 
