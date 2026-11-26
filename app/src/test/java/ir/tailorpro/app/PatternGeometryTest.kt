@@ -413,6 +413,43 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun emptyBatchStillRejectsAnchorsThatDoNotBelongToSourceEdge() {
+        val source = PatternEdge(
+            "empty-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val piece = PatternPieceGeometry(
+            id = "empty-piece",
+            title = "قطعه بدون علامت",
+            edges = listOf(source),
+            notches = emptyList(),
+            label = PatternLabel("قطعه")
+        )
+        val unrelatedFirst = PatternEdgeAnchor("other-edge", 0, 0.2)
+        val unrelatedSecond = PatternEdgeAnchor("other-edge", 0, 0.8)
+        val forgedSplit = PatternEdgeIntervalOperations.splitBetween(
+            PatternEdge(
+                "other-edge",
+                listOf(PatternSegment.Line(
+                    PatternPointCm(0.0, 10.0), PatternPointCm(100.0, 10.0)
+                ))
+            ),
+            unrelatedFirst, unrelatedSecond, "pre", "mid", "post"
+        )
+        var rejected = false
+        try {
+            PatternNotchBatchOwnershipResolver.resolve(
+                piece, "empty-source", unrelatedFirst, unrelatedSecond, forgedSplit
+            )
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+    }
+
+    @Test
     fun seamPathResolverAppliesReverseDirectionAndExplicitRigidTransform() {
         val document = rectangleDocument()
         val path = PatternSeamPath(
