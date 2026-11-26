@@ -225,21 +225,35 @@ object PatternMixedBoundaryOffset {
                 // یک نقطه مشترک برای حذف شکاف/وتر اتصال انتخاب می‌شود؛
                 // اختلاف آن با انتهای منحنی دوم قبلاً با تلرانس کنترل شده است.
                 val sharedJoin = firstExact
-                val firstPrefix = aPath.zip(offsetParameters[i])
+                // Keep each adaptive point paired with its original curve parameter.
+                // A previous join may already have trimmed either end of these paths;
+                // filtering against the original, untrimmed parameter list silently
+                // misaligns points and parameters at a second cubic-cubic join.
+                require(aPath.size == offsetParameters[i].size &&
+                    bPath.size == offsetParameters[next].size
+                ) {
+                    "هم‌ترازی نقاط نمونه‌برداری‌شده و پارامترهای منحنی از بین رفته است."
+                }
+                val firstRetained = aPath.zip(offsetParameters[i])
                     .filter { it.second < intersection.firstT }
-                    .map { it.first }
-                    .toMutableList()
-                val secondSuffix = bPath.zip(offsetParameters[next])
+                val secondRetained = bPath.zip(offsetParameters[next])
                     .filter { it.second > intersection.secondT }
-                    .map { it.first }
-                    .toMutableList()
+                val firstPrefix = firstRetained.map { it.first }.toMutableList()
+                val secondSuffix = secondRetained.map { it.first }.toMutableList()
                 firstPrefix += sharedJoin
                 secondSuffix.add(0, sharedJoin)
                 require(firstPrefix.size >= 2 && secondSuffix.size >= 2) {
                     "تقاطع دو Offset به‌اندازه کافی از ابتدا و انتهای منحنی فاصله ندارد؛ برش ایمن نیست."
                 }
                 offsetPaths[i] = firstPrefix
+                offsetParameters[i] = firstRetained.map { it.second } + intersection.firstT
                 offsetPaths[next] = secondSuffix
+                offsetParameters[next] = listOf(intersection.secondT) + secondRetained.map { it.second }
+                require(offsetPaths[i].size == offsetParameters[i].size &&
+                    offsetPaths[next].size == offsetParameters[next].size
+                ) {
+                    "برش Offset، هم‌ترازی نقاط و پارامترها را حفظ نکرد."
+                }
                 joins += listOf(sharedJoin)
                 continue
             }
