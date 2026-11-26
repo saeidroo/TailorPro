@@ -1944,6 +1944,15 @@ class PatternGeometryTest {
         assertEquals(listOf(expected), extracted.segments)
         assertEquals(firstPoint, extracted.start)
         assertEquals(lastPoint, extracted.end)
+        assertEquals(
+            listOf(
+                PatternBoundarySegmentOwnership(
+                    "bottom", 0, 0.25, 0.75,
+                    PatternBoundaryTraversalDirection.FORWARD
+                )
+            ),
+            extracted.ownership
+        )
     }
 
 
@@ -1993,6 +2002,14 @@ class PatternGeometryTest {
         assertEquals(PatternPointCm(0.0, 8.0), partition.fixed.start)
         assertEquals(PatternPointCm(2.0, 0.0), partition.fixed.end)
         assertEquals(listOf("left", "top", "right", "bottom"), partition.fixedSourceEdgeIds)
+        assertEquals(
+            listOf("left", "top", "right", "bottom"),
+            partition.fixed.ownership.map { it.sourceEdgeId }
+        )
+        assertTrue(partition.fixed.ownership.all {
+            it.traversalDirection == PatternBoundaryTraversalDirection.REVERSE &&
+                it.sourceTStart == 0.0 && it.sourceTEnd == 1.0
+        })
     }
 
     @Test
