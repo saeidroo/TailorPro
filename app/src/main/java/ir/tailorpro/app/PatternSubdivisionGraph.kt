@@ -604,6 +604,119 @@ object PatternSubdivisionDartFoldRegionPlanResolver {
     }
 }
 
+
+/** مالکیت صریح یک metadata item نسبت به دو ناحیه پس از subdivision. */
+enum class PatternSubdivisionMetadataDisposition {
+    MOVING_FACE,
+    STATIONARY_FACE,
+    REQUIRES_SPLIT,
+    UNRESOLVED
+}
+
+data class PatternSubdivisionMetadataAssignment(
+    val metadataId: String,
+    val disposition: PatternSubdivisionMetadataDisposition
+)
+
+/**
+ * موجودی metadata که باید پیش از هر تغییر هندسه تعیین تکلیف شود.
+ * شناسه‌ها فقط inventory هستند و به‌تنهایی ادعای انتقال یا remapping نمی‌کنند.
+ */
+data class PatternSubdivisionMetadataInventory(
+    val pieceId: String,
+    val metadataIds: List<String>
+) {
+    init {
+        require(pieceId.isNotBlank())
+        require(metadataIds.none(String::isBlank))
+        require(metadataIds.distinct().size == metadataIds.size) {
+            "شناسه metadata در inventory باید یکتا باشد."
+        }
+    }
+}
+
+data class PatternSubdivisionMetadataOwnershipPlan(
+    val dartId: String,
+    val movingFaceId: String,
+    val stationaryFaceId: String,
+    val inventory: PatternSubdivisionMetadataInventory,
+    val assignments: List<PatternSubdivisionMetadataAssignment>
+)
+
+object PatternSubdivisionMetadataOwnershipPreflight {
+    fun inventory(
+        document: TailorPatternDocument,
+        piece: PatternPieceGeometry
+    ): PatternSubdivisionMetadataInventory {
+        require(document.pieces.count { it.id == piece.id } == 1) {
+            "قطعه باید دقیقاً یک‌بار در سند الگو وجود داشته باشد."
+        }
+        val ids = mutableListOf<String>()
+        piece.notches.forEach { ids += "notch:${it.id}" }
+        if (piece.grainline != null) ids += "grainline:${piece.id}"
+        piece.internalLines.forEach { ids += "internal-line:${it.id}" }
+        piece.internalPaths.forEach { ids += "internal-path:${it.id}" }
+        document.seamPairs.forEach { pair ->
+            if (pair.firstPieceId == piece.id) ids += "seam-pair:${pair.id}:first"
+            if (pair.secondPieceId == piece.id) ids += "seam-pair:${pair.id}:second"
+        }
+        document.seamJoins.forEach { join ->
+            join.firstPath.edges.forEachIndexed { index, ref ->
+                if (ref.pieceId == piece.id) ids += "seam-join:${join.id}:first:$index:${ref.edgeId}"
+            }
+            join.secondPath.edges.forEachIndexed { index, ref ->
+                if (ref.pieceId == piece.id) ids += "seam-join:${join.id}:second:$index:${ref.edgeId}"
+            }
+        }
+        return PatternSubdivisionMetadataInventory(piece.id, ids)
+    }
+
+    fun resolve(
+        document: TailorPatternDocument,
+        piece: PatternPieceGeometry,
+        foldPlan: PatternSubdivisionDartFoldRegionPlan,
+        assignments: List<PatternSubdivisionMetadataAssignment>
+    ): PatternSubdivisionMetadataOwnershipPlan {
+        require(foldPlan.dartId in piece.darts.map { it.id }) {
+            "پنس طرح تا در قطعه موردنظر وجود ندارد."
+        }
+        val inventory = inventory(document, piece)
+        val duplicateAssignments = assignments.groupBy { it.metadataId }
+            .filterValues { it.size != 1 }.keys
+        require(duplicateAssignments.isEmpty()) {
+            "هر metadata باید دقیقاً یک تعیین مالکیت داشته باشد: ${duplicateAssignments.joinToString()}"
+        }
+        val assignedIds = assignments.map { it.metadataId }.toSet()
+        val inventoryIds = inventory.metadataIds.toSet()
+        val missing = inventoryIds - assignedIds
+        val unknown = assignedIds - inventoryIds
+        require(missing.isEmpty() && unknown.isEmpty()) {
+            "تعیین مالکیت metadata ناقص یا اضافی است؛ نامشخص: ${missing.joinToString()}؛ ناشناخته: ${unknown.joinToString()}"
+        }
+        assignments.forEach { assignment ->
+            when (assignment.disposition) {
+                PatternSubdivisionMetadataDisposition.MOVING_FACE,
+                PatternSubdivisionMetadataDisposition.STATIONARY_FACE -> Unit
+                PatternSubdivisionMetadataDisposition.REQUIRES_SPLIT ->
+                    throw IllegalArgumentException(
+                        "metadata نیازمند تقسیم صریح است و هنوز قابل انتقال نیست: ${assignment.metadataId}"
+                    )
+                PatternSubdivisionMetadataDisposition.UNRESOLVED ->
+                    throw IllegalArgumentException(
+                        "مالکیت metadata هنوز تعیین نشده است: ${assignment.metadataId}"
+                    )
+            }
+        }
+        return PatternSubdivisionMetadataOwnershipPlan(
+            dartId = foldPlan.dartId,
+            movingFaceId = foldPlan.movingFaceId,
+            stationaryFaceId = foldPlan.stationaryFaceId,
+            inventory = inventory,
+            assignments = assignments.toList()
+        )
+    }
+}
+
 /**
  * اعتبارسنجی ساختاری subdivision بدون snapping یا حدس مالکیت.
  * صحت تقاطع‌های هندسی و planar embedding باید در مرحلهٔ بعدی بررسی شود.
