@@ -90,6 +90,44 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun mixedBoundaryAreaIsStableWhenPieceIsFarFromCoordinateOrigin() {
+        val base = roundedCornerPiece()
+        val reference = PatternMixedBoundaryOffset.offset(
+            base, allowanceCm = 0.5, toleranceCm = 1e-5, curveToleranceCm = 1e-3
+        )
+        val shift = 1_000_000.0
+        fun shifted(point: PatternPointCm) =
+            PatternPointCm(point.x + shift, point.y - shift)
+        val translated = PatternPieceGeometry(
+            id = "translated-mixed",
+            title = "آزمون انتقال مختصات",
+            edges = base.edges.map { edge ->
+                val segment = edge.segments.single()
+                val moved = when (segment) {
+                    is PatternSegment.Line ->
+                        PatternSegment.Line(shifted(segment.start), shifted(segment.end))
+                    is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                        shifted(segment.start), shifted(segment.control1),
+                        shifted(segment.control2), shifted(segment.end)
+                    )
+                }
+                PatternEdge(edge.id, listOf(moved), edge.seamAllowanceCm)
+            },
+            label = base.label
+        )
+        val result = PatternMixedBoundaryOffset.offset(
+            translated, allowanceCm = 0.5,
+            toleranceCm = 1e-5, curveToleranceCm = 1e-3
+        )
+        assertTrue(
+            "انتقال قطعه دور از مبدأ نباید مساحت را تغییر دهد.",
+            kotlin.math.abs(result.signedAreaCm2 - reference.signedAreaCm2) < 1e-4
+        )
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all(PatternPointCm::isFinite))
+    }
+
+    @Test
     fun tangentCubicLineJoinsRemainConnectedWithoutArtificialMiter() {
         val result = PatternMixedBoundaryOffset.offset(
             roundedCornerPiece(), allowanceCm = 0.5,
