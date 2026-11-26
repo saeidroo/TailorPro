@@ -38,8 +38,8 @@ class PatternLineBoundaryOffsetTest {
         assertTrue(result.points.all { it.isFinite() })
         assertTrue(result.maxSampledOffsetDeviationCm <= 0.002)
         // سمت مثبت، نرمال راست‌گرد مماس را اعمال می‌کند.
-        assertEquals(-0.75, result.points.first().y, 1e-9)
-        assertEquals(-0.75, result.points.last().y, 1e-9)
+        assertEquals(0.75, result.points.first().x, 1e-9)
+        assertEquals(9.25, result.points.last().x, 1e-9)
     }
 
     @Test
