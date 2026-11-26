@@ -126,22 +126,22 @@ object MeasurementProtocolCatalog {
         ),
         endpoints(
             GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_LEFT, MeasurementGeometryKind.LINEAR,
-            "left_neck_shoulder_junction", "left_shoulder_tip", "front_across_shoulder_left",
+            "left_front_neck_shoulder_junction", "left_shoulder_tip", "front_across_shoulder_left",
             "اندازه یک‌طرفه از اتصال گردن و سرشانه جلو تا نوک سرشانه چپ."
         ),
         endpoints(
             GarmentMeasurementKey.FRONT_ACROSS_SHOULDER_RIGHT, MeasurementGeometryKind.LINEAR,
-            "right_neck_shoulder_junction", "right_shoulder_tip", "front_across_shoulder_right",
+            "right_front_neck_shoulder_junction", "right_shoulder_tip", "front_across_shoulder_right",
             "اندازه یک‌طرفه از اتصال گردن و سرشانه جلو تا نوک سرشانه راست."
         ),
         endpoints(
             GarmentMeasurementKey.BACK_ACROSS_SHOULDER_LEFT, MeasurementGeometryKind.LINEAR,
-            "left_neck_shoulder_junction", "left_shoulder_tip", "back_across_shoulder_left",
+            "left_back_neck_shoulder_junction", "left_shoulder_tip", "back_across_shoulder_left",
             "اندازه یک‌طرفه از اتصال گردن و سرشانه پشت تا نوک سرشانه چپ."
         ),
         endpoints(
             GarmentMeasurementKey.BACK_ACROSS_SHOULDER_RIGHT, MeasurementGeometryKind.LINEAR,
-            "right_neck_shoulder_junction", "right_shoulder_tip", "back_across_shoulder_right",
+            "right_back_neck_shoulder_junction", "right_shoulder_tip", "back_across_shoulder_right",
             "اندازه یک‌طرفه از اتصال گردن و سرشانه پشت تا نوک سرشانه راست."
         ),
         endpoints(
