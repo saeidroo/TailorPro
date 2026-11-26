@@ -44,6 +44,7 @@ object PatternSleeveWalkingNotchResolver {
             val output = mutableListOf<NotchStation>()
             var previousSleeve = 0.0
             var previousArmhole = 0.0
+            var previousStepIndex = -1
             for (record in sequence.completedSteps) {
                 val search = if (side == PatternSleeveWalkingSide.FRONT) {
                     record.front
@@ -63,9 +64,14 @@ object PatternSleeveWalkingNotchResolver {
                 val ease = if (side == PatternSleeveWalkingSide.FRONT) {
                     record.frontEaseAdvanceCm
                 } else record.backEaseAdvanceCm
+                val nextState = step.nextState
+                if (nextState == null || nextState.side != side ||
+                    nextState.sleeveProgressCm != sleeve ||
+                    nextState.armholeProgressCm != armhole
+                ) return Status.INVALID_INPUT to emptyList()
                 if (!sleeve.isFinite() || !armhole.isFinite() || !ease.isFinite() ||
                     sleeve <= previousSleeve || armhole <= previousArmhole ||
-                    record.index < 0
+                    record.index <= previousStepIndex
                 ) return Status.NON_MONOTONIC_PROGRESS to emptyList()
 
                 output += NotchStation(
@@ -77,6 +83,7 @@ object PatternSleeveWalkingNotchResolver {
                 )
                 previousSleeve = sleeve
                 previousArmhole = armhole
+                previousStepIndex = record.index
             }
             return Status.RESOLVED to output
         }
@@ -85,6 +92,13 @@ object PatternSleeveWalkingNotchResolver {
         if (frontStatus != Status.RESOLVED) return Result(frontStatus)
         val (backStatus, back) = stations(PatternSleeveWalkingSide.BACK)
         if (backStatus != Status.RESOLVED) return Result(backStatus)
+        val lastFront = front.last()
+        val lastBack = back.last()
+        if (sequence.frontState.sleeveProgressCm != lastFront.sleeveCapDistanceCm ||
+            sequence.frontState.armholeProgressCm != lastFront.armholeDistanceCm ||
+            sequence.backState.sleeveProgressCm != lastBack.sleeveCapDistanceCm ||
+            sequence.backState.armholeProgressCm != lastBack.armholeDistanceCm
+        ) return Result(Status.INVALID_INPUT)
         return Result(Status.RESOLVED, front, back)
     }
 }
