@@ -603,4 +603,136 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("فاصله دو انتهای ساق از رأس باید برابر باشد") == true)
     }
 
+
+    private fun twoFaceCutGraphForFoldPlan(): PatternSubdivisionGraph {
+        val coordinates = listOf(
+            "v0" to PatternPointCm(0.0, 0.0),
+            "vb" to PatternPointCm(5.0, 0.0),
+            "v1" to PatternPointCm(10.0, 0.0),
+            "v2" to PatternPointCm(10.0, 10.0),
+            "vt" to PatternPointCm(5.0, 10.0),
+            "v3" to PatternPointCm(0.0, 10.0)
+        )
+        val vertices = coordinates.map { PatternSubdivisionVertex(it.first, it.second) }
+        fun edge(id: String, from: String, to: String, left: String?, right: String? = null) =
+            PatternSubdivisionEdge(
+                id = id,
+                startVertexId = from,
+                endVertexId = to,
+                geometry = PatternSegment.Line(
+                    vertices.single { it.id == from }.point,
+                    vertices.single { it.id == to }.point
+                ),
+                source = PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT, id, 0, 0.0, 1.0
+                ),
+                leftFaceId = left,
+                rightFaceId = right
+            )
+        val edges = listOf(
+            edge("bottom-left", "v0", "vb", "left"),
+            edge("bottom-right", "vb", "v1", "right"),
+            edge("right", "v1", "v2", "right"),
+            edge("top-right", "v2", "vt", "right"),
+            edge("top-left", "vt", "v3", "left"),
+            edge("left", "v3", "v0", "left"),
+            edge("cut", "vb", "vt", "left", "right")
+        )
+        return PatternSubdivisionGraph(
+            vertices = vertices,
+            edges = edges,
+            faces = listOf(
+                PatternSubdivisionFace("left", listOf(
+                    PatternSubdivisionBoundaryUse("bottom-left", true),
+                    PatternSubdivisionBoundaryUse("cut", true),
+                    PatternSubdivisionBoundaryUse("top-left", true),
+                    PatternSubdivisionBoundaryUse("left", true)
+                )),
+                PatternSubdivisionFace("right", listOf(
+                    PatternSubdivisionBoundaryUse("bottom-right", true),
+                    PatternSubdivisionBoundaryUse("right", true),
+                    PatternSubdivisionBoundaryUse("top-right", true),
+                    PatternSubdivisionBoundaryUse("cut", false)
+                ))
+            )
+        )
+    }
+
+    @Test
+    fun resolvesFoldRegionOnlyFromExplicitSharedGeneratedCutBoundary() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), dart.id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+
+        val plan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature = feature,
+            graph = graph,
+            movingFaceId = "left",
+            stationaryFaceId = "right",
+            sharedBoundary = listOf(PatternSubdivisionBoundaryUse("cut", forward = true))
+        )
+
+        assertEquals(dart.id, plan.dartId)
+        assertEquals("left", plan.movingFaceId)
+        assertEquals("right", plan.stationaryFaceId)
+        assertEquals(listOf("cut"), plan.sharedBoundary.map { it.edgeId })
+        assertTrue(plan.foldTransform.fold(dart.legEnd).distanceTo(dart.legStart) <=
+            PatternDartFoldTransform.DEFAULT_TOLERANCE_CM)
+    }
+
+    @Test
+    fun foldRegionPlanRejectsReversedOwnershipAndGuideEdges() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), dart.id
+        )
+        val graph = twoFaceCutGraphForFoldPlan()
+
+        val reversed = runCatching {
+            PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+                feature, graph, "left", "right",
+                listOf(PatternSubdivisionBoundaryUse("cut", forward = false))
+            )
+        }.exceptionOrNull()
+        assertTrue(reversed is IllegalArgumentException)
+
+        val guideGraph = graph.copy(edges = graph.edges.map { edge ->
+            if (edge.id == "cut") edge.copy(
+                source = edge.source.copy(kind = PatternSubdivisionSourceKind.INTERNAL_LINE)
+            ) else edge
+        })
+        val guideError = runCatching {
+            PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+                feature, guideGraph, "left", "right",
+                listOf(PatternSubdivisionBoundaryUse("cut", forward = true))
+            )
+        }.exceptionOrNull()
+        assertTrue(guideError is IllegalArgumentException)
+        assertTrue(guideError?.message?.contains("برش تولیدشده") == true)
+    }
+
+    @Test
+    fun nativeBackContourCannotInventMovingRegionForDartFold() {
+        val document = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = document.pieces.single { it.id == "back" }
+        val dart = back.darts.single()
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(back, graph, dart.id)
+
+        val error = runCatching {
+            PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+                feature, graph, "moving", "stationary",
+                listOf(PatternSubdivisionBoundaryUse("back-waistline", true))
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+    }
+
 }
