@@ -323,6 +323,68 @@ class PatternMixedBoundaryOffsetTest {
         )
     }
 
+    private fun positiveAllowanceInteriorCubicJoinPiece(): PatternPieceGeometry {
+        // گوشه فرورفته با دو منحنی مکعبی خطی‌شکل؛ Offsetهای سمت راست
+        // در tA=0.875 و tB=0.125 به تقاطع داخلی می‌رسند.
+        fun cubicLine(start: PatternPointCm, end: PatternPointCm): PatternSegment.CubicBezier {
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            return PatternSegment.CubicBezier(
+                start,
+                PatternPointCm(start.x + dx / 3.0, start.y + dy / 3.0),
+                PatternPointCm(start.x + 2.0 * dx / 3.0, start.y + 2.0 * dy / 3.0),
+                end
+            )
+        }
+        val segments = listOf<PatternSegment>(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
+            PatternSegment.Line(PatternPointCm(8.0, 0.0), PatternPointCm(8.0, 8.0)),
+            PatternSegment.Line(PatternPointCm(8.0, 8.0), PatternPointCm(4.0, 8.0)),
+            cubicLine(PatternPointCm(4.0, 8.0), PatternPointCm(4.0, 4.0)),
+            cubicLine(PatternPointCm(4.0, 4.0), PatternPointCm(0.0, 4.0)),
+            PatternSegment.Line(PatternPointCm(0.0, 4.0), PatternPointCm(0.0, 0.0))
+        )
+        return PatternPieceGeometry(
+            id = "positive-allowance-interior-cubic-join",
+            title = "اتصال داخلی دو منحنی با زاپاس مثبت",
+            edges = segments.mapIndexed { index, segment ->
+                PatternEdge("interior-cubic-$index", listOf(segment), 0.5)
+            },
+            label = PatternLabel("آزمون اتصال داخلی")
+        )
+    }
+
+    @Test
+    fun joinsTwoCubicOffsetsAtInteriorIntersectionWithPositiveAllowance() {
+        val piece = positiveAllowanceInteriorCubicJoinPiece()
+        val first = piece.edges[3].segments.single() as PatternSegment.CubicBezier
+        val second = piece.edges[4].segments.single() as PatternSegment.CubicBezier
+        val intersection = PatternCubicOffsetJoinSolver.solve(
+            first, second,
+            allowanceCm = 0.5,
+            firstSide = 1.0,
+            secondSide = 1.0,
+            initialFirstT = 1.0,
+            initialSecondT = 0.0,
+            toleranceCm = 1e-7
+        )
+        assertEquals(0.875, intersection.firstT, 1e-7)
+        assertEquals(0.125, intersection.secondT, 1e-7)
+        assertTrue(intersection.residualCm <= 1e-7)
+
+        val result = PatternMixedBoundaryOffset.offset(piece, 0.5)
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all(PatternPointCm::isFinite))
+        assertTrue(result.signedAreaCm2 > 0.0)
+        val exactJoin = PatternCubicOffsetSampler.offsetPointAt(
+            first, 0.5, 1.0, intersection.firstT
+        )
+        assertTrue(
+            "اتصال داخلی دقیق باید در مرز نهایی حضور داشته باشد.",
+            result.boundary.any { it.distanceTo(exactJoin) < 1e-7 }
+        )
+    }
+
     @Test
     fun offsetsBoundaryWithTwoCubicSegments() {
         val segments = listOf<PatternSegment>(
