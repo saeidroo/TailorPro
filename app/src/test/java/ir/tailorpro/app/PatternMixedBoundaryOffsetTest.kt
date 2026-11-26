@@ -1,0 +1,80 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PatternMixedBoundaryOffsetTest {
+    private fun roundedCornerPiece(reverse: Boolean = false): PatternPieceGeometry {
+        val segments = listOf<PatternSegment>(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(8.0, 0.0)),
+            PatternSegment.CubicBezier(
+                PatternPointCm(8.0, 0.0),
+                PatternPointCm(9.0, 0.0),
+                PatternPointCm(10.0, 1.0),
+                PatternPointCm(10.0, 2.0)
+            ),
+            PatternSegment.Line(PatternPointCm(10.0, 2.0), PatternPointCm(10.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
+        )
+        val ordered = if (reverse) segments.reversed().map { segment ->
+            when (segment) {
+                is PatternSegment.Line -> PatternSegment.Line(segment.end, segment.start)
+                is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                    segment.end, segment.control2, segment.control1, segment.start
+                )
+            }
+        } else segments
+        return PatternPieceGeometry(
+            id = "mixed-offset",
+            title = "آزمون مرز ترکیبی",
+            edges = ordered.mapIndexed { index, segment ->
+                PatternEdge("edge-$index", listOf(segment), 1.0)
+            },
+            label = PatternLabel("آزمون")
+        )
+    }
+
+    @Test
+    fun offsetsMixedCubicAndLinesAsClosedFiniteBoundary() {
+        val result = PatternMixedBoundaryOffset.offset(
+            roundedCornerPiece(), allowanceCm = 0.5, curveToleranceCm = 0.001
+        )
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.size > 8)
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertTrue(result.signedAreaCm2 > 0.0)
+        assertTrue(result.maxSampledOffsetDeviationCm <= 0.001)
+    }
+
+    @Test
+    fun mixedBoundaryPreservesClockwiseWinding() {
+        val result = PatternMixedBoundaryOffset.offset(
+            roundedCornerPiece(reverse = true), allowanceCm = 0.5
+        )
+        assertTrue(result.signedAreaCm2 < 0.0)
+        assertEquals(result.boundary.first(), result.boundary.last())
+    }
+
+    @Test
+    fun rejectsMixedBoundaryWhenCubicJoinIsNotTangent() {
+        val piece = roundedCornerPiece().let { original ->
+            val changed = original.edges.toMutableList()
+            changed[1] = PatternEdge(
+                "bad-cubic",
+                listOf(PatternSegment.CubicBezier(
+                    PatternPointCm(8.0, 0.0),
+                    PatternPointCm(9.0, 2.0),
+                    PatternPointCm(10.0, 1.0),
+                    PatternPointCm(10.0, 2.0)
+                )),
+                1.0
+            )
+            original.copy(edges = changed)
+        }
+        assertTrue(runCatching {
+            PatternMixedBoundaryOffset.offset(piece, allowanceCm = 0.5)
+        }.isFailure)
+    }
+}
