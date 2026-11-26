@@ -393,12 +393,12 @@ class MeasurementSessionValidatorTest {
         )
         assertEquals(21, MeasurementProtocolCatalog.documentedEndpointDefinitions.size)
         assertEquals(
-            26,
+            31,
             MeasurementProtocolCatalog.allDefinitions.count {
                 it.status == MeasurementProtocolStatus.DOCUMENTED_GEOMETRY_ONLY
             }
         )
-        assertEquals(16, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
+        assertEquals(11, MeasurementProtocolCatalog.unresolvedBodyKeys.size)
         assertEquals(
             5,
             MeasurementProtocolCatalog.allDefinitions.count {
