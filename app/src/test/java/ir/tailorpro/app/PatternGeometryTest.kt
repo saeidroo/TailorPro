@@ -1016,6 +1016,76 @@ class PatternGeometryTest {
         }.isFailure)
     }
 
+    @Test
+    fun dartInternalLineAnchorResolverAcceptsExactExplicitWaistlineParameters() {
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(2.0, 0.0),
+            legEnd = PatternPointCm(8.0, 0.0),
+            attachmentLineId = "front-waistline"
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = emptyList(),
+            darts = listOf(dart),
+            internalLines = listOf(PatternInternalLine(
+                "front-waistline",
+                listOf(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0))
+            )),
+            label = PatternLabel("جلو")
+        )
+
+        val result = PatternDartInternalLineAnchorResolver.resolve(
+            piece,
+            dart.id,
+            PatternInternalLineAnchor("front-waistline", 0, 0.2),
+            PatternInternalLineAnchor("front-waistline", 0, 0.8)
+        )
+
+        assertEquals("front-waistline", result.lineId)
+    }
+
+    @Test
+    fun dartInternalLineAnchorResolverRejectsUnmatchedLegAndWrongLine() {
+        val dart = PatternDart(
+            id = "waist-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(2.0, 0.0),
+            legEnd = PatternPointCm(8.0, 0.0),
+            attachmentLineId = "front-waistline"
+        )
+        val piece = PatternPieceGeometry(
+            id = "front",
+            title = "جلو",
+            edges = emptyList(),
+            darts = listOf(dart),
+            internalLines = listOf(PatternInternalLine(
+                "front-waistline",
+                listOf(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0))
+            )),
+            label = PatternLabel("جلو")
+        )
+
+        assertTrue(runCatching {
+            PatternDartInternalLineAnchorResolver.resolve(
+                piece,
+                dart.id,
+                PatternInternalLineAnchor("front-waistline", 0, 0.3),
+                PatternInternalLineAnchor("front-waistline", 0, 0.8)
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            PatternDartInternalLineAnchorResolver.resolve(
+                piece,
+                dart.id,
+                PatternInternalLineAnchor("other-line", 0, 0.2),
+                PatternInternalLineAnchor("front-waistline", 0, 0.8)
+            )
+        }.isFailure)
+    }
+
     private fun dartTraceResolverDocument(): TailorPatternDocument {
         val dart = PatternDart(
             id = "waist-dart",
