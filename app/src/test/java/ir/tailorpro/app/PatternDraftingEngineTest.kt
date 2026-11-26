@@ -2559,14 +2559,19 @@ class PatternDraftingEngineTest {
                     return matches.single()
                 }
 
+                val persistedAnchors = requireNotNull(dart.internalLineAnchors)
+                assertEquals(exactAnchor(dart.legStart), persistedAnchors.legStart)
+                assertEquals(exactAnchor(dart.legEnd), persistedAnchors.legEnd)
                 val resolved = PatternDartInternalLineAnchorResolver.resolve(
                     piece = piece,
                     dartId = dart.id,
-                    legStart = exactAnchor(dart.legStart),
-                    legEnd = exactAnchor(dart.legEnd),
+                    legStart = persistedAnchors.legStart,
+                    legEnd = persistedAnchors.legEnd,
                     toleranceCm = 1e-6
                 )
                 assertEquals("$garmentId/${piece.id}", line.id, resolved.lineId)
+                assertEquals(0, resolved.legStart.segmentIndex)
+                assertEquals(0, resolved.legEnd.segmentIndex)
             }
         }
     }
