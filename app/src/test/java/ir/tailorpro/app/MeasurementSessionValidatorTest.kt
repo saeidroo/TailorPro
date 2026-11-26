@@ -43,6 +43,19 @@ class MeasurementSessionValidatorTest {
     }
 
     @Test
+    fun newSessionsMustStartInProgress() {
+        assertTrue(MeasurementSessionValidator.validateForCreation(
+            session(MeasurementSessionStatus.IN_PROGRESS)
+        ).isEmpty())
+        assertTrue(MeasurementSessionValidator.validateForCreation(
+            session(MeasurementSessionStatus.COMPLETE)
+        ).isNotEmpty())
+        assertTrue(MeasurementSessionValidator.validateForCreation(
+            session(MeasurementSessionStatus.ARCHIVED)
+        ).isNotEmpty())
+    }
+
+    @Test
     fun statusTransitionsFollowTheSessionLifecycle() {
         assertTrue(MeasurementSessionValidator.isAllowedStatusTransition(
             MeasurementSessionStatus.IN_PROGRESS, MeasurementSessionStatus.COMPLETE
