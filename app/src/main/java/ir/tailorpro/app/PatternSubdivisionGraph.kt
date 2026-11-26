@@ -348,6 +348,13 @@ object PatternSubdivisionDartGuideAnchorResolver {
         toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
     ): PatternSubdivisionDartGuideAnchors {
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val graphValidation = PatternSubdivisionGraphValidator.validate(
+            graph,
+            toleranceCm = toleranceCm
+        )
+        require(graphValidation.isValid) {
+            "Subdivision پیش از resolve کردن anchorهای پنس معتبر نیست: ${graphValidation.errors.joinToString()}"
+        }
         val dart = piece.darts.singleOrNull { it.id == dartId }
             ?: throw IllegalArgumentException("پنس یکتا با شناسه $dartId در قطعه پیدا نشد.")
         val lineAnchors = dart.internalLineAnchors
