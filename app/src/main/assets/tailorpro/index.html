@@ -356,6 +356,8 @@ function engines(){$('#eng').innerHTML=[
 ].map(([c,a,b])=>`<li><span class="${c}">${c==='ok'?'فعال':'در انتظار'}</span><b>${a}</b> — ${b}</li>`).join('')}
 
 function render(){
+  // هر بازترسیم پس از ذخیره، پیش‌نویس را نیازمند به‌روزرسانی می‌کند.
+  if(window.tpDraftId)window.tpDraftDirty=true;
   const sa=+$('#sa').value||0,hs=+$('#hs').value||0,FW=(+$('#fw').value||150);
   const pcs=MD().fn(M),bs=pcs.map(p=>build(p,sa,hs));
   const items=bs.flatMap(b=>[b]).map(b=>({b,w:b.w,h:b.h}));
