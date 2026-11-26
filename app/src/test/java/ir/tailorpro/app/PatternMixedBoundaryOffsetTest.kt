@@ -495,4 +495,55 @@ class PatternMixedBoundaryOffsetTest {
         assertTrue(kotlin.math.hypot(oppositeSide.first, oppositeSide.second) > 0.0)
     }
 
+
+    @Test
+    fun cubicOffsetJoinSolverFindsInteriorIntersection() {
+        val horizontal = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0),
+            PatternPointCm(2.0 / 3.0, 1.0),
+            PatternPointCm(4.0 / 3.0, 1.0),
+            PatternPointCm(2.0, 1.0)
+        )
+        val vertical = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(1.0, 2.0 / 3.0),
+            PatternPointCm(1.0, 4.0 / 3.0),
+            PatternPointCm(1.0, 2.0)
+        )
+        val result = PatternCubicOffsetJoinSolver.solve(
+            horizontal, vertical,
+            allowanceCm = 0.0,
+            firstSide = 1.0,
+            secondSide = 1.0,
+            initialFirstT = 0.4,
+            initialSecondT = 0.6
+        )
+        assertTrue(kotlin.math.abs(result.firstT - 0.5) < 1e-7)
+        assertTrue(kotlin.math.abs(result.secondT - 0.5) < 1e-7)
+        assertTrue(result.point.distanceTo(PatternPointCm(1.0, 1.0)) < 1e-7)
+        assertTrue(result.residualCm <= 1e-7)
+    }
+
+    @Test
+    fun cubicOffsetJoinSolverRejectsParallelNonIntersectingCurves() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0),
+            PatternPointCm(1.0 / 3.0, 1.0),
+            PatternPointCm(2.0 / 3.0, 1.0),
+            PatternPointCm(1.0, 1.0)
+        )
+        assertTrue(runCatching {
+            PatternCubicOffsetJoinSolver.solve(
+                first, second, 0.0, 1.0, 1.0,
+                initialFirstT = 0.5, initialSecondT = 0.5
+            )
+        }.isFailure)
+    }
+
 }
