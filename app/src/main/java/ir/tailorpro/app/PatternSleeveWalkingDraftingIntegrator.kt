@@ -70,19 +70,51 @@ object PatternSleeveWalkingDraftingIntegrator {
         policy: PatternSleeveWalkingAutoStepPlanner.Policy = PatternSleeveWalkingAutoStepPlanner.Policy(),
         maximumSteps: Int = 128,
         easeToleranceCm: Double = 0.05
-    ): Result = apply(
-        document = document,
-        maximumSteps = maximumSteps,
-        easeToleranceCm = easeToleranceCm
-    ) { front, back, stepIndex ->
-        PatternSleeveWalkingAutoStepPlanner.createStepPlan(
-            front = front,
-            back = back,
-            stepIndex = stepIndex,
+    ): Result {
+        var terminalPlanResult: PatternSleeveWalkingAutoStepPlanner.PlanResult? = null
+        val result = apply(
+            document = document,
             maximumSteps = maximumSteps,
-            endpointToleranceCm = easeToleranceCm,
-            policy = policy
-        )
+            easeToleranceCm = easeToleranceCm
+        ) { front, back, stepIndex ->
+            val planned = PatternSleeveWalkingAutoStepPlanner.resolve(
+                front = front,
+                back = back,
+                stepIndex = stepIndex,
+                maximumSteps = maximumSteps,
+                endpointToleranceCm = easeToleranceCm,
+                policy = policy
+            )
+            terminalPlanResult = planned
+            planned.plan
+        }
+
+        // The sequence API treats a null step request as normal completion.
+        // Preserve the planner's typed stop reason so invalid input, failed
+        // measurements and an early-ended seam cannot masquerade as completion.
+        val stop = terminalPlanResult
+        if (stop != null && stop.status != PatternSleeveWalkingAutoStepPlanner.Status.READY &&
+            stop.status != PatternSleeveWalkingAutoStepPlanner.Status.TRAVERSAL_COMPLETE
+        ) {
+            val mappedStatus = when (stop.status) {
+                PatternSleeveWalkingAutoStepPlanner.Status.INVALID_INPUT -> Status.INVALID_INPUT
+                PatternSleeveWalkingAutoStepPlanner.Status.PATH_MEASUREMENT_FAILED ->
+                    Status.PATH_MEASUREMENT_FAILED
+                PatternSleeveWalkingAutoStepPlanner.Status.ONE_OR_MORE_PATHS_EXHAUSTED ->
+                    Status.INCOMPLETE_PATH_TRAVERSAL
+                PatternSleeveWalkingAutoStepPlanner.Status.READY,
+                PatternSleeveWalkingAutoStepPlanner.Status.TRAVERSAL_COMPLETE -> result.status
+            }
+            return Result(
+                status = mappedStatus,
+                walking = result.walking,
+                message = "برنامه‌ریز پیمایش متوقف شد: ${stop.status}؛ " +
+                    "باقی‌مانده مسیرها (جلو/پشت، آستین/حلقه): " +
+                    "${stop.remainingFrontSleeveCm}/${stop.remainingFrontArmholeCm}، " +
+                    "${stop.remainingBackSleeveCm}/${stop.remainingBackArmholeCm} سانتی‌متر."
+            )
+        }
+        return result
     }
 
     fun apply(
