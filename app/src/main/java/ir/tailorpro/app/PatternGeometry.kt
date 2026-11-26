@@ -990,6 +990,98 @@ object PatternSeamPathResolver {
 }
 
 /**
+ * نتیجه اتصال مسیرهای واقعی قطعه به ردیابی هندسی پنس.
+ * این نتیجه یک محاسبه خالص است و سند ورودی یا توپولوژی مرز را تغییر نمی‌دهد.
+ */
+data class PatternResolvedDartSeamTrace(
+    val pieceId: String,
+    val dartId: String,
+    val movingPath: PatternSeamPath,
+    val fixedPath: PatternSeamPath,
+    val foldedSeam: PatternDartFoldedSeam
+)
+
+/**
+ * مسیرهای درز متحرک و ثابت را صریحاً از سند الگو استخراج می‌کند، آن‌ها را
+ * به دستگاه مونتاژ قطعه می‌برد و به tracer موجود می‌سپارد.
+ *
+ * انتخاب مسیرها بر عهده فراخواننده است؛ جهت تا از دو ساق واقعی پنس به دست
+ * می‌آید و هیچ edge، جهت یا سمت متحرکی به‌صورت حدسی انتخاب نمی‌شود.
+ * این سرویس هنوز outline را بازنویسی یا seam را true نمی‌کند.
+ */
+object PatternDartSeamTraceResolver {
+    fun resolve(
+        document: TailorPatternDocument,
+        pieceId: String,
+        dartId: String,
+        movingPath: PatternSeamPath,
+        fixedPath: PatternSeamPath,
+        pieceTransforms: Map<String, PatternRigidTransform2D>,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternResolvedDartSeamTrace {
+        require(pieceId.isNotBlank() && dartId.isNotBlank()) {
+            "شناسه قطعه و پنس برای ردیابی الزامی است."
+        }
+        require(toleranceCm.isFinite() && toleranceCm > 0.0) {
+            "تلرانس ردیابی پنس باید مثبت و معتبر باشد."
+        }
+        val piece = document.pieces.singleOrNull { it.id == pieceId }
+            ?: throw IllegalArgumentException("قطعه پنس پیدا نشد یا شناسه آن یکتا نیست: $pieceId")
+        val dart = piece.darts.singleOrNull { it.id == dartId }
+            ?: throw IllegalArgumentException("پنس در قطعه پیدا نشد یا شناسه آن یکتا نیست: $dartId")
+        require(dart.foldDirection != PatternDartFoldDirection.UNSPECIFIED &&
+            dart.excessSide != PatternDartExcessSide.UNSPECIFIED &&
+            dart.foldMethod == PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM
+        ) {
+            "قرارداد تا و سمت اضافه پنس باید در داده الگو صریح باشد."
+        }
+
+        fun validatePath(path: PatternSeamPath, label: String) {
+            require(path.edges.isNotEmpty()) { "مسیر $label پنس خالی است." }
+            require(path.edges.all { it.pieceId == pieceId }) {
+                "مسیر $label پنس باید فقط به قطعه میزبان پنس تعلق داشته باشد."
+            }
+            require(path.edges.map { it.pieceId to it.edgeId }.distinct().size == path.edges.size) {
+                "یک لبه در مسیر $label پنس بیش از یک بار استفاده شده است."
+            }
+        }
+        validatePath(movingPath, "متحرک")
+        validatePath(fixedPath, "ثابت")
+        val movingRefs = movingPath.edges.map { it.pieceId to it.edgeId }.toSet()
+        require(fixedPath.edges.none { (it.pieceId to it.edgeId) in movingRefs }) {
+            "مسیر متحرک و ثابت پنس نباید از یک لبه مشترک استفاده کنند."
+        }
+
+        val transform = pieceTransforms[pieceId]
+            ?: throw IllegalArgumentException("تبدیل صلب قطعه پنس مشخص نشده است: $pieceId")
+        val resolvedMoving = PatternSeamPathResolver.resolve(
+            document, movingPath, pieceTransforms, toleranceCm
+        ).segments
+        val resolvedFixed = PatternSeamPathResolver.resolve(
+            document, fixedPath, pieceTransforms, toleranceCm
+        ).segments
+        val assemblyDart = dart.copy(
+            apex = transform.transformPoint(dart.apex),
+            legStart = transform.transformPoint(dart.legStart),
+            legEnd = transform.transformPoint(dart.legEnd)
+        )
+        val folded = PatternDartSeamTracer.trace(
+            dart = assemblyDart,
+            movingSegments = resolvedMoving,
+            fixedSegments = resolvedFixed,
+            toleranceCm = toleranceCm
+        )
+        return PatternResolvedDartSeamTrace(
+            pieceId = pieceId,
+            dartId = dartId,
+            movingPath = movingPath,
+            fixedPath = fixedPath,
+            foldedSeam = folded
+        )
+    }
+}
+
+/**
  * نقاط ساخت خط کمر و پنس جلوی آرمسترانگ، شکل ۴ فصل سوم.
  *
  * این تابع فقط روابط طولی صریح منبع را حل می‌کند؛ منحنی نهایی کمر،
