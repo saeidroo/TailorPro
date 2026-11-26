@@ -40,3 +40,18 @@ if (missing.length) {
 } else {
   console.log("PATTERN_ENGINE_MODEL_NAMES=OK");
 }
+
+const patternUi = readFileSync(enginePaths[0], "utf8");
+const renderStart = patternUi.indexOf("function render(){");
+const renderEnd = patternUi.indexOf("\nfunction pages()", renderStart);
+if (renderStart < 0 || renderEnd < 0) {
+  throw new Error("Could not locate render() for saved-draft dirty-state verification");
+}
+const renderBody = patternUi.slice(renderStart, renderEnd);
+if (!/if\s*\(window\.tpDraftId\)\s*window\.tpDraftDirty\s*=\s*true/.test(renderBody)) {
+  throw new Error("Pattern edits must mark an existing saved draft as dirty before it can be updated");
+}
+if (!patternUi.includes("Android.updatePatternDraft(window.tpDraftId,source)")) {
+  throw new Error("Pattern UI must route dirty saved drafts through updatePatternDraft()");
+}
+console.log("PATTERN_DRAFT_UPDATE_TRACKING=OK");
