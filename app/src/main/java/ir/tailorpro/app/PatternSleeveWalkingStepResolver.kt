@@ -51,23 +51,38 @@ object PatternSleeveWalkingStepResolver {
             toleranceCm = request.contactToleranceCm
         )
 
-        val status = when (contacts.status) {
-            PatternWalkingContactStatus.NO_CONTACT -> Status.NO_CONTACT
-            PatternWalkingContactStatus.MULTIPLE_CONTACTS -> Status.MULTIPLE_CONTACTS
-            PatternWalkingContactStatus.OVERLAPPING -> Status.OVERLAPPING_CONTACT
-            PatternWalkingContactStatus.AMBIGUOUS -> Status.AMBIGUOUS_CONTACT
-            PatternWalkingContactStatus.CROSSING,
-            PatternWalkingContactStatus.TOUCHING -> {
-                if (contacts.unsupportedSegmentPairs != 0 || contacts.contacts.size != 1) {
-                    Status.AMBIGUOUS_CONTACT
-                } else Status.ACCEPTED
-            }
+        // The active pin is invariant under rotation, so it remains an
+        // intersection in every subsequent pose. It is the already-consumed
+        // contact, not the next walking point; remove that one geometric
+        // location before deciding whether the next contact is unique.
+        // Never suppress solver ambiguity or overlap: those remain fail-closed.
+        if (contacts.status == PatternWalkingContactStatus.AMBIGUOUS ||
+            contacts.status == PatternWalkingContactStatus.OVERLAPPING ||
+            contacts.unsupportedSegmentPairs != 0
+        ) {
+            val status = if (contacts.status == PatternWalkingContactStatus.OVERLAPPING) {
+                Status.OVERLAPPING_CONTACT
+            } else Status.AMBIGUOUS_CONTACT
+            return Result(status = status, contactResult = contacts)
+        }
+        val nextContacts = contacts.contacts.filterNot {
+            it.point.distanceTo(request.state.activePivot.assemblyPoint) <=
+                request.contactToleranceCm
+        }
+        val status = when {
+            nextContacts.isEmpty() -> Status.NO_CONTACT
+            nextContacts.size > 1 -> Status.MULTIPLE_CONTACTS
+            nextContacts.single().status == PatternWalkingContactStatus.AMBIGUOUS ->
+                Status.AMBIGUOUS_CONTACT
+            nextContacts.single().status == PatternWalkingContactStatus.OVERLAPPING ->
+                Status.OVERLAPPING_CONTACT
+            else -> Status.ACCEPTED
         }
         if (status != Status.ACCEPTED) {
             return Result(status = status, contactResult = contacts)
         }
 
-        val contact = contacts.contacts.single()
+        val contact = nextContacts.single()
         val localPoint = rotated.transform.inverse().transformPoint(contact.point)
         if (!localPoint.isFinite()) {
             return Result(Status.AMBIGUOUS_CONTACT, contactResult = contacts)
