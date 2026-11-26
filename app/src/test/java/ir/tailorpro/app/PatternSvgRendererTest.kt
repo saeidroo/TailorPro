@@ -72,6 +72,53 @@ class PatternSvgRendererTest {
     }
 
     @Test
+    fun curvedEdgeNotchUsesTrueArcLengthRatherThanPolylineOffset() {
+        val source = sampleDocument()
+        val piece = source.pieces.single()
+        val curved = PatternEdge(
+            id = "edge-1",
+            segments = listOf(
+                PatternSegment.CubicBezier(
+                    PatternPointCm(0.0, 0.0),
+                    PatternPointCm(0.0, 100.0),
+                    PatternPointCm(100.0, 100.0),
+                    PatternPointCm(100.0, 0.0)
+                )
+            ),
+            seamAllowanceCm = 1.0
+        )
+        val edges = listOf(
+            curved,
+            PatternEdge("edge-2", listOf(PatternSegment.Line(
+                PatternPointCm(100.0, 0.0), PatternPointCm(100.0, 120.0)
+            ))),
+            PatternEdge("edge-3", listOf(PatternSegment.Line(
+                PatternPointCm(100.0, 120.0), PatternPointCm(0.0, 120.0)
+            ))),
+            PatternEdge("edge-4", listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 120.0), PatternPointCm(0.0, 0.0)
+            )))
+        )
+        val notchOffset = 45.0
+        val changedPiece = piece.copy(
+            edges = edges,
+            notches = listOf(PatternNotch("curve-notch", "edge-1", notchOffset))
+        )
+        val document = source.copy(pieces = listOf(changedPiece))
+        val exact = PatternCurveSampler.sampleAtArcLengthOffset(curved, notchOffset)
+        val half = PatternSvgRenderer.NOTCH_LENGTH_CM / 2.0
+        val nx = -exact.tangentY * half
+        val ny = exact.tangentX * half
+        fun fmt(value: Double) = String.format(java.util.Locale.US, "%.3f", value)
+        val expected = "M ${fmt(exact.point.x - nx)} ${fmt(exact.point.y - ny)} " +
+            "L ${fmt(exact.point.x + nx)} ${fmt(exact.point.y + ny)}"
+
+        val svg = PatternSvgRenderer.render(document)
+        assertTrue(svg.contains("data-notch=\"curve-notch\""))
+        assertTrue(svg.contains(expected))
+    }
+
+    @Test
     fun labelsUseLocalCoordinatesAfterPieceTranslation() {
         val source = sampleDocument()
         val shifted = source.copy(pieces = source.pieces.map { piece ->
