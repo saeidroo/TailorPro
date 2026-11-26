@@ -1,0 +1,89 @@
+package ir.tailorpro.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PatternSleeveWalkingAngleSearchResolverTest {
+    private fun line(x1: Double, y1: Double, x2: Double, y2: Double) =
+        PatternSegment.Line(PatternPointCm(x1, y1), PatternPointCm(x2, y2))
+
+    private fun state() = PatternSleeveWalkingState(
+        side = PatternSleeveWalkingSide.FRONT,
+        transform = PatternRigidTransform2D(),
+        activePivot = PatternWalkingPivot(
+            PatternPointCm(0.0, 0.0), PatternPointCm(0.0, 0.0)
+        )
+    )
+
+    @Test
+    fun selectsOnlyAngleThatAdvancesBothSeamsByRequestedAmount() {
+        val result = PatternSleeveWalkingAngleSearchResolver.resolve(
+            PatternSleeveWalkingAngleSearchResolver.Request(
+                state = state(),
+                sleeveCapPath = listOf(line(1.0, 0.0, 4.0, 0.0)),
+                armholePath = listOf(line(-1.0, 2.0, 5.0, 2.0)),
+                armholeTransform = PatternRigidTransform2D(),
+                minimumDeltaRadians = 0.0,
+                maximumDeltaRadians = Math.PI,
+                angularStepRadians = Math.PI / 2.0,
+                targetSleeveAdvanceCm = 1.0,
+                targetArmholeAdvanceCm = 1.0,
+                sleeveAdvanceToleranceCm = 1e-6,
+                armholeAdvanceToleranceCm = 1e-6
+            )
+        )
+
+        assertEquals(PatternSleeveWalkingAngleSearchResolver.Status.FOUND, result.status)
+        assertEquals(Math.PI / 2.0, result.selectedDeltaRadians!!, 1e-10)
+        assertEquals(1.0, result.stepResult!!.sleeveProgressCm!!, 1e-8)
+        assertEquals(1.0, result.stepResult!!.armholeProgressCm!!, 1e-8)
+        assertEquals(3, result.evaluations)
+    }
+
+    @Test
+    fun refusesToInventAngleWhenTargetSeamAdvanceCannotBeMet() {
+        val result = PatternSleeveWalkingAngleSearchResolver.resolve(
+            PatternSleeveWalkingAngleSearchResolver.Request(
+                state = state(),
+                sleeveCapPath = listOf(line(1.0, 0.0, 4.0, 0.0)),
+                armholePath = listOf(line(-1.0, 2.0, 5.0, 2.0)),
+                armholeTransform = PatternRigidTransform2D(),
+                minimumDeltaRadians = 0.0,
+                maximumDeltaRadians = Math.PI,
+                angularStepRadians = Math.PI / 2.0,
+                targetSleeveAdvanceCm = 10.0,
+                targetArmholeAdvanceCm = 10.0
+            )
+        )
+
+        assertEquals(
+            PatternSleeveWalkingAngleSearchResolver.Status.NO_FEASIBLE_STEP,
+            result.status
+        )
+        assertNull(result.selectedDeltaRadians)
+        assertNull(result.stepResult)
+    }
+
+    @Test
+    fun rejectsSearchRangeThatExceedsEvaluationBudget() {
+        val result = PatternSleeveWalkingAngleSearchResolver.resolve(
+            PatternSleeveWalkingAngleSearchResolver.Request(
+                state = state(),
+                sleeveCapPath = listOf(line(1.0, 0.0, 4.0, 0.0)),
+                armholePath = listOf(line(-1.0, 2.0, 5.0, 2.0)),
+                armholeTransform = PatternRigidTransform2D(),
+                minimumDeltaRadians = -Math.PI,
+                maximumDeltaRadians = Math.PI,
+                angularStepRadians = 0.01,
+                targetSleeveAdvanceCm = 1.0,
+                targetArmholeAdvanceCm = 1.0,
+                maximumEvaluations = 10
+            )
+        )
+
+        assertEquals(PatternSleeveWalkingAngleSearchResolver.Status.INVALID_INPUT, result.status)
+        assertNull(result.stepResult)
+    }
+}
