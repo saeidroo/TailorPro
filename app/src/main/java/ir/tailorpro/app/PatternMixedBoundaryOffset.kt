@@ -454,19 +454,22 @@ object PatternMixedBoundaryOffset {
         }
 
         fun searchJoins(
-            startIndex: Int,
+            joinOrder: List<Int>,
+            orderPosition: Int,
             initialPaths: List<List<PatternPointCm>>,
             initialParameters: List<List<Double>>,
             initialJoins: List<List<PatternPointCm>?>
         ): Result? {
-            // Process deterministic line/mixed joins iteratively. Recursion is
-            // reserved for actual cubic-cubic choices, not every boundary edge.
-            var index = startIndex
+            // Process joins in cyclic order. Starting at a cubic-cubic join
+            // prevents the closing join (last edge -> first edge) from
+            // trimming a curve after its other endpoint join was already fixed.
+            var position = orderPosition
             var paths = initialPaths
             var parameters = initialParameters
             var joins = initialJoins
 
-            while (index < segments.size) {
+            while (position < joinOrder.size) {
+                val index = joinOrder[position]
                 val next = (index + 1) % segments.size
                 val firstSegment = segments[index]
                 val secondSegment = segments[next]
@@ -481,7 +484,7 @@ object PatternMixedBoundaryOffset {
                         return null
                     }
                     joins = nextJoins
-                    index++
+                    position++
                     continue
                 }
 
@@ -544,7 +547,8 @@ object PatternMixedBoundaryOffset {
                         nextJoins[index] = listOf(sharedJoin)
 
                         searchJoins(
-                            index + 1, nextPaths, nextParameters, nextJoins
+                            joinOrder, position + 1,
+                            nextPaths, nextParameters, nextJoins
                         )
                     } catch (_: IllegalArgumentException) {
                         // Reject only this candidate branch; continue deterministically.
@@ -552,13 +556,22 @@ object PatternMixedBoundaryOffset {
                     }
                 }
                 outcome.value?.let { return it }
-                if (outcome.budgetExhausted) return null            }
+                if (outcome.budgetExhausted) return null
+                position++
+            }
             return finishBoundary(paths, joins)
         }
 
         val initialJoins = MutableList<List<PatternPointCm>?>(segments.size) { null }
+        val firstCubicJoin = segments.indices.firstOrNull { index ->
+            segments[index] is PatternSegment.CubicBezier &&
+                segments[(index + 1) % segments.size] is PatternSegment.CubicBezier
+        } ?: 0
+        val joinOrder = segments.indices.map { offset ->
+            (firstCubicJoin + offset) % segments.size
+        }
         val result = searchJoins(
-            0, offsetPaths.toList(), offsetParameters.toList(), initialJoins
+            joinOrder, 0, offsetPaths.toList(), offsetParameters.toList(), initialJoins
         ) ?: throw IllegalArgumentException(
             if (candidateEvaluations >= candidateEvaluationBudget)
                 "اتصال مرز در بودجه جست‌وجوی محدود به $candidateEvaluationBudget کاندید معتبر نشد."
