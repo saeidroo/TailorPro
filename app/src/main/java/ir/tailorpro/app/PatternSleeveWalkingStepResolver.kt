@@ -76,9 +76,25 @@ object PatternSleeveWalkingStepResolver {
             } else Status.AMBIGUOUS_CONTACT
             return Result(status = status, contactResult = contacts)
         }
-        val nextContacts = contacts.contacts.filterNot {
-            it.point.distanceTo(request.state.activePivot.assemblyPoint) <=
-                request.contactToleranceCm
+        val consumedLocations = PatternWalkingPathLocationResolver.findLocations(
+            request.sleeveCapPath,
+            request.state.activePivot.localPoint,
+            request.contactToleranceCm
+        )
+        if (consumedLocations.isEmpty()) {
+            return Result(Status.AMBIGUOUS_CONTACT, contactResult = contacts)
+        }
+        val nextContacts = contacts.contacts.filterNot { contact ->
+            val contactLocation = PatternWalkingPathLocationResolver.Location(
+                contact.firstSegmentIndex,
+                contact.firstParameter
+            )
+            consumedLocations.any { consumed ->
+                PatternWalkingPathLocationResolver.samePathLocation(
+                    consumed,
+                    contactLocation
+                )
+            }
         }
         val status = when {
             nextContacts.isEmpty() -> Status.NO_CONTACT
