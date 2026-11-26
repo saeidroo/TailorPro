@@ -128,6 +128,38 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
+    fun sequentialCubicTrimsKeepSamplesAlignedWithTheirOriginalParameters() {
+        val points = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0),
+            PatternPointCm(3.0, 0.0),
+            PatternPointCm(4.0, 0.0)
+        )
+        val parameters = listOf(0.0, 0.25, 0.5, 0.75, 1.0)
+        val firstJoin = PatternPointCm(1.5, 0.1)
+        val secondJoin = PatternPointCm(2.5, 0.2)
+
+        // Simulate an incoming cubic-cubic join trimming the start, followed
+        // by an outgoing join trimming the end of the same cubic path.
+        val afterIncoming = PatternOffsetPathTrimming.after(
+            points, parameters, joinT = 0.25, joinPoint = firstJoin
+        )
+        assertEquals(listOf(0.25, 0.5, 0.75, 1.0), afterIncoming.second)
+        assertEquals(firstJoin, afterIncoming.first.first())
+
+        val afterOutgoing = PatternOffsetPathTrimming.before(
+            afterIncoming.first, afterIncoming.second,
+            joinT = 0.75, joinPoint = secondJoin
+        )
+        assertEquals(listOf(0.25, 0.5, 0.75), afterOutgoing.second)
+        assertEquals(firstJoin, afterOutgoing.first.first())
+        assertEquals(secondJoin, afterOutgoing.first.last())
+        assertEquals(afterOutgoing.first.size, afterOutgoing.second.size)
+        assertTrue(afterOutgoing.second.zipWithNext().all { it.first < it.second })
+    }
+
+    @Test
     fun tangentCubicLineJoinsRemainConnectedWithoutArtificialMiter() {
         val result = PatternMixedBoundaryOffset.offset(
             roundedCornerPiece(), allowanceCm = 0.5,
