@@ -1098,8 +1098,8 @@ class PatternSubdivisionGraphTest {
         )
         val curvedEdge = graph.edges.first().copy(
             geometry = PatternSegment.CubicBezier(
-                PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
-                PatternPointCm(2.0, 0.0), PatternPointCm(5.0, 0.0)
+                PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 1.0),
+                PatternPointCm(4.0, 1.0), PatternPointCm(5.0, 0.0)
             )
         )
         val curvedGraph = graph.copy(edges = graph.edges.map {
