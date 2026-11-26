@@ -218,6 +218,26 @@ class PatternGeometryTest {
     }
 
     @Test
+    fun documentValidationRejectsUnequalLegsForRigidFoldDarts() {
+        val invalidRigidDart = PatternDart(
+            id = "unequal-rigid-dart",
+            apex = PatternPointCm(5.0, 5.0),
+            legStart = PatternPointCm(5.0, 0.0),
+            legEnd = PatternPointCm(11.0, 5.0),
+            foldMethod = PatternDartFoldMethod.CUP_PATTERN_AND_TRACE_SEAM
+        )
+        val document = rectangleDocument().copy(
+            pieces = listOf(rectangleDocument().pieces.single().copy(
+                darts = listOf(invalidRigidDart)
+            ))
+        )
+
+        assertTrue(
+            document.validate().any { it.contains("ساق‌های پنس unequal-rigid-dart") }
+        )
+    }
+
+    @Test
     fun legacyDartsWithoutAttachmentReferenceRemainValid() {
         val piece = rectangleDocument().pieces.single().copy(
             darts = listOf(
