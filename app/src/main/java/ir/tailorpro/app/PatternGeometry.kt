@@ -1031,8 +1031,71 @@ data class PatternDartFoldTransform private constructor(
  */
 data class PatternDartFoldedSeam(
     val segments: List<PatternSegment>,
-    val foldJoin: PatternPointCm
+    val foldJoin: PatternPointCm,
+    /** تعداد قطعات مسیر متحرک پیش از اتصال به مسیر ثابت. */
+    val movingSegmentCount: Int = 1
 )
+
+/** سنجه زاویه‌ای اتصال دو سوی درز پس از تا؛ برای تشخیص نیاز به trueing، نه اصلاح خودکار. */
+data class PatternDartSeamJoinAnalysis(
+    val signedTurnRadians: Double,
+    val absoluteTurnRadians: Double
+) {
+    val isTangentContinuous: Boolean
+        get() = absoluteTurnRadians <= DEFAULT_ANGULAR_TOLERANCE_RADIANS
+
+    companion object {
+        const val DEFAULT_ANGULAR_TOLERANCE_RADIANS = 1e-4
+    }
+}
+
+/**
+ * زاویه تغییر جهت مماس در محل اتصال مسیر متحرکِ تاخورده و مسیر ثابت را اندازه می‌گیرد.
+ * مقدار نزدیک صفر یعنی دو مماس هم‌جهت‌اند؛ زاویه غیرصفر فقط هشدار هندسی است
+ * و این ابزار منحنی را true یا دست‌کاری نمی‌کند.
+ */
+object PatternDartSeamJoinAnalyzer {
+    fun analyze(
+        seam: PatternDartFoldedSeam,
+        angularToleranceRadians: Double = PatternDartSeamJoinAnalysis.DEFAULT_ANGULAR_TOLERANCE_RADIANS
+    ): PatternDartSeamJoinAnalysis {
+        require(angularToleranceRadians.isFinite() && angularToleranceRadians >= 0.0) {
+            "تلرانس زاویه‌ای باید محدود و نامنفی باشد."
+        }
+        require(seam.movingSegmentCount in 1 until seam.segments.size) {
+            "مرز قطعات متحرک و ثابت در مسیر درز معتبر نیست."
+        }
+        val incoming = seam.segments[seam.movingSegmentCount - 1]
+        val outgoing = seam.segments[seam.movingSegmentCount]
+        require(incoming.end.distanceTo(seam.foldJoin) <= PatternDartFoldTransform.DEFAULT_TOLERANCE_CM &&
+            outgoing.start.distanceTo(seam.foldJoin) <= PatternDartFoldTransform.DEFAULT_TOLERANCE_CM) {
+            "دو مسیر در نقطه اتصال ثبت‌شده به هم نمی‌رسند."
+        }
+
+        fun endTangent(segment: PatternSegment): Pair<Double, Double> = when (segment) {
+            is PatternSegment.Line -> segment.end.x - segment.start.x to segment.end.y - segment.start.y
+            is PatternSegment.CubicBezier -> segment.end.x - segment.control2.x to
+                segment.end.y - segment.control2.y
+        }
+        fun startTangent(segment: PatternSegment): Pair<Double, Double> = when (segment) {
+            is PatternSegment.Line -> segment.end.x - segment.start.x to segment.end.y - segment.start.y
+            is PatternSegment.CubicBezier -> segment.control1.x - segment.start.x to
+                segment.control1.y - segment.start.y
+        }
+        val a = endTangent(incoming)
+        val b = startTangent(outgoing)
+        val aLength = kotlin.math.hypot(a.first, a.second)
+        val bLength = kotlin.math.hypot(b.first, b.second)
+        require(aLength > PatternDartFoldTransform.DEFAULT_TOLERANCE_CM &&
+            bLength > PatternDartFoldTransform.DEFAULT_TOLERANCE_CM) {
+            "مماس در محل اتصال طول صفر دارد و زاویه قابل محاسبه نیست."
+        }
+        val cross = a.first * b.second - a.second * b.first
+        val dot = a.first * b.first + a.second * b.second
+        val signed = kotlin.math.atan2(cross, dot)
+        return PatternDartSeamJoinAnalysis(signed, kotlin.math.abs(signed))
+    }
+}
 
 /**
  * ردیابی صریح خط درز با قرارداد جهت‌دار؛ انتخاب قطعات متحرک و ثابت با فراخواننده است.
@@ -1091,7 +1154,8 @@ object PatternDartSeamTracer {
 
         return PatternDartFoldedSeam(
             segments = foldedMoving + fixedSegments,
-            foldJoin = join
+            foldJoin = join,
+            movingSegmentCount = foldedMoving.size
         )
     }
 }
