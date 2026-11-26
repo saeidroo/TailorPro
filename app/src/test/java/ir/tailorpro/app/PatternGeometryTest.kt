@@ -1336,6 +1336,10 @@ class PatternGeometryTest {
         assertEquals(dart.legStart, result.split.interval.segments.first().start)
         assertEquals(dart.legEnd, result.split.interval.segments.last().end)
         assertEquals(1.2, result.split.interval.seamAllowanceCm, 0.0)
+        assertEquals(dart.legStart, result.openingSegmentsFixedToMoving().first().start)
+        assertEquals(dart.legEnd, result.openingSegmentsFixedToMoving().last().end)
+        assertEquals(dart.legEnd, result.openingSegmentsMovingToFixed().first().start)
+        assertEquals(dart.legStart, result.openingSegmentsMovingToFixed().last().end)
     }
 
     @Test
@@ -1406,6 +1410,10 @@ class PatternGeometryTest {
         assertTrue(!result.intervalRunsFixedToMoving)
         assertEquals(dart.legEnd, result.split.interval.segments.first().start)
         assertEquals(dart.legStart, result.split.interval.segments.last().end)
+        assertEquals(dart.legStart, result.openingSegmentsFixedToMoving().first().start)
+        assertEquals(dart.legEnd, result.openingSegmentsFixedToMoving().last().end)
+        assertEquals(dart.legEnd, result.openingSegmentsMovingToFixed().first().start)
+        assertEquals(dart.legStart, result.openingSegmentsMovingToFixed().last().end)
     }
 
 
