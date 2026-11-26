@@ -580,6 +580,68 @@ object PatternEdgeIntervalOperations {
 }
 
 
+/** نتیجه جداسازی دهانه پنس از لبه مرزی پس از تطبیق صریح دو ساق. */
+data class PatternDartBoundaryInterval(
+    val dartId: String,
+    val movingAnchor: PatternEdgeAnchor,
+    val fixedAnchor: PatternEdgeAnchor,
+    val movingPoint: PatternPointCm,
+    val fixedPoint: PatternPointCm,
+    val split: PatternEdgeIntervalSplit
+)
+
+/**
+ * جداسازی بازه مرزی متناظر با دهانه یک پنس.
+ *
+ * برخلاف splitBetween عمومی، این عملیات پیش از تقسیم کنترل می‌کند که
+ * anchor اول روی ساق متحرک و anchor دوم روی ساق ثابت همان پنس باشد.
+ * هیچ projection یا نزدیک‌ترین‌نقطه‌ای محاسبه نمی‌شود؛ anchorها باید صریح باشند.
+ * این تابع هنوز پنس را نمی‌بندد و سند/قطعه را تغییر نمی‌دهد.
+ */
+object PatternDartBoundaryIntervalResolver {
+    fun resolve(
+        piece: PatternPieceGeometry,
+        edgeId: String,
+        dartId: String,
+        movingAnchor: PatternEdgeAnchor,
+        fixedAnchor: PatternEdgeAnchor,
+        beforeEdgeId: String,
+        openingEdgeId: String,
+        afterEdgeId: String,
+        toleranceCm: Double = PatternDartFoldTransform.DEFAULT_TOLERANCE_CM
+    ): PatternDartBoundaryInterval {
+        require(movingAnchor.edgeId == edgeId && fixedAnchor.edgeId == edgeId) {
+            "هر دو ساق پنس باید روی لبه مرزی انتخاب‌شده قرار داشته باشند."
+        }
+        val anchors = PatternDartBoundaryAnchorResolver.resolve(
+            piece = piece,
+            dartId = dartId,
+            moving = movingAnchor,
+            fixed = fixedAnchor,
+            toleranceCm = toleranceCm
+        )
+        val edge = piece.edges.singleOrNull { it.id == edgeId }
+            ?: throw IllegalArgumentException("لبه مرزی انتخاب‌شده در قطعه وجود ندارد.")
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            edge = edge,
+            first = movingAnchor,
+            second = fixedAnchor,
+            beforeEdgeId = beforeEdgeId,
+            intervalEdgeId = openingEdgeId,
+            afterEdgeId = afterEdgeId
+        )
+        return PatternDartBoundaryInterval(
+            dartId = dartId,
+            movingAnchor = movingAnchor,
+            fixedAnchor = fixedAnchor,
+            movingPoint = anchors.movingPoint,
+            fixedPoint = anchors.fixedPoint,
+            split = split
+        )
+    }
+}
+
+
 /**
  * اتصال صریح یک ساق پنس به یک قطعه از لبه مرزی.
  * پارامتر t در بازه باز (۰،۱) است؛ هیچ نزدیک‌ترین‌نقطه یا projection خودکاری انجام نمی‌شود.
