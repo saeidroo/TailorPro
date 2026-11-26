@@ -2349,4 +2349,61 @@ class PatternDraftingEngineTest {
     }
 
 
+    @Test
+    fun realDraftWaistDartLegsResolveToExplicitInternalLineAnchorsForAllModels() {
+        listOf("w_blouse", "w_shirt", "w_tunic").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+
+            document.pieces.filter { it.id == "front" || it.id == "back" }.forEach { piece ->
+                val dart = piece.darts.single()
+                val line = piece.internalLines.single {
+                    it.id == requireNotNull(dart.attachmentLineId)
+                }
+
+                fun exactAnchor(point: PatternPointCm): PatternInternalLineAnchor {
+                    val matches = line.points.zipWithNext().mapIndexedNotNull { index, pair ->
+                        val start = pair.first
+                        val end = pair.second
+                        val dx = end.x - start.x
+                        val dy = end.y - start.y
+                        if (kotlin.math.abs(dx) <= 1e-12 && kotlin.math.abs(dy) <= 1e-12) {
+                            return@mapIndexedNotNull null
+                        }
+                        val t = if (kotlin.math.abs(dx) >= kotlin.math.abs(dy)) {
+                            (point.x - start.x) / dx
+                        } else {
+                            (point.y - start.y) / dy
+                        }
+                        if (!t.isFinite() || t <= 0.0 || t >= 1.0) {
+                            return@mapIndexedNotNull null
+                        }
+                        val projected = PatternPointCm(
+                            start.x + dx * t,
+                            start.y + dy * t
+                        )
+                        if (projected.distanceTo(point) <= 1e-6) {
+                            PatternInternalLineAnchor(line.id, index, t)
+                        } else {
+                            null
+                        }
+                    }
+                    assertEquals(
+                        "$garmentId/${piece.id}: each dart leg must lie on exactly one source segment",
+                        1, matches.size
+                    )
+                    return matches.single()
+                }
+
+                val resolved = PatternDartInternalLineAnchorResolver.resolve(
+                    piece = piece,
+                    dartId = dart.id,
+                    legStart = exactAnchor(dart.legStart),
+                    legEnd = exactAnchor(dart.legEnd),
+                    toleranceCm = 1e-6
+                )
+                assertEquals("$garmentId/${piece.id}", line.id, resolved.lineId)
+            }
+        }
+    }
+
 }
