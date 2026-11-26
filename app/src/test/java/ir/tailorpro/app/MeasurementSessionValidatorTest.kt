@@ -425,6 +425,8 @@ class MeasurementSessionValidatorTest {
     fun landmarkIdsMustComeFromTheDocumentedCatalog() {
         assertTrue(MeasurementLandmarkCatalog.isKnown("front_neck_point"))
         assertTrue(MeasurementLandmarkCatalog.isKnown("left_shoulder_tip"))
+        assertTrue(MeasurementLandmarkCatalog.isKnown("left_front_neck_shoulder_junction"))
+        assertTrue(MeasurementLandmarkCatalog.isKnown("right_back_neck_shoulder_junction"))
         assertFalse(MeasurementLandmarkCatalog.isKnown("invented_point"))
 
         val result = MeasurementSessionValidator.validate(
