@@ -831,6 +831,46 @@ class PatternMixedBoundaryOffsetTest {
 
 
     @Test
+    fun cubicOffsetJoinSolverExposesAllDiscoveredIntersectionCandidatesInTrimOrder() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, 0.0),
+            PatternPointCm(2.0 / 3.0, 0.0),
+            PatternPointCm(1.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -0.08),
+            PatternPointCm(1.0 / 3.0, 0.14),
+            PatternPointCm(2.0 / 3.0, -0.14),
+            PatternPointCm(1.0, 0.08)
+        )
+        val candidates = PatternCubicOffsetJoinSolver.solveCandidates(
+            first, second,
+            allowanceCm = 0.0,
+            firstSide = 1.0,
+            secondSide = 1.0,
+            initialFirstT = 1.0,
+            initialSecondT = 0.0,
+            toleranceCm = 1e-9
+        )
+        assertTrue(candidates.isNotEmpty())
+        assertEquals(0.8, candidates.first().firstT, 1e-7)
+        listOf(0.2, 0.5, 0.8).forEach { expected ->
+            assertTrue(
+                "ریشه معتبر $expected باید در فهرست کاندیدها حفظ شود.",
+                candidates.any {
+                    kotlin.math.abs(it.firstT - expected) <= 1e-7 &&
+                        kotlin.math.abs(it.secondT - expected) <= 1e-7
+                }
+            )
+        }
+        assertTrue(candidates.zipWithNext().all { (a, b) ->
+            kotlin.math.abs(a.firstT - 1.0) + kotlin.math.abs(a.secondT) <=
+                kotlin.math.abs(b.firstT - 1.0) + kotlin.math.abs(b.secondT) + 1e-12
+        })
+    }
+
+    @Test
     fun cubicOffsetJoinSolverSelectsRootNearestCallerJoinDirection() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0),
