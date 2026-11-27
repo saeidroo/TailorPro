@@ -1548,6 +1548,19 @@ object PatternSubdivisionBoundaryIntervalSplitPlanResolver {
         require(interval.cycleIndex in face.boundaryCycles.indices) {
             "شماره چرخهٔ بازه در Face معتبر نیست."
         }
+        val recomputed = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph = graph,
+            faceId = interval.faceId,
+            start = interval.startAnchor,
+            end = interval.endAnchor,
+            wrapsCycle = interval.wrapsCycle,
+            topologyToleranceCm = toleranceCm
+        )
+        require(recomputed.cycleIndex == interval.cycleIndex &&
+            recomputed.fragments == interval.fragments &&
+            kotlin.math.abs(recomputed.totalLengthCm - interval.totalLengthCm) <= toleranceCm) {
+            "طرح بازه با هندسه یا توپولوژی فعلی گراف یکسان نیست؛ طرح کهنه یا دستکاری‌شده رد شد."
+        }
         // بازه باید متعلق به همین گراف باشد؛ هر fragment باید با یال و SourceRef فعلی تطبیق کند.
         val edgeById = graph.edges.associateBy { it.id }
         interval.fragments.forEach { fragment ->
