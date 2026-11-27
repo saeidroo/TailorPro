@@ -2304,11 +2304,12 @@ object PatternSubdivisionFaceSplitPlanResolver {
                 val outgoingX = next.x - current.x
                 val outgoingY = next.y - current.y
                 val turnCross = incomingX * outgoingY - incomingY * outgoingX
-                val turnScale = maxOf(1.0, incomingLength * outgoingLength)
+                val turnCrossTolerance = toleranceCm * maxOf(1.0, incomingLength, outgoingLength)
                 val directionDot = incomingX * outgoingX + incomingY * outgoingY
-                // مجاورت معمولی در رأس مجاز است؛ برگشت هم‌خط که روی یال قبلی هم‌پوشانی می‌کند مجاز نیست.
-                if (kotlin.math.abs(turnCross) <= toleranceCm * turnScale &&
-                    directionDot < -toleranceCm * turnScale) return true
+                // cross با طول یال مقیاس می‌شود؛ dot فقط برگشت واقعیِ بزرگ‌تر از تلورانس را می‌سنجد.
+                // مقایسهٔ قبلیِ هر دو با tolerance * (طول‌ضرب) از نظر بُعدی ناسازگار بود.
+                if (kotlin.math.abs(turnCross) <= turnCrossTolerance &&
+                    directionDot < -toleranceCm * toleranceCm) return true
             }
             for (i in ring.indices) {
                 val iNext = (i + 1) % ring.size
