@@ -73,6 +73,8 @@ object PatternSubdivisionSourceGeometryPreflightResolver {
             val original = sourceEdge.segments[source.segmentIndex]
             val expectedForward = when {
                 low == 0.0 && high == 1.0 -> original
+                low == 0.0 -> PatternSegmentOperations.splitAt(original, high).first
+                high == 1.0 -> PatternSegmentOperations.splitAt(original, low).second
                 else -> {
                     val first = PatternSegmentOperations.splitAt(original, low).second
                     val relativeEnd = (high - low) / (1.0 - low)
