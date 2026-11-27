@@ -2120,10 +2120,10 @@ class PatternSubdivisionGraphTest {
             split.updatedGraph, path, "self-hole-cut"
         )
         val points = listOf(
-            PatternPointCm(6.0, 1.0), PatternPointCm(6.0, 3.0),
-            PatternPointCm(8.0, 1.0), PatternPointCm(6.5, 2.0),
-            PatternPointCm(8.0, 3.0)
-        ).reversed()
+            PatternPointCm(7.5, 1.0), PatternPointCm(7.5, 3.0),
+            PatternPointCm(9.5, 1.0), PatternPointCm(8.0, 2.0),
+            PatternPointCm(9.5, 3.0)
+        )
         val vertices = points.mapIndexed { i, p -> PatternSubdivisionVertex("self-v$i", p) }
         val edges = points.indices.map { i ->
             val next = (i + 1) % points.size
