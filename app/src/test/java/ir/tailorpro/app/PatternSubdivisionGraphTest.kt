@@ -1692,7 +1692,19 @@ class PatternSubdivisionGraphTest {
 
     @Test
     fun boundaryIntervalSplitRejectsCollidingGeneratedIds() {
-        val graph = squareGraph()
+        val base = squareGraph()
+        val collisionId = "collision:e0:0:left"
+        val graph = base.copy(
+            edges = base.edges.map { edge ->
+                if (edge.id == "e2") edge.copy(id = collisionId) else edge
+            },
+            faces = base.faces.map { face ->
+                face.copy(boundary = face.boundary.map { use ->
+                    if (use.edgeId == "e2") use.copy(edgeId = collisionId) else use
+                })
+            }
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             graph, "fabric",
             PatternSubdivisionBoundaryAnchor("e0", 0.2),
@@ -1700,12 +1712,11 @@ class PatternSubdivisionGraphTest {
         )
         val error = runCatching {
             PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
-                graph, interval, "e1"
+                graph, interval, "collision"
             )
         }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
         assertEquals(4, graph.edges.size)
     }
-
 }
