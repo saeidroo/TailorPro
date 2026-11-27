@@ -3129,6 +3129,41 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightAllowsOnlySharedEndpointNeighborhood() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.0), PatternPointCm(4.0, 1.0),
+            PatternPointCm(5.0, 1.0), PatternPointCm(6.0, 1.0)
+        )
+        assertFalse(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, 1e-5, firstSharedAtStart = false, secondSharedAtStart = true
+            )
+        )
+    }
+
+    @Test
+    fun adjacentBezierPreflightRejectsSecondaryIntersectionAwayFromSharedEndpoint() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
+            PatternPointCm(4.0, 0.0), PatternPointCm(6.0, 0.0)
+        )
+        // رأس مشترک در ابتدا؛ منحنی دوم پس از خروج از همسایگی رأس دوباره محور را قطع می‌کند.
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(6.0, 0.0), PatternPointCm(4.0, 4.0),
+            PatternPointCm(2.0, -4.0), PatternPointCm(0.0, 2.0)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, 1e-4, firstSharedAtStart = true, secondSharedAtStart = false
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightHonorsDistanceToleranceForNearParallelCurves() {
         val baseline = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
