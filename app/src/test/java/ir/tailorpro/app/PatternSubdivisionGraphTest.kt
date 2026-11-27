@@ -2552,4 +2552,97 @@ class PatternSubdivisionGraphTest {
 
 
 
-}
+
+
+    @Test
+    fun faceSplitDistributesMultipleDisjointHolesAcrossBothChildren() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "multi-hole-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "multi-hole-cut"
+        )
+
+        fun addClockwiseHole(
+            prefix: String,
+            points: List<PatternPointCm>
+        ): Pair<List<PatternSubdivisionVertex>, List<PatternSubdivisionEdge>> {
+            val vertices = points.mapIndexed { index, point ->
+                PatternSubdivisionVertex("$prefix-v$index", point)
+            }
+            val edges = points.indices.map { index ->
+                val next = (index + 1) % points.size
+                PatternSubdivisionEdge(
+                    "$prefix-e$index",
+                    vertices[index].id,
+                    vertices[next].id,
+                    PatternSegment.Line(points[index], points[next]),
+                    PatternSubdivisionSourceRef(
+                        PatternSubdivisionSourceKind.GENERATED_CUT,
+                        "$prefix-e$index",
+                        0,
+                        0.0,
+                        1.0
+                    ),
+                    leftFaceId = "fabric"
+                )
+            }
+            return vertices to edges
+        }
+
+        // یک حفره در هر سمت خط برش؛ هر دو چرخه ساعت‌گرد و کاملاً جدا هستند.
+        val first = addClockwiseHole(
+            "multi-hole-lower",
+            listOf(
+                PatternPointCm(6.0, 1.0), PatternPointCm(6.0, 2.0),
+                PatternPointCm(7.0, 2.0), PatternPointCm(7.0, 1.0)
+            )
+        )
+        val second = addClockwiseHole(
+            "multi-hole-upper",
+            listOf(
+                PatternPointCm(3.0, 6.0), PatternPointCm(3.0, 7.0),
+                PatternPointCm(4.0, 7.0), PatternPointCm(4.0, 6.0)
+            )
+        )
+        val holes = listOf(first, second)
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + holes.flatMap { it.first },
+            edges = split.updatedGraph.edges + holes.flatMap { it.second },
+            faces = listOf(
+                split.updatedGraph.faces.single().copy(
+                    additionalBoundaries = holes.map { (_, edges) ->
+                        edges.map { PatternSubdivisionBoundaryUse(it.id, forward = true) }
+                    }
+                )
+            )
+        )
+
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).errors.joinToString(),
+            PatternSubdivisionGraphValidator.validate(graph).isValid)
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            graph, candidate, "multi-hole-moving", "multi-hole-stationary"
+        )
+        val moving = result.updatedGraph.faces.single { it.id == "multi-hole-moving" }
+        val stationary = result.updatedGraph.faces.single { it.id == "multi-hole-stationary" }
+
+        assertEquals(1, moving.additionalBoundaries.size)
+        assertEquals(1, stationary.additionalBoundaries.size)
+        assertEquals(98.0, result.sourceFaceAreaCm2, 1e-7)
+        assertEquals(
+            result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2,
+            1e-7
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+\n}\n
