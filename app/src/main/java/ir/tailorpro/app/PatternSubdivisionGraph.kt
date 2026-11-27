@@ -1342,3 +1342,173 @@ object PatternSubdivisionEdgeSplitPlanResolver {
     }
 }
 
+/** نقطهٔ اتصال صریح روی یال گراف؛ t نسبت به جهت خود یال است. */
+data class PatternSubdivisionBoundaryAnchor(
+    val edgeId: String,
+    val t: Double
+)
+
+/** قطعه‌ای از مسیر مرزی با جهت پیمایش Face و نگاشت دقیق به منبع. */
+data class PatternSubdivisionBoundaryIntervalFragment(
+    val sourceEdgeId: String,
+    val boundaryForward: Boolean,
+    val fromTraversalT: Double,
+    val toTraversalT: Double,
+    val geometry: PatternSegment,
+    val source: PatternSubdivisionSourceRef,
+    val lengthCm: Double
+)
+
+/**
+ * استخراج بازهٔ جهت‌دار از یک چرخهٔ Face.
+ * این resolver فقط مسیر را اثبات و اندازه‌گیری می‌کند؛ هیچ یال یا Faceای را تغییر نمی‌دهد.
+ */
+data class PatternSubdivisionBoundaryIntervalPlan(
+    val faceId: String,
+    val cycleIndex: Int,
+    val wrapsCycle: Boolean,
+    val startAnchor: PatternSubdivisionBoundaryAnchor,
+    val endAnchor: PatternSubdivisionBoundaryAnchor,
+    val fragments: List<PatternSubdivisionBoundaryIntervalFragment>,
+    val totalLengthCm: Double
+)
+
+/**
+ * مسیر بین دو Anchor صریح را روی یک چرخهٔ مشخص Face استخراج می‌کند.
+ * t همیشه در جهت هندسی startVertexId → endVertexId است؛ جهت Face جداگانه اعمال می‌شود.
+ */
+object PatternSubdivisionBoundaryIntervalPlanResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        faceId: String,
+        start: PatternSubdivisionBoundaryAnchor,
+        end: PatternSubdivisionBoundaryAnchor,
+        wrapsCycle: Boolean = false,
+        lengthToleranceCm: Double = 1e-8,
+        topologyToleranceCm: Double = 1e-7
+    ): PatternSubdivisionBoundaryIntervalPlan {
+        require(start.t.isFinite() && start.t in 0.0..1.0 &&
+            end.t.isFinite() && end.t in 0.0..1.0) {
+            "پارامتر Anchor باید محدود و در بازهٔ صفر تا یک باشد."
+        }
+        require(lengthToleranceCm.isFinite() && lengthToleranceCm > 0.0)
+        val validation = PatternSubdivisionGraphValidator.validate(graph, topologyToleranceCm)
+        require(validation.isValid) {
+            "گراف برای استخراج بازه معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        val face = graph.faces.singleOrNull { it.id == faceId }
+            ?: throw IllegalArgumentException("Face انتخاب‌شده یکتا نیست.")
+        val startMatches = face.boundaryCycles.mapIndexedNotNull { index, cycle ->
+            if (cycle.count { it.edgeId == start.edgeId } == 1) index else null
+        }
+        val endMatches = face.boundaryCycles.mapIndexedNotNull { index, cycle ->
+            if (cycle.count { it.edgeId == end.edgeId } == 1) index else null
+        }
+        require(startMatches.size == 1 && endMatches.size == 1 &&
+            startMatches.single() == endMatches.single()) {
+            "هر دو Anchor باید روی یک چرخهٔ مرزی یکتای Face باشند."
+        }
+        val cycleIndex = startMatches.single()
+        val cycle = face.boundaryCycles[cycleIndex]
+        val startIndex = cycle.indexOfFirst { it.edgeId == start.edgeId }
+        val endIndex = cycle.indexOfFirst { it.edgeId == end.edgeId }
+        val startUse = cycle[startIndex]
+        val endUse = cycle[endIndex]
+        val startLocal = if (startUse.forward) start.t else 1.0 - start.t
+        val endLocal = if (endUse.forward) end.t else 1.0 - end.t
+        require(start.edgeId != end.edgeId || startLocal != endLocal) {
+            "دو Anchor نمی‌توانند یک نقطهٔ یکسان باشند."
+        }
+
+        val indexes = mutableListOf(startIndex)
+        if (startIndex == endIndex) {
+            if (startLocal >= endLocal) {
+                require(wrapsCycle) {
+                    "ترتیب Anchorها روی همان یال معکوس است؛ برای عبور از چرخه wrapsCycle لازم است."
+                }
+                var index = (startIndex + 1) % cycle.size
+                while (index != startIndex) {
+                    indexes += index
+                    index = (index + 1) % cycle.size
+                }
+                indexes += endIndex
+            }
+        } else {
+            if (endIndex < startIndex) {
+                require(wrapsCycle) {
+                    "مسیر از انتهای چرخه عبور می‌کند؛ wrapsCycle باید فعال باشد."
+                }
+            }
+            var index = (startIndex + 1) % cycle.size
+            var guard = 0
+            while (index != endIndex) {
+                indexes += index
+                index = (index + 1) % cycle.size
+                guard++
+                require(guard <= cycle.size) { "پیمایش چرخه به پایان نرسید." }
+            }
+            indexes += endIndex
+        }
+
+        val edges = graph.edges.associateBy { it.id }
+        val fragments = mutableListOf<PatternSubdivisionBoundaryIntervalFragment>()
+        indexes.forEachIndexed { position, index ->
+            val use = cycle[index]
+            val edge = edges[use.edgeId]
+                ?: throw IllegalArgumentException("یال مرزی در گراف وجود ندارد.")
+            val from = when (position) {
+                0 -> startLocal
+                else -> 0.0
+            }
+            val to = when (position) {
+                indexes.lastIndex -> endLocal
+                else -> 1.0
+            }
+            require(to > from) {
+                "ترتیب هندسی بازه روی یال ${edge.id} معتبر نیست."
+            }
+            val oriented = if (use.forward) edge.geometry
+                else PatternSegmentOperations.reversed(edge.geometry)
+            val fragmentGeometry = when {
+                from == 0.0 && to == 1.0 -> oriented
+                from == 0.0 -> PatternSegmentOperations.splitAt(oriented, to).first
+                to == 1.0 -> PatternSegmentOperations.splitAt(oriented, from).second
+                else -> {
+                    val firstSplit = PatternSegmentOperations.splitAt(oriented, to).first
+                    PatternSegmentOperations.splitAt(firstSplit, from / to).second
+                }
+            }
+            val sourceStart = if (use.forward) edge.source.startT else edge.source.endT
+            val sourceEnd = if (use.forward) edge.source.endT else edge.source.startT
+            val sourceAtFrom = sourceStart + (sourceEnd - sourceStart) * from
+            val sourceAtTo = sourceStart + (sourceEnd - sourceStart) * to
+            val sourceRef = edge.source.copy(startT = sourceAtFrom, endT = sourceAtTo)
+            val length = PatternSegmentArcLengthOperations.length(
+                fragmentGeometry, toleranceCm = lengthToleranceCm
+            )
+            require(length.isFinite() && length > 0.0) {
+                "طول قطعهٔ استخراج‌شده از یال ${edge.id} معتبر نیست."
+            }
+            fragments += PatternSubdivisionBoundaryIntervalFragment(
+                sourceEdgeId = edge.id,
+                boundaryForward = use.forward,
+                fromTraversalT = from,
+                toTraversalT = to,
+                geometry = fragmentGeometry,
+                source = sourceRef,
+                lengthCm = length
+            )
+        }
+        require(fragments.isNotEmpty())
+        return PatternSubdivisionBoundaryIntervalPlan(
+            faceId = faceId,
+            cycleIndex = cycleIndex,
+            wrapsCycle = wrapsCycle,
+            startAnchor = start,
+            endAnchor = end,
+            fragments = fragments,
+            totalLengthCm = fragments.sumOf { it.lengthCm }
+        )
+    }
+}
+
