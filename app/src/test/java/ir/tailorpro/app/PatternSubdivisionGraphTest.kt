@@ -3029,7 +3029,7 @@ class PatternSubdivisionGraphTest {
 
     @Test
     fun cubicChordIntersectionDetectsTangencyAcrossGeometricScales() {
-        listOf(1e-3, 1.0, 1e3).forEach { scale ->
+        listOf(1e-6, 1e-3, 1.0, 1e3, 1e6).forEach { scale ->
             val chord = PatternSegment.Line(
                 PatternPointCm(0.0, 0.0),
                 PatternPointCm(scale, 0.0)
@@ -3052,7 +3052,7 @@ class PatternSubdivisionGraphTest {
 
     @Test
     fun cubicChordIntersectionDoesNotInventContactAcrossGeometricScales() {
-        listOf(1e-3, 1.0, 1e3).forEach { scale ->
+        listOf(1e-6, 1e-3, 1.0, 1e3, 1e6).forEach { scale ->
             val chord = PatternSegment.Line(
                 PatternPointCm(0.0, 0.0),
                 PatternPointCm(scale, 0.0)
