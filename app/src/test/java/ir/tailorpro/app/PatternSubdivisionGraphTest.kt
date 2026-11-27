@@ -3073,4 +3073,42 @@ class PatternSubdivisionGraphTest {
         }
     }
 
+    @Test
+    fun pointOnSegmentToleranceUsesDistanceUnitsAcrossLongSegments() {
+        val tolerance = 1e-7
+        val start = PatternPointCm(0.0, 0.0)
+        val end = PatternPointCm(1_000_000.0, 0.0)
+        val within = PatternPointCm(500_000.0, tolerance * 0.5)
+        val outside = PatternPointCm(500_000.0, tolerance * 1.5)
+
+        assertTrue(
+            patternSubdivisionPointOnSegmentWithinTolerance(within, start, end, tolerance)
+        )
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(outside, start, end, tolerance)
+        )
+    }
+
+    @Test
+    fun pointOnSegmentToleranceRejectsDegenerateAndNonFiniteSegments() {
+        val tolerance = 1e-7
+        val point = PatternPointCm(0.0, 0.0)
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(0.0, 0.0),
+                point,
+                PatternPointCm(tolerance * 0.5, 0.0),
+                tolerance
+            )
+        )
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(0.0, 0.0),
+                point,
+                PatternPointCm(Double.POSITIVE_INFINITY, 0.0),
+                tolerance
+            )
+        )
+    }
+
 }
