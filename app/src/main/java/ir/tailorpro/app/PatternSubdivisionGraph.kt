@@ -2060,7 +2060,7 @@ object PatternSubdivisionCubicBezierPairPreflight {
         if (allPoints.any { !it.isFinite() }) return true
         val toleranceSquared = toleranceCm * toleranceCm
         if (!toleranceSquared.isFinite()) return true
-        val pending = ArrayDeque<PairNode>()
+        val pending = java.util.ArrayDeque<PairNode>()
         pending.addLast(PairNode(first, second, 0))
         var visited = 0
         while (pending.isNotEmpty()) {
