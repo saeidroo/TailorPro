@@ -2090,6 +2090,102 @@ object PatternSubdivisionCubicBezierPairPreflight {
         }
         return false
     }
+
+    private data class EndpointPairNode(
+        val first: PatternSegment.CubicBezier,
+        val second: PatternSegment.CubicBezier,
+        val firstHasSharedEndpoint: Boolean,
+        val secondHasSharedEndpoint: Boolean,
+        val depth: Int
+    )
+
+    /**
+     * بررسی دو منحنی مجاور با یک رأس مشترک شناخته‌شده.
+     * فقط جفت زیرقطعه‌هایی که هر دو هنوز رأس مشترک را دربر دارند و تمام
+     * نقاط کنترلشان در همسایگی tolerance آن رأس‌اند مستثنا می‌شوند.
+     * سایر زیرقطعه‌ها با همان آزمون محافظه‌کارانهٔ عمومی بررسی می‌شوند.
+     */
+    fun hasForbiddenContactAtSharedEndpoint(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        toleranceCm: Double,
+        firstSharedAtStart: Boolean,
+        secondSharedAtStart: Boolean,
+        maxDepth: Int = 48,
+        maxNodes: Int = 100_000
+    ): Boolean {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(maxDepth > 0 && maxNodes > 0)
+        val shared = if (firstSharedAtStart) first.start else first.end
+        val secondShared = if (secondSharedAtStart) second.start else second.end
+        val points = listOf(
+            first.start, first.control1, first.control2, first.end,
+            second.start, second.control1, second.control2, second.end
+        )
+        if (points.any { !it.isFinite() } || !shared.isFinite() ||
+            shared.distanceTo(secondShared) > toleranceCm) return true
+        val toleranceSquared = toleranceCm * toleranceCm
+        if (!toleranceSquared.isFinite()) return true
+        val pending = java.util.ArrayDeque<EndpointPairNode>()
+        pending.addLast(EndpointPairNode(first, second, true, true, 0))
+        var visited = 0
+        while (pending.isNotEmpty()) {
+            visited += 1
+            if (visited > maxNodes) return true
+            val node = pending.removeLast()
+            val firstBounds = bounds(node.first)
+            val secondBounds = bounds(node.second)
+            val lowerBoundSquared = firstBounds.distanceLowerBoundSquared(secondBounds)
+            if (!lowerBoundSquared.isFinite()) return true
+            if (lowerBoundSquared > toleranceSquared) continue
+
+            fun confinedToSharedNeighborhood(curve: PatternSegment.CubicBezier): Boolean =
+                listOf(curve.start, curve.control1, curve.control2, curve.end)
+                    .all { point ->
+                        val dx = point.x - shared.x
+                        val dy = point.y - shared.y
+                        val distanceSquared = dx * dx + dy * dy
+                        distanceSquared.isFinite() && distanceSquared <= toleranceSquared
+                    }
+
+            if (node.firstHasSharedEndpoint && node.secondHasSharedEndpoint &&
+                confinedToSharedNeighborhood(node.first) &&
+                confinedToSharedNeighborhood(node.second)) continue
+
+            val firstSize = firstBounds.diagonalSquared
+            val secondSize = secondBounds.diagonalSquared
+            if (!firstSize.isFinite() || !secondSize.isFinite() || node.depth >= maxDepth) return true
+            if (firstSize >= secondSize) {
+                val (left, right) = split(node.first)
+                pending.addLast(EndpointPairNode(
+                    left, node.second,
+                    node.firstHasSharedEndpoint && firstSharedAtStart,
+                    node.secondHasSharedEndpoint, node.depth + 1
+                ))
+                pending.addLast(EndpointPairNode(
+                    right, node.second,
+                    node.firstHasSharedEndpoint && !firstSharedAtStart,
+                    node.secondHasSharedEndpoint, node.depth + 1
+                ))
+            } else {
+                val (left, right) = split(node.second)
+                pending.addLast(EndpointPairNode(
+                    node.first, left,
+                    node.firstHasSharedEndpoint,
+                    node.secondHasSharedEndpoint && secondSharedAtStart,
+                    node.depth + 1
+                ))
+                pending.addLast(EndpointPairNode(
+                    node.first, right,
+                    node.firstHasSharedEndpoint,
+                    node.secondHasSharedEndpoint && !secondSharedAtStart,
+                    node.depth + 1
+                ))
+            }
+        }
+        return false
+    }
+
 }
 
 /** نتیجهٔ بررسی صفحه‌ای وتر برش؛ مرزهای خطی و Bézier مکعبی پشتیبانی می‌شوند. */
