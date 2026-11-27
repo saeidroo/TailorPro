@@ -87,3 +87,59 @@ object PatternSubdivisionSeamMeasurementPreflightResolver {
         )
     }
 }
+
+/** مقایسهٔ طول دو مسیر یک SeamJoin؛ Ease به‌صورت اختلاف علامت‌دار second-first تعریف می‌شود. */
+data class PatternSubdivisionSeamJoinLengthComparison(
+    val seamJoinId: String,
+    val firstLengthCm: Double,
+    val secondLengthCm: Double,
+    val actualEaseCm: Double,
+    val expectedEaseCm: Double,
+    val easeDeviationCm: Double,
+    val isWithinTolerance: Boolean
+)
+
+/**
+ * فقط SeamJoinهایی را مقایسه می‌کند که هر دو مسیرشان کاملاً داخل قطعهٔ جاری است.
+ * مسیر چندقطعه‌ای تا زمان وجود تبدیل مختصات assembly در این مقایسه وارد نمی‌شود.
+ */
+object PatternSubdivisionSeamJoinLengthComparator {
+    fun compareLocalJoins(
+        document: TailorPatternDocument,
+        pieceId: String,
+        measurements: List<PatternSubdivisionSeamLengthMeasurement>,
+        toleranceCm: Double = 0.1
+    ): List<PatternSubdivisionSeamJoinLengthComparison> {
+        require(pieceId.isNotBlank())
+        require(toleranceCm.isFinite() && toleranceCm >= 0.0) {
+            "تلرانس اختلاف Ease باید محدود و نامنفی باشد."
+        }
+        val byKey = measurements.associateBy { it.referenceKey }
+        require(byKey.size == measurements.size) {
+            "کلید اندازه‌گیری مسیر درز باید یکتا باشد."
+        }
+        return document.seamJoins.mapNotNull { join ->
+            val refs = join.firstPath.edges + join.secondPath.edges
+            if (refs.isEmpty() || refs.any { it.pieceId != pieceId }) return@mapNotNull null
+            val first = join.firstPath.edges.mapIndexed { index, _ ->
+                byKey["seam-join:${join.id}:first:$index"]
+                    ?: throw IllegalArgumentException("اندازه‌گیری مسیر اول SeamJoin ${join.id} ناقص است.")
+            }.sumOf { it.lengthCm }
+            val second = join.secondPath.edges.mapIndexed { index, _ ->
+                byKey["seam-join:${join.id}:second:$index"]
+                    ?: throw IllegalArgumentException("اندازه‌گیری مسیر دوم SeamJoin ${join.id} ناقص است.")
+            }.sumOf { it.lengthCm }
+            val actualEase = second - first
+            val deviation = actualEase - join.expectedEaseCm
+            PatternSubdivisionSeamJoinLengthComparison(
+                seamJoinId = join.id,
+                firstLengthCm = first,
+                secondLengthCm = second,
+                actualEaseCm = actualEase,
+                expectedEaseCm = join.expectedEaseCm,
+                easeDeviationCm = deviation,
+                isWithinTolerance = kotlin.math.abs(deviation) <= toleranceCm
+            )
+        }
+    }
+}
