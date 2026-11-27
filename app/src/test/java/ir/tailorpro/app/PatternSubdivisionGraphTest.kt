@@ -3116,10 +3116,10 @@ class PatternSubdivisionGraphTest {
             PatternPointCm(0.0, 0.0), PatternPointCm(10.0 / 3.0, 0.0),
             PatternPointCm(20.0 / 3.0, 0.0), PatternPointCm(10.0, 0.0)
         )
-        // پوش جعبهٔ کنترل با محور y=0 هم‌پوشانی دارد، اما خود منحنی دست‌کم 0.1cm بالاتر است.
+        // پوش جعبهٔ کنترل با محور y=0 هم‌پوشانی دارد، اما خود منحنی از محور جدا می‌ماند.
         val separatedCurve = PatternSegment.CubicBezier(
-            PatternPointCm(0.0, 0.35), PatternPointCm(10.0 / 3.0, -0.31666666666666665),
-            PatternPointCm(20.0 / 3.0, -0.31666666666666665), PatternPointCm(10.0, 0.35)
+            PatternPointCm(0.0, 0.35), PatternPointCm(10.0 / 3.0, -0.1),
+            PatternPointCm(20.0 / 3.0, 0.8), PatternPointCm(10.0, 0.35)
         )
         assertFalse(
             PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
