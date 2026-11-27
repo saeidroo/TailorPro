@@ -1884,6 +1884,7 @@ private object PatternSubdivisionCubicChordIntersection {
         val dx = chord.end.x - chord.start.x
         val dy = chord.end.y - chord.start.y
         val lengthSquared = dx * dx + dy * dy
+        if (!lengthSquared.isFinite()) return true
         require(lengthSquared > toleranceCm * toleranceCm)
         fun crossPoint(point: PatternPointCm): Double =
             dx * (point.y - chord.start.y) - dy * (point.x - chord.start.x)
@@ -1891,18 +1892,26 @@ private object PatternSubdivisionCubicChordIntersection {
         val f1 = crossPoint(curve.control1)
         val f2 = crossPoint(curve.control2)
         val f3 = crossPoint(curve.end)
-        val a = -f0 + 3.0 * f1 - 3.0 * f2 + f3
-        val b = 3.0 * f0 - 6.0 * f1 + 3.0 * f2
-        val cc = -3.0 * f0 + 3.0 * f1
-        val dd = f0
+        val rawA = -f0 + 3.0 * f1 - 3.0 * f2 + f3
+        val rawB = 3.0 * f0 - 6.0 * f1 + 3.0 * f2
+        val rawC = -3.0 * f0 + 3.0 * f1
+        val rawD = f0
         val valueTolerance = toleranceCm * kotlin.math.sqrt(lengthSquared)
-        if (kotlin.math.abs(a) <= 1e-14 &&
-            kotlin.math.abs(b) <= 1e-14 &&
-            kotlin.math.abs(cc) <= 1e-14 &&
-            kotlin.math.abs(dd) <= valueTolerance) {
-            // کل منحنی روی خط برش است؛ وضعیت هم‌پوشانی مبهم و ناامن است.
+        val coefficientScale = maxOf(
+            kotlin.math.abs(rawA), kotlin.math.abs(rawB),
+            kotlin.math.abs(rawC), kotlin.math.abs(rawD)
+        )
+        if (!coefficientScale.isFinite() || !valueTolerance.isFinite()) return true
+        if (coefficientScale <= valueTolerance) {
+            // کل منحنی در محدودهٔ تلورانس خط برش است؛ وضعیت هم‌پوشانی ناامن است.
             return true
         }
+        // نرمال‌سازی ضرایب، آستانه‌های مشتق را مستقل از مقیاس مختصات می‌کند.
+        val a = rawA / coefficientScale
+        val b = rawB / coefficientScale
+        val cc = rawC / coefficientScale
+        val dd = rawD / coefficientScale
+        val normalizedValueTolerance = valueTolerance / coefficientScale
         fun f(t: Double): Double = ((a * t + b) * t + cc) * t + dd
         val critical = mutableListOf<Double>()
         val qa = 3.0 * a
@@ -1915,16 +1924,17 @@ private object PatternSubdivisionCubicChordIntersection {
             }
         } else {
             val discriminant = qb * qb - 4.0 * qa * qc
+            if (!discriminant.isFinite()) return true
             if (discriminant >= 0.0) {
                 val sqrtD = kotlin.math.sqrt(discriminant)
                 listOf((-qb - sqrtD) / (2.0 * qa), (-qb + sqrtD) / (2.0 * qa))
-                    .filter { it > 0.0 && it < 1.0 }.forEach(critical::add)
+                    .filter { it.isFinite() && it > 0.0 && it < 1.0 }.forEach(critical::add)
             }
         }
         val divisions = (listOf(0.0) + critical.sorted() + 1.0)
         val roots = mutableListOf<Double>()
         divisions.forEach { x ->
-            if (kotlin.math.abs(f(x)) <= valueTolerance) roots += x
+            if (kotlin.math.abs(f(x)) <= normalizedValueTolerance) roots += x
         }
         divisions.zipWithNext().forEach { (lo, hi) ->
             var left = lo
@@ -1935,7 +1945,7 @@ private object PatternSubdivisionCubicChordIntersection {
                 repeat(80) {
                     val mid = (left + right) / 2.0
                     val fm = f(mid)
-                    if (kotlin.math.abs(fm) <= valueTolerance * 1e-3) {
+                    if (kotlin.math.abs(fm) <= normalizedValueTolerance * 1e-3) {
                         left = mid
                         right = mid
                     } else if (fl * fm <= 0.0) {
