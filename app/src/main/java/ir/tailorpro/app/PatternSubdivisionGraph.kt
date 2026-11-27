@@ -1966,8 +1966,8 @@ data class PatternSubdivisionCutChordPlanarPreflight(
 )
 
 /**
- * بررسی محافظه‌کارانهٔ وتر برش در Face چندضلعی خطی.
- * هر مرز Bézier یا تماس/تقاطع غیر از دو نقطهٔ انتهایی باعث رد می‌شود.
+ * بررسی محافظه‌کارانهٔ وتر برش در Face با مرز خطی یا Bézier مکعبی.
+ * تقاطع و تماس داخلی، هم‌پوشانی و عبور از رأس میانی رد می‌شود.
  */
 object PatternSubdivisionCutChordPlanarPreflightResolver {
     fun resolve(
