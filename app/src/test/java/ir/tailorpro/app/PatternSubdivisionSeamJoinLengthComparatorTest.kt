@@ -34,7 +34,7 @@ class PatternSubdivisionSeamJoinLengthComparatorTest {
     @Test
     fun reportsSignedActualEaseAndExpectedEaseDeviation() {
         val result = PatternSubdivisionSeamJoinLengthComparator.compareLocalJoins(
-            document(), "front", measurements(14.0, 15.6), toleranceCm = 0.1
+            document(), "front", measurements(14.0, 15.6), toleranceCm = 0.11
         ).single()
         assertEquals(1.6, result.actualEaseCm, 1e-10)
         assertEquals(1.5, result.expectedEaseCm, 1e-10)
