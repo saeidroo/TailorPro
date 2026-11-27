@@ -2759,4 +2759,66 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
     }
 
+
+    @Test
+    fun faceSplitRejectsDistinctHoleCyclesSeparatedByLessThanTolerance() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric", PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "near-touching-holes"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "near-touching-holes-cut"
+        )
+        fun addClockwiseHole(
+            prefix: String, x1: Double, x2: Double
+        ): Pair<List<PatternSubdivisionVertex>, List<PatternSubdivisionEdge>> {
+            val points = listOf(
+                PatternPointCm(x1, 1.0), PatternPointCm(x1, 2.0),
+                PatternPointCm(x2, 2.0), PatternPointCm(x2, 1.0)
+            )
+            val vertices = points.mapIndexed { i, point ->
+                PatternSubdivisionVertex("$prefix-v$i", point)
+            }
+            val edges = points.indices.map { i ->
+                val next = (i + 1) % points.size
+                PatternSubdivisionEdge(
+                    "$prefix-e$i", vertices[i].id, vertices[next].id,
+                    PatternSegment.Line(points[i], points[next]),
+                    PatternSubdivisionSourceRef(
+                        PatternSubdivisionSourceKind.GENERATED_CUT, prefix, i, 0.0, 1.0
+                    ),
+                    leftFaceId = "fabric"
+                )
+            }
+            return vertices to edges
+        }
+        // شکاف ۵e-8 سانتی‌متر است؛ کمتر از تلورانس ۱e-7 سانتی‌متر.
+        val first = addClockwiseHole("near-gap-a", 6.0, 6.5)
+        val second = addClockwiseHole("near-gap-b", 6.50000005, 7.0)
+        val rings = listOf(first.second, second.second).map { edges ->
+            edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + first.first + second.first,
+            edges = split.updatedGraph.edges + first.second + second.second,
+            faces = listOf(split.updatedGraph.faces.single().copy(additionalBoundaries = rings))
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "near-gap-moving", "near-gap-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("تقاطع یا محصورشدگی"))
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
 }
