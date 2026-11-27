@@ -2151,6 +2151,61 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
     }
 
+
+    @Test
+    fun faceSplitRejectsNestedHoleCyclesWithoutChangingInput() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric", PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "nested-holes"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(split.updatedGraph, interval, split)
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "nested-holes-cut"
+        )
+        fun addClockwiseRing(prefix: String, x1: Double, y1: Double, x2: Double, y2: Double):
+            Pair<List<PatternSubdivisionVertex>, List<PatternSubdivisionEdge>> {
+            val points = listOf(
+                PatternPointCm(x1, y1), PatternPointCm(x1, y2),
+                PatternPointCm(x2, y2), PatternPointCm(x2, y1)
+            )
+            val vertices = points.mapIndexed { i, p -> PatternSubdivisionVertex("$prefix-v$i", p) }
+            val edges = points.indices.map { i ->
+                val next = (i + 1) % points.size
+                PatternSubdivisionEdge(
+                    "$prefix-e$i", "$prefix-v$i", "$prefix-v$next",
+                    PatternSegment.Line(points[i], points[next]),
+                    PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT,
+                        "$prefix-e$i", 0, 0.0, 1.0),
+                    leftFaceId = "fabric"
+                )
+            }
+            return vertices to edges
+        }
+        val outer = addClockwiseRing("outer-hole", 7.5, 1.0, 9.5, 3.0)
+        val inner = addClockwiseRing("inner-hole", 8.0, 1.5, 8.5, 2.0)
+        val allEdges = outer.second + inner.second
+        val holes = listOf(outer.second, inner.second).map { ring ->
+            ring.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + outer.first + inner.first,
+            edges = split.updatedGraph.edges + allEdges,
+            faces = listOf(split.updatedGraph.faces.single().copy(additionalBoundaries = holes))
+        )
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "nested-moving", "nested-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("تو‌در‌تو"))
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
     @Test
     fun faceSplitRejectsCurvedHoleAssignmentWithoutGuessing() {
         val original = squareGraph()
