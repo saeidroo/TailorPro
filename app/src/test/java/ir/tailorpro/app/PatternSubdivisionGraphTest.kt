@@ -1419,4 +1419,74 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("گراف دیگری") == true)
     }
 
+
+    @Test
+    fun edgeSplitPlanPreservesFaceTopologyAndExactSourceParameter() {
+        val original = squareGraph()
+        val plan = PatternSubdivisionEdgeSplitPlanResolver.resolve(
+            graph = original,
+            edgeId = "e0",
+            t = 0.25,
+            firstEdgeId = "e0-first",
+            secondEdgeId = "e0-second",
+            splitVertexId = "v-split"
+        )
+        assertEquals(2.5, plan.splitVertex.point.x, 1e-10)
+        assertEquals(0.0, plan.splitVertex.point.y, 1e-10)
+        assertEquals(0.25, plan.sourceParameterAtSplit, 1e-10)
+        assertEquals(0.0, plan.firstEdge.source.startT, 1e-10)
+        assertEquals(0.25, plan.firstEdge.source.endT, 1e-10)
+        assertEquals(0.25, plan.secondEdge.source.startT, 1e-10)
+        assertEquals(1.0, plan.secondEdge.source.endT, 1e-10)
+        assertEquals(
+            listOf(
+                PatternSubdivisionBoundaryUse("e0-first", true),
+                PatternSubdivisionBoundaryUse("e0-second", true),
+                PatternSubdivisionBoundaryUse("e1", true),
+                PatternSubdivisionBoundaryUse("e2", true),
+                PatternSubdivisionBoundaryUse("e3", true)
+            ),
+            plan.updatedGraph.faces.single().boundary
+        )
+        assertTrue(
+            PatternSubdivisionGraphValidator.validate(plan.updatedGraph).isValid
+        )
+    }
+
+    @Test
+    fun edgeSplitPlanPreservesReverseFaceTraversal() {
+        val original = squareGraph()
+        val reversed = original.copy(
+            edges = original.edges.map { edge ->
+                if (edge.id == "e0") edge.copy(
+                    leftFaceId = null,
+                    rightFaceId = "fabric"
+                ) else edge
+            },
+            faces = original.faces.map { face ->
+                face.copy(boundary = face.boundary.map { use ->
+                    if (use.edgeId == "e0") use.copy(forward = false) else use
+                })
+            }
+        )
+        val plan = PatternSubdivisionEdgeSplitPlanResolver.resolve(
+            graph = reversed,
+            edgeId = "e0",
+            t = 0.4,
+            firstEdgeId = "e0-a",
+            secondEdgeId = "e0-b",
+            splitVertexId = "v-split-reverse"
+        )
+        assertEquals(
+            listOf(
+                PatternSubdivisionBoundaryUse("e0-b", false),
+                PatternSubdivisionBoundaryUse("e0-a", false)
+            ),
+            plan.updatedGraph.faces.single().boundary.take(2)
+        )
+        assertTrue(
+            PatternSubdivisionGraphValidator.validate(plan.updatedGraph).isValid
+        )
+    }
+
 }
