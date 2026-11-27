@@ -2150,7 +2150,7 @@ data class PatternSubdivisionFaceSplitPlan(
 /**
  * تقسیم fail-closed یک Face سادهٔ بدون حفره با مرزهای خطی یا Bézier مکعبی.
  * Face اصلی فقط پس از اثبات پیوستگی، مالکیت نیم‌لبه‌ها، داخلی‌بودن وتر و بقای مساحت جایگزین می‌شود.
- * Faceهای دارای حفره یا چندچرخه عمداً پشتیبانی نمی‌شوند.
+ * چرخه‌های داخلی فقط پس از اثبات سادگی، containment و تخصیص یکتا پذیرفته می‌شوند.
  */
 object PatternSubdivisionFaceSplitPlanResolver {
     fun resolve(
