@@ -1641,3 +1641,113 @@ object PatternSubdivisionBoundaryIntervalSplitPlanResolver {
     }
 }
 
+/** مسیر مرزی تثبیت‌شده پس از تقسیم Anchorها؛ هنوز هیچ cut edge یا Face جدیدی ساخته نمی‌شود. */
+data class PatternSubdivisionBoundaryCutPathPlan(
+    val faceId: String,
+    val cycleIndex: Int,
+    val startVertexId: String,
+    val endVertexId: String,
+    val boundaryUses: List<PatternSubdivisionBoundaryUse>,
+    val directedSegments: List<PatternSegment>,
+    val sourceRefs: List<PatternSubdivisionSourceRef>,
+    val totalLengthCm: Double
+)
+
+/** بازسازی دقیق بازهٔ اثبات‌شده روی چرخهٔ Face پس از تقسیم Anchorها؛ بدون تغییر گراف. */
+object PatternSubdivisionBoundaryCutPathPlanResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        interval: PatternSubdivisionBoundaryIntervalPlan,
+        splitPlan: PatternSubdivisionBoundaryIntervalSplitPlan,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionBoundaryCutPathPlan {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(interval.faceId == splitPlan.faceId &&
+            interval.cycleIndex == splitPlan.cycleIndex)
+        val validation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(validation.isValid) {
+            "گراف تقسیم‌شده معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        val face = graph.faces.singleOrNull { it.id == interval.faceId }
+            ?: throw IllegalArgumentException("Face مسیر برش یکتا نیست.")
+        require(interval.cycleIndex in face.boundaryCycles.indices)
+        require(splitPlan.startVertexId != splitPlan.endVertexId)
+        val edges = graph.edges.associateBy { it.id }
+        val vertices = graph.vertices.associateBy { it.id }
+        val cycle = face.boundaryCycles[interval.cycleIndex]
+        fun startVertex(use: PatternSubdivisionBoundaryUse): String {
+            val edge = edges[use.edgeId] ?: error("یال چرخه وجود ندارد.")
+            return if (use.forward) edge.startVertexId else edge.endVertexId
+        }
+        fun endVertex(use: PatternSubdivisionBoundaryUse): String {
+            val edge = edges[use.edgeId] ?: error("یال چرخه وجود ندارد.")
+            return if (use.forward) edge.endVertexId else edge.startVertexId
+        }
+        val startIndexes = cycle.indices.filter { startVertex(cycle[it]) == splitPlan.startVertexId }
+        require(startIndexes.size == 1) { "رأس شروع باید دقیقاً یک محل ورود در چرخه داشته باشد." }
+        val selected = mutableListOf<PatternSubdivisionBoundaryUse>()
+        var index = startIndexes.single()
+        var reached = false
+        var steps = 0
+        while (steps < cycle.size && !reached) {
+            val use = cycle[index]
+            selected += use
+            reached = endVertex(use) == splitPlan.endVertexId
+            index = (index + 1) % cycle.size
+            steps++
+        }
+        require(reached && selected.isNotEmpty()) {
+            "مسیر جهت‌دار چرخه از رأس شروع به رأس پایان نمی‌رسد."
+        }
+        require(selected.size == interval.fragments.size) {
+            "تعداد fragmentهای مسیر تقسیم‌شده با طرح بازه یکسان نیست."
+        }
+        fun deviation(a: PatternSegment, b: PatternSegment): Double {
+            fun distance(p: PatternPointCm, q: PatternPointCm) =
+                kotlin.math.hypot(p.x - q.x, p.y - q.y)
+            return when {
+                a is PatternSegment.Line && b is PatternSegment.Line ->
+                    maxOf(distance(a.start, b.start), distance(a.end, b.end))
+                a is PatternSegment.CubicBezier && b is PatternSegment.CubicBezier ->
+                    maxOf(distance(a.start, b.start), distance(a.control1, b.control1),
+                        distance(a.control2, b.control2), distance(a.end, b.end))
+                else -> Double.POSITIVE_INFINITY
+            }
+        }
+        val segments = mutableListOf<PatternSegment>()
+        val refs = mutableListOf<PatternSubdivisionSourceRef>()
+        selected.zip(interval.fragments).forEach { (use, expected) ->
+            val edge = edges.getValue(use.edgeId)
+            val actualGeometry = if (use.forward) edge.geometry
+                else PatternSegmentOperations.reversed(edge.geometry)
+            val actualRef = if (use.forward) edge.source else edge.source.copy(
+                startT = edge.source.endT, endT = edge.source.startT
+            )
+            require(edge.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE &&
+                actualRef.sourceId == expected.source.sourceId &&
+                actualRef.segmentIndex == expected.source.segmentIndex &&
+                actualRef.startT == expected.source.startT &&
+                actualRef.endT == expected.source.endT) {
+                "ترتیب یا نگاشت منبع fragment مسیر برش با طرح اولیه تطبیق ندارد."
+            }
+            require(deviation(actualGeometry, expected.geometry) <= toleranceCm) {
+                "هندسهٔ fragment مسیر برش با بازهٔ اثبات‌شده تطبیق ندارد."
+            }
+            segments += actualGeometry
+            refs += actualRef
+        }
+        val length = segments.sumOf {
+            PatternSegmentArcLengthOperations.length(it, toleranceCm = toleranceCm / 10.0)
+        }
+        require(length.isFinite() && length > 0.0 &&
+            kotlin.math.abs(length - interval.totalLengthCm) <= toleranceCm) {
+            "طول مسیر برش با طول بازهٔ اولیه تطبیق ندارد."
+        }
+        require(vertices.containsKey(splitPlan.startVertexId) &&
+            vertices.containsKey(splitPlan.endVertexId))
+        return PatternSubdivisionBoundaryCutPathPlan(
+            interval.faceId, interval.cycleIndex, splitPlan.startVertexId,
+            splitPlan.endVertexId, selected, segments, refs, length
+        )
+    }
+}
