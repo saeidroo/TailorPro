@@ -2236,6 +2236,16 @@ object PatternSubdivisionFaceSplitPlanResolver {
         }
         val firstPolygon = polygon(firstUses)
         val secondPolygon = polygon(secondUses)
+        if (sourceFace.additionalBoundaries.isNotEmpty()) {
+            val outerUses = firstUses + complement
+            val outerHasCurves = outerUses.any { edgesById.getValue(it.edgeId).geometry !is PatternSegment.Line }
+            val holesHaveCurves = sourceFace.additionalBoundaries.flatten().any {
+                edgesById.getValue(it.edgeId).geometry !is PatternSegment.Line
+            }
+            require(!outerHasCurves && !holesHaveCurves) {
+                "تخصیص حفره فقط برای چرخه‌های خطی قابل اثبات است؛ چرخهٔ منحنی‌دار فعلاً رد می‌شود."
+            }
+        }
         val firstHoles = mutableListOf<List<PatternSubdivisionBoundaryUse>>()
         val secondHoles = mutableListOf<List<PatternSubdivisionBoundaryUse>>()
         sourceFace.additionalBoundaries.forEachIndexed { index, hole ->
