@@ -2279,14 +2279,16 @@ object PatternSubdivisionFaceSplitPlanResolver {
             }
             fun intersects(a: PatternPointCm, b: PatternPointCm,
                            p: PatternPointCm, q: PatternPointCm): Boolean {
-                val scale = maxOf(1.0, a.distanceTo(b), p.distanceTo(q))
-                val eps = toleranceCm * scale
+                // هر حاصل‌ضرب‌برداری با طول همان پاره‌خط مقیاس می‌شود؛
+                // استفاده از طول بزرگ‌ترِ دو پاره‌خط می‌تواند تقاطع کم‌زاویه را پنهان کند.
+                val epsAB = toleranceCm * maxOf(1.0, a.distanceTo(b))
+                val epsPQ = toleranceCm * maxOf(1.0, p.distanceTo(q))
                 val abP = cross(a, b, p)
                 val abQ = cross(a, b, q)
                 val pqA = cross(p, q, a)
                 val pqB = cross(p, q, b)
-                if (((abP > eps && abQ < -eps) || (abP < -eps && abQ > eps)) &&
-                    ((pqA > eps && pqB < -eps) || (pqA < -eps && pqB > eps))) return true
+                if (((abP > epsAB && abQ < -epsAB) || (abP < -epsAB && abQ > epsAB)) &&
+                    ((pqA > epsPQ && pqB < -epsPQ) || (pqA < -epsPQ && pqB > epsPQ))) return true
                 return onSegment(p, a, b) || onSegment(q, a, b) ||
                     onSegment(a, p, q) || onSegment(b, p, q)
             }
@@ -2326,13 +2328,18 @@ object PatternSubdivisionFaceSplitPlanResolver {
                 val abZ = (q.x - p.x) * (z.y - p.y) - (q.y - p.y) * (z.x - p.x)
                 val rzP = (z.x - r.x) * (p.y - r.y) - (z.y - r.y) * (p.x - r.x)
                 val rzQ = (z.x - r.x) * (q.y - r.y) - (z.y - r.y) * (q.x - r.x)
-                val eps = toleranceCm * maxOf(1.0, p.distanceTo(q), r.distanceTo(z))
-                if ((abR > eps && abZ < -eps || abR < -eps && abZ > eps) &&
-                    (rzP > eps && rzQ < -eps || rzP < -eps && rzQ > eps)) return true
-                fun on(p0: PatternPointCm, a0: PatternPointCm, b0: PatternPointCm): Boolean =
-                    kotlin.math.abs((b0.x-a0.x)*(p0.y-a0.y)-(b0.y-a0.y)*(p0.x-a0.x)) <= eps &&
+                // تلورانس مساحت‌مانندِ cross باید با طول همان یال مقیاس شود،
+                // نه با طول یال مقابل؛ در غیر این صورت یال بلند تلورانس یال کوتاه را باد می‌کند.
+                val epsPQ = toleranceCm * maxOf(1.0, p.distanceTo(q))
+                val epsRZ = toleranceCm * maxOf(1.0, r.distanceTo(z))
+                if ((abR > epsPQ && abZ < -epsPQ || abR < -epsPQ && abZ > epsPQ) &&
+                    (rzP > epsRZ && rzQ < -epsRZ || rzP < -epsRZ && rzQ > epsRZ)) return true
+                fun on(p0: PatternPointCm, a0: PatternPointCm, b0: PatternPointCm): Boolean {
+                    val eps = toleranceCm * maxOf(1.0, a0.distanceTo(b0))
+                    return kotlin.math.abs((b0.x-a0.x)*(p0.y-a0.y)-(b0.y-a0.y)*(p0.x-a0.x)) <= eps &&
                         p0.x >= minOf(a0.x,b0.x)-toleranceCm && p0.x <= maxOf(a0.x,b0.x)+toleranceCm &&
                         p0.y >= minOf(a0.y,b0.y)-toleranceCm && p0.y <= maxOf(a0.y,b0.y)+toleranceCm
+                }
                 if (on(r,p,q) || on(z,p,q) || on(p,r,z) || on(q,r,z)) return true
             }
             return false
