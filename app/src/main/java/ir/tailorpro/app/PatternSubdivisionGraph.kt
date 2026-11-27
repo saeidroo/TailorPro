@@ -2135,7 +2135,7 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
 }
 
 
-/** طرح تقسیم یک Face خطی به دو Face با یک یال برشِ داخلیِ اثبات‌شده. */
+/** طرح تقسیم یک Face بدون حفره با مرز خطی یا Bézier مکعبی. */
 data class PatternSubdivisionFaceSplitPlan(
     val sourceFaceId: String,
     val firstFaceId: String,
@@ -2148,9 +2148,9 @@ data class PatternSubdivisionFaceSplitPlan(
 )
 
 /**
- * تقسیم fail-closed یک Face سادهٔ بدون حفره و با مرزهای خطی.
+ * تقسیم fail-closed یک Face سادهٔ بدون حفره با مرزهای خطی یا Bézier مکعبی.
  * Face اصلی فقط پس از اثبات پیوستگی، مالکیت نیم‌لبه‌ها، داخلی‌بودن وتر و بقای مساحت جایگزین می‌شود.
- * منحنی‌ها و Faceهای دارای حفره عمداً پشتیبانی نمی‌شوند.
+ * Faceهای دارای حفره یا چندچرخه عمداً پشتیبانی نمی‌شوند.
  */
 object PatternSubdivisionFaceSplitPlanResolver {
     fun resolve(
