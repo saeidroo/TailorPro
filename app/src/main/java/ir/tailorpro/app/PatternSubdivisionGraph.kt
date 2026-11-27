@@ -2228,15 +2228,20 @@ object PatternSubdivisionFaceSplitPlanResolver {
             for (index in ring.indices) {
                 val a = ring[index]
                 val b = ring[(index + 1) % ring.size]
-                val cross = (b.x - a.x) * (point.y - a.y) -
-                    (b.y - a.y) * (point.x - a.x)
-                if (kotlin.math.abs(cross) <= toleranceCm &&
-                    point.x >= minOf(a.x, b.x) - toleranceCm &&
-                    point.x <= maxOf(a.x, b.x) + toleranceCm &&
-                    point.y >= minOf(a.y, b.y) - toleranceCm &&
-                    point.y <= maxOf(a.y, b.y) + toleranceCm) return false
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val lengthSquared = dx * dx + dy * dy
+                val projection = if (lengthSquared <= toleranceCm * toleranceCm) {
+                    0.0
+                } else {
+                    (((point.x - a.x) * dx + (point.y - a.y) * dy) /
+                        lengthSquared).coerceIn(0.0, 1.0)
+                }
+                val nearest = PatternPointCm(a.x + projection * dx, a.y + projection * dy)
+                // فاصلهٔ نقطه تا پاره‌خط بر حسب سانتی‌متر است؛ cross بر حسب سانتی‌متر مربع است.
+                if (point.distanceTo(nearest) <= toleranceCm) return false
                 if ((a.y > point.y) != (b.y > point.y)) {
-                    val xAtY = a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)
+                    val xAtY = a.x + (point.y - a.y) * dx / dy
                     if (point.x < xAtY) inside = !inside
                 }
             }
