@@ -3074,6 +3074,70 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightRejectsCrossingTangencyAndCoincidence() {
+        val horizontal = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0),
+            PatternPointCm(7.0, 0.0), PatternPointCm(10.0, 0.0)
+        )
+        val crossing = PatternSegment.CubicBezier(
+            PatternPointCm(5.0, -5.0), PatternPointCm(5.0, -2.0),
+            PatternPointCm(5.0, 2.0), PatternPointCm(5.0, 5.0)
+        )
+        val tangent = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.25), PatternPointCm(10.0 / 3.0, -1.0 / 12.0),
+            PatternPointCm(20.0 / 3.0, -1.0 / 12.0), PatternPointCm(10.0, 0.25)
+        )
+        assertTrue(PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(horizontal, crossing, 1e-7))
+        assertTrue(PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(horizontal, tangent, 1e-7))
+        assertTrue(PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(horizontal, horizontal, 1e-7))
+    }
+
+    @Test
+    fun bezierBezierPreflightProvesClearlySeparatedCurvesAcrossScales() {
+        listOf(1e-3, 1.0, 1e3, 1e6).forEach { scale ->
+            val first = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0), PatternPointCm(scale / 3.0, 0.0),
+                PatternPointCm(2.0 * scale / 3.0, 0.0), PatternPointCm(scale, 0.0)
+            )
+            val second = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.1 * scale), PatternPointCm(scale / 3.0, 0.1 * scale),
+                PatternPointCm(2.0 * scale / 3.0, 0.1 * scale), PatternPointCm(scale, 0.1 * scale)
+            )
+            assertFalse(
+                "Separated curves must be proven clear at scale=$scale",
+                PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(first, second, 1e-7)
+            )
+        }
+    }
+
+    @Test
+    fun bezierBezierPreflightFailsClosedForEndpointsNonFiniteAndBudgetExhaustion() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val endpointContact = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.0), PatternPointCm(4.0, 1.0),
+            PatternPointCm(5.0, 1.0), PatternPointCm(6.0, 1.0)
+        )
+        val nonFinite = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 2.0), PatternPointCm(Double.NaN, 2.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(3.0, 2.0)
+        )
+        val crossing = PatternSegment.CubicBezier(
+            PatternPointCm(1.5, -2.0), PatternPointCm(1.5, -1.0),
+            PatternPointCm(1.5, 1.0), PatternPointCm(1.5, 2.0)
+        )
+        assertTrue(PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(first, endpointContact, 1e-7))
+        assertTrue(PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(first, nonFinite, 1e-7))
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                first, crossing, 1e-7, maxDepth = 1, maxNodes = 1
+            )
+        )
+    }
+
+    @Test
     fun pointOnSegmentToleranceUsesDistanceUnitsAcrossLongSegments() {
         val tolerance = 1e-7
         val start = PatternPointCm(0.0, 0.0)
