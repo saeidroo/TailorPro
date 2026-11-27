@@ -2103,6 +2103,59 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
     }
 
+
+    @Test
+    fun faceSplitRejectsCurvedHoleAssignmentWithoutGuessing() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "curved-hole"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "curved-hole-cut"
+        )
+        val points = listOf(
+            PatternPointCm(6.0, 1.0), PatternPointCm(6.0, 2.0),
+            PatternPointCm(7.0, 2.0), PatternPointCm(7.0, 1.0)
+        )
+        val vertices = points.mapIndexed { i, point ->
+            PatternSubdivisionVertex("curved-hole-v$i", point)
+        }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "curved-hole-e$i", "curved-hole-v$i", "curved-hole-v$next",
+                if (i == 0) PatternSegment.CubicBezier(
+                    points[i], PatternPointCm(5.5, 1.3),
+                    PatternPointCm(5.5, 1.7), points[next]
+                ) else PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "curved-hole-e$i", 0, 0.0, 1.0),
+                leftFaceId = "fabric"
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(split.updatedGraph.faces.single().copy(additionalBoundaries = listOf(hole)))
+        )
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "curved-moving", "curved-stationary"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("چرخهٔ منحنی‌دار"))
+    }
+
     @Test
     fun faceSplitRejectsHoleCrossingTheCutWithoutChangingInput() {
         val original = squareGraph()
