@@ -1965,7 +1965,9 @@ private object PatternSubdivisionCubicChordIntersection {
             val point = pointAt(root)
             val projection = ((point.x - chord.start.x) * dx +
                 (point.y - chord.start.y) * dy) / lengthSquared
-            if (projection < -toleranceCm || projection > 1.0 + toleranceCm) {
+            // projection بی‌بُعد است؛ تلورانس سانتی‌متری باید به نسبت طول وتر نرمال شود.
+            val parameterTolerance = toleranceCm / kotlin.math.sqrt(lengthSquared)
+            if (projection < -parameterTolerance || projection > 1.0 + parameterTolerance) {
                 false
             } else {
                 val atChordStart = point.distanceTo(chord.start) <= toleranceCm
