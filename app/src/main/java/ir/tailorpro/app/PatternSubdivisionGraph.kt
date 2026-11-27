@@ -2272,6 +2272,24 @@ object PatternSubdivisionFaceSplitPlanResolver {
                     onSegment(a, p, q) || onSegment(b, p, q)
             }
             for (i in ring.indices) {
+                val previous = ring[(i - 1 + ring.size) % ring.size]
+                val current = ring[i]
+                val next = ring[(i + 1) % ring.size]
+                val incomingLength = previous.distanceTo(current)
+                val outgoingLength = current.distanceTo(next)
+                if (incomingLength <= toleranceCm || outgoingLength <= toleranceCm) return true
+                val incomingX = current.x - previous.x
+                val incomingY = current.y - previous.y
+                val outgoingX = next.x - current.x
+                val outgoingY = next.y - current.y
+                val turnCross = incomingX * outgoingY - incomingY * outgoingX
+                val turnScale = maxOf(1.0, incomingLength * outgoingLength)
+                val directionDot = incomingX * outgoingX + incomingY * outgoingY
+                // مجاورت معمولی در رأس مجاز است؛ برگشت هم‌خط که روی یال قبلی هم‌پوشانی می‌کند مجاز نیست.
+                if (kotlin.math.abs(turnCross) <= toleranceCm * turnScale &&
+                    directionDot < -toleranceCm * turnScale) return true
+            }
+            for (i in ring.indices) {
                 val iNext = (i + 1) % ring.size
                 for (j in i + 1 until ring.size) {
                     val jNext = (j + 1) % ring.size
