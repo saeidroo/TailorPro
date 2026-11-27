@@ -1975,6 +1975,71 @@ class PatternSubdivisionGraphTest {
     }
 
 
+
+    @Test
+    fun cutChordPlanarPreflightRejectsExactBezierTangency() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "bezier-tangent"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "bezier-tangent-cut"
+        )
+        val edge = split.updatedGraph.edges.first { it.id == "e2" }
+        // f(t)=(t-0.5)^2*(200t+160)؛ تماس مماسی دقیق با خط وتر در t=0.5.
+        val tangent = edge.copy(geometry = PatternSegment.CubicBezier(
+            PatternPointCm(10.0, 10.0),
+            PatternPointCm(20.0 / 3.0, 10.0 / 3.0),
+            PatternPointCm(10.0 / 3.0, -5.0),
+            PatternPointCm(0.0, 10.0)
+        ))
+        val graph = split.updatedGraph.copy(edges =
+            split.updatedGraph.edges.map { if (it.id == "e2") tangent else it })
+        val error = runCatching {
+            PatternSubdivisionCutChordPlanarPreflightResolver.resolve(graph, candidate)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("تماس داخلی"))
+    }
+
+    @Test
+    fun cutChordPlanarPreflightIgnoresCurveCrossingOnlyTheChordExtension() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "bezier-extension"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "bezier-extension-cut"
+        )
+        val edge = split.updatedGraph.edges.first { it.id == "e2" }
+        val curve = edge.copy(geometry = PatternSegment.CubicBezier(
+            PatternPointCm(10.0, 10.0),
+            PatternPointCm(15.0, 10.0),
+            PatternPointCm(15.0, 10.0),
+            PatternPointCm(0.0, 10.0)
+        ))
+        val graph = split.updatedGraph.copy(edges =
+            split.updatedGraph.edges.map { if (it.id == "e2") curve else it })
+        val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(graph, candidate)
+        assertTrue(result.midpointInsideFace)
+    }
+
     @Test
     fun faceSplitPreservesBezierBoundaryGeometryAndArea() {
         val original = squareGraph()
