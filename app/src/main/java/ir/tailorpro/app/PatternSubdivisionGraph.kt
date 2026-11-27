@@ -1988,6 +1988,110 @@ private object PatternSubdivisionCubicChordIntersection {
     }
 }
 
+
+/**
+ * Preflight محافظه‌کارانهٔ فاصله/تقاطع دو منحنی Bézier مکعبی.
+ * جعبهٔ کنترل هر قطعه پوش محدب منحنی را در بر می‌گیرد. فقط وقتی فاصلهٔ پایین‌کران
+ * جعبه‌ها از tolerance بیشتر باشد جدایی اثبات‌شده تلقی می‌شود؛ ناحیهٔ حل‌نشده
+ * در عمق/بودجهٔ محدود fail-closed است. این تابع محل تقاطع را حل یا تولید نمی‌کند.
+ */
+object PatternSubdivisionCubicBezierPairPreflight {
+    private data class Bounds(
+        val minX: Double, val minY: Double, val maxX: Double, val maxY: Double
+    ) {
+        val diagonalSquared: Double
+            get() {
+                val dx = maxX - minX
+                val dy = maxY - minY
+                return dx * dx + dy * dy
+            }
+
+        fun distanceLowerBoundSquared(other: Bounds): Double {
+            val dx = maxOf(0.0, other.minX - maxX, minX - other.maxX)
+            val dy = maxOf(0.0, other.minY - maxY, minY - other.maxY)
+            return dx * dx + dy * dy
+        }
+    }
+
+    private data class PairNode(
+        val first: PatternSegment.CubicBezier,
+        val second: PatternSegment.CubicBezier,
+        val depth: Int
+    )
+
+    private fun bounds(curve: PatternSegment.CubicBezier): Bounds {
+        val points = listOf(curve.start, curve.control1, curve.control2, curve.end)
+        return Bounds(
+            points.minOf { it.x }, points.minOf { it.y },
+            points.maxOf { it.x }, points.maxOf { it.y }
+        )
+    }
+
+    private fun midpoint(a: PatternPointCm, b: PatternPointCm) =
+        PatternPointCm((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+
+    private fun split(curve: PatternSegment.CubicBezier): Pair<PatternSegment.CubicBezier, PatternSegment.CubicBezier> {
+        val p01 = midpoint(curve.start, curve.control1)
+        val p12 = midpoint(curve.control1, curve.control2)
+        val p23 = midpoint(curve.control2, curve.end)
+        val p012 = midpoint(p01, p12)
+        val p123 = midpoint(p12, p23)
+        val p0123 = midpoint(p012, p123)
+        return Pair(
+            PatternSegment.CubicBezier(curve.start, p01, p012, p0123),
+            PatternSegment.CubicBezier(p0123, p123, p23, curve.end)
+        )
+    }
+
+    /** true یعنی تماس ممنوع است یا جدایی با دقت خواسته‌شده قابل اثبات نیست. */
+    fun hasForbiddenContact(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        toleranceCm: Double,
+        maxDepth: Int = 48,
+        maxNodes: Int = 100_000
+    ): Boolean {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(maxDepth > 0 && maxNodes > 0)
+        val allPoints = listOf(
+            first.start, first.control1, first.control2, first.end,
+            second.start, second.control1, second.control2, second.end
+        )
+        if (allPoints.any { !it.isFinite() }) return true
+        val toleranceSquared = toleranceCm * toleranceCm
+        if (!toleranceSquared.isFinite()) return true
+        val pending = ArrayDeque<PairNode>()
+        pending.addLast(PairNode(first, second, 0))
+        var visited = 0
+        while (pending.isNotEmpty()) {
+            visited += 1
+            if (visited > maxNodes) return true
+            val node = pending.removeLast()
+            val firstBounds = bounds(node.first)
+            val secondBounds = bounds(node.second)
+            val lowerBoundSquared = firstBounds.distanceLowerBoundSquared(secondBounds)
+            if (!lowerBoundSquared.isFinite()) return true
+            if (lowerBoundSquared > toleranceSquared) continue
+
+            val firstSize = firstBounds.diagonalSquared
+            val secondSize = secondBounds.diagonalSquared
+            if (!firstSize.isFinite() || !secondSize.isFinite()) return true
+            if (node.depth >= maxDepth) return true
+
+            if (firstSize >= secondSize) {
+                val (left, right) = split(node.first)
+                pending.addLast(PairNode(left, node.second, node.depth + 1))
+                pending.addLast(PairNode(right, node.second, node.depth + 1))
+            } else {
+                val (left, right) = split(node.second)
+                pending.addLast(PairNode(node.first, left, node.depth + 1))
+                pending.addLast(PairNode(node.first, right, node.depth + 1))
+            }
+        }
+        return false
+    }
+}
+
 /** نتیجهٔ بررسی صفحه‌ای وتر برش؛ مرزهای خطی و Bézier مکعبی پشتیبانی می‌شوند. */
 data class PatternSubdivisionCutChordPlanarPreflight(
     val faceId: String,
