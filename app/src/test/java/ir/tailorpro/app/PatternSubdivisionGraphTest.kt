@@ -3135,14 +3135,57 @@ class PatternSubdivisionGraphTest {
             PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
         )
         val second = PatternSegment.CubicBezier(
-            PatternPointCm(6.0, 0.0), PatternPointCm(7.0, 1.0),
-            PatternPointCm(8.0, 1.0), PatternPointCm(9.0, 1.0)
+            PatternPointCm(3.0, 0.0), PatternPointCm(4.0, 1.0),
+            PatternPointCm(5.0, 1.0), PatternPointCm(6.0, 1.0)
         )
         assertFalse(
             PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
-                first, second, 1e-5, firstSharedAtStart = false, secondSharedAtStart = false
+                first, second, 1e-5, firstSharedAtStart = false, secondSharedAtStart = true
             )
         )
+    }
+
+    @Test
+    fun adjacentBezierPreflightAcceptsAllFourSharedEndpointOrientations() {
+        fun curve(
+            sharedAtStart: Boolean,
+            shared: PatternPointCm,
+            destination: PatternPointCm
+        ): PatternSegment.CubicBezier {
+            val firstControl = PatternPointCm(
+                shared.x + (destination.x - shared.x) / 3.0,
+                shared.y + (destination.y - shared.y) / 3.0
+            )
+            val secondControl = PatternPointCm(
+                shared.x + 2.0 * (destination.x - shared.x) / 3.0,
+                shared.y + 2.0 * (destination.y - shared.y) / 3.0
+            )
+            return if (sharedAtStart) {
+                PatternSegment.CubicBezier(shared, firstControl, secondControl, destination)
+            } else {
+                PatternSegment.CubicBezier(destination, secondControl, firstControl, shared)
+            }
+        }
+
+        val shared = PatternPointCm(0.0, 0.0)
+        val firstOut = PatternPointCm(3.0, 0.0)
+        val secondOut = PatternPointCm(0.0, 3.0)
+        for (firstAtStart in listOf(false, true)) {
+            for (secondAtStart in listOf(false, true)) {
+                val first = curve(firstAtStart, shared, firstOut)
+                val second = curve(secondAtStart, shared, secondOut)
+                assertFalse(
+                    "Natural shared endpoint must be accepted for firstAtStart=$firstAtStart, secondAtStart=$secondAtStart",
+                    PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                        first,
+                        second,
+                        1e-5,
+                        firstSharedAtStart = firstAtStart,
+                        secondSharedAtStart = secondAtStart
+                    )
+                )
+            }
+        }
     }
 
     @Test
