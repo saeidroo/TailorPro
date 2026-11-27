@@ -1884,6 +1884,32 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         require(candidate.edge.leftFaceId == null && candidate.edge.rightFaceId == null) {
             "کاندید پیش از تعیین Faceهای جدید نباید مالکیت داشته باشد."
         }
+        require(graph.edges.none { it.id == candidate.edge.id }) {
+            "شناسهٔ کاندید برش از قبل وارد گراف شده است."
+        }
+        require(candidate.edge.source.sourceId == candidate.edge.id &&
+            candidate.edge.source.segmentIndex == 0 &&
+            candidate.edge.source.startT == 0.0 &&
+            candidate.edge.source.endT == 1.0) {
+            "نگاشت منبع کاندید برش معتبر نیست."
+        }
+        require(candidate.boundaryPath.faceId == face.id &&
+            candidate.boundaryPath.cycleIndex in face.boundaryCycles.indices &&
+            candidate.boundaryPath.boundaryUses.isNotEmpty() &&
+            candidate.boundaryPath.boundaryUses.size == candidate.boundaryPath.directedSegments.size &&
+            candidate.boundaryPath.sourceRefs.size == candidate.boundaryPath.directedSegments.size) {
+            "مسیر مرزی متصل به کاندید برش با Face فعلی سازگار نیست."
+        }
+        val pathCycle = face.boundaryCycles[candidate.boundaryPath.cycleIndex]
+        val pathStarts = pathCycle.indices.filter { startIndex ->
+            candidate.boundaryPath.boundaryUses.indices.all { offset ->
+                pathCycle[(startIndex + offset) % pathCycle.size] ==
+                    candidate.boundaryPath.boundaryUses[offset]
+            }
+        }
+        require(pathStarts.size == 1) {
+            "مسیر مرزی کاندید در چرخهٔ Face یکتا نیست یا دیگر معتبر نیست."
+        }
         val vertices = graph.vertices.associateBy { it.id }
         val edges = graph.edges.associateBy { it.id }
         val start = vertices[candidate.edge.startVertexId]
@@ -1894,6 +1920,12 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         val chord = candidate.edge.geometry
         require(chord.start.distanceTo(start.point) <= toleranceCm &&
             chord.end.distanceTo(end.point) <= toleranceCm)
+        require(candidate.boundaryPath.startVertexId == start.id &&
+            candidate.boundaryPath.endVertexId == end.id &&
+            candidate.lengthCm.isFinite() &&
+            kotlin.math.abs(candidate.lengthCm - start.point.distanceTo(end.point)) <= toleranceCm) {
+            "هندسه یا طول کاندید با Anchorهای مسیر مرزی تطبیق ندارد."
+        }
         val cycles = face.boundaryCycles
         require(cycles.isNotEmpty())
         val boundarySegments = cycles.flatMap { cycle ->
