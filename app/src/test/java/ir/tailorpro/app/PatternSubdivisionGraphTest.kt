@@ -1944,6 +1944,61 @@ class PatternSubdivisionGraphTest {
     }
 
 
+
+    @Test
+    fun cutChordPlanarPreflightChecksHoleCyclesInsteadOfIgnoringThem() {
+        val original = squareGraph()
+        val face = original.faces.single()
+        val holePoints = listOf(
+            PatternPointCm(3.0, 5.0), PatternPointCm(3.0, 6.0),
+            PatternPointCm(4.0, 6.0), PatternPointCm(4.0, 5.0)
+        )
+        val holeVertices = holePoints.mapIndexed { index, point ->
+            PatternSubdivisionVertex("hole-v$index", point)
+        }
+        val holeEdges = holePoints.indices.map { index ->
+            val next = (index + 1) % holePoints.size
+            PatternSubdivisionEdge(
+                id = "hole-e$index",
+                startVertexId = "hole-v$index",
+                endVertexId = "hole-v$next",
+                geometry = PatternSegment.Line(holePoints[index], holePoints[next]),
+                source = PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "hole-e$index", 0, 0.0, 1.0
+                ),
+                leftFaceId = face.id
+            )
+        }
+        val holeCycle = holeEdges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, face.id,
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "hole-check"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "hole-check-cut"
+        )
+        val graphWithHole = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + holeVertices,
+            edges = split.updatedGraph.edges + holeEdges,
+            faces = listOf(split.updatedGraph.faces.single().copy(
+                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, holeCycle)
+            ))
+        )
+        val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
+            graphWithHole, candidate
+        )
+        assertTrue(result.midpointInsideFace)
+        assertEquals(10, result.checkedBoundaryEdgeCount)
+    }
+
     @Test
     fun faceSplitCreatesTwoOwnedFacesAndPreservesArea() {
         val original = squareGraph()
@@ -2030,8 +2085,8 @@ class PatternSubdivisionGraphTest {
         val edge = split.updatedGraph.edges.first { it.id == "e2" }
         val curve = edge.copy(geometry = PatternSegment.CubicBezier(
             PatternPointCm(10.0, 10.0),
-            PatternPointCm(15.0, 10.0),
-            PatternPointCm(15.0, 10.0),
+            PatternPointCm(30.0, 10.0),
+            PatternPointCm(30.0, 10.0),
             PatternPointCm(0.0, 10.0)
         ))
         val graph = split.updatedGraph.copy(edges =
