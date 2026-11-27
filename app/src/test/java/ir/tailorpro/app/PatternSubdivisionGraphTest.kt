@@ -1689,4 +1689,23 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
     }
 
+
+    @Test
+    fun boundaryIntervalSplitRejectsCollidingGeneratedIds() {
+        val graph = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val error = runCatching {
+            PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+                graph, interval, "e1"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+        assertEquals(4, graph.edges.size)
+    }
+
 }
