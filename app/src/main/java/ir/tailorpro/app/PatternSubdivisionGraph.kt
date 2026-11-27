@@ -1219,3 +1219,126 @@ object PatternSubdivisionGraphValidator {
         )
     }
 }
+
+/** نتیجهٔ تقسیم یک یال گراف در پارامتر داخلی؛ هندسه و مالکیت Faceها حفظ می‌شوند. */
+data class PatternSubdivisionEdgeSplitPlan(
+    val sourceEdgeId: String,
+    val splitVertex: PatternSubdivisionVertex,
+    val firstEdge: PatternSubdivisionEdge,
+    val secondEdge: PatternSubdivisionEdge,
+    val updatedGraph: PatternSubdivisionGraph,
+    val sourceParameterAtSplit: Double
+)
+
+/**
+ * تقسیم توپولوژیک یک یال موجود بدون snapping و بدون تغییر شکل.
+ *
+ * این primitive فقط یک یال را در یک t داخلی تقسیم می‌کند؛
+ * عملیات انتخاب دهانهٔ پنس، تعیین Face متحرک، چرخش و remap سایر metadata نیست.
+ */
+object PatternSubdivisionEdgeSplitPlanResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        edgeId: String,
+        t: Double,
+        firstEdgeId: String,
+        secondEdgeId: String,
+        splitVertexId: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionEdgeSplitPlan {
+        require(t.isFinite() && t > 0.0 && t < 1.0) {
+            "پارامتر تقسیم باید داخل بازهٔ باز صفر تا یک باشد."
+        }
+        require(firstEdgeId.isNotBlank() && secondEdgeId.isNotBlank() &&
+            splitVertexId.isNotBlank()) {
+            "شناسهٔ دو یال خروجی و رأس تقسیم الزامی است."
+        }
+        require(setOf(firstEdgeId, secondEdgeId, splitVertexId).size == 3) {
+            "شناسه‌های خروجی باید با یکدیگر متفاوت باشند."
+        }
+        val validation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(validation.isValid) {
+            "گراف پیش از تقسیم معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        val source = graph.edges.singleOrNull { it.id == edgeId }
+            ?: throw IllegalArgumentException("یال منبع برای تقسیم یکتا نیست.")
+        require(graph.edges.none { it.id == firstEdgeId || it.id == secondEdgeId }) {
+            "شناسهٔ یال خروجی از قبل در گراف وجود دارد."
+        }
+        require(graph.vertices.none { it.id == splitVertexId }) {
+            "شناسهٔ رأس تقسیم از قبل در گراف وجود دارد."
+        }
+        val split = PatternSegmentOperations.splitAt(source.geometry, t)
+        val vertex = PatternSubdivisionVertex(splitVertexId, split.first.end)
+        val sourceT = source.source.startT +
+            (source.source.endT - source.source.startT) * t
+        require(sourceT.isFinite() && sourceT != source.source.startT &&
+            sourceT != source.source.endT) {
+            "پارامتر منبع پس از تقسیم معتبر نیست."
+        }
+        val first = source.copy(
+            id = firstEdgeId,
+            endVertexId = splitVertexId,
+            geometry = split.first,
+            source = source.source.copy(endT = sourceT)
+        )
+        val second = source.copy(
+            id = secondEdgeId,
+            startVertexId = splitVertexId,
+            geometry = split.second,
+            source = source.source.copy(startT = sourceT)
+        )
+        val updatedFaces = graph.faces.map { face ->
+            face.copy(
+                boundary = emptyList(),
+                additionalBoundaries = emptyList()
+            ).let {
+                val cycles = face.boundaryCycles.map { cycle ->
+                    buildList {
+                        cycle.forEach { use ->
+                            if (use.edgeId != edgeId) add(use)
+                            else if (use.forward) {
+                                add(PatternSubdivisionBoundaryUse(firstEdgeId, true))
+                                add(PatternSubdivisionBoundaryUse(secondEdgeId, true))
+                            } else {
+                                add(PatternSubdivisionBoundaryUse(secondEdgeId, false))
+                                add(PatternSubdivisionBoundaryUse(firstEdgeId, false))
+                            }
+                        }
+                    }
+                }
+                face.copy(
+                    boundary = cycles.first(),
+                    additionalBoundaries = cycles.drop(1)
+                )
+            }
+        }
+        val updatedEdges = buildList {
+            graph.edges.forEach { edge ->
+                if (edge.id != edgeId) add(edge)
+                else {
+                    add(first)
+                    add(second)
+                }
+            }
+        }
+        val updated = graph.copy(
+            vertices = graph.vertices + vertex,
+            edges = updatedEdges,
+            faces = updatedFaces
+        )
+        val updatedValidation = PatternSubdivisionGraphValidator.validate(updated, toleranceCm)
+        require(updatedValidation.isValid) {
+            "گراف پس از تقسیم معتبر نماند: ${updatedValidation.errors.joinToString(" | ")}"
+        }
+        return PatternSubdivisionEdgeSplitPlan(
+            sourceEdgeId = edgeId,
+            splitVertex = vertex,
+            firstEdge = first,
+            secondEdge = second,
+            updatedGraph = updated,
+            sourceParameterAtSplit = sourceT
+        )
+    }
+}
+
