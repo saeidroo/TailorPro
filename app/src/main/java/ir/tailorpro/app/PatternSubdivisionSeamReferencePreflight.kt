@@ -90,7 +90,10 @@ object PatternSubdivisionSeamReferencePreflightResolver {
                 "نگاشت لبهٔ درز $edgeId همه segmentهای منبع را پوشش نمی‌دهد."
             }
 
+            val graphEdgesById = graph.edges.associateBy { it.id }
+            val graphVerticesById = graph.vertices.associateBy { it.id }
             val forwardFragments = mutableListOf<PatternSubdivisionSeamMappedEdge>()
+            var previousSourceEndVertexId: String? = null
             sourceEdge.segments.indices.forEach { segmentIndex ->
                 val fragments = bySegment[segmentIndex].orEmpty()
                     .sortedBy { minOf(it.source.startT, it.source.endT) }
@@ -109,6 +112,18 @@ object PatternSubdivisionSeamReferencePreflightResolver {
                     }
                     cursor = high
                     val sourceForward = fragment.source.endT > fragment.source.startT
+                    val sourceStartVertexId = if (sourceForward) fragment.startVertexId else fragment.endVertexId
+                    val sourceEndVertexId = if (sourceForward) fragment.endVertexId else fragment.startVertexId
+                    require(graphVerticesById.containsKey(sourceStartVertexId) &&
+                        graphVerticesById.containsKey(sourceEndVertexId)) {
+                        "رأس ابتدا یا انتهای قطعهٔ نگاشت‌شدهٔ $edgeId وجود ندارد."
+                    }
+                    if (previousSourceEndVertexId != null) {
+                        require(previousSourceEndVertexId == sourceStartVertexId) {
+                            "قطعات نگاشت‌شدهٔ لبهٔ درز $edgeId از نظر توپولوژی پیوسته نیستند."
+                        }
+                    }
+                    previousSourceEndVertexId = sourceEndVertexId
                     forwardFragments += PatternSubdivisionSeamMappedEdge(
                         graphEdgeId = fragment.id,
                         forward = sourceForward,
@@ -122,6 +137,9 @@ object PatternSubdivisionSeamReferencePreflightResolver {
                 }
             }
 
+            require(forwardFragments.map { it.graphEdgeId }.distinct().size == forwardFragments.size) {
+                "یک یال subdivision نمی‌تواند چند بار برای یک ارجاع درز مصرف شود."
+            }
             val pathOrdered = if (reversed) {
                 forwardFragments.asReversed().map { it.copy(forward = !it.forward) }
             } else {
