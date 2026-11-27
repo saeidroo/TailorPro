@@ -3026,4 +3026,51 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
     }
 
+
+    @Test
+    fun cubicChordIntersectionDetectsTangencyAcrossGeometricScales() {
+        listOf(1e-3, 1.0, 1e3).forEach { scale ->
+            val chord = PatternSegment.Line(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale, 0.0)
+            )
+            // x(t)=t و y(t)=(t-0.5)^2؛ تماس مماسی دقیق در مرکز وتر.
+            val curve = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.25 * scale),
+                PatternPointCm(scale / 3.0, -scale / 12.0),
+                PatternPointCm(2.0 * scale / 3.0, -scale / 12.0),
+                PatternPointCm(scale, 0.25 * scale)
+            )
+            assertTrue(
+                "Tangency must be rejected at scale=$scale",
+                PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    chord, curve, 1e-7
+                )
+            )
+        }
+    }
+
+    @Test
+    fun cubicChordIntersectionDoesNotInventContactAcrossGeometricScales() {
+        listOf(1e-3, 1.0, 1e3).forEach { scale ->
+            val chord = PatternSegment.Line(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale, 0.0)
+            )
+            // همان منحنی، با فاصلهٔ مثبت 0.1*scale از وتر؛ هیچ تماسی وجود ندارد.
+            val curve = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.35 * scale),
+                PatternPointCm(scale / 3.0, scale / 60.0),
+                PatternPointCm(2.0 * scale / 3.0, scale / 60.0),
+                PatternPointCm(scale, 0.35 * scale)
+            )
+            assertFalse(
+                "A separated curve must remain clear at scale=$scale",
+                PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    chord, curve, 1e-7
+                )
+            )
+        }
+    }
+
 }
