@@ -2152,6 +2152,53 @@ class PatternSubdivisionGraphTest {
     }
 
 
+
+    @Test
+    fun faceSplitRejectsAdjacentCollinearBacktrackingHoleEdges() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric", PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "backtrack-hole"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(split.updatedGraph, interval, split)
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "backtrack-cut"
+        )
+        val points = listOf(
+            PatternPointCm(7.5, 1.0), PatternPointCm(9.5, 1.0),
+            PatternPointCm(8.5, 1.0), PatternPointCm(8.5, 3.0),
+            PatternPointCm(7.5, 3.0)
+        )
+        val vertices = points.mapIndexed { i, p -> PatternSubdivisionVertex("back-v$i", p) }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "back-e$i", "back-v$i", "back-v$next",
+                PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "back-e$i", 0, 0.0, 1.0),
+                leftFaceId = "fabric"
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(split.updatedGraph.faces.single().copy(additionalBoundaries = listOf(hole)))
+        )
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "back-moving", "back-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("خودتقاطع"))
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
     @Test
     fun faceSplitRejectsNestedHoleCyclesWithoutChangingInput() {
         val original = squareGraph()
