@@ -50,6 +50,44 @@ class PatternSubdivisionGraphTest {
         assertTrue(result.vertexCount == 4 && result.edgeCount == 4 && result.faceCount == 1)
     }
 
+
+    @Test
+    fun rejectsFaceBoundaryCyclesSharingAVertex() {
+        val outer = squareGraph()
+        val innerPoints = listOf(
+            PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
+            PatternPointCm(2.0, 2.0), PatternPointCm(0.0, 2.0)
+        )
+        val innerVertices = innerPoints.mapIndexed { index, point ->
+            if (index == 0) outer.vertices.first()
+            else PatternSubdivisionVertex("inner-v$index", point)
+        }
+        val innerEdges = innerPoints.indices.map { index ->
+            val next = (index + 1) % innerPoints.size
+            PatternSubdivisionEdge(
+                "inner-e$index", innerVertices[index].id, innerVertices[next].id,
+                PatternSegment.Line(innerPoints[index], innerPoints[next]),
+                PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT, "inner-e$index", 0, 0.0, 1.0
+                ),
+                rightFaceId = "fabric"
+            )
+        }
+        val face = outer.faces.single().copy(
+            additionalBoundaries = listOf(
+                innerEdges.map { PatternSubdivisionBoundaryUse(it.id, forward = false) }
+            )
+        )
+        val graph = outer.copy(
+            vertices = outer.vertices + innerVertices.drop(1),
+            edges = outer.edges + innerEdges,
+            faces = listOf(face)
+        )
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("share a vertex") })
+    }
+
     @Test
     fun rejectsDisconnectedFaceBoundary() {
         val graph = squareGraph()
