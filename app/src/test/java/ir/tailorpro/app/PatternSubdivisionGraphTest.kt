@@ -1828,4 +1828,61 @@ class PatternSubdivisionGraphTest {
         assertTrue(duplicate is IllegalArgumentException)
     }
 
+
+    @Test
+    fun cutChordPlanarPreflightAcceptsInteriorChordOnLinearFace() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "planar-cut"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "planar-cut-edge"
+        )
+        val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
+            split.updatedGraph, candidate
+        )
+        assertTrue(result.midpointInsideFace)
+        assertEquals(6, result.checkedBoundaryEdgeCount)
+    }
+
+    @Test
+    fun cutChordPlanarPreflightRejectsCurvedBoundaryWithoutGuessing() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "curved-reject"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "curved-cut-edge"
+        )
+        val edge = split.updatedGraph.edges.first { it.id == "e2" }
+        val curved = edge.copy(geometry = PatternSegment.CubicBezier(
+            edge.geometry.start,
+            PatternPointCm(11.0, 7.0),
+            PatternPointCm(9.0, 9.0),
+            edge.geometry.end
+        ))
+        val graph = split.updatedGraph.copy(edges =
+            split.updatedGraph.edges.map { if (it.id == "e2") curved else it })
+        val error = runCatching {
+            PatternSubdivisionCutChordPlanarPreflightResolver.resolve(graph, candidate)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
 }
