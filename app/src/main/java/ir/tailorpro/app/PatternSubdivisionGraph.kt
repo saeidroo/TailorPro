@@ -1134,11 +1134,30 @@ object PatternSubdivisionGraphValidator {
             var totalSignedArea = 0.0
             var outerCycleOrientation = 0
             var allCyclesMeasurable = true
+            val edgeIdsAcrossCycles = mutableSetOf<String>()
+            val vertexIdsAcrossCycles = mutableSetOf<String>()
             face.boundaryCycles.forEachIndexed cycleLoop@{ cycleIndex, cycle ->
                 if (cycle.size < 3) {
                     errors += "Face ${face.id} boundary cycle $cycleIndex must have at least three directed uses."
                     allCyclesMeasurable = false
                     return@cycleLoop
+                }
+                val cycleEdgeIds = cycle.map { it.edgeId }
+                if (cycleEdgeIds.distinct().size != cycleEdgeIds.size) {
+                    errors += "Face ${face.id} boundary cycle $cycleIndex repeats an edge."
+                }
+                val cycleVertexIds = cycle.mapNotNull { use ->
+                    val edge = edges[use.edgeId] ?: return@mapNotNull null
+                    if (use.forward) edge.startVertexId else edge.endVertexId
+                }.toSet()
+                if (cycleVertexIds.size != cycle.size) {
+                    errors += "Face ${face.id} boundary cycle $cycleIndex repeats a boundary vertex."
+                }
+                if (cycleEdgeIds.any { !edgeIdsAcrossCycles.add(it) }) {
+                    errors += "Face ${face.id} reuses an edge across distinct boundary cycles."
+                }
+                if (cycleVertexIds.any { !vertexIdsAcrossCycles.add(it) }) {
+                    errors += "Face ${face.id} boundary cycles share a vertex."
                 }
                 cycle.forEachIndexed cycleUse@{ index, use ->
                     val edge = edges[use.edgeId]
