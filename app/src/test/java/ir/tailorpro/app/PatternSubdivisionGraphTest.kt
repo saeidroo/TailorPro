@@ -1585,4 +1585,26 @@ class PatternSubdivisionGraphTest {
         assertFalse(reverse.fragments.first().boundaryForward)
     }
 
+
+    @Test
+    fun boundaryIntervalExtractsExactBezierSubsegmentAndSourceRange() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val curve = graph.edges.first { it.geometry is PatternSegment.CubicBezier }
+        val plan = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph = graph,
+            faceId = graph.faces.single().id,
+            start = PatternSubdivisionBoundaryAnchor(curve.id, 0.2),
+            end = PatternSubdivisionBoundaryAnchor(curve.id, 0.8)
+        )
+        assertEquals(1, plan.fragments.size)
+        assertEquals(0.2, plan.fragments.single().source.startT, 1e-10)
+        assertEquals(0.8, plan.fragments.single().source.endT, 1e-10)
+        assertTrue(plan.totalLengthCm > 0.0)
+        val expected = PatternSegmentOperations.splitAt(curve.geometry, 0.8).first
+        val expectedSubsegment = PatternSegmentOperations.splitAt(expected, 0.2 / 0.8).second
+        assertEquals(expectedSubsegment, plan.fragments.single().geometry)
+    }
+
 }
