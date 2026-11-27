@@ -1733,4 +1733,49 @@ class PatternSubdivisionGraphTest {
         assertEquals(listOf("e0", "e1"), plan.fragments.map { it.sourceEdgeId })
     }
 
+    @Test
+    fun boundaryCutPathReconstructsExactMultiEdgeIntervalAfterAnchorSplit() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "cut-path"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        assertEquals(2, path.boundaryUses.size)
+        assertEquals(split.startVertexId, path.startVertexId)
+        assertEquals(split.endVertexId, path.endVertexId)
+        assertEquals(listOf("outer-edge-0", "outer-edge-1"),
+            path.sourceRefs.map { it.sourceId })
+        assertEquals(interval.totalLengthCm, path.totalLengthCm, 1e-7)
+        assertTrue(PatternSubdivisionGraphValidator.validate(split.updatedGraph).isValid)
+    }
+
+    @Test
+    fun boundaryCutPathRejectsAlteredSourceMapping() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "cut-proof"
+        )
+        val changed = split.updatedGraph.copy(edges = split.updatedGraph.edges.map { edge ->
+            if (edge.id == "e0" || edge.id.startsWith("cut-proof:e0:"))
+                edge.copy(source = edge.source.copy(sourceId = "forged-source"))
+            else edge
+        })
+        val error = runCatching {
+            PatternSubdivisionBoundaryCutPathPlanResolver.resolve(changed, interval, split)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
 }
