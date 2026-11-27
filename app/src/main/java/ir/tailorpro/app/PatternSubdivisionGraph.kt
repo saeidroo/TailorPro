@@ -1855,7 +1855,109 @@ object PatternSubdivisionCutEdgeCandidatePlanResolver {
 }
 
 
-/** نتیجهٔ بررسی صفحه‌ای وتر برش برای مرزهای کاملاً خطی. */
+/** تقاطع عددیِ کنترل‌شدهٔ یک وتر با منحنی مکعبی؛ ریشه‌های مماسی نیز بررسی می‌شوند. */
+private object PatternSubdivisionCubicChordIntersection {
+    fun hasForbiddenIntersection(
+        chord: PatternSegment.Line,
+        curve: PatternSegment.CubicBezier,
+        toleranceCm: Double
+    ): Boolean {
+        val dx = chord.end.x - chord.start.x
+        val dy = chord.end.y - chord.start.y
+        val lengthSquared = dx * dx + dy * dy
+        require(lengthSquared > toleranceCm * toleranceCm)
+        fun crossPoint(point: PatternPointCm): Double =
+            dx * (point.y - chord.start.y) - dy * (point.x - chord.start.x)
+        val f0 = crossPoint(curve.start)
+        val f1 = crossPoint(curve.control1)
+        val f2 = crossPoint(curve.control2)
+        val f3 = crossPoint(curve.end)
+        val a = -f0 + 3.0 * f1 - 3.0 * f2 + f3
+        val b = 3.0 * f0 - 6.0 * f1 + 3.0 * f2
+        val cc = -3.0 * f0 + 3.0 * f1
+        val dd = f0
+        val valueTolerance = toleranceCm * kotlin.math.sqrt(lengthSquared)
+        if (kotlin.math.abs(a) <= 1e-14 &&
+            kotlin.math.abs(b) <= 1e-14 &&
+            kotlin.math.abs(cc) <= 1e-14 &&
+            kotlin.math.abs(dd) <= valueTolerance) {
+            // کل منحنی روی خط برش است؛ وضعیت هم‌پوشانی مبهم و ناامن است.
+            return true
+        }
+        fun f(t: Double): Double = ((a * t + b) * t + cc) * t + dd
+        val critical = mutableListOf<Double>()
+        val qa = 3.0 * a
+        val qb = 2.0 * b
+        val qc = cc
+        if (kotlin.math.abs(qa) <= 1e-14) {
+            if (kotlin.math.abs(qb) > 1e-14) {
+                val root = -qc / qb
+                if (root > 0.0 && root < 1.0) critical += root
+            }
+        } else {
+            val discriminant = qb * qb - 4.0 * qa * qc
+            if (discriminant >= 0.0) {
+                val sqrtD = kotlin.math.sqrt(discriminant)
+                listOf((-qb - sqrtD) / (2.0 * qa), (-qb + sqrtD) / (2.0 * qa))
+                    .filter { it > 0.0 && it < 1.0 }.forEach(critical::add)
+            }
+        }
+        val divisions = (listOf(0.0) + critical.sorted() + 1.0)
+        val roots = mutableListOf<Double>()
+        divisions.forEach { x ->
+            if (kotlin.math.abs(f(x)) <= valueTolerance) roots += x
+        }
+        divisions.zipWithNext().forEach { (lo, hi) ->
+            var left = lo
+            var right = hi
+            var fl = f(left)
+            val fr = f(right)
+            if (fl * fr < 0.0) {
+                repeat(80) {
+                    val mid = (left + right) / 2.0
+                    val fm = f(mid)
+                    if (kotlin.math.abs(fm) <= valueTolerance * 1e-3) {
+                        left = mid
+                        right = mid
+                    } else if (fl * fm <= 0.0) {
+                        right = mid
+                    } else {
+                        left = mid
+                        fl = fm
+                    }
+                }
+                roots += (left + right) / 2.0
+            }
+        }
+        val uniqueRoots = roots.sorted().fold(mutableListOf<Double>()) { acc, root ->
+            if (acc.isEmpty() || kotlin.math.abs(acc.last() - root) > 1e-8) acc += root
+            acc
+        }
+        fun pointAt(t: Double): PatternPointCm {
+            val u = 1.0 - t
+            return PatternPointCm(
+                u*u*u*curve.start.x + 3.0*u*u*t*curve.control1.x +
+                    3.0*u*t*t*curve.control2.x + t*t*t*curve.end.x,
+                u*u*u*curve.start.y + 3.0*u*u*t*curve.control1.y +
+                    3.0*u*t*t*curve.control2.y + t*t*t*curve.end.y
+            )
+        }
+        return uniqueRoots.any { root ->
+            val point = pointAt(root)
+            val projection = ((point.x - chord.start.x) * dx +
+                (point.y - chord.start.y) * dy) / lengthSquared
+            if (projection < -toleranceCm || projection > 1.0 + toleranceCm) {
+                false
+            } else {
+                val atChordStart = point.distanceTo(chord.start) <= toleranceCm
+                val atChordEnd = point.distanceTo(chord.end) <= toleranceCm
+                !(atChordStart || atChordEnd)
+            }
+        }
+    }
+}
+
+/** نتیجهٔ بررسی صفحه‌ای وتر برش؛ مرزهای خطی و Bézier مکعبی پشتیبانی می‌شوند. */
 data class PatternSubdivisionCutChordPlanarPreflight(
     val faceId: String,
     val cutEdgeId: String,
@@ -1928,15 +2030,13 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         }
         val cycles = face.boundaryCycles
         require(cycles.isNotEmpty())
+        require(cycles.size == 1) {
+            "بررسی وتر در Face دارای حفره یا چندچرخه هنوز پشتیبانی نمی‌شود."
+        }
         val boundarySegments = cycles.flatMap { cycle ->
             cycle.map { use ->
                 val edge = edges[use.edgeId] ?: error("Face به یال ناموجود اشاره می‌کند.")
-                require(edge.geometry is PatternSegment.Line) {
-                    "مرز دارای Bézier است؛ preflight خطی برای آن معتبر نیست."
-                }
-                val geometry = if (use.forward) edge.geometry
-                    else PatternSegmentOperations.reversed(edge.geometry)
-                geometry as PatternSegment.Line
+                if (use.forward) edge.geometry else PatternSegmentOperations.reversed(edge.geometry)
             }
         }
         fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
@@ -1964,6 +2064,13 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
                 p.distanceTo(chord.start) > toleranceCm &&
                 p.distanceTo(chord.end) > toleranceCm
         boundarySegments.forEach { boundary ->
+            if (boundary is PatternSegment.CubicBezier) {
+                require(!PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    chord, boundary, toleranceCm
+                )) { "وتر برش با منحنی Bézier مرز تقاطع یا تماس داخلی دارد." }
+                return@forEach
+            }
+            boundary as PatternSegment.Line
             require(!properIntersection(chord.start, chord.end, boundary.start, boundary.end)) {
                 "وتر برش با مرز Face تقاطع داخلی دارد."
             }
