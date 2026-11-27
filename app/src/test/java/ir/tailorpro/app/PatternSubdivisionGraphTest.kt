@@ -2645,5 +2645,4 @@ class PatternSubdivisionGraphTest {
         )
         assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
     }
-\
 }
