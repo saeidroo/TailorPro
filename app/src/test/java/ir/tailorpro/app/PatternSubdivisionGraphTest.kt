@@ -3111,4 +3111,24 @@ class PatternSubdivisionGraphTest {
         )
     }
 
+    @Test
+    fun pointOnSegmentToleranceFailsClosedForOverflowAndNonFinitePoints() {
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(5e199, 1e200),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(1e200, 0.0),
+                1e155
+            )
+        )
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(Double.NaN, 0.0),
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(10.0, 0.0),
+                1e-7
+            )
+        )
+    }
+
 }
