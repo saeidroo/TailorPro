@@ -2724,8 +2724,8 @@ class PatternSubdivisionGraphTest {
         // فاصلهٔ ۲e-7 سانتی‌متر از تلورانس ۱e-7 بیشتر است.
         val x = 2e-7
         val points = listOf(
-            PatternPointCm(x, 2.0), PatternPointCm(1.0, 2.0),
-            PatternPointCm(1.0, 3.0), PatternPointCm(x, 3.0)
+            PatternPointCm(x, 2.0), PatternPointCm(x, 3.0),
+            PatternPointCm(1.0, 3.0), PatternPointCm(1.0, 2.0)
         )
         val vertices = points.mapIndexed { i, point ->
             PatternSubdivisionVertex("clearance-v$i", point)
