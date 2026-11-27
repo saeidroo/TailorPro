@@ -90,7 +90,6 @@ object PatternSubdivisionSeamReferencePreflightResolver {
                 "نگاشت لبهٔ درز $edgeId همه segmentهای منبع را پوشش نمی‌دهد."
             }
 
-            val graphEdgesById = graph.edges.associateBy { it.id }
             val graphVerticesById = graph.vertices.associateBy { it.id }
             val forwardFragments = mutableListOf<PatternSubdivisionSeamMappedEdge>()
             var previousSourceEndVertexId: String? = null
