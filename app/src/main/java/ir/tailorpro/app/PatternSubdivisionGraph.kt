@@ -1461,9 +1461,10 @@ object PatternSubdivisionBoundaryIntervalPlanResolver {
                 indexes.lastIndex -> endLocal
                 else -> 1.0
             }
-            require(to > from) {
+            require(to >= from) {
                 "ترتیب هندسی بازه روی یال ${edge.id} معتبر نیست."
             }
+            if (to == from) return@forEachIndexed
             val oriented = if (use.forward) edge.geometry
                 else PatternSegmentOperations.reversed(edge.geometry)
             val fragmentGeometry = when {
