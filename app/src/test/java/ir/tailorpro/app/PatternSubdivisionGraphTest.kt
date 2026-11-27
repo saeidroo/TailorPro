@@ -2950,4 +2950,80 @@ class PatternSubdivisionGraphTest {
         assertTrue(result.errors.any { it.contains("repeats a boundary vertex") })
     }
 
+
+    @Test
+    fun faceSplitRejectsHoleWithinToleranceOfCutBoundary() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "cut-clearance-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "cut-clearance-candidate"
+        )
+
+        // مستطیل کاملاً در یک سوی وتر است، اما یکی از اضلاع آن فقط 5e-8cm
+        // با خط برش فاصله دارد؛ کمتر از تلورانس پیش‌فرض 1e-7cm.
+        val root = kotlin.math.sqrt(89.0)
+        val tangent = PatternPointCm(8.0 / root, 5.0 / root)
+        val normal = PatternPointCm(-5.0 / root, 8.0 / root)
+        val center = PatternPointCm(6.0, 2.5)
+        fun point(normalDistance: Double, tangentDistance: Double): PatternPointCm =
+            PatternPointCm(
+                center.x + normal.x * normalDistance + tangent.x * tangentDistance,
+                center.y + normal.y * normalDistance + tangent.y * tangentDistance
+            )
+        val points = listOf(
+            point(0.1, -0.05),
+            point(0.1, 0.05),
+            point(5e-8, 0.05),
+            point(5e-8, -0.05)
+        )
+        val vertices = points.mapIndexed { index, point ->
+            PatternSubdivisionVertex("cut-near-v$index", point)
+        }
+        val edges = points.indices.map { index ->
+            val next = (index + 1) % points.size
+            PatternSubdivisionEdge(
+                "cut-near-e$index",
+                vertices[index].id,
+                vertices[next].id,
+                PatternSegment.Line(points[index], points[next]),
+                PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "cut-near-hole",
+                    index,
+                    0.0,
+                    1.0
+                ),
+                leftFaceId = "fabric"
+            )
+        }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(
+                split.updatedGraph.faces.single().copy(
+                    additionalBoundaries = listOf(
+                        edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+                    )
+                )
+            )
+        )
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "cut-near-moving", "cut-near-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
 }
