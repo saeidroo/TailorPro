@@ -1903,8 +1903,8 @@ class PatternSubdivisionGraphTest {
         val edge = split.updatedGraph.edges.first { it.id == "e2" }
         val crossing = edge.copy(geometry = PatternSegment.CubicBezier(
             edge.geometry.start,
-            PatternPointCm(11.0, 2.0),
-            PatternPointCm(9.0, 2.0),
+            PatternPointCm(8.0, -5.0),
+            PatternPointCm(4.0, -5.0),
             edge.geometry.end
         ))
         val graph = split.updatedGraph.copy(edges =
@@ -1972,6 +1972,44 @@ class PatternSubdivisionGraphTest {
         assertEquals("dart-stationary", cut.leftFaceId)
         assertEquals("dart-moving", cut.rightFaceId)
         assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+
+
+    @Test
+    fun faceSplitPreservesBezierBoundaryGeometryAndArea() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "bezier-face-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "bezier-face-cut"
+        )
+        val curved = split.updatedGraph.edges.first { it.id == "e2" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(8.0, 11.0),
+                PatternPointCm(2.0, 11.0),
+                PatternPointCm(0.0, 10.0)
+            )
+        )
+        val curvedGraph = split.updatedGraph.copy(edges =
+            split.updatedGraph.edges.map { if (it.id == "e2") curved else it })
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            curvedGraph, candidate, "bezier-moving", "bezier-fixed"
+        )
+        assertTrue(result.firstFaceAreaCm2 > 0.0)
+        assertTrue(result.secondFaceAreaCm2 > 0.0)
+        assertEquals(result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2, 1e-6)
+        assertTrue(result.updatedGraph.edges.single { it.id == "e2" }.geometry is PatternSegment.CubicBezier)
     }
 
     @Test
