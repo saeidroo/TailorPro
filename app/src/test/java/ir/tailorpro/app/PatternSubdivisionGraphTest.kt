@@ -2425,6 +2425,25 @@ class PatternSubdivisionGraphTest {
 
 
     @Test
+    fun cubicChordIntersectionIgnoresCrossingBeyondLongChordEndpointTolerance() {
+        val chord = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1000.0, 0.0)
+        )
+        // منحنی از خط y=0 در x=-0.00005cm عبور می‌کند؛ این نقطه بیرون قطعهٔ وتر است.
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(-1.00005, 1.0),
+            PatternPointCm(-0.3333833333333333, 1.0 / 3.0),
+            PatternPointCm(0.3332833333333333, -1.0 / 3.0),
+            PatternPointCm(0.99995, -1.0)
+        )
+        assertTrue(
+            !PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                chord, curve, 1e-7
+            )
+        )
+    }
+
+    @Test
     fun cutChordPlanarPreflightRejectsExactBezierTangency() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
