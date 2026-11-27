@@ -2125,7 +2125,11 @@ object PatternSubdivisionCubicBezierPairPreflight {
         if (points.any { !it.isFinite() } || !shared.isFinite() ||
             shared.distanceTo(secondShared) > toleranceCm) return true
         val toleranceSquared = toleranceCm * toleranceCm
-        if (!toleranceSquared.isFinite()) return true
+        val endpointNeighborhoodRadiusCm = toleranceCm * 2.0
+        val endpointNeighborhoodRadiusSquared =
+            endpointNeighborhoodRadiusCm * endpointNeighborhoodRadiusCm
+        if (!toleranceSquared.isFinite() ||
+            !endpointNeighborhoodRadiusSquared.isFinite()) return true
         val pending = java.util.ArrayDeque<EndpointPairNode>()
         pending.addLast(EndpointPairNode(first, second, true, true, 0))
         var visited = 0
@@ -2139,13 +2143,16 @@ object PatternSubdivisionCubicBezierPairPreflight {
             if (!lowerBoundSquared.isFinite()) return true
             if (lowerBoundSquared > toleranceSquared) continue
 
+            // حاشیهٔ ۲× تلورانس، نوار مرزی بین قطعات مجاور نزدیک رأس را پوشش می‌دهد؛
+            // جدایی بیرون این ناحیه همچنان باید بیش از tolerance اثبات شود.
             fun confinedToSharedNeighborhood(curve: PatternSegment.CubicBezier): Boolean =
                 listOf(curve.start, curve.control1, curve.control2, curve.end)
                     .all { point ->
                         val dx = point.x - shared.x
                         val dy = point.y - shared.y
                         val distanceSquared = dx * dx + dy * dy
-                        distanceSquared.isFinite() && distanceSquared <= toleranceSquared
+                        distanceSquared.isFinite() &&
+                            distanceSquared <= endpointNeighborhoodRadiusSquared
                     }
 
             if (node.firstHasSharedEndpoint && node.secondHasSharedEndpoint &&
