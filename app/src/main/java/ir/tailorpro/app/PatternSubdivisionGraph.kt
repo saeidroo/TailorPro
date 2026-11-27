@@ -2026,3 +2026,132 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         )
     }
 }
+
+
+/** طرح تقسیم یک Face خطی به دو Face با یک یال برشِ داخلیِ اثبات‌شده. */
+data class PatternSubdivisionFaceSplitPlan(
+    val sourceFaceId: String,
+    val firstFaceId: String,
+    val secondFaceId: String,
+    val cutEdgeId: String,
+    val firstFaceAreaCm2: Double,
+    val secondFaceAreaCm2: Double,
+    val sourceFaceAreaCm2: Double,
+    val updatedGraph: PatternSubdivisionGraph
+)
+
+/**
+ * تقسیم fail-closed یک Face سادهٔ بدون حفره و با مرزهای خطی.
+ * Face اصلی فقط پس از اثبات پیوستگی، مالکیت نیم‌لبه‌ها، داخلی‌بودن وتر و بقای مساحت جایگزین می‌شود.
+ * منحنی‌ها و Faceهای دارای حفره عمداً پشتیبانی نمی‌شوند.
+ */
+object PatternSubdivisionFaceSplitPlanResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        candidate: PatternSubdivisionCutEdgeCandidatePlan,
+        firstFaceId: String,
+        secondFaceId: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionFaceSplitPlan {
+        require(firstFaceId.isNotBlank() && secondFaceId.isNotBlank() &&
+            firstFaceId != secondFaceId)
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        require(graph.faces.none { it.id == firstFaceId || it.id == secondFaceId }) {
+            "شناسهٔ Face خروجی از قبل وجود دارد."
+        }
+        PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
+            graph, candidate, toleranceCm
+        )
+        val sourceFace = graph.faces.single { it.id == candidate.faceId }
+        require(sourceFace.boundaryCycles.size == 1 &&
+            candidate.boundaryPath.cycleIndex == 0) {
+            "تقسیم خودکار Face دارای حفره یا چند چرخه هنوز پشتیبانی نمی‌شود."
+        }
+        val cycle = sourceFace.boundary
+        val path = candidate.boundaryPath.boundaryUses
+        require(path.size in 1 until cycle.size) {
+            "مسیر برش باید بخشی غیرتهی و کوچک‌تر از کل مرز Face باشد."
+        }
+        val startPositions = cycle.indices.filter { start ->
+            path.indices.all { offset ->
+                cycle[(start + offset) % cycle.size] == path[offset]
+            }
+        }
+        require(startPositions.size == 1) {
+            "مسیر برش باید دقیقاً یک بازهٔ پیوسته در چرخهٔ Face باشد."
+        }
+        val startIndex = startPositions.single()
+        val complement = (path.size until cycle.size).map { offset ->
+            cycle[(startIndex + offset) % cycle.size]
+        }
+        require(complement.isNotEmpty())
+        val edgesById = graph.edges.associateBy { it.id }
+        fun directedSegments(uses: List<PatternSubdivisionBoundaryUse>): List<PatternSegment> =
+            uses.map { use ->
+                val edge = edgesById[use.edgeId] ?: error("چرخه به یال ناموجود اشاره می‌کند.")
+                if (use.forward) edge.geometry
+                else PatternSegmentOperations.reversed(edge.geometry)
+            }
+        val sourceArea = PatternSubdivisionGeometryMetrics.signedArea(
+            directedSegments(cycle)
+        )
+        require(sourceArea > 1e-8) {
+            "جهت مرز Face باید پادساعتگرد و مساحت آن مثبت باشد."
+        }
+        val cut = candidate.edge.geometry as? PatternSegment.Line
+            ?: throw IllegalArgumentException("یال برش باید خطی باشد.")
+        val firstUses = path + PatternSubdivisionBoundaryUse(candidate.edge.id, false)
+        val secondUses = complement + PatternSubdivisionBoundaryUse(candidate.edge.id, true)
+        val firstArea = PatternSubdivisionGeometryMetrics.signedArea(
+            directedSegments(path) + PatternSegmentOperations.reversed(cut)
+        )
+        val secondArea = PatternSubdivisionGeometryMetrics.signedArea(
+            directedSegments(complement) + cut
+        )
+        require(firstArea > 1e-8 && secondArea > 1e-8) {
+            "تقسیم پیشنهادی یکی از Faceهای خروجی را با مساحت نامعتبر ایجاد می‌کند."
+        }
+        val areaTolerance = toleranceCm * maxOf(1.0, kotlin.math.sqrt(sourceArea))
+        require(kotlin.math.abs((firstArea + secondArea) - sourceArea) <= areaTolerance) {
+            "مجموع مساحت Faceهای خروجی با مساحت Face اصلی سازگار نیست."
+        }
+        val firstEdgeIds = path.map { it.edgeId }.toSet()
+        val secondEdgeIds = complement.map { it.edgeId }.toSet()
+        require(firstEdgeIds.intersect(secondEdgeIds).isEmpty())
+        val updatedEdges = graph.edges.map { edge ->
+            when {
+                edge.id in firstEdgeIds -> {
+                    val use = path.single { it.edgeId == edge.id }
+                    if (use.forward) edge.copy(leftFaceId = firstFaceId)
+                    else edge.copy(rightFaceId = firstFaceId)
+                }
+                edge.id in secondEdgeIds -> {
+                    val use = complement.single { it.edgeId == edge.id }
+                    if (use.forward) edge.copy(leftFaceId = secondFaceId)
+                    else edge.copy(rightFaceId = secondFaceId)
+                }
+                else -> edge
+            }
+        } + candidate.edge.copy(
+            leftFaceId = secondFaceId,
+            rightFaceId = firstFaceId
+        )
+        val firstFace = PatternSubdivisionFace(firstFaceId, firstUses)
+        val secondFace = PatternSubdivisionFace(secondFaceId, secondUses)
+        val updatedGraph = graph.copy(
+            edges = updatedEdges,
+            faces = graph.faces.filterNot { it.id == sourceFace.id } +
+                listOf(firstFace, secondFace)
+        )
+        val validation = PatternSubdivisionGraphValidator.validate(
+            updatedGraph, toleranceCm
+        )
+        require(validation.isValid) {
+            "گراف پس از تقسیم Face معتبر نماند: ${validation.errors.joinToString(" | ")}"
+        }
+        return PatternSubdivisionFaceSplitPlan(
+            sourceFace.id, firstFaceId, secondFaceId, candidate.edge.id,
+            firstArea, secondArea, sourceArea, updatedGraph
+        )
+    }
+}
