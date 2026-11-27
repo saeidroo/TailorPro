@@ -1751,3 +1751,70 @@ object PatternSubdivisionBoundaryCutPathPlanResolver {
         )
     }
 }
+
+
+/** طرح کاندیدِ وتر مستقیم بین دو Anchor؛ هنوز یال را وارد گراف یا Faceها نمی‌کند. */
+data class PatternSubdivisionCutEdgeCandidatePlan(
+    val faceId: String,
+    val cycleIndex: Int,
+    val edge: PatternSubdivisionEdge,
+    val boundaryPath: PatternSubdivisionBoundaryCutPathPlan,
+    val lengthCm: Double
+)
+
+/**
+ * ساخت کاندید یال برش به‌صورت وتر مستقیم بین دو رأسِ از قبل تثبیت‌شده.
+ * این resolver عمداً planar embedding، تقاطع با مرز/راهنما و داخل‌بودن وتر را ادعا نمی‌کند.
+ */
+object PatternSubdivisionCutEdgeCandidatePlanResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        path: PatternSubdivisionBoundaryCutPathPlan,
+        edgeId: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionCutEdgeCandidatePlan {
+        require(edgeId.isNotBlank())
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val validation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(validation.isValid) {
+            "گراف مبنا برای ساخت کاندید برش معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        require(graph.faces.singleOrNull { it.id == path.faceId } != null)
+        require(path.boundaryUses.isNotEmpty() &&
+            path.boundaryUses.size == path.directedSegments.size &&
+            path.sourceRefs.size == path.directedSegments.size)
+        require(graph.edges.none { it.id == edgeId }) {
+            "شناسهٔ کاندید برش از قبل در گراف وجود دارد."
+        }
+        val vertices = graph.vertices.associateBy { it.id }
+        val start = vertices[path.startVertexId]
+            ?: throw IllegalArgumentException("رأس شروع مسیر در گراف وجود ندارد.")
+        val end = vertices[path.endVertexId]
+            ?: throw IllegalArgumentException("رأس پایان مسیر در گراف وجود ندارد.")
+        val chordLength = start.point.distanceTo(end.point)
+        require(chordLength.isFinite() && chordLength > toleranceCm) {
+            "وتر برش طول معتبر و مثبت ندارد."
+        }
+        val segment = PatternSegment.Line(start.point, end.point)
+        val edge = PatternSubdivisionEdge(
+            id = edgeId,
+            startVertexId = start.id,
+            endVertexId = end.id,
+            geometry = segment,
+            source = PatternSubdivisionSourceRef(
+                kind = PatternSubdivisionSourceKind.GENERATED_CUT,
+                sourceId = edgeId,
+                segmentIndex = 0,
+                startT = 0.0,
+                endT = 1.0
+            )
+        )
+        return PatternSubdivisionCutEdgeCandidatePlan(
+            faceId = path.faceId,
+            cycleIndex = path.cycleIndex,
+            edge = edge,
+            boundaryPath = path,
+            lengthCm = chordLength
+        )
+    }
+}
