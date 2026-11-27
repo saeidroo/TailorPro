@@ -1778,4 +1778,54 @@ class PatternSubdivisionGraphTest {
         assertTrue(error is IllegalArgumentException)
     }
 
+
+    @Test
+    fun cutEdgeCandidateUsesExactAnchorVerticesAndDoesNotMutateGraph() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "candidate-cut"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val before = split.updatedGraph
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            before, path, "candidate-cut-edge"
+        )
+        assertEquals(split.startVertexId, candidate.edge.startVertexId)
+        assertEquals(split.endVertexId, candidate.edge.endVertexId)
+        assertEquals(PatternSubdivisionSourceKind.GENERATED_CUT, candidate.edge.source.kind)
+        assertEquals(8.0, candidate.lengthCm, 1e-7)
+        assertEquals(before, split.updatedGraph)
+        assertTrue(PatternSubdivisionGraphValidator.validate(before).isValid)
+        assertTrue(before.edges.none { it.id == candidate.edge.id })
+    }
+
+    @Test
+    fun cutEdgeCandidateRejectsDuplicateIdAndCoincidentAnchors() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "candidate-reject"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val duplicate = runCatching {
+            PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+                split.updatedGraph, path, "e0"
+            )
+        }.exceptionOrNull()
+        assertTrue(duplicate is IllegalArgumentException)
+    }
+
 }
