@@ -2102,8 +2102,8 @@ object PatternSubdivisionCubicBezierPairPreflight {
     /**
      * بررسی دو منحنی مجاور با یک رأس مشترک شناخته‌شده.
      * فقط جفت زیرقطعه‌هایی که هر دو هنوز رأس مشترک را دربر دارند و تمام
-     * نقاط کنترلشان در همسایگی tolerance آن رأس‌اند مستثنا می‌شوند.
-     * سایر زیرقطعه‌ها با همان آزمون محافظه‌کارانهٔ عمومی بررسی می‌شوند.
+     * نقاط کنترلشان در شعاع دو برابر tolerance آن رأس‌اند مستثنا می‌شوند.
+     * بیرون این ناحیه جدایی بیش از tolerance باید اثبات شود؛ ابهام fail-closed است.
      */
     fun hasForbiddenContactAtSharedEndpoint(
         first: PatternSegment.CubicBezier,
