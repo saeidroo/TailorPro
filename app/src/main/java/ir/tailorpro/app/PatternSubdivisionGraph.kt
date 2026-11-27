@@ -2277,20 +2277,29 @@ object PatternSubdivisionFaceSplitPlanResolver {
                     p.y >= minOf(a.y, b.y) - toleranceCm &&
                     p.y <= maxOf(a.y, b.y) + toleranceCm
             }
+            fun pointSegmentDistance(point: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Double {
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val lengthSquared = dx * dx + dy * dy
+                if (lengthSquared <= toleranceCm * toleranceCm) return point.distanceTo(a)
+                val projection = (((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared)
+                    .coerceIn(0.0, 1.0)
+                return point.distanceTo(PatternPointCm(a.x + projection * dx, a.y + projection * dy))
+            }
             fun intersects(a: PatternPointCm, b: PatternPointCm,
                            p: PatternPointCm, q: PatternPointCm): Boolean {
-                // هر حاصل‌ضرب‌برداری با طول همان پاره‌خط مقیاس می‌شود؛
-                // استفاده از طول بزرگ‌ترِ دو پاره‌خط می‌تواند تقاطع کم‌زاویه را پنهان کند.
-                val epsAB = toleranceCm * maxOf(1.0, a.distanceTo(b))
-                val epsPQ = toleranceCm * maxOf(1.0, p.distanceTo(q))
+                // تقاطع واقعی با علامت خام cross سنجیده می‌شود؛ تماس نزدیک با فاصلهٔ اقلیدسی.
                 val abP = cross(a, b, p)
                 val abQ = cross(a, b, q)
                 val pqA = cross(p, q, a)
                 val pqB = cross(p, q, b)
-                if (((abP > epsAB && abQ < -epsAB) || (abP < -epsAB && abQ > epsAB)) &&
-                    ((pqA > epsPQ && pqB < -epsPQ) || (pqA < -epsPQ && pqB > epsPQ))) return true
-                return onSegment(p, a, b) || onSegment(q, a, b) ||
-                    onSegment(a, p, q) || onSegment(b, p, q)
+                val properCrossing = ((abP > 0.0 && abQ < 0.0) || (abP < 0.0 && abQ > 0.0)) &&
+                    ((pqA > 0.0 && pqB < 0.0) || (pqA < 0.0 && pqB > 0.0))
+                if (properCrossing) return true
+                return minOf(
+                    pointSegmentDistance(a, p, q), pointSegmentDistance(b, p, q),
+                    pointSegmentDistance(p, a, b), pointSegmentDistance(q, a, b)
+                ) <= toleranceCm
             }
             for (i in ring.indices) {
                 val previous = ring[(i - 1 + ring.size) % ring.size]
@@ -2322,6 +2331,15 @@ object PatternSubdivisionFaceSplitPlanResolver {
             return false
         }
         fun ringsIntersect(a: List<PatternPointCm>, b: List<PatternPointCm>): Boolean {
+            fun pointSegmentDistance(point: PatternPointCm, start: PatternPointCm, end: PatternPointCm): Double {
+                val dx = end.x - start.x
+                val dy = end.y - start.y
+                val lengthSquared = dx * dx + dy * dy
+                if (lengthSquared <= toleranceCm * toleranceCm) return point.distanceTo(start)
+                val projection = (((point.x - start.x) * dx + (point.y - start.y) * dy) /
+                    lengthSquared).coerceIn(0.0, 1.0)
+                return point.distanceTo(PatternPointCm(start.x + projection * dx, start.y + projection * dy))
+            }
             for (i in a.indices) for (j in b.indices) {
                 val p = a[i]; val q = a[(i + 1) % a.size]
                 val r = b[j]; val z = b[(j + 1) % b.size]
@@ -2329,19 +2347,14 @@ object PatternSubdivisionFaceSplitPlanResolver {
                 val abZ = (q.x - p.x) * (z.y - p.y) - (q.y - p.y) * (z.x - p.x)
                 val rzP = (z.x - r.x) * (p.y - r.y) - (z.y - r.y) * (p.x - r.x)
                 val rzQ = (z.x - r.x) * (q.y - r.y) - (z.y - r.y) * (q.x - r.x)
-                // تلورانس مساحت‌مانندِ cross باید با طول همان یال مقیاس شود،
-                // نه با طول یال مقابل؛ در غیر این صورت یال بلند تلورانس یال کوتاه را باد می‌کند.
-                val epsPQ = toleranceCm * maxOf(1.0, p.distanceTo(q))
-                val epsRZ = toleranceCm * maxOf(1.0, r.distanceTo(z))
-                if ((abR > epsPQ && abZ < -epsPQ || abR < -epsPQ && abZ > epsPQ) &&
-                    (rzP > epsRZ && rzQ < -epsRZ || rzP < -epsRZ && rzQ > epsRZ)) return true
-                fun on(p0: PatternPointCm, a0: PatternPointCm, b0: PatternPointCm): Boolean {
-                    val eps = toleranceCm * maxOf(1.0, a0.distanceTo(b0))
-                    return kotlin.math.abs((b0.x-a0.x)*(p0.y-a0.y)-(b0.y-a0.y)*(p0.x-a0.x)) <= eps &&
-                        p0.x >= minOf(a0.x,b0.x)-toleranceCm && p0.x <= maxOf(a0.x,b0.x)+toleranceCm &&
-                        p0.y >= minOf(a0.y,b0.y)-toleranceCm && p0.y <= maxOf(a0.y,b0.y)+toleranceCm
-                }
-                if (on(r,p,q) || on(z,p,q) || on(p,r,z) || on(q,r,z)) return true
+                val properCrossing = ((abR > 0.0 && abZ < 0.0) || (abR < 0.0 && abZ > 0.0)) &&
+                    ((rzP > 0.0 && rzQ < 0.0) || (rzP < 0.0 && rzQ > 0.0))
+                if (properCrossing) return true
+                val minimumDistance = minOf(
+                    pointSegmentDistance(p, r, z), pointSegmentDistance(q, r, z),
+                    pointSegmentDistance(r, p, q), pointSegmentDistance(z, p, q)
+                )
+                if (minimumDistance <= toleranceCm) return true
             }
             return false
         }
