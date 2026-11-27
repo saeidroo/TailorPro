@@ -2705,6 +2705,58 @@ class PatternSubdivisionGraphTest {
 
 
     @Test
+    fun faceSplitAcceptsHoleSeparatedFromOuterBoundaryByMoreThanTolerance() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "valid-clearance-hole"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "valid-clearance-hole-cut"
+        )
+        // فاصلهٔ ۲e-7 سانتی‌متر از تلورانس ۱e-7 بیشتر است.
+        val x = 2e-7
+        val points = listOf(
+            PatternPointCm(x, 2.0), PatternPointCm(1.0, 2.0),
+            PatternPointCm(1.0, 3.0), PatternPointCm(x, 3.0)
+        )
+        val vertices = points.mapIndexed { i, point ->
+            PatternSubdivisionVertex("clearance-v$i", point)
+        }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "clearance-e$i", "clearance-v$i", "clearance-v$next",
+                PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT, "valid-clearance-hole", i, 0.0, 1.0
+                ),
+                leftFaceId = "fabric"
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(
+                split.updatedGraph.faces.single().copy(additionalBoundaries = listOf(hole))
+            )
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            graph, candidate, "clearance-moving", "clearance-fixed"
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+
+    @Test
     fun faceSplitRejectsHoleWithinGeometricToleranceOfOuterBoundary() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
