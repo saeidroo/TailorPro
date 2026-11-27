@@ -33,6 +33,15 @@
 - [ ] خط سازنده، خط دوخت، خط تا و خط برش از هم تفکیک شوند.
 - [ ] preflight metadata دور زده نشود و تبدیل کل قطعه جایگزین حرکت ناحیهٔ پنس نشود.
 
+### یادداشت ممیزی هندسهٔ چرخه‌ها (۲۷ نوامبر ۲۰۲۶)
+بازبینی کد فعلی نشان داد که باید بین «اعتبار توپولوژیک گراف» و «اعتبار هندسی planar» تفکیک صریح باقی بماند:
+
+- `PatternSubdivisionGraphValidator.validate` اتصال شناسه‌ای رأس/یال، پیوستگی چرخه، جهت مالکیت face، تکرار edge/vertex و مساحت علامت‌دار را بررسی می‌کند؛ این تابع به‌تنهایی آزمون عمومیِ برخورد هندسی برای تمام یال‌های دارای شناسه‌های مستقل نیست.
+- در مسیر تقسیم Face حفره‌دار، `PatternSubdivisionFaceSplitPlanResolver` یک preflight جداگانه برای حلقه‌های خطی اجرا می‌کند: خودتقاطع هر حلقه، تماس/تقاطع حلقه با مرز بیرونی، تماس/تقاطع دو حفره و محصورشدگی تو‌در‌تو کنترل می‌شود. این کنترل بر مختصات هندسی است، نه برابری شناسه‌ها.
+- تست‌های موجودِ مرتبط عبارت‌اند از `faceSplitRejectsHoleTouchingOuterBoundaryAtDistinctVertexIds`، `faceSplitRejectsHoleWithinGeometricToleranceOfOuterBoundary`، `faceSplitRejectsDistinctHoleCyclesSeparatedByLessThanTolerance`، `faceSplitRejectsNestedHoleCyclesWithoutChangingInput` و `faceSplitRejectsHoleWithinToleranceOfCutBoundary`.
+- تخصیص حفره‌ها همچنان فقط برای چرخه‌های خطی پشتیبانی می‌شود؛ چرخهٔ دارای Bézier در این مسیر عمداً fail-closed رد می‌شود. این محدودیت نباید با اعتبارسنجی عمومیِ تقاطع Bézier اشتباه گرفته شود.
+- بنابراین «گراف معتبر» هنوز به معنی «embedding مسطح عمومی و کامل» نیست. پیش از اعلام تکمیل planar embedding، باید رفتار برخورد هندسی برای عملیات واقعی پنس، یال‌های Bézier، تماس مماسی/هم‌خط و مقیاس‌های بسیار کوچک/بزرگ مستقل بررسی و تست شود.
+
 ### ۴) remap داده‌های وابسته و بازسازی قطعه
 - [ ] remap اتمیک Notch، زاپاس، Grainline، برچسب، خطوط/مسیرهای داخلی، anchorها و ارجاع‌ها.
 - [ ] سیاست مالکیت metadata برای ناحیهٔ ثابت/متحرک صریح باشد؛ مورد مبهم رد شود.
