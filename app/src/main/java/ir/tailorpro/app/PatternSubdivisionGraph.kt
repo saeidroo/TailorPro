@@ -1417,6 +1417,8 @@ object PatternSubdivisionBoundaryIntervalPlanResolver {
             "دو Anchor نمی‌توانند یک نقطهٔ یکسان باشند."
         }
 
+        val actualWrapsCycle = endIndex < startIndex ||
+            (startIndex == endIndex && startLocal > endLocal)
         val indexes = mutableListOf(startIndex)
         if (startIndex == endIndex) {
             if (startLocal >= endLocal) {
@@ -1501,7 +1503,7 @@ object PatternSubdivisionBoundaryIntervalPlanResolver {
         return PatternSubdivisionBoundaryIntervalPlan(
             faceId = faceId,
             cycleIndex = cycleIndex,
-            wrapsCycle = wrapsCycle,
+            wrapsCycle = actualWrapsCycle,
             startAnchor = start,
             endAnchor = end,
             fragments = fragments,
