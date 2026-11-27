@@ -1513,4 +1513,76 @@ class PatternSubdivisionGraphTest {
         )
     }
 
+
+    @Test
+    fun boundaryIntervalExtractsOrderedFragmentsAcrossMultipleEdges() {
+        val plan = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph = squareGraph(),
+            faceId = "fabric",
+            start = PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            end = PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        assertEquals(listOf("e0", "e1"), plan.fragments.map { it.sourceEdgeId })
+        assertEquals(0.2, plan.fragments.first().fromTraversalT, 1e-10)
+        assertEquals(0.5, plan.fragments.last().toTraversalT, 1e-10)
+        assertEquals(13.0, plan.totalLengthCm, 1e-10)
+        assertEquals(0.2, plan.fragments.first().source.startT, 1e-10)
+        assertEquals(1.0, plan.fragments.first().source.endT, 1e-10)
+    }
+
+    @Test
+    fun boundaryIntervalSupportsExplicitCycleWrap() {
+        val plan = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph = squareGraph(),
+            faceId = "fabric",
+            start = PatternSubdivisionBoundaryAnchor("e3", 0.25),
+            end = PatternSubdivisionBoundaryAnchor("e0", 0.25),
+            wrapsCycle = true
+        )
+        assertEquals(listOf("e3", "e0"), plan.fragments.map { it.sourceEdgeId })
+        assertEquals(10.0, plan.totalLengthCm, 1e-10)
+        assertTrue(plan.wrapsCycle)
+    }
+
+    @Test
+    fun boundaryIntervalRejectsImplicitWrapAndPreservesReverseTraversal() {
+        val graph = squareGraph()
+        val rejected = runCatching {
+            PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+                graph, "fabric",
+                PatternSubdivisionBoundaryAnchor("e3", 0.25),
+                PatternSubdivisionBoundaryAnchor("e0", 0.25)
+            )
+        }.exceptionOrNull()
+        assertTrue(rejected is IllegalArgumentException)
+
+        val reverseGraph = graph.copy(
+            edges = graph.edges.map { edge ->
+                edge.copy(
+                    leftFaceId = null,
+                    rightFaceId = "fabric",
+                    geometry = PatternSegmentOperations.reversed(edge.geometry),
+                    startVertexId = edge.endVertexId,
+                    endVertexId = edge.startVertexId,
+                    source = edge.source.copy(
+                        startT = edge.source.endT,
+                        endT = edge.source.startT
+                    )
+                )
+            },
+            faces = graph.faces.map { face ->
+                face.copy(boundary = face.boundary.asReversed().map {
+                    PatternSubdivisionBoundaryUse(it.edgeId, false)
+                })
+            }
+        )
+        val reverse = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            reverseGraph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        assertEquals(13.0, reverse.totalLengthCm, 1e-10)
+        assertFalse(reverse.fragments.first().boundaryForward)
+    }
+
 }
