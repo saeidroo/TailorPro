@@ -1999,6 +1999,54 @@ class PatternSubdivisionGraphTest {
         assertEquals(10, result.checkedBoundaryEdgeCount)
     }
 
+
+    @Test
+    fun cutChordPlanarPreflightRejectsIntersectionWithHoleBoundary() {
+        val original = squareGraph()
+        val face = original.faces.single()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, face.id,
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "hole-cross"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "hole-cross-cut"
+        )
+        val points = listOf(
+            PatternPointCm(6.0, 2.5), PatternPointCm(6.0, 3.5),
+            PatternPointCm(7.0, 3.5), PatternPointCm(7.0, 2.5)
+        )
+        val vertices = points.mapIndexed { i, point -> PatternSubdivisionVertex("cross-v$i", point) }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "cross-e$i", "cross-v$i", "cross-v$next",
+                PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "cross-e$i", 0, 0.0, 1.0),
+                leftFaceId = face.id
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(split.updatedGraph.faces.single().copy(
+                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, hole)
+            ))
+        )
+        val error = runCatching {
+            PatternSubdivisionCutChordPlanarPreflightResolver.resolve(graph, candidate)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
     @Test
     fun faceSplitCreatesTwoOwnedFacesAndPreservesArea() {
         val original = squareGraph()
