@@ -2072,16 +2072,30 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         }
         fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
             (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-        fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean {
-            val segmentLength = a.distanceTo(b)
-            if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
-            // cross واحد cm² دارد؛ تلورانس فاصله باید در طول segment ضرب شود.
-            if (kotlin.math.abs(cross(a, b, p)) > toleranceCm * segmentLength) return false
-            return p.x >= minOf(a.x, b.x) - toleranceCm &&
-                p.x <= maxOf(a.x, b.x) + toleranceCm &&
-                p.y >= minOf(a.y, b.y) - toleranceCm &&
-                p.y <= maxOf(a.y, b.y) + toleranceCm
-        }
+/**
+ * آزمون فاصلهٔ نقطه تا پاره‌خط با تلورانس بر حسب سانتی‌متر.
+ * cross بر حسب cm² است؛ بنابراین حد آن باید toleranceCm * segmentLength باشد.
+ */
+internal fun patternSubdivisionPointOnSegmentWithinTolerance(
+    point: PatternPointCm,
+    start: PatternPointCm,
+    end: PatternPointCm,
+    toleranceCm: Double
+): Boolean {
+    require(toleranceCm.isFinite() && toleranceCm > 0.0)
+    val segmentLength = start.distanceTo(end)
+    if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
+    val cross = (end.x - start.x) * (point.y - start.y) -
+        (end.y - start.y) * (point.x - start.x)
+    if (!cross.isFinite() || kotlin.math.abs(cross) > toleranceCm * segmentLength) return false
+    return point.x >= minOf(start.x, end.x) - toleranceCm &&
+        point.x <= maxOf(start.x, end.x) + toleranceCm &&
+        point.y >= minOf(start.y, end.y) - toleranceCm &&
+        point.y <= maxOf(start.y, end.y) + toleranceCm
+}
+
+        fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean =
+            patternSubdivisionPointOnSegmentWithinTolerance(p, a, b, toleranceCm)
         fun properIntersection(a: PatternPointCm, b: PatternPointCm,
                                c: PatternPointCm, d: PatternPointCm): Boolean {
             val abC = cross(a, b, c)
