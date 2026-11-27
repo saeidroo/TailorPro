@@ -2905,4 +2905,49 @@ class PatternSubdivisionGraphTest {
         assertTrue(result.errors.any { it.contains("repeats an edge") })
     }
 
+
+    @Test
+    fun rejectsFaceBoundaryCycleRepeatingAVertex() {
+        val points = listOf(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(4.0, 0.0),
+            PatternPointCm(4.0, 3.0),
+            PatternPointCm(2.0, 1.0),
+            PatternPointCm(0.0, 3.0)
+        )
+        val vertexIds = listOf("repeat-v0", "repeat-v1", "repeat-v2", "repeat-v3", "repeat-v4")
+        val vertices = points.mapIndexed { index, point ->
+            PatternSubdivisionVertex(vertexIds[index], point)
+        }
+        // مسیر v0 -> v1 -> v2 -> v1 -> v4 -> v0 رأس v1 را تکرار می‌کند،
+        // اما هر استفاده شناسهٔ یال مستقلی دارد.
+        val walk = listOf(0 to 1, 1 to 2, 2 to 1, 1 to 4, 4 to 0)
+        val edges = walk.mapIndexed { index, (from, to) ->
+            PatternSubdivisionEdge(
+                id = "repeat-edge-$index",
+                startVertexId = vertexIds[from],
+                endVertexId = vertexIds[to],
+                geometry = PatternSegment.Line(points[from], points[to]),
+                source = PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "repeat-vertex-fixture", index, 0.0, 1.0
+                ),
+                leftFaceId = "repeat-face"
+            )
+        }
+        val graph = PatternSubdivisionGraph(
+            vertices = vertices,
+            edges = edges,
+            faces = listOf(
+                PatternSubdivisionFace(
+                    "repeat-face",
+                    edges.map { PatternSubdivisionBoundaryUse(it.id, forward = true) }
+                )
+            )
+        )
+        val result = PatternSubdivisionGraphValidator.validate(graph)
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("repeats a boundary vertex") })
+    }
+
 }
