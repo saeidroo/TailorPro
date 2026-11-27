@@ -2892,4 +2892,17 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
     }
 
+
+    @Test
+    fun rejectsFaceBoundaryCycleRepeatingAnEdge() {
+        val graph = squareGraph()
+        val face = graph.faces.single().copy(
+            boundary = graph.faces.single().boundary +
+                PatternSubdivisionBoundaryUse("e0", forward = true)
+        )
+        val result = PatternSubdivisionGraphValidator.validate(graph.copy(faces = listOf(face)))
+        assertFalse(result.isValid)
+        assertTrue(result.errors.any { it.contains("repeats an edge") })
+    }
+
 }
