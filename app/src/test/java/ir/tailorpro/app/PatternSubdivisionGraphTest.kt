@@ -1969,4 +1969,52 @@ class PatternSubdivisionGraphTest {
         assertTrue(duplicate is IllegalArgumentException)
     }
 
+
+    @Test
+    fun faceSplitPreservesClockwiseSourceFaceOrientationAndOwnership() {
+        val ccw = squareGraph()
+        val reversedEdges = ccw.edges.map { edge ->
+            edge.copy(
+                startVertexId = edge.endVertexId,
+                endVertexId = edge.startVertexId,
+                geometry = PatternSegmentOperations.reversed(edge.geometry),
+                leftFaceId = null,
+                rightFaceId = "fabric"
+            )
+        }
+        val clockwise = ccw.copy(
+            edges = reversedEdges,
+            faces = listOf(
+                PatternSubdivisionFace(
+                    "fabric",
+                    listOf("e3", "e2", "e1", "e0").map {
+                        PatternSubdivisionBoundaryUse(it, true)
+                    }
+                )
+            )
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(clockwise).isValid)
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            clockwise, "fabric",
+            PatternSubdivisionBoundaryAnchor("e3", 0.2),
+            PatternSubdivisionBoundaryAnchor("e2", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            clockwise, interval, "clockwise-face-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "clockwise-face-cut"
+        )
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            split.updatedGraph, candidate, "clockwise-moving", "clockwise-fixed"
+        )
+        assertEquals(100.0, result.sourceFaceAreaCm2, 1e-7)
+        assertEquals(result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2, 1e-7)
+        assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+
 }
