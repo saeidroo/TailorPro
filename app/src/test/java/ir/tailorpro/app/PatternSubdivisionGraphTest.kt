@@ -1489,4 +1489,28 @@ class PatternSubdivisionGraphTest {
         )
     }
 
+
+    @Test
+    fun edgeSplitPlanKeepsBezierFragmentsExactlyMappedToSource() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val original = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val curveEdge = original.edges.first { it.geometry is PatternSegment.CubicBezier }
+        val plan = PatternSubdivisionEdgeSplitPlanResolver.resolve(
+            graph = original,
+            edgeId = curveEdge.id,
+            t = 0.37,
+            firstEdgeId = "${curveEdge.id}:a",
+            secondEdgeId = "${curveEdge.id}:b",
+            splitVertexId = "${curveEdge.id}:split"
+        )
+        val proof = PatternSubdivisionSourceGeometryPreflightResolver.resolve(
+            back, plan.updatedGraph
+        )
+        assertEquals(original.edges.size + 1, proof.validatedFragmentCount)
+        assertTrue(
+            PatternSubdivisionGraphValidator.validate(plan.updatedGraph).isValid
+        )
+    }
+
 }
