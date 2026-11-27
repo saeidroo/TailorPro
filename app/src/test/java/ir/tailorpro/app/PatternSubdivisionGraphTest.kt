@@ -3129,6 +3129,28 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightHonorsDistanceToleranceForNearParallelCurves() {
+        val baseline = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        fun offset(distance: Double) = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, distance), PatternPointCm(1.0, distance),
+            PatternPointCm(2.0, distance), PatternPointCm(3.0, distance)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                baseline, offset(0.5e-7), 1e-7
+            )
+        )
+        assertFalse(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                baseline, offset(2.0e-7), 1e-7
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightFailsClosedForEndpointsNonFiniteAndBudgetExhaustion() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
