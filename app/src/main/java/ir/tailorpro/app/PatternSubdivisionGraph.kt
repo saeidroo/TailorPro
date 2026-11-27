@@ -1853,3 +1853,144 @@ object PatternSubdivisionCutEdgeCandidatePlanResolver {
         )
     }
 }
+
+
+/** نتیجهٔ بررسی صفحه‌ای وتر برش برای مرزهای کاملاً خطی. */
+data class PatternSubdivisionCutChordPlanarPreflight(
+    val faceId: String,
+    val cutEdgeId: String,
+    val checkedBoundaryEdgeCount: Int,
+    val midpointInsideFace: Boolean
+)
+
+/**
+ * بررسی محافظه‌کارانهٔ وتر برش در Face چندضلعی خطی.
+ * هر مرز Bézier یا تماس/تقاطع غیر از دو نقطهٔ انتهایی باعث رد می‌شود.
+ */
+object PatternSubdivisionCutChordPlanarPreflightResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        candidate: PatternSubdivisionCutEdgeCandidatePlan,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionCutChordPlanarPreflight {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val validation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(validation.isValid) {
+            "گراف برای preflight صفحه‌ای معتبر نیست: ${validation.errors.joinToString(" | ")}"
+        }
+        val face = graph.faces.singleOrNull { it.id == candidate.faceId }
+            ?: throw IllegalArgumentException("Face کاندید برش یکتا نیست.")
+        require(candidate.edge.source.kind == PatternSubdivisionSourceKind.GENERATED_CUT)
+        require(candidate.edge.leftFaceId == null && candidate.edge.rightFaceId == null) {
+            "کاندید پیش از تعیین Faceهای جدید نباید مالکیت داشته باشد."
+        }
+        val vertices = graph.vertices.associateBy { it.id }
+        val edges = graph.edges.associateBy { it.id }
+        val start = vertices[candidate.edge.startVertexId]
+            ?: throw IllegalArgumentException("رأس شروع کاندید وجود ندارد.")
+        val end = vertices[candidate.edge.endVertexId]
+            ?: throw IllegalArgumentException("رأس پایان کاندید وجود ندارد.")
+        require(candidate.edge.geometry is PatternSegment.Line)
+        val chord = candidate.edge.geometry
+        require(chord.start.distanceTo(start.point) <= toleranceCm &&
+            chord.end.distanceTo(end.point) <= toleranceCm)
+        val cycles = face.boundaryCycles
+        require(cycles.isNotEmpty())
+        val boundarySegments = cycles.flatMap { cycle ->
+            cycle.map { use ->
+                val edge = edges[use.edgeId] ?: error("Face به یال ناموجود اشاره می‌کند.")
+                require(edge.geometry is PatternSegment.Line) {
+                    "مرز دارای Bézier است؛ preflight خطی برای آن معتبر نیست."
+                }
+                val geometry = if (use.forward) edge.geometry
+                    else PatternSegmentOperations.reversed(edge.geometry)
+                geometry as PatternSegment.Line
+            }
+        }
+        fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
+            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+        fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean {
+            if (kotlin.math.abs(cross(a, b, p)) > toleranceCm) return false
+            return p.x >= minOf(a.x, b.x) - toleranceCm &&
+                p.x <= maxOf(a.x, b.x) + toleranceCm &&
+                p.y >= minOf(a.y, b.y) - toleranceCm &&
+                p.y <= maxOf(a.y, b.y) + toleranceCm
+        }
+        fun properIntersection(a: PatternPointCm, b: PatternPointCm,
+                               c: PatternPointCm, d: PatternPointCm): Boolean {
+            val abC = cross(a, b, c)
+            val abD = cross(a, b, d)
+            val cdA = cross(c, d, a)
+            val cdB = cross(c, d, b)
+            return ((abC > toleranceCm && abD < -toleranceCm) ||
+                (abC < -toleranceCm && abD > toleranceCm)) &&
+                ((cdA > toleranceCm && cdB < -toleranceCm) ||
+                    (cdA < -toleranceCm && cdB > toleranceCm))
+        }
+        fun pointOnChordInterior(p: PatternPointCm): Boolean =
+            onSegment(p, chord.start, chord.end) &&
+                p.distanceTo(chord.start) > toleranceCm &&
+                p.distanceTo(chord.end) > toleranceCm
+        boundarySegments.forEach { boundary ->
+            require(!properIntersection(chord.start, chord.end, boundary.start, boundary.end)) {
+                "وتر برش با مرز Face تقاطع داخلی دارد."
+            }
+            val collinear = kotlin.math.abs(cross(chord.start, chord.end, boundary.start)) <= toleranceCm &&
+                kotlin.math.abs(cross(chord.start, chord.end, boundary.end)) <= toleranceCm
+            require(!collinear || !(pointOnChordInterior(boundary.start) ||
+                pointOnChordInterior(boundary.end) ||
+                onSegment(chord.start, boundary.start, boundary.end) &&
+                    chord.start.distanceTo(boundary.start) > toleranceCm &&
+                    chord.start.distanceTo(boundary.end) > toleranceCm ||
+                onSegment(chord.end, boundary.start, boundary.end) &&
+                    chord.end.distanceTo(boundary.start) > toleranceCm &&
+                    chord.end.distanceTo(boundary.end) > toleranceCm)) {
+                "وتر برش با بخشی از مرز هم‌خط و هم‌پوشان است."
+            }
+            val touches = listOf(chord.start, chord.end).count {
+                onSegment(it, boundary.start, boundary.end)
+            }
+            require(touches <= 1 || chord.start.distanceTo(chord.end) <= toleranceCm) {
+                "وتر برش بیش از یک تماس روی یک segment مرزی دارد."
+            }
+            if (onSegment(boundary.start, chord.start, chord.end) &&
+                boundary.start.distanceTo(chord.start) > toleranceCm &&
+                boundary.start.distanceTo(chord.end) > toleranceCm) {
+                throw IllegalArgumentException("وتر برش از یک رأس میانی مرز عبور می‌کند.")
+            }
+            if (onSegment(boundary.end, chord.start, chord.end) &&
+                boundary.end.distanceTo(chord.start) > toleranceCm &&
+                boundary.end.distanceTo(chord.end) > toleranceCm) {
+                throw IllegalArgumentException("وتر برش از یک رأس میانی مرز عبور می‌کند.")
+            }
+        }
+        fun insidePolygon(point: PatternPointCm, cycleIndex: Int): Boolean {
+            val polygon = cycles[cycleIndex].map { use ->
+                val edge = edges.getValue(use.edgeId)
+                val fromId = if (use.forward) edge.startVertexId else edge.endVertexId
+                vertices.getValue(fromId).point
+            }
+            var inside = false
+            for (i in polygon.indices) {
+                val a = polygon[i]
+                val b = polygon[(i + 1) % polygon.size]
+                if ((a.y > point.y) != (b.y > point.y)) {
+                    val xAtY = a.x + (point.y - a.y) * (b.x - a.x) / (b.y - a.y)
+                    if (point.x < xAtY) inside = !inside
+                }
+            }
+            return inside
+        }
+        val midpoint = PatternPointCm(
+            (chord.start.x + chord.end.x) / 2.0,
+            (chord.start.y + chord.end.y) / 2.0
+        )
+        require(insidePolygon(midpoint, 0)) { "نقطهٔ میانی وتر بیرون Face قرار دارد." }
+        require(cycles.drop(1).indices.none { insidePolygon(midpoint, it + 1) }) {
+            "نقطهٔ میانی وتر داخل یک حفرهٔ Face قرار دارد."
+        }
+        return PatternSubdivisionCutChordPlanarPreflight(
+            face.id, candidate.edge.id, boundarySegments.size, true
+        )
+    }
+}
