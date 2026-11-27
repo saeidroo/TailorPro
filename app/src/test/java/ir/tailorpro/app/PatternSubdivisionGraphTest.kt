@@ -2047,6 +2047,111 @@ class PatternSubdivisionGraphTest {
         assertTrue(error is IllegalArgumentException)
     }
 
+
+    @Test
+    fun faceSplitAssignsHoleToContainingChildAndPreservesNetArea() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "hole-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "hole-split-cut"
+        )
+        // حفره در نیمهٔ بالایی قرار دارد؛ جهت ساعت‌گرد و مساحت علامت‌دار منفی.
+        val points = listOf(
+            PatternPointCm(3.0, 5.0), PatternPointCm(3.0, 6.0),
+            PatternPointCm(4.0, 6.0), PatternPointCm(4.0, 5.0)
+        )
+        val vertices = points.mapIndexed { i, point ->
+            PatternSubdivisionVertex("split-hole-v$i", point)
+        }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "split-hole-e$i", "split-hole-v$i", "split-hole-v$next",
+                PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "split-hole-e$i", 0, 0.0, 1.0),
+                leftFaceId = "fabric"
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(split.updatedGraph.faces.single().copy(additionalBoundaries = listOf(hole)))
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            graph, candidate, "hole-moving", "hole-stationary"
+        )
+        val moving = result.updatedGraph.faces.single { it.id == "hole-moving" }
+        val stationary = result.updatedGraph.faces.single { it.id == "hole-stationary" }
+        assertEquals(1, moving.additionalBoundaries.size)
+        assertTrue(stationary.additionalBoundaries.isEmpty())
+        assertEquals(99.0, result.sourceFaceAreaCm2, 1e-7)
+        assertEquals(result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2, 1e-7)
+        assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+
+    @Test
+    fun faceSplitRejectsHoleCrossingTheCutWithoutChangingInput() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "hole-cross-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "hole-cross-split-cut"
+        )
+        val points = listOf(
+            PatternPointCm(5.5, 2.5), PatternPointCm(5.5, 3.5),
+            PatternPointCm(6.5, 3.5), PatternPointCm(6.5, 2.5)
+        )
+        val vertices = points.mapIndexed { i, point ->
+            PatternSubdivisionVertex("cross-hole-v$i", point)
+        }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "cross-hole-e$i", "cross-hole-v$i", "cross-hole-v$next",
+                PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(PatternSubdivisionSourceKind.GENERATED_CUT,
+                    "cross-hole-e$i", 0, 0.0, 1.0),
+                leftFaceId = "fabric"
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(split.updatedGraph.faces.single().copy(additionalBoundaries = listOf(hole)))
+        )
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "cross-moving", "cross-stationary"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
     @Test
     fun faceSplitCreatesTwoOwnedFacesAndPreservesArea() {
         val original = squareGraph()
