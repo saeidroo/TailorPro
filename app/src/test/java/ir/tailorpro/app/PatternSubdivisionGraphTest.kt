@@ -1719,4 +1719,18 @@ class PatternSubdivisionGraphTest {
         assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
         assertEquals(4, graph.edges.size)
     }
+
+    @Test
+    fun boundaryIntervalReportsOnlyActualCycleWrapping() {
+        val plan = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph = squareGraph(),
+            faceId = "fabric",
+            start = PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            end = PatternSubdivisionBoundaryAnchor("e1", 0.5),
+            wrapsCycle = true
+        )
+        assertFalse(plan.wrapsCycle)
+        assertEquals(listOf("e0", "e1"), plan.fragments.map { it.sourceEdgeId })
+    }
+
 }
