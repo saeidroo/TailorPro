@@ -2246,6 +2246,84 @@ object PatternSubdivisionFaceSplitPlanResolver {
                 "تخصیص حفره فقط برای چرخه‌های خطی قابل اثبات است؛ چرخهٔ منحنی‌دار فعلاً رد می‌شود."
             }
         }
+        fun ringHasSelfIntersection(ring: List<PatternPointCm>): Boolean {
+            if (ring.size < 3) return true
+            fun cross(a: PatternPointCm, b: PatternPointCm, p: PatternPointCm) =
+                (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+            fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean {
+                val scale = maxOf(1.0, a.distanceTo(b))
+                if (kotlin.math.abs(cross(a, b, p)) > toleranceCm * scale) return false
+                return p.x >= minOf(a.x, b.x) - toleranceCm &&
+                    p.x <= maxOf(a.x, b.x) + toleranceCm &&
+                    p.y >= minOf(a.y, b.y) - toleranceCm &&
+                    p.y <= maxOf(a.y, b.y) + toleranceCm
+            }
+            fun intersects(a: PatternPointCm, b: PatternPointCm,
+                           p: PatternPointCm, q: PatternPointCm): Boolean {
+                val scale = maxOf(1.0, a.distanceTo(b), p.distanceTo(q))
+                val eps = toleranceCm * scale
+                val abP = cross(a, b, p)
+                val abQ = cross(a, b, q)
+                val pqA = cross(p, q, a)
+                val pqB = cross(p, q, b)
+                if (((abP > eps && abQ < -eps) || (abP < -eps && abQ > eps)) &&
+                    ((pqA > eps && pqB < -eps) || (pqA < -eps && pqB > eps))) return true
+                return onSegment(p, a, b) || onSegment(q, a, b) ||
+                    onSegment(a, p, q) || onSegment(b, p, q)
+            }
+            for (i in ring.indices) {
+                val iNext = (i + 1) % ring.size
+                for (j in i + 1 until ring.size) {
+                    val jNext = (j + 1) % ring.size
+                    if (i == j || iNext == j || jNext == i) continue
+                    if (intersects(ring[i], ring[iNext], ring[j], ring[jNext])) return true
+                }
+            }
+            return false
+        }
+        fun ringsIntersect(a: List<PatternPointCm>, b: List<PatternPointCm>): Boolean {
+            for (i in a.indices) for (j in b.indices) {
+                val p = a[i]; val q = a[(i + 1) % a.size]
+                val r = b[j]; val z = b[(j + 1) % b.size]
+                val abR = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+                val abZ = (q.x - p.x) * (z.y - p.y) - (q.y - p.y) * (z.x - p.x)
+                val rzP = (z.x - r.x) * (p.y - r.y) - (z.y - r.y) * (p.x - r.x)
+                val rzQ = (z.x - r.x) * (q.y - r.y) - (z.y - r.y) * (q.x - r.x)
+                val eps = toleranceCm * maxOf(1.0, p.distanceTo(q), r.distanceTo(z))
+                if ((abR > eps && abZ < -eps || abR < -eps && abZ > eps) &&
+                    (rzP > eps && rzQ < -eps || rzP < -eps && rzQ > eps)) return true
+                fun on(p0: PatternPointCm, a0: PatternPointCm, b0: PatternPointCm): Boolean =
+                    kotlin.math.abs((b0.x-a0.x)*(p0.y-a0.y)-(b0.y-a0.y)*(p0.x-a0.x)) <= eps &&
+                        p0.x >= minOf(a0.x,b0.x)-toleranceCm && p0.x <= maxOf(a0.x,b0.x)+toleranceCm &&
+                        p0.y >= minOf(a0.y,b0.y)-toleranceCm && p0.y <= maxOf(a0.y,b0.y)+toleranceCm
+                if (on(r,p,q) || on(z,p,q) || on(p,r,z) || on(q,r,z)) return true
+            }
+            return false
+        }
+        val outerRing = polygon(cycle)
+        require(!ringHasSelfIntersection(outerRing)) {
+            "مرز بیرونی خودتقاطع دارد؛ تقسیم Face حفره‌دار رد شد."
+        }
+        val validatedHoleRings = sourceFace.additionalBoundaries.mapIndexed { index, hole ->
+            val ring = polygon(hole)
+            require(!ringHasSelfIntersection(ring)) {
+                "چرخهٔ داخلی $index خودتقاطع دارد."
+            }
+            require(ring.all { contains(it, outerRing) } && !ringsIntersect(ring, outerRing)) {
+                "چرخهٔ داخلی $index کاملاً داخل مرز بیرونی نیست."
+            }
+            ring
+        }
+        for (i in validatedHoleRings.indices) {
+            for (j in i + 1 until validatedHoleRings.size) {
+                val a = validatedHoleRings[i]
+                val b = validatedHoleRings[j]
+                require(!ringsIntersect(a, b) && !contains(a.first(), b) &&
+                    !contains(b.first(), a)) {
+                    "چرخه‌های داخلی $i و $j با هم تقاطع یا محصورشدگی تو‌در‌تو دارند."
+                }
+            }
+        }
         val firstHoles = mutableListOf<List<PatternSubdivisionBoundaryUse>>()
         val secondHoles = mutableListOf<List<PatternSubdivisionBoundaryUse>>()
         sourceFace.additionalBoundaries.forEachIndexed { index, hole ->
