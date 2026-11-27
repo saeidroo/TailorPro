@@ -2065,10 +2065,10 @@ class PatternSubdivisionGraphTest {
         val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
             split.updatedGraph, path, "hole-split-cut"
         )
-        // حفره در نیمهٔ بالایی قرار دارد؛ جهت ساعت‌گرد و مساحت علامت‌دار منفی.
+        // حفره در ناحیهٔ پایین-راست (Face اول) قرار دارد؛ جهت ساعت‌گرد است.
         val points = listOf(
-            PatternPointCm(3.0, 5.0), PatternPointCm(3.0, 6.0),
-            PatternPointCm(4.0, 6.0), PatternPointCm(4.0, 5.0)
+            PatternPointCm(6.0, 1.0), PatternPointCm(6.0, 2.0),
+            PatternPointCm(7.0, 2.0), PatternPointCm(7.0, 1.0)
         )
         val vertices = points.mapIndexed { i, point ->
             PatternSubdivisionVertex("split-hole-v$i", point)
