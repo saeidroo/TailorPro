@@ -1854,7 +1854,7 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
-    fun cutChordPlanarPreflightRejectsCurvedBoundaryWithoutGuessing() {
+    fun cutChordPlanarPreflightAcceptsBezierBoundaryWhenChordDoesNotTouchIt() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             original, "fabric",
@@ -1862,23 +1862,53 @@ class PatternSubdivisionGraphTest {
             PatternSubdivisionBoundaryAnchor("e1", 0.5)
         )
         val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
-            original, interval, "curved-reject"
+            original, interval, "curved-safe"
         )
         val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
             split.updatedGraph, interval, split
         )
         val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
-            split.updatedGraph, path, "curved-cut-edge"
+            split.updatedGraph, path, "curved-safe-cut"
         )
         val edge = split.updatedGraph.edges.first { it.id == "e2" }
         val curved = edge.copy(geometry = PatternSegment.CubicBezier(
             edge.geometry.start,
-            PatternPointCm(11.0, 7.0),
-            PatternPointCm(9.0, 9.0),
+            PatternPointCm(11.0, 10.5),
+            PatternPointCm(9.0, 10.5),
             edge.geometry.end
         ))
         val graph = split.updatedGraph.copy(edges =
             split.updatedGraph.edges.map { if (it.id == "e2") curved else it })
+        val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(graph, candidate)
+        assertTrue(result.midpointInsideFace)
+    }
+
+    @Test
+    fun cutChordPlanarPreflightRejectsBezierTangencyOrCrossing() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "curved-cross"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "curved-cross-cut"
+        )
+        val edge = split.updatedGraph.edges.first { it.id == "e2" }
+        val crossing = edge.copy(geometry = PatternSegment.CubicBezier(
+            edge.geometry.start,
+            PatternPointCm(11.0, 2.0),
+            PatternPointCm(9.0, 2.0),
+            edge.geometry.end
+        ))
+        val graph = split.updatedGraph.copy(edges =
+            split.updatedGraph.edges.map { if (it.id == "e2") crossing else it })
         val error = runCatching {
             PatternSubdivisionCutChordPlanarPreflightResolver.resolve(graph, candidate)
         }.exceptionOrNull()
