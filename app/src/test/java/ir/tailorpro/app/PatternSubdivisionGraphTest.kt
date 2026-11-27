@@ -1578,8 +1578,8 @@ class PatternSubdivisionGraphTest {
         )
         val reverse = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             reverseGraph, "fabric",
-            PatternSubdivisionBoundaryAnchor("e0", 0.2),
-            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+            PatternSubdivisionBoundaryAnchor("e1", 0.5),
+            PatternSubdivisionBoundaryAnchor("e0", 0.2)
         )
         assertEquals(13.0, reverse.totalLengthCm, 1e-10)
         assertFalse(reverse.fragments.first().boundaryForward)
