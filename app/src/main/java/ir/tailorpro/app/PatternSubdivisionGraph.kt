@@ -2030,8 +2030,8 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         }
         val cycles = face.boundaryCycles
         require(cycles.isNotEmpty())
-        require(cycles.size == 1) {
-            "بررسی وتر در Face دارای حفره یا چندچرخه هنوز پشتیبانی نمی‌شود."
+        require(cycles.all { it.size >= 3 }) {
+            "تمام چرخه‌های مرزی Face باید حداقل سه یال داشته باشند."
         }
         val boundarySegments = cycles.flatMap { cycle ->
             cycle.map { use ->
