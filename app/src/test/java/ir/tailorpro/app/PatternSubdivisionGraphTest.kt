@@ -1365,4 +1365,35 @@ class PatternSubdivisionGraphTest {
         assertTrue(error is IllegalArgumentException)
     }
 
+
+    @Test
+    fun sourceGeometryPreflightAcceptsExactContourSubdivision() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val result = PatternSubdivisionSourceGeometryPreflightResolver.resolve(back, graph)
+        assertEquals(back.edges.sumOf { it.segments.size }, result.validatedFragmentCount)
+        assertEquals(0.0, result.maximumControlPointDeviationCm, 1e-10)
+    }
+
+    @Test
+    fun sourceGeometryPreflightRejectsAlteredBezierControlPoint() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val index = graph.edges.indexOfFirst { it.geometry is PatternSegment.CubicBezier }
+        assertTrue(index >= 0)
+        val edges = graph.edges.toMutableList()
+        val edge = edges[index]
+        val curve = edge.geometry as PatternSegment.CubicBezier
+        edges[index] = edge.copy(
+            geometry = curve.copy(control1 = PatternPointCm(curve.control1.x + 0.25, curve.control1.y))
+        )
+        val error = runCatching {
+            PatternSubdivisionSourceGeometryPreflightResolver.resolve(back, graph.copy(edges = edges))
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("تطابق ندارد") == true)
+    }
+
 }
