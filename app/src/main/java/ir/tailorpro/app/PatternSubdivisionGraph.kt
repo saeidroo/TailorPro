@@ -2269,14 +2269,6 @@ object PatternSubdivisionFaceSplitPlanResolver {
             if (ring.size < 3) return true
             fun cross(a: PatternPointCm, b: PatternPointCm, p: PatternPointCm) =
                 (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
-            fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean {
-                val scale = maxOf(1.0, a.distanceTo(b))
-                if (kotlin.math.abs(cross(a, b, p)) > toleranceCm * scale) return false
-                return p.x >= minOf(a.x, b.x) - toleranceCm &&
-                    p.x <= maxOf(a.x, b.x) + toleranceCm &&
-                    p.y >= minOf(a.y, b.y) - toleranceCm &&
-                    p.y <= maxOf(a.y, b.y) + toleranceCm
-            }
             fun pointSegmentDistance(point: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Double {
                 val dx = b.x - a.x
                 val dy = b.y - a.y
