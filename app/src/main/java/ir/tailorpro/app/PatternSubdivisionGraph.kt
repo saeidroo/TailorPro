@@ -2092,30 +2092,25 @@ object PatternSubdivisionFaceSplitPlanResolver {
                 if (use.forward) edge.geometry
                 else PatternSegmentOperations.reversed(edge.geometry)
             }
-        val sourceSignedArea = PatternSubdivisionGeometryMetrics.signedArea(
+        val sourceArea = PatternSubdivisionGeometryMetrics.signedArea(
             directedSegments(cycle)
         )
-        require(sourceSignedArea.isFinite() && kotlin.math.abs(sourceSignedArea) > 1e-8) {
-            "مساحت علامت‌دار مرز Face معتبر نیست."
+        require(sourceArea.isFinite() && sourceArea > 1e-8) {
+            "جهت مرز Face باید با مالکیت سمت چپ و مساحت مثبت سازگار باشد."
         }
-        val sourceOrientation = if (sourceSignedArea > 0.0) 1.0 else -1.0
-        val sourceArea = kotlin.math.abs(sourceSignedArea)
         val cut = candidate.edge.geometry as? PatternSegment.Line
             ?: throw IllegalArgumentException("یال برش باید خطی باشد.")
         val firstUses = path + PatternSubdivisionBoundaryUse(candidate.edge.id, false)
         val secondUses = complement + PatternSubdivisionBoundaryUse(candidate.edge.id, true)
-        val firstSignedArea = PatternSubdivisionGeometryMetrics.signedArea(
+        val firstArea = PatternSubdivisionGeometryMetrics.signedArea(
             directedSegments(path) + PatternSegmentOperations.reversed(cut)
         )
-        val secondSignedArea = PatternSubdivisionGeometryMetrics.signedArea(
+        val secondArea = PatternSubdivisionGeometryMetrics.signedArea(
             directedSegments(complement) + cut
         )
-        require(firstSignedArea * sourceOrientation > 1e-8 &&
-            secondSignedArea * sourceOrientation > 1e-8) {
-            "تقسیم پیشنهادی یکی از Faceهای خروجی را با جهت یا مساحت نامعتبر ایجاد می‌کند."
+        require(firstArea > 1e-8 && secondArea > 1e-8) {
+            "تقسیم پیشنهادی یکی از Faceهای خروجی را با مساحت نامعتبر ایجاد می‌کند."
         }
-        val firstArea = kotlin.math.abs(firstSignedArea)
-        val secondArea = kotlin.math.abs(secondSignedArea)
         val areaTolerance = toleranceCm * maxOf(1.0, kotlin.math.sqrt(sourceArea))
         require(kotlin.math.abs((firstArea + secondArea) - sourceArea) <= areaTolerance) {
             "مجموع مساحت Faceهای خروجی با مساحت Face اصلی سازگار نیست."
