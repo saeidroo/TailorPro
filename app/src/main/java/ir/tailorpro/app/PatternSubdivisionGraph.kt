@@ -1510,3 +1510,119 @@ object PatternSubdivisionBoundaryIntervalPlanResolver {
     }
 }
 
+/** نتیجهٔ تقسیم اتمیک دو Anchor مرزی؛ هنوز هیچ برشی بین آن‌ها ساخته نمی‌شود. */
+data class PatternSubdivisionBoundaryIntervalSplitPlan(
+    val faceId: String,
+    val cycleIndex: Int,
+    val startVertexId: String,
+    val endVertexId: String,
+    val updatedGraph: PatternSubdivisionGraph,
+    /** یال‌های حاصل از تقسیم هر یال منبع، به ترتیب هندسی منبع. */
+    val splitEdgeIdsBySourceEdge: Map<String, List<String>>
+)
+
+/**
+ * هر دو Anchor بازه را در یک تراکنش منطقی روی گراف تقسیم می‌کند.
+ * در صورت شکست هر مرحله، گراف ورودی دست‌نخورده می‌ماند و هیچ خروجی ناقصی برگردانده نمی‌شود.
+ *
+ * این مرحله صرفاً رأس‌های دقیق ابتدا/انتها را ایجاد می‌کند؛ ایجاد cut edge یا Face جدید
+ * عمداً به مرحلهٔ مستقل بعدی موکول شده است.
+ */
+object PatternSubdivisionBoundaryIntervalSplitPlanResolver {
+    fun resolve(
+        graph: PatternSubdivisionGraph,
+        interval: PatternSubdivisionBoundaryIntervalPlan,
+        idPrefix: String,
+        toleranceCm: Double = 1e-7
+    ): PatternSubdivisionBoundaryIntervalSplitPlan {
+        require(idPrefix.isNotBlank()) { "پیشوند شناسه الزامی است." }
+        require(interval.fragments.isNotEmpty()) { "بازهٔ مرزی خالی است." }
+        require(interval.startAnchor.t.isFinite() && interval.startAnchor.t in 0.0..1.0)
+        require(interval.endAnchor.t.isFinite() && interval.endAnchor.t in 0.0..1.0)
+        val initialValidation = PatternSubdivisionGraphValidator.validate(graph, toleranceCm)
+        require(initialValidation.isValid) {
+            "گراف ورودی معتبر نیست: ${initialValidation.errors.joinToString(" | ")}"
+        }
+        val face = graph.faces.singleOrNull { it.id == interval.faceId }
+            ?: throw IllegalArgumentException("Face بازه در گراف ورودی یکتا نیست.")
+        require(interval.cycleIndex in face.boundaryCycles.indices) {
+            "شماره چرخهٔ بازه در Face معتبر نیست."
+        }
+        // بازه باید متعلق به همین گراف باشد؛ هر fragment باید با یال و SourceRef فعلی تطبیق کند.
+        val edgeById = graph.edges.associateBy { it.id }
+        interval.fragments.forEach { fragment ->
+            val edge = edgeById[fragment.sourceEdgeId]
+                ?: throw IllegalArgumentException("یال بازه در گراف ورودی وجود ندارد.")
+            require(edge.source.kind == fragment.source.kind &&
+                edge.source.sourceId == fragment.source.sourceId &&
+                edge.source.segmentIndex == fragment.source.segmentIndex) {
+                "منشأ یکی از fragmentهای بازه با گراف ورودی تطبیق ندارد."
+            }
+        }
+        val startEdge = edgeById[interval.startAnchor.edgeId]
+            ?: throw IllegalArgumentException("یال Anchor ابتدا در گراف وجود ندارد.")
+        val endEdge = edgeById[interval.endAnchor.edgeId]
+            ?: throw IllegalArgumentException("یال Anchor انتها در گراف وجود ندارد.")
+        val anchorRequests = listOf(
+            "start" to (startEdge to interval.startAnchor.t),
+            "end" to (endEdge to interval.endAnchor.t)
+        )
+        var working = graph
+        val vertexByAnchor = mutableMapOf<String, String>()
+        val outputIdsBySource = linkedMapOf<String, List<String>>()
+        val requestsByEdge = anchorRequests.groupBy { it.second.first.id }
+        requestsByEdge.forEach { (sourceEdgeId, requests) ->
+            val original = edgeById.getValue(sourceEdgeId)
+            val sorted = requests.sortedBy { it.second.second }
+            val pieces = mutableListOf<String>()
+            var rightEdgeId = sourceEdgeId
+            var previousT = 0.0
+            sorted.forEachIndexed { index, request ->
+                val label = request.first
+                val t = request.second.second
+                require(index == 0 || t > sorted[index - 1].second.second) {
+                    "دو Anchor روی یک نقطه از یال قرار گرفته‌اند."
+                }
+                when (t) {
+                    0.0 -> vertexByAnchor[label] = original.startVertexId
+                    1.0 -> vertexByAnchor[label] = original.endVertexId
+                    else -> {
+                        val localT = (t - previousT) / (1.0 - previousT)
+                        val firstId = "$idPrefix:$sourceEdgeId:$index:left"
+                        val secondId = "$idPrefix:$sourceEdgeId:$index:right"
+                        val splitVertexId = "$idPrefix:$sourceEdgeId:$index:vertex"
+                        val split = PatternSubdivisionEdgeSplitPlanResolver.resolve(
+                            graph = working,
+                            edgeId = rightEdgeId,
+                            t = localT,
+                            firstEdgeId = firstId,
+                            secondEdgeId = secondId,
+                            splitVertexId = splitVertexId,
+                            toleranceCm = toleranceCm
+                        )
+                        working = split.updatedGraph
+                        pieces += firstId
+                        rightEdgeId = secondId
+                        vertexByAnchor[label] = splitVertexId
+                        previousT = t
+                    }
+                }
+            }
+            pieces += rightEdgeId
+            outputIdsBySource[sourceEdgeId] = pieces
+        }
+        val finalValidation = PatternSubdivisionGraphValidator.validate(working, toleranceCm)
+        require(finalValidation.isValid) {
+            "گراف پس از تقسیم Anchorها معتبر نماند: ${finalValidation.errors.joinToString(" | ")}"
+        }
+        return PatternSubdivisionBoundaryIntervalSplitPlan(
+            faceId = interval.faceId,
+            cycleIndex = interval.cycleIndex,
+            startVertexId = vertexByAnchor.getValue("start"),
+            endVertexId = vertexByAnchor.getValue("end"),
+            updatedGraph = working,
+            splitEdgeIdsBySourceEdge = outputIdsBySource
+        )
+    }
+}
+
