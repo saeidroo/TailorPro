@@ -2645,4 +2645,61 @@ class PatternSubdivisionGraphTest {
         )
         assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
     }
+
+
+    @Test
+    fun faceSplitRejectsHoleTouchingOuterBoundaryAtDistinctVertexIds() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "touching-hole"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "touching-hole-cut"
+        )
+        // رأس اول حفره روی مرز بیرونی است، اما شناسهٔ رأس آن عمداً مستقل است.
+        val points = listOf(
+            PatternPointCm(0.0, 2.0), PatternPointCm(0.0, 3.0),
+            PatternPointCm(1.0, 3.0), PatternPointCm(1.0, 2.0)
+        )
+        val vertices = points.mapIndexed { i, point ->
+            PatternSubdivisionVertex("touch-v$i", point)
+        }
+        val edges = points.indices.map { i ->
+            val next = (i + 1) % points.size
+            PatternSubdivisionEdge(
+                "touch-e$i", "touch-v$i", "touch-v$next",
+                PatternSegment.Line(points[i], points[next]),
+                PatternSubdivisionSourceRef(
+                    PatternSubdivisionSourceKind.GENERATED_CUT, "touch-hole", i, 0.0, 1.0
+                ),
+                leftFaceId = "fabric"
+            )
+        }
+        val hole = edges.map { PatternSubdivisionBoundaryUse(it.id, true) }
+        val graph = split.updatedGraph.copy(
+            vertices = split.updatedGraph.vertices + vertices,
+            edges = split.updatedGraph.edges + edges,
+            faces = listOf(
+                split.updatedGraph.faces.single().copy(additionalBoundaries = listOf(hole))
+            )
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "touch-moving", "touch-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("داخل مرز بیرونی"))
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
 }
