@@ -2083,11 +2083,14 @@ internal fun patternSubdivisionPointOnSegmentWithinTolerance(
     toleranceCm: Double
 ): Boolean {
     require(toleranceCm.isFinite() && toleranceCm > 0.0)
+    if (!point.isFinite() || !start.isFinite() || !end.isFinite()) return false
     val segmentLength = start.distanceTo(end)
     if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
+    val crossTolerance = toleranceCm * segmentLength
+    if (!crossTolerance.isFinite()) return false
     val cross = (end.x - start.x) * (point.y - start.y) -
         (end.y - start.y) * (point.x - start.x)
-    if (!cross.isFinite() || kotlin.math.abs(cross) > toleranceCm * segmentLength) return false
+    if (!cross.isFinite() || kotlin.math.abs(cross) > crossTolerance) return false
     return point.x >= minOf(start.x, end.x) - toleranceCm &&
         point.x <= maxOf(start.x, end.x) + toleranceCm &&
         point.y >= minOf(start.y, end.y) - toleranceCm &&
