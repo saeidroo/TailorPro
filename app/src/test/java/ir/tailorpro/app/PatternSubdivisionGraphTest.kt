@@ -1396,4 +1396,27 @@ class PatternSubdivisionGraphTest {
         assertTrue(error?.message?.contains("تطابق ندارد") == true)
     }
 
+
+    @Test
+    fun integratedSeamPreflightRejectsFoldPlanFromDifferentGraph() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val contourGraph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, contourGraph, back.darts.single().id
+        )
+        val foldGraph = twoFaceCutGraphForFoldPlan()
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, foldGraph, "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val error = runCatching {
+            PatternSubdivisionSeamMeasurementPreflightResolver.resolve(
+                drafted, back, foldPlan, contourGraph
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("گراف دیگری") == true)
+    }
+
 }
