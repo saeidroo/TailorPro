@@ -1289,29 +1289,26 @@ object PatternSubdivisionEdgeSplitPlanResolver {
             source = source.source.copy(startT = sourceT)
         )
         val updatedFaces = graph.faces.map { face ->
-            face.copy(
-                boundary = emptyList(),
-                additionalBoundaries = emptyList()
-            ).let {
-                val cycles = face.boundaryCycles.map { cycle ->
-                    buildList {
-                        cycle.forEach { use ->
-                            if (use.edgeId != edgeId) add(use)
-                            else if (use.forward) {
-                                add(PatternSubdivisionBoundaryUse(firstEdgeId, true))
-                                add(PatternSubdivisionBoundaryUse(secondEdgeId, true))
-                            } else {
-                                add(PatternSubdivisionBoundaryUse(secondEdgeId, false))
-                                add(PatternSubdivisionBoundaryUse(firstEdgeId, false))
-                            }
+            // چرخه‌ها باید از Face اصلی خوانده شوند؛ پاک‌کردن زودهنگام آن‌ها
+            // باعث حذف خاموش تمام مرزها می‌شود.
+            val cycles = face.boundaryCycles.map { cycle ->
+                buildList {
+                    cycle.forEach { use ->
+                        if (use.edgeId != edgeId) add(use)
+                        else if (use.forward) {
+                            add(PatternSubdivisionBoundaryUse(firstEdgeId, true))
+                            add(PatternSubdivisionBoundaryUse(secondEdgeId, true))
+                        } else {
+                            add(PatternSubdivisionBoundaryUse(secondEdgeId, false))
+                            add(PatternSubdivisionBoundaryUse(firstEdgeId, false))
                         }
                     }
                 }
-                face.copy(
-                    boundary = cycles.first(),
-                    additionalBoundaries = cycles.drop(1)
-                )
             }
+            face.copy(
+                boundary = cycles.first(),
+                additionalBoundaries = cycles.drop(1)
+            )
         }
         val updatedEdges = buildList {
             graph.edges.forEach { edge ->
