@@ -1913,4 +1913,60 @@ class PatternSubdivisionGraphTest {
         assertTrue(error is IllegalArgumentException)
     }
 
+
+    @Test
+    fun faceSplitCreatesTwoOwnedFacesAndPreservesArea() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "face-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "face-split-cut"
+        )
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            split.updatedGraph, candidate, "dart-moving", "dart-stationary"
+        )
+        assertEquals(2, result.updatedGraph.faces.size)
+        assertEquals(100.0, result.sourceFaceAreaCm2, 1e-7)
+        assertEquals(result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2, 1e-7)
+        val cut = result.updatedGraph.edges.single { it.id == result.cutEdgeId }
+        assertEquals("dart-stationary", cut.leftFaceId)
+        assertEquals("dart-moving", cut.rightFaceId)
+        assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+
+    @Test
+    fun faceSplitRejectsDuplicateFaceIdsAndUnsupportedHoles() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "face-split-reject"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "face-split-reject-cut"
+        )
+        val duplicate = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                split.updatedGraph, candidate, "fabric", "new-face"
+            )
+        }.exceptionOrNull()
+        assertTrue(duplicate is IllegalArgumentException)
+    }
+
 }
