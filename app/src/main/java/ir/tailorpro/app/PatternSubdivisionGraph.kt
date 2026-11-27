@@ -1783,6 +1783,41 @@ object PatternSubdivisionCutEdgeCandidatePlanResolver {
         require(path.boundaryUses.isNotEmpty() &&
             path.boundaryUses.size == path.directedSegments.size &&
             path.sourceRefs.size == path.directedSegments.size)
+        val face = graph.faces.single { it.id == path.faceId }
+        require(path.cycleIndex in face.boundaryCycles.indices)
+        val cycle = face.boundaryCycles[path.cycleIndex]
+        val edgeMap = graph.edges.associateBy { it.id }
+        fun fromVertex(use: PatternSubdivisionBoundaryUse): String {
+            val edge = edgeMap[use.edgeId] ?: error("مسیر به یال ناموجود اشاره می‌کند.")
+            return if (use.forward) edge.startVertexId else edge.endVertexId
+        }
+        fun toVertex(use: PatternSubdivisionBoundaryUse): String {
+            val edge = edgeMap[use.edgeId] ?: error("مسیر به یال ناموجود اشاره می‌کند.")
+            return if (use.forward) edge.endVertexId else edge.startVertexId
+        }
+        val matches = cycle.indices.filter { startIndex ->
+            path.boundaryUses.indices.all { offset ->
+                cycle[(startIndex + offset) % cycle.size] == path.boundaryUses[offset]
+            }
+        }
+        require(matches.size == 1) { "مسیر کاندید با یک بازهٔ پیوسته و یکتای چرخهٔ Face تطبیق ندارد." }
+        require(fromVertex(path.boundaryUses.first()) == path.startVertexId &&
+            toVertex(path.boundaryUses.last()) == path.endVertexId) {
+            "دو سر مسیر با رأس‌های ثبت‌شده در طرح یکسان نیستند."
+        }
+        path.boundaryUses.zip(path.directedSegments).zip(path.sourceRefs).forEach { (useAndSegment, ref) ->
+            val (use, segment) = useAndSegment
+            val sourceEdge = edgeMap.getValue(use.edgeId)
+            val expectedGeometry = if (use.forward) sourceEdge.geometry
+                else PatternSegmentOperations.reversed(sourceEdge.geometry)
+            val expectedRef = if (use.forward) sourceEdge.source else sourceEdge.source.copy(
+                startT = sourceEdge.source.endT, endT = sourceEdge.source.startT
+            )
+            require(expectedGeometry == segment && expectedRef == ref &&
+                sourceEdge.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE) {
+                "هندسه یا منشأ مسیر کاندید با چرخهٔ مرزی فعلی یکسان نیست."
+            }
+        }
         require(graph.edges.none { it.id == edgeId }) {
             "شناسهٔ کاندید برش از قبل در گراف وجود دارد."
         }
