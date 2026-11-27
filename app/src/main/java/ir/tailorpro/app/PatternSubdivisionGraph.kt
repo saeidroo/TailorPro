@@ -2217,6 +2217,57 @@ internal fun patternSubdivisionPointOnSegmentWithinTolerance(
             onSegment(p, chord.start, chord.end) &&
                 p.distanceTo(chord.start) > toleranceCm &&
                 p.distanceTo(chord.end) > toleranceCm
+        // برخورد منحنی‌های مرزی غیرمجاور را نیز بررسی می‌کنیم. یال‌های مجاور در
+        // یک چرخه تماس انتهاییِ طراحی‌شده دارند؛ این جفت‌ها تا پیاده‌سازی endpoint-aware
+        // جداگانه از این بررسی عمومی کنار گذاشته می‌شوند.
+        val cycleOffsets = IntArray(cycles.size)
+        var boundaryOffset = 0
+        cycles.forEachIndexed { cycleIndex, cycle ->
+            cycleOffsets[cycleIndex] = boundaryOffset
+            boundaryOffset += cycle.size
+        }
+        for (firstCycleIndex in cycles.indices) {
+            val firstCycle = cycles[firstCycleIndex]
+            for (secondCycleIndex in firstCycleIndex until cycles.size) {
+                val secondCycle = cycles[secondCycleIndex]
+                for (firstLocalIndex in firstCycle.indices) {
+                    val firstIndex = cycleOffsets[firstCycleIndex] + firstLocalIndex
+                    val secondStart = if (firstCycleIndex == secondCycleIndex) {
+                        firstLocalIndex + 1
+                    } else 0
+                    for (secondLocalIndex in secondStart until secondCycle.size) {
+                        if (firstCycleIndex == secondCycleIndex) {
+                            val adjacent = secondLocalIndex == firstLocalIndex + 1 ||
+                                (firstLocalIndex == 0 && secondLocalIndex == firstCycle.lastIndex)
+                            if (adjacent) continue
+                        }
+                        val secondIndex = cycleOffsets[secondCycleIndex] + secondLocalIndex
+                        val firstBoundary = boundarySegments[firstIndex]
+                        val secondBoundary = boundarySegments[secondIndex]
+                        when {
+                            firstBoundary is PatternSegment.CubicBezier &&
+                                secondBoundary is PatternSegment.CubicBezier -> {
+                                require(!PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                                    firstBoundary, secondBoundary, toleranceCm
+                                )) { "دو منحنی Bézier غیرمجاور مرز Face تقاطع یا تماس نزدیک دارند." }
+                            }
+                            firstBoundary is PatternSegment.CubicBezier &&
+                                secondBoundary is PatternSegment.Line -> {
+                                require(!PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                                    secondBoundary, firstBoundary, toleranceCm
+                                )) { "منحنی Bézier با segment خطی غیرمجاور مرز Face تماس دارد." }
+                            }
+                            firstBoundary is PatternSegment.Line &&
+                                secondBoundary is PatternSegment.CubicBezier -> {
+                                require(!PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                                    firstBoundary, secondBoundary, toleranceCm
+                                )) { "segment خطی با منحنی Bézier غیرمجاور مرز Face تماس دارد." }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         boundarySegments.forEach { boundary ->
             if (boundary is PatternSegment.CubicBezier) {
                 require(!PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
