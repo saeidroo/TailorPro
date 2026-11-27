@@ -2073,7 +2073,10 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
         fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
             (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
         fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean {
-            if (kotlin.math.abs(cross(a, b, p)) > toleranceCm) return false
+            val segmentLength = a.distanceTo(b)
+            if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
+            // cross واحد cm² دارد؛ تلورانس فاصله باید در طول segment ضرب شود.
+            if (kotlin.math.abs(cross(a, b, p)) > toleranceCm * segmentLength) return false
             return p.x >= minOf(a.x, b.x) - toleranceCm &&
                 p.x <= maxOf(a.x, b.x) + toleranceCm &&
                 p.y >= minOf(a.y, b.y) - toleranceCm &&
@@ -2085,10 +2088,9 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
             val abD = cross(a, b, d)
             val cdA = cross(c, d, a)
             val cdB = cross(c, d, b)
-            return ((abC > toleranceCm && abD < -toleranceCm) ||
-                (abC < -toleranceCm && abD > toleranceCm)) &&
-                ((cdA > toleranceCm && cdB < -toleranceCm) ||
-                    (cdA < -toleranceCm && cdB > toleranceCm))
+            // فقط تغییر علامتِ strict تقاطع داخلی را ثابت می‌کند؛ تماس نزدیک جداگانه سنجیده می‌شود.
+            return ((abC > 0.0 && abD < 0.0) || (abC < 0.0 && abD > 0.0)) &&
+                ((cdA > 0.0 && cdB < 0.0) || (cdA < 0.0 && cdB > 0.0))
         }
         fun pointOnChordInterior(p: PatternPointCm): Boolean =
             onSegment(p, chord.start, chord.end) &&
