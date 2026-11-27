@@ -40,6 +40,7 @@
 - در مسیر تقسیم Face حفره‌دار، `PatternSubdivisionFaceSplitPlanResolver` یک preflight جداگانه برای حلقه‌های خطی اجرا می‌کند: خودتقاطع هر حلقه، تماس/تقاطع حلقه با مرز بیرونی، تماس/تقاطع دو حفره و محصورشدگی تو‌در‌تو کنترل می‌شود. این کنترل بر مختصات هندسی است، نه برابری شناسه‌ها.
 - تست‌های موجودِ مرتبط عبارت‌اند از `faceSplitRejectsHoleTouchingOuterBoundaryAtDistinctVertexIds`، `faceSplitRejectsHoleWithinGeometricToleranceOfOuterBoundary`، `faceSplitRejectsDistinctHoleCyclesSeparatedByLessThanTolerance`، `faceSplitRejectsNestedHoleCyclesWithoutChangingInput` و `faceSplitRejectsHoleWithinToleranceOfCutBoundary`.
 - تخصیص حفره‌ها همچنان فقط برای چرخه‌های خطی پشتیبانی می‌شود؛ چرخهٔ دارای Bézier در این مسیر عمداً fail-closed رد می‌شود. این محدودیت نباید با اعتبارسنجی عمومیِ تقاطع Bézier اشتباه گرفته شود.
+- دو تست رگرسیون جدید در `PatternSubdivisionGraphTest.kt` اضافه شد: `cubicChordIntersectionDetectsTangencyAcrossGeometricScales` و `cubicChordIntersectionDoesNotInventContactAcrossGeometricScales`. هر دو سناریوی مماس دقیق و فاصلهٔ مثبت را در مقیاس‌های ۰٫۰۰۱، ۱ و ۱۰۰۰ سانتی‌متر با تلورانس ثابت ۱e-7 بررسی می‌کنند. این‌ها فعلاً فقط تست‌های تعریف‌شده‌اند و تا اجرای Gradle نتیجهٔ قبولی محسوب نمی‌شوند.
 - بنابراین «گراف معتبر» هنوز به معنی «embedding مسطح عمومی و کامل» نیست. پیش از اعلام تکمیل planar embedding، باید رفتار برخورد هندسی برای عملیات واقعی پنس، یال‌های Bézier، تماس مماسی/هم‌خط و مقیاس‌های بسیار کوچک/بزرگ مستقل بررسی و تست شود.
 
 ### ۴) remap داده‌های وابسته و بازسازی قطعه
