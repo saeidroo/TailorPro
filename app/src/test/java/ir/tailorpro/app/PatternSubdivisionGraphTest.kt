@@ -3111,6 +3111,24 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightRefinesOverlappingControlBoundsBeforeAcceptingSeparation() {
+        val baseline = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0 / 3.0, 0.0),
+            PatternPointCm(20.0 / 3.0, 0.0), PatternPointCm(10.0, 0.0)
+        )
+        // پوش جعبهٔ کنترل با محور y=0 هم‌پوشانی دارد، اما خود منحنی دست‌کم 0.1cm بالاتر است.
+        val separatedCurve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.35), PatternPointCm(10.0 / 3.0, -0.31666666666666665),
+            PatternPointCm(20.0 / 3.0, -0.31666666666666665), PatternPointCm(10.0, 0.35)
+        )
+        assertFalse(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                baseline, separatedCurve, 1e-7
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightFailsClosedForEndpointsNonFiniteAndBudgetExhaustion() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
