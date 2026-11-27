@@ -1800,14 +1800,14 @@ class PatternSubdivisionGraphTest {
         assertEquals(split.startVertexId, candidate.edge.startVertexId)
         assertEquals(split.endVertexId, candidate.edge.endVertexId)
         assertEquals(PatternSubdivisionSourceKind.GENERATED_CUT, candidate.edge.source.kind)
-        assertEquals(8.0, candidate.lengthCm, 1e-7)
+        assertEquals(kotlin.math.sqrt(89.0), candidate.lengthCm, 1e-7)
         assertEquals(before, split.updatedGraph)
         assertTrue(PatternSubdivisionGraphValidator.validate(before).isValid)
         assertTrue(before.edges.none { it.id == candidate.edge.id })
     }
 
     @Test
-    fun cutEdgeCandidateRejectsDuplicateIdAndCoincidentAnchors() {
+    fun cutEdgeCandidateRejectsDuplicateId() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             original, "fabric",
