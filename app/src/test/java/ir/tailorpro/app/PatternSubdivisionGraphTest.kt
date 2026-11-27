@@ -1607,4 +1607,86 @@ class PatternSubdivisionGraphTest {
         assertEquals(expectedSubsegment, plan.fragments.single().geometry)
     }
 
+
+    @Test
+    fun boundaryIntervalSplitCreatesBothAnchorsAtomicallyOnSameEdge() {
+        val graph = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e0", 0.8)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            graph, interval, "same-edge"
+        )
+        assertEquals("same-edge:e0:0:vertex", split.startVertexId)
+        assertEquals("same-edge:e0:1:vertex", split.endVertexId)
+        assertEquals(
+            listOf(
+                "same-edge:e0:0:left",
+                "same-edge:e0:1:left",
+                "same-edge:e0:1:right"
+            ),
+            split.splitEdgeIdsBySourceEdge.getValue("e0")
+        )
+        assertEquals(6, split.updatedGraph.edges.size)
+        assertTrue(PatternSubdivisionGraphValidator.validate(split.updatedGraph).isValid)
+    }
+
+    @Test
+    fun boundaryIntervalSplitHandlesDifferentEdgesAndVertexAnchors() {
+        val graph = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            graph, interval, "multi-edge"
+        )
+        assertEquals("multi-edge:e0:0:vertex", split.startVertexId)
+        assertEquals("multi-edge:e1:0:vertex", split.endVertexId)
+        assertEquals(listOf("multi-edge:e0:0:left", "multi-edge:e0:0:right"),
+            split.splitEdgeIdsBySourceEdge.getValue("e0"))
+        assertEquals(listOf("multi-edge:e1:0:left", "multi-edge:e1:0:right"),
+            split.splitEdgeIdsBySourceEdge.getValue("e1"))
+        assertTrue(PatternSubdivisionGraphValidator.validate(split.updatedGraph).isValid)
+
+        val vertexInterval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.0),
+            PatternSubdivisionBoundaryAnchor("e1", 1.0)
+        )
+        val vertexSplit = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            graph, vertexInterval, "vertex-only"
+        )
+        assertEquals("v0", vertexSplit.startVertexId)
+        assertEquals("v2", vertexSplit.endVertexId)
+        assertTrue(vertexSplit.splitEdgeIdsBySourceEdge.values.all { it.size == 1 })
+        assertEquals(graph.edges.size, vertexSplit.updatedGraph.edges.size)
+    }
+
+    @Test
+    fun boundaryIntervalSplitRejectsStalePlanWithoutMutatingInput() {
+        val graph = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val staleGraph = graph.copy(edges = graph.edges.map { edge ->
+            if (edge.id == "e0") edge.copy(
+                source = edge.source.copy(startT = 0.1)
+            ) else edge
+        })
+        val error = runCatching {
+            PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+                staleGraph, interval, "stale"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(4, graph.edges.size)
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
 }
