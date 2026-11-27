@@ -1296,4 +1296,73 @@ class PatternSubdivisionGraphTest {
         assertEquals(backEdge.segments.lastIndex, reversedJoin.mappedEdges.first().sourceSegmentIndex)
         assertTrue(reversedJoin.mappedEdges.all { !it.forward })
     }
-\n}\n
+
+
+    @Test
+    fun seamReferencePreflightRejectsParametricGap() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val edge = back.edges.first()
+        val document = drafted.copy(
+            seamPairs = listOf(PatternSeamPair("gap-pair", back.id, edge.id, back.id, edge.id))
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), back.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val originalGraph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val firstMapped = originalGraph.edges.indexOfFirst {
+            it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE &&
+                it.source.sourceId == edge.id
+        }
+        assertTrue(firstMapped >= 0)
+        val alteredEdges = originalGraph.edges.toMutableList()
+        val first = alteredEdges[firstMapped]
+        alteredEdges[firstMapped] = first.copy(source = first.source.copy(startT = 0.1))
+        val brokenGraph = originalGraph.copy(edges = alteredEdges)
+
+        val error = runCatching {
+            PatternSubdivisionSeamReferencePreflightResolver.resolve(document, back, foldPlan, brokenGraph)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message?.contains("شکاف یا هم‌پوشانی") == true)
+    }
+
+    @Test
+    fun seamReferencePreflightRejectsDisconnectedMappedFragmentEndpoints() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val edge = back.edges.first()
+        val document = drafted.copy(
+            seamPairs = listOf(PatternSeamPair("disconnect-pair", back.id, edge.id, back.id, edge.id))
+        )
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            back, PatternSubdivisionGraphFactory.fromPieceContour(back), back.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val graph = PatternSubdivisionGraphFactory.fromPieceContour(back)
+        val mappedIndex = graph.edges.indexOfFirst {
+            it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE &&
+                it.source.sourceId == edge.id
+        }
+        assertTrue(mappedIndex >= 0)
+        val mapped = graph.edges[mappedIndex]
+        val otherVertex = graph.vertices.first { it.id != mapped.endVertexId }
+        val brokenEdges = graph.edges.toMutableList()
+        brokenEdges[mappedIndex] = mapped.copy(endVertexId = otherVertex.id)
+
+        val error = runCatching {
+            PatternSubdivisionSeamReferencePreflightResolver.resolve(
+                document, back, foldPlan, graph.copy(edges = brokenEdges)
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
+}
