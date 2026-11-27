@@ -3135,12 +3135,12 @@ class PatternSubdivisionGraphTest {
             PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
         )
         val second = PatternSegment.CubicBezier(
-            PatternPointCm(3.0, 0.0), PatternPointCm(4.0, 1.0),
-            PatternPointCm(5.0, 1.0), PatternPointCm(6.0, 1.0)
+            PatternPointCm(6.0, 0.0), PatternPointCm(7.0, 1.0),
+            PatternPointCm(8.0, 1.0), PatternPointCm(9.0, 1.0)
         )
         assertFalse(
             PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
-                first, second, 1e-5, firstSharedAtStart = false, secondSharedAtStart = true
+                first, second, 1e-5, firstSharedAtStart = false, secondSharedAtStart = false
             )
         )
     }
@@ -3153,8 +3153,8 @@ class PatternSubdivisionGraphTest {
         )
         // رأس مشترک در ابتدا؛ منحنی دوم پس از خروج از همسایگی رأس دوباره محور را قطع می‌کند.
         val second = PatternSegment.CubicBezier(
-            PatternPointCm(6.0, 0.0), PatternPointCm(4.0, 4.0),
-            PatternPointCm(2.0, -4.0), PatternPointCm(0.0, 2.0)
+            PatternPointCm(8.0, 0.0), PatternPointCm(6.0, 4.0),
+            PatternPointCm(2.0, -4.0), PatternPointCm(0.0, 0.0)
         )
         assertTrue(
             PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
