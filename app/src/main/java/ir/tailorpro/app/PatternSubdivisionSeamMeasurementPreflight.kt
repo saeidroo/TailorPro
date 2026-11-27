@@ -5,7 +5,8 @@ data class PatternSubdivisionSeamMeasurementPreflight(
     val pieceId: String,
     val dartId: String,
     val sourceGeometry: PatternSubdivisionSourceGeometryPreflight,
-    val measurements: List<PatternSubdivisionSeamLengthMeasurement>
+    val measurements: List<PatternSubdivisionSeamLengthMeasurement>,
+    val seamJoinComparisons: List<PatternSubdivisionSeamJoinLengthComparison>
 )
 
 /**
@@ -83,7 +84,10 @@ object PatternSubdivisionSeamMeasurementPreflightResolver {
             pieceId = piece.id,
             dartId = foldPlan.dartId,
             sourceGeometry = sourceProof,
-            measurements = measurements
+            measurements = measurements,
+            seamJoinComparisons = PatternSubdivisionSeamJoinLengthComparator.compareLocalJoins(
+                document, piece.id, measurements
+            )
         )
     }
 }
