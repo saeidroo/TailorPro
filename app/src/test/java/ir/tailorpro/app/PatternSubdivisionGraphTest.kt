@@ -1885,4 +1885,32 @@ class PatternSubdivisionGraphTest {
         assertTrue(error is IllegalArgumentException)
     }
 
+
+    @Test
+    fun cutChordPlanarPreflightRejectsStaleOrForgedCandidatePath() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "stale-candidate"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "stale-candidate-edge"
+        )
+        val forgedPath = path.copy(endVertexId = path.startVertexId)
+        val forged = candidate.copy(boundaryPath = forgedPath)
+        val error = runCatching {
+            PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
+                split.updatedGraph, forged
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
 }
