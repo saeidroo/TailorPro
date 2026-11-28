@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, FINANCE, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE, TRAINING, FABRIC_CALCULATOR }
+private enum class AppPage { HOME, SUBSCRIPTION, REGISTER, SUPPORT, ORDERS, CALENDAR, REMINDERS, CUSTOMERS, CUSTOMER_PROFILE, MEASUREMENTS, PROFILE, TRAINING, FABRIC_CALCULATOR }
 
 @Composable
 private fun TailorProApp() {
@@ -144,7 +144,6 @@ private fun TailorProApp() {
                     Divider(color = Line, modifier = Modifier.padding(vertical = 8.dp))
                     DrawerEntry("▤", "سفارش‌ها") { page = AppPage.ORDERS; scope.launch { drawerState.close() } }
                     DrawerEntry("◷", "یادآوری‌ها") { page = AppPage.REMINDERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("＄", "دفتر مالی کارگاه") { page = AppPage.FINANCE; scope.launch { drawerState.close() } }
                     DrawerEntry("♧", "مشتریان") { page = AppPage.CUSTOMERS; scope.launch { drawerState.close() } }
                     DrawerEntry("⚙", "حساب کاربری") { page = AppPage.PROFILE; scope.launch { drawerState.close() } }
                     Spacer(Modifier.weight(1f))
@@ -197,14 +196,6 @@ private fun TailorProApp() {
                     AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
                     AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
                     AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
-                    AppPage.FINANCE -> FinancePage(
-                        customers = customers, orders = orders, payments = payments,
-                        onAddPayment = { order, amount, method, notes ->
-                            database.addPayment(order.id, order.customerId, order.customerName, amount, method, notes)
-                            orders.clear(); orders.addAll(database.getOrders())
-                            payments.clear(); payments.addAll(database.getPayments())
-                        }
-                    )
                     AppPage.ORDERS -> OrdersPage(
                         customers = customers,
                         orders = orders,
