@@ -2028,7 +2028,8 @@ object PatternSubdivisionCubicBezierPairPreflight {
     }
 
     private fun midpoint(a: PatternPointCm, b: PatternPointCm) =
-        PatternPointCm((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+        // نصف‌کردن پیش از جمع، از overflow در a+b برای مختصات هم‌علامت بزرگ جلوگیری می‌کند.
+        PatternPointCm(a.x * 0.5 + b.x * 0.5, a.y * 0.5 + b.y * 0.5)
 
     private fun split(curve: PatternSegment.CubicBezier): Pair<PatternSegment.CubicBezier, PatternSegment.CubicBezier> {
         val p01 = midpoint(curve.start, curve.control1)
