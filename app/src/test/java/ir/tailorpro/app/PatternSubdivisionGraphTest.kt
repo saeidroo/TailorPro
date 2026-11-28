@@ -3685,4 +3685,26 @@ class PatternSubdivisionGraphTest {
         )
     }
 
+    @Test
+    fun cubicChordIntersectionPreservesNearbyRootAfterSharedEndpointRoot() {
+        val chord = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0)
+        )
+        val secondRoot = 5e-9
+        // y(t)=t*(t-secondRoot): ریشهٔ اول روی انتهای مشترک است،
+        // ریشهٔ دوم با فاصلهٔ پارامتری کمتر از آستانهٔ ادغام قدیمی داخل وتر است.
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0 / 3.0, -secondRoot / 3.0),
+            PatternPointCm(2.0 / 3.0, (1.0 - 2.0 * secondRoot) / 3.0),
+            PatternPointCm(1.0, 1.0 - secondRoot)
+        )
+        assertTrue(
+            "A second crossing near the shared endpoint must not be merged away",
+            PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                chord, curve, 1e-10
+            )
+        )
+    }
+
 }
