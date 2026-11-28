@@ -1067,6 +1067,24 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun seamPairMetadataInventoryTracksEveryEdgeInExpandedPaths() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val pair = PatternSeamPair(
+            "inventory-pair", back.id, back.edges.first().id, front.id, front.edges.first().id,
+            firstPath = PatternSeamPath(listOf(
+                PatternSeamEdgeRef(back.id, back.edges[0].id),
+                PatternSeamEdgeRef(back.id, back.edges[1].id)
+            ))
+        )
+        val document = drafted.copy(seamPairs = listOf(pair))
+        val inventory = PatternSubdivisionMetadataOwnershipPreflight.inventory(document, back)
+        assertTrue(inventory.metadataIds.contains("seam-pair:inventory-pair:first:0:${back.edges[0].id}"))
+        assertTrue(inventory.metadataIds.contains("seam-pair:inventory-pair:first:1:${back.edges[1].id}"))
+    }
+
+    @Test
     fun seamPairPathValidationRejectsMissingDuplicateAndDisconnectedEdges() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val back = drafted.pieces.single { it.id == "back" }
