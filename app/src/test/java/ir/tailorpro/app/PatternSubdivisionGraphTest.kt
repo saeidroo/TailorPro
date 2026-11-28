@@ -3618,6 +3618,58 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightRejectsNearEndpointSecondaryIntersectionInWrapAroundOrientation() {
+        val tolerance = 1e-5
+        val length = 1.8 * tolerance
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, 0.0),
+            PatternPointCm(2.0 * length / 3.0, 0.0),
+            PatternPointCm(length, 0.0)
+        )
+        // همان منحنی متقاطع قبلی معکوس شده است تا رأس مشترک در انتهای منحنی دوم باشد:
+        // first.start == second.end و تقاطع ثانویه در فاصلهٔ 1.5× tolerance قرار دارد.
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(length, length / 6.0),
+            PatternPointCm(2.0 * length / 3.0, -2.0 * length / 9.0),
+            PatternPointCm(length / 3.0, -5.0 * length / 18.0),
+            PatternPointCm(0.0, 0.0)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, tolerance,
+                firstSharedAtStart = true,
+                secondSharedAtStart = false
+            )
+        )
+    }
+
+    @Test
+    fun adjacentBezierPreflightRejectsSecondaryTangencyInWrapAroundOrientation() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0),
+            PatternPointCm(3.0, 0.0)
+        )
+        // منحنی دوم معکوس شده تا endpoint مشترک آن در انتها باشد؛
+        // در کنار رأس طبیعی، در x=1.5 یک تماس مماسی با انحنای متفاوت دارد.
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.25),
+            PatternPointCm(2.0, -1.0 / 6.0),
+            PatternPointCm(1.0, 1.0 / 12.0),
+            PatternPointCm(0.0, 0.0)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, 1e-5,
+                firstSharedAtStart = true,
+                secondSharedAtStart = false
+            )
+        )
+    }
+
+    @Test
     fun adjacentBezierPreflightFailsClosedForMismatchedEndpointsNonFiniteInputAndBudgetExhaustion() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
