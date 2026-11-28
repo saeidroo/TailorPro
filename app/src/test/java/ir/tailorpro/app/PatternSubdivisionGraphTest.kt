@@ -3461,6 +3461,32 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightProvesSeparationAcrossTinyAndLargeScales() {
+        listOf(1e-6, 1e-3, 1.0, 1e3, 1e6).forEach { scale ->
+            val clearance = scale * 0.1
+            val tolerance = scale * 1e-7
+            val first = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale / 3.0, 0.0),
+                PatternPointCm(2.0 * scale / 3.0, 0.0),
+                PatternPointCm(scale, 0.0)
+            )
+            val second = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, clearance),
+                PatternPointCm(scale / 3.0, clearance),
+                PatternPointCm(2.0 * scale / 3.0, clearance),
+                PatternPointCm(scale, clearance)
+            )
+            assertFalse(
+                "A separated pair must be proven clear with scale-relative tolerance at scale=$scale",
+                PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                    first, second, tolerance
+                )
+            )
+        }
+    }
+
+    @Test
     fun bezierBezierPreflightIsStableUnderLargeCoordinateTranslation() {
         val tolerance = 1e-7
         val clearance = 1e-3
