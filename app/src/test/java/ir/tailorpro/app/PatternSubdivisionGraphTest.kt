@@ -3644,6 +3644,41 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightRejectsSecondaryIntersectionExactlyAtToleranceBoundary() {
+        val tolerance = 1e-5
+        // x(t)=length*t و y(t)=length*t*(t-5/6)؛ ریشهٔ دوم در
+        // x=5*length/6=tolerance دقیقاً روی مرز همسایگی رأس قرار می‌گیرد.
+        val length = 1.2 * tolerance
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, 0.0),
+            PatternPointCm(2.0 * length / 3.0, 0.0),
+            PatternPointCm(length, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, -5.0 * length / 18.0),
+            PatternPointCm(2.0 * length / 3.0, -2.0 * length / 9.0),
+            PatternPointCm(length, length / 6.0)
+        )
+        val firstAtRoot = PatternSegmentOperations.splitAt(first, 5.0 / 6.0).splitPoint
+        val secondAtRoot = PatternSegmentOperations.splitAt(second, 5.0 / 6.0).splitPoint
+        assertTrue(
+            "The fixture must place the secondary intersection exactly at the tolerance boundary",
+            firstAtRoot.distanceTo(secondAtRoot) <= 1e-12
+        )
+        assertEquals(tolerance, firstAtRoot.distanceTo(PatternPointCm(0.0, 0.0)), 1e-12)
+        assertTrue(
+            "A secondary contact on the endpoint-neighborhood boundary must not be hidden",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, tolerance,
+                firstSharedAtStart = true,
+                secondSharedAtStart = true
+            )
+        )
+    }
+
+    @Test
     fun adjacentBezierPreflightRejectsNearEndpointSecondaryIntersectionInWrapAroundOrientation() {
         val tolerance = 1e-5
         val length = 1.8 * tolerance
