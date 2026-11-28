@@ -3591,6 +3591,138 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightRejectsSecondaryIntersectionUnderEveryDirectionReversal() {
+        val tolerance = 1e-5
+        val length = 1.8 * tolerance
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, 0.0),
+            PatternPointCm(2.0 * length / 3.0, 0.0),
+            PatternPointCm(length, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, -5.0 * length / 18.0),
+            PatternPointCm(2.0 * length / 3.0, -2.0 * length / 9.0),
+            PatternPointCm(length, length / 6.0)
+        )
+        fun reversed(curve: PatternSegment.CubicBezier) = PatternSegment.CubicBezier(
+            curve.end, curve.control2, curve.control1, curve.start
+        )
+        for (reverseMask in 0..3) {
+            val reverseFirst = reverseMask and 1 != 0
+            val reverseSecond = reverseMask and 2 != 0
+            assertTrue(
+                "Secondary intersection changed under reverseMask=$reverseMask",
+                PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                    if (reverseFirst) reversed(first) else first,
+                    if (reverseSecond) reversed(second) else second,
+                    tolerance,
+                    firstSharedAtStart = !reverseFirst,
+                    secondSharedAtStart = !reverseSecond
+                )
+            )
+        }
+    }
+
+    @Test
+    fun adjacentBezierPreflightAcceptsNaturalEndpointUnderEveryDirectionReversal() {
+        val shared = PatternPointCm(0.0, 0.0)
+        val first = PatternSegment.CubicBezier(
+            shared, PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            shared, PatternPointCm(0.0, 1.0),
+            PatternPointCm(0.0, 2.0), PatternPointCm(0.0, 3.0)
+        )
+        fun reversed(curve: PatternSegment.CubicBezier) = PatternSegment.CubicBezier(
+            curve.end, curve.control2, curve.control1, curve.start
+        )
+        for (reverseMask in 0..3) {
+            val reverseFirst = reverseMask and 1 != 0
+            val reverseSecond = reverseMask and 2 != 0
+            assertFalse(
+                "Natural endpoint was rejected under reverseMask=$reverseMask",
+                PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                    if (reverseFirst) reversed(first) else first,
+                    if (reverseSecond) reversed(second) else second,
+                    1e-5,
+                    firstSharedAtStart = !reverseFirst,
+                    secondSharedAtStart = !reverseSecond
+                )
+            )
+        }
+    }
+
+    @Test
+    fun failedFaceSplitDoesNotMutateInputGraphCollectionsOrContents() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "adjacent-bezier-no-mutation"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "adjacent-bezier-no-mutation-cut"
+        )
+        val e2 = split.updatedGraph.edges.first { it.id == "e2" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(20.0 / 3.0, 10.0),
+                PatternPointCm(10.0 / 3.0, 10.0),
+                PatternPointCm(0.0, 10.0)
+            )
+        )
+        val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(4.0, 20.0 / 3.0),
+                PatternPointCm(8.0 / 3.0, 50.0 / 3.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        )
+        val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            when (it.id) {
+                "e2" -> e2
+                "e3" -> e3
+                else -> it
+            }
+        })
+        val verticesRef = graph.vertices
+        val edgesRef = graph.edges
+        val facesRef = graph.faces
+        val guidesRef = graph.guides
+        val verticesBefore = graph.vertices.toList()
+        val edgesBefore = graph.edges.toList()
+        val facesBefore = graph.faces.toList()
+        val guidesBefore = graph.guides.toList()
+
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "no-mutation-moving", "no-mutation-fixed"
+            )
+        }.exceptionOrNull()
+
+        assertTrue("Invalid adjacent curves must make Face-split fail", error is IllegalArgumentException)
+        assertTrue("Vertex collection reference changed", graph.vertices === verticesRef)
+        assertTrue("Edge collection reference changed", graph.edges === edgesRef)
+        assertTrue("Face collection reference changed", graph.faces === facesRef)
+        assertTrue("Guide collection reference changed", graph.guides === guidesRef)
+        assertEquals(verticesBefore, graph.vertices)
+        assertEquals(edgesBefore, graph.edges)
+        assertEquals(facesBefore, graph.faces)
+        assertEquals(guidesBefore, graph.guides)
+        assertTrue(PatternSubdivisionGraphValidator.validate(graph).isValid)
+    }
+
+    @Test
     fun adjacentBezierPreflightRejectsSecondaryIntersectionOutsideSharedEndpointTolerance() {
         val tolerance = 1e-5
         val length = 1.8 * tolerance
