@@ -1614,6 +1614,112 @@ object PatternNotchBatchOwnershipResolver {
     }
 }
 
+
+/**
+ * اعمال واقعی طرح مالکیت Notch روی قطعه immutable.
+ * اگر هر Notch جاافتاده، تکراری یا ناسازگار باشد، قطعهٔ ناقص برگردانده نمی‌شود.
+ */
+object PatternNotchBatchRemappingOperations {
+    fun apply(
+        piece: PatternPieceGeometry,
+        split: PatternEdgeIntervalSplit,
+        ownership: PatternNotchBatchOwnership,
+        toleranceCm: Double = 1e-6
+    ): PatternPieceGeometry {
+        require(piece.id == ownership.pieceId) {
+            "طرح مالکیت Notch به قطعهٔ دیگری تعلق دارد."
+        }
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val sourceMatches = piece.edges.filter { it.id == ownership.sourceEdgeId }
+        require(sourceMatches.size == 1) {
+            "لبهٔ منبع Notch باید دقیقاً یک‌بار در قطعه وجود داشته باشد."
+        }
+        val outputEdges = listOf(split.before, split.interval, split.after)
+        val outputIds = outputEdges.map { it.id }
+        require(outputIds.all { it.isNotBlank() } && outputIds.distinct().size == 3 &&
+            ownership.sourceEdgeId !in outputIds) {
+            "شناسه‌های لبه‌های خروجی معتبر و یکتا نیستند."
+        }
+        require(piece.edges.none { it.id != ownership.sourceEdgeId && it.id in outputIds }) {
+            "شناسهٔ لبهٔ خروجی با لبهٔ دیگری در قطعه تداخل دارد."
+        }
+        val sourceNotches = piece.notches.filter { it.edgeId == ownership.sourceEdgeId }
+        require(piece.notches.map { it.id }.distinct().size == piece.notches.size) {
+            "شناسهٔ Notch در قطعه تکراری است."
+        }
+        require(ownership.entries.map { it.notchId }.distinct().size == ownership.entries.size &&
+            ownership.entries.map { it.notchId }.toSet() == sourceNotches.map { it.id }.toSet()) {
+            "طرح مالکیت باید دقیقاً تمام Notchهای لبهٔ منبع را پوشش دهد."
+        }
+
+        fun edgeById(id: String): PatternEdge = outputEdges.singleOrNull { it.id == id }
+            ?: throw IllegalArgumentException("مالکیت Notch به لبهٔ خروجی ناشناخته اشاره می‌کند.")
+
+        fun offsetOnEdge(edge: PatternEdge, segmentIndex: Int, t: Double): Double {
+            require(segmentIndex in edge.segments.indices && t.isFinite() && t in 0.0..1.0) {
+                "موقعیت پارامتری Notch روی لبهٔ خروجی معتبر نیست."
+            }
+            val prefix = edge.segments.take(segmentIndex).sumOf {
+                PatternSegmentArcLengthOperations.length(it, toleranceCm = toleranceCm)
+            }
+            val partial = PatternSegmentArcLengthOperations.length(
+                edge.segments[segmentIndex], 0.0, t, toleranceCm
+            )
+            val result = prefix + partial
+            require(result.isFinite() && result >= 0.0) {
+                "طول قوس Notch خروجی محدود و معتبر نیست."
+            }
+            return result
+        }
+
+        val entriesById = ownership.entries.associateBy { it.notchId }
+        val remapped = piece.notches.map { notch ->
+            if (notch.edgeId != ownership.sourceEdgeId) return@map notch
+            val entry = entriesById[notch.id]
+                ?: throw IllegalArgumentException("برای Notch ${notch.id} مالکیت ثبت نشده است.")
+            require(kotlin.math.abs(entry.sourceOffsetCm - notch.offsetCm) <= toleranceCm) {
+                "موقعیت منبع Notch ${notch.id} پس از تولید طرح تغییر کرده است."
+            }
+            when (val owner = entry.ownership) {
+                is PatternNotchOwnership.OnEdge -> {
+                    val target = edgeById(owner.edgeId)
+                    notch.copy(
+                        edgeId = target.id,
+                        offsetCm = offsetOnEdge(target, owner.segmentIndex, owner.t)
+                    )
+                }
+                is PatternNotchOwnership.OnSplitVertex -> {
+                    require(owner.sourceEdgeId == ownership.sourceEdgeId &&
+                        ((owner.previousEdgeId == split.before.id &&
+                            owner.nextEdgeId == split.interval.id) ||
+                         (owner.previousEdgeId == split.interval.id &&
+                            owner.nextEdgeId == split.after.id))) {
+                        "مالکیت رأس Notch با مرزهای سه لبهٔ خروجی سازگار نیست."
+                    }
+                    val previous = edgeById(owner.previousEdgeId)
+                    notch.copy(
+                        edgeId = previous.id,
+                        offsetCm = previous.segments.sumOf {
+                            PatternSegmentArcLengthOperations.length(
+                                it, toleranceCm = toleranceCm
+                            )
+                        }
+                    )
+                }
+            }
+        }
+        val rebuiltEdges = buildList {
+            piece.edges.forEach { edge ->
+                if (edge.id == ownership.sourceEdgeId) addAll(outputEdges) else add(edge)
+            }
+        }
+        require(rebuiltEdges.map { it.id }.distinct().size == rebuiltEdges.size) {
+            "بازسازی قطعه شناسهٔ لبهٔ تکراری تولید کرد."
+        }
+        return piece.copy(edges = rebuiltEdges, notches = remapped)
+    }
+}
+
 data class PatternGrainline(
     val start: PatternPointCm,
     val end: PatternPointCm
