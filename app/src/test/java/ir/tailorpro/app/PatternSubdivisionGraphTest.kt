@@ -2559,6 +2559,45 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun faceSplitRejectsSecondaryContactBetweenAdjacentBezierAndLineBoundaries() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "adjacent-mixed-contact"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "adjacent-mixed-contact-cut"
+        )
+        // e2 منحنی است و e3 خط؛ این دو در رأس (0,10) مجاورند،
+        // اما منحنی e2 پیش از رسیدن به رأس، خط x=0 را دوباره قطع می‌کند.
+        val e2 = split.updatedGraph.edges.first { it.id == "e2" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(-10.0, 8.0),
+                PatternPointCm(-10.0, 8.0),
+                PatternPointCm(0.0, 10.0)
+            )
+        )
+        val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            if (it.id == "e2") e2 else it
+        })
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "mixed-moving", "mixed-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("مجاور"))
+    }
+
+    @Test
     fun faceSplitPreservesBezierBoundaryGeometryAndArea() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
