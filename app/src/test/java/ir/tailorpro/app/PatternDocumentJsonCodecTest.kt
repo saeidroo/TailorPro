@@ -127,6 +127,16 @@ class PatternDocumentJsonCodecTest {
     }
 
     @Test
+    fun databaseRecordValidationKeepsLossyLegacyImportStorableAsDraft() {
+        val legacy = """
+            {"format":"tailorpro/1","units":"cm","pieces":[
+              {"id":"front","name":"Front","pts":[[0,0],[10,0],[10,20],[0,20]]}
+            ]}
+        """.trimIndent()
+        PatternDocumentJsonCodec.validateForRecord(legacy, "db-row-legacy", "w_blouse", 1)
+    }
+
+    @Test
     fun finalizationAcceptsLosslessVersionTwoDocument() {
         val document = sampleDocument()
         PatternDocumentJsonCodec.validateForFinalization(
