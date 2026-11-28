@@ -117,32 +117,45 @@ object PatternSubdivisionGeometryMetrics {
     )
     private val weights = doubleArrayOf(5.0 / 18.0, 8.0 / 18.0, 5.0 / 18.0)
 
-    fun signedAreaContribution(segment: PatternSegment): Double {
+    private fun signedAreaContribution(
+        segment: PatternSegment,
+        origin: PatternPointCm
+    ): Double {
+        fun relative(point: PatternPointCm) =
+            PatternPointCm(point.x - origin.x, point.y - origin.y)
+
+        val start = relative(segment.start)
+        val end = relative(segment.end)
+        val control1 = if (segment is PatternSegment.CubicBezier) relative(segment.control1) else null
+        val control2 = if (segment is PatternSegment.CubicBezier) relative(segment.control2) else null
+
         fun value(t: Double): Double {
             return when (segment) {
                 is PatternSegment.Line -> {
-                    val dx = segment.end.x - segment.start.x
-                    val dy = segment.end.y - segment.start.y
-                    val x = segment.start.x + dx * t
-                    val y = segment.start.y + dy * t
+                    val dx = end.x - start.x
+                    val dy = end.y - start.y
+                    val x = start.x + dx * t
+                    val y = start.y + dy * t
                     x * dy - y * dx
                 }
                 is PatternSegment.CubicBezier -> {
+                    val c1 = requireNotNull(control1)
+                    val c2 = requireNotNull(control2)
                     val u = 1.0 - t
-                    val x = u * u * u * segment.start.x +
-                        3.0 * u * u * t * segment.control1.x +
-                        3.0 * u * t * t * segment.control2.x +
-                        t * t * t * segment.end.x
-                    val y = u * u * u * segment.start.y +
-                        3.0 * u * u * t * segment.control1.y +
-                        3.0 * u * t * t * segment.control2.y +
-                        t * t * t * segment.end.y
-                    val dx = 3.0 * u * u * (segment.control1.x - segment.start.x) +
-                        6.0 * u * t * (segment.control2.x - segment.control1.x) +
-                        3.0 * t * t * (segment.end.x - segment.control2.x)
-                    val dy = 3.0 * u * u * (segment.control1.y - segment.start.y) +
-                        6.0 * u * t * (segment.control2.y - segment.control1.y) +
-                        3.0 * t * t * (segment.end.y - segment.control2.y)
+                    val x = u * u * u * start.x +
+                        3.0 * u * u * t * c1.x +
+                        3.0 * u * t * t * c2.x +
+                        t * t * t * end.x
+                    val y = u * u * u * start.y +
+                        3.0 * u * u * t * c1.y +
+                        3.0 * u * t * t * c2.y +
+                        t * t * t * end.y
+                    val dx = 3.0 * u * u * (c1.x - start.x) +
+                        6.0 * u * t * (c2.x - c1.x) +
+                        3.0 * t * t * (end.x - c2.x)
+                    val dy = 3.0 * u * u * (c1.y - start.y) +
+                        6.0 * u * t * (c2.y - c1.y) +
+                        3.0 * t * t * (end.y - c2.y)
                     x * dy - y * dx
                 }
             }
@@ -150,8 +163,17 @@ object PatternSubdivisionGeometryMetrics {
         return 0.5 * nodes.indices.sumOf { weights[it] * value(nodes[it]) }
     }
 
-    fun signedArea(segments: List<PatternSegment>): Double =
-        segments.sumOf(::signedAreaContribution)
+    fun signedAreaContribution(segment: PatternSegment): Double =
+        signedAreaContribution(segment, segment.start)
+
+    /**
+     * انتقال مبدأ به ابتدای چرخه، حذف جمله‌های بزرگ x*dy-y*dx را کم می‌کند؛
+     * مساحت بسته تحت انتقال ناورداست، پس همهٔ segmentها باید مبدأ مشترک داشته باشند.
+     */
+    fun signedArea(segments: List<PatternSegment>): Double {
+        val origin = segments.firstOrNull()?.start ?: return 0.0
+        return segments.sumOf { signedAreaContribution(it, origin) }
+    }
 }
 
 /**
