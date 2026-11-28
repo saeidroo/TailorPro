@@ -2279,6 +2279,20 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
                 if (use.forward) edge.geometry else PatternSegmentOperations.reversed(edge.geometry)
             }
         }
+        fun asCubicForAdjacentContact(segment: PatternSegment): PatternSegment.CubicBezier =
+            when (segment) {
+                is PatternSegment.CubicBezier -> segment
+                is PatternSegment.Line -> {
+                    val dx = segment.end.x - segment.start.x
+                    val dy = segment.end.y - segment.start.y
+                    PatternSegment.CubicBezier(
+                        segment.start,
+                        PatternPointCm(segment.start.x + dx / 3.0, segment.start.y + dy / 3.0),
+                        PatternPointCm(segment.start.x + 2.0 * dx / 3.0, segment.start.y + 2.0 * dy / 3.0),
+                        segment.end
+                    )
+                }
+            }
         fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
             (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 /**
@@ -2351,12 +2365,12 @@ internal fun patternSubdivisionPointOnSegmentWithinTolerance(
                             if (consecutive || wrapAround) {
                                 // یال‌های Bézier مجاور فقط در رأس طراحی‌شده حق تماس دارند؛
                                 // استفاده از preflight عمومی در اینجا رأس مشترک را هم خطا می‌گیرد.
-                                if (firstBoundary is PatternSegment.CubicBezier &&
+                                if (firstBoundary is PatternSegment.CubicBezier ||
                                     secondBoundary is PatternSegment.CubicBezier) {
                                     require(!PatternSubdivisionCubicBezierPairPreflight
                                         .hasForbiddenContactAtSharedEndpoint(
-                                            firstBoundary,
-                                            secondBoundary,
+                                            asCubicForAdjacentContact(firstBoundary),
+                                            asCubicForAdjacentContact(secondBoundary),
                                             toleranceCm,
                                             firstSharedAtStart = wrapAround,
                                             secondSharedAtStart = consecutive
