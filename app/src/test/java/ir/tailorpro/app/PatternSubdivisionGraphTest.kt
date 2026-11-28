@@ -3074,6 +3074,37 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun cubicChordIntersectionTreatsNearTangencyByGeometricDistanceTolerance() {
+        val tolerance = 1e-7
+        listOf(1e-3, 1.0, 1e3, 1e6).forEach { scale ->
+            val chord = PatternSegment.Line(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(scale, 0.0)
+            )
+
+            fun nearTangent(clearanceCm: Double) = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.25 + clearanceCm),
+                PatternPointCm(scale / 3.0, -1.0 / 12.0 + clearanceCm),
+                PatternPointCm(2.0 * scale / 3.0, -1.0 / 12.0 + clearanceCm),
+                PatternPointCm(scale, 0.25 + clearanceCm)
+            )
+
+            assertTrue(
+                "A near-tangent within the geometric tolerance must fail closed at scale=$scale",
+                PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    chord, nearTangent(tolerance * 0.5), tolerance
+                )
+            )
+            assertFalse(
+                "A near-tangent clearly beyond the geometric tolerance must remain clear at scale=$scale",
+                PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    chord, nearTangent(tolerance * 2.0), tolerance
+                )
+            )
+        }
+    }
+
+    @Test
     fun bezierBezierPreflightRejectsCrossingTangencyAndCoincidence() {
         val horizontal = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(3.0, 0.0),
