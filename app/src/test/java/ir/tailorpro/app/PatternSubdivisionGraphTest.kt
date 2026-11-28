@@ -2720,6 +2720,11 @@ class PatternSubdivisionGraphTest {
                 PatternPointCm(0.0, 0.0)
             )
         )
+        val e0Midpoint = PatternSegmentOperations.splitAt(e0.geometry, 0.5).splitPoint
+        val e3Midpoint = PatternSegmentOperations.splitAt(e3.geometry, 0.5).splitPoint
+        assertEquals(PatternPointCm(5.0, 5.0), e0Midpoint)
+        assertEquals(PatternPointCm(5.0, 5.0), e3Midpoint)
+
         val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
             when (it.id) {
                 "e0" -> e0
