@@ -2604,7 +2604,25 @@ class PatternSubdivisionGraphTest {
         val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
             graph, candidate, "natural-adjacent-moving", "natural-adjacent-fixed"
         )
-        assertTrue(result.updatedGraph.faces.size >= 2)
+        // این resolver باید دقیقاً دو Face جایگزین بسازد، Face منبع را حذف کند
+        // و گراف خروجی را با حفظ مساحت و یال برش معتبر نگه دارد.
+        assertEquals(2, result.updatedGraph.faces.size)
+        assertEquals(
+            setOf("natural-adjacent-moving", "natural-adjacent-fixed"),
+            result.updatedGraph.faces.map { it.id }.toSet()
+        )
+        assertEquals(2, result.updatedGraph.faces.count { face ->
+            face.boundary.any { it.edgeId == candidate.edge.id }
+        })
+        assertEquals(
+            result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2,
+            1e-6
+        )
+        assertTrue(
+            PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid
+        )
+        assertTrue(result.updatedGraph.edges.any { it.id == candidate.edge.id })
     }
 
     @Test
