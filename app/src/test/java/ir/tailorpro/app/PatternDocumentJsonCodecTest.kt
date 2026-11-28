@@ -126,6 +126,24 @@ class PatternDocumentJsonCodecTest {
         )
     }
 
+    @Test
+    fun finalizationAcceptsLosslessVersionTwoDocument() {
+        val document = sampleDocument()
+        PatternDocumentJsonCodec.validateForFinalization(
+            PatternDocumentJsonCodec.toJson(document), "db-row-1", document.garmentId, document.revision
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun finalizationRejectsLegacyDocumentWithUnresolvedConversionWarnings() {
+        val legacy = """
+            {"format":"tailorpro/1","units":"cm","pieces":[
+              {"id":"front","name":"Front","pts":[[0,0],[10,0],[10,20],[0,20]]}
+            ]}
+        """.trimIndent()
+        PatternDocumentJsonCodec.validateForFinalization(legacy, "db-row-legacy", "w_blouse", 1)
+    }
+
     private fun sampleDocument(): TailorPatternDocument {
         fun rectangle(id: String, offset: Double): PatternPieceGeometry {
             val a = PatternPointCm(offset, 0.0)
