@@ -1525,7 +1525,10 @@ data class PatternNotchBatchOwnershipEntry(
 data class PatternNotchBatchOwnership(
     val pieceId: String,
     val sourceEdgeId: String,
-    val entries: List<PatternNotchBatchOwnershipEntry>
+    val entries: List<PatternNotchBatchOwnershipEntry>,
+    /** Snapshotهای هندسی برای جلوگیری از اعمال plan روی split دیگری با شناسه‌های مشابه. */
+    val sourceEdgeSnapshot: PatternEdge? = null,
+    val outputEdgeSnapshots: List<PatternEdge> = emptyList()
 ) {
     init {
         require(pieceId.isNotBlank() && sourceEdgeId.isNotBlank())
@@ -1609,7 +1612,9 @@ object PatternNotchBatchOwnershipResolver {
         return PatternNotchBatchOwnership(
             pieceId = piece.id,
             sourceEdgeId = sourceEdgeId,
-            entries = entries
+            entries = entries,
+            sourceEdgeSnapshot = sourceEdge,
+            outputEdgeSnapshots = listOf(split.before, split.interval, split.after)
         )
     }
 }
@@ -1634,7 +1639,14 @@ object PatternNotchBatchRemappingOperations {
         require(sourceMatches.size == 1) {
             "لبهٔ منبع Notch باید دقیقاً یک‌بار در قطعه وجود داشته باشد."
         }
+        val source = sourceMatches.single()
+        require(ownership.sourceEdgeSnapshot == source) {
+            "هندسهٔ لبهٔ منبع پس از تهیهٔ طرح مالکیت تغییر کرده است."
+        }
         val outputEdges = listOf(split.before, split.interval, split.after)
+        require(ownership.outputEdgeSnapshots == outputEdges) {
+            "هندسهٔ لبه‌های خروجی با snapshot طرح مالکیت مطابقت ندارد."
+        }
         val outputIds = outputEdges.map { it.id }
         require(outputIds.all { it.isNotBlank() } && outputIds.distinct().size == 3 &&
             ownership.sourceEdgeId !in outputIds) {
