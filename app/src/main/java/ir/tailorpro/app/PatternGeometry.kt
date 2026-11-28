@@ -2803,14 +2803,14 @@ object PatternDartClosureMetadataPreflight {
         }
 
         val edgeIds = piece.edges.map { it.id }.toSet()
+        fun PatternSeamPath.referencesPieceContour(): Boolean =
+            edges.any { it.pieceId == pieceId && it.edgeId in edgeIds }
         if (document.seamPairs.any { pair ->
-            (pair.firstPieceId == pieceId && pair.firstEdgeId in edgeIds) ||
-                (pair.secondPieceId == pieceId && pair.secondEdgeId in edgeIds)
+            pair.resolvedFirstPath().referencesPieceContour() ||
+                pair.resolvedSecondPath().referencesPieceContour()
         }) {
             blockers += PatternDartClosureMetadataBlocker.SEAM_PAIR_REQUIRES_DOCUMENT_REMAP
         }
-        fun PatternSeamPath.referencesPieceContour(): Boolean =
-            edges.any { it.pieceId == pieceId && it.edgeId in edgeIds }
         if (document.seamJoins.any { join ->
             join.firstPath.referencesPieceContour() || join.secondPath.referencesPieceContour()
         }) {
