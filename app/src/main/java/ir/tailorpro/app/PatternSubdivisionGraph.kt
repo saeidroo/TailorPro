@@ -1952,19 +1952,27 @@ private object PatternSubdivisionCubicChordIntersection {
             var fl = f(left)
             val fr = f(right)
             if (!fl.isFinite() || !fr.isFinite()) return true
-            if (fl * fr < 0.0) {
+            // مقایسهٔ علامت به‌جای ضرب: حاصل‌ضرب دو مقدار بسیار کوچک ممکن است
+            // به صفر underflow کند و براکت ریشه را به‌اشتباه تشخیص دهد.
+            val endpointsHaveOppositeSigns =
+                (fl < 0.0 && fr > 0.0) || (fl > 0.0 && fr < 0.0)
+            if (endpointsHaveOppositeSigns) {
                 repeat(80) {
-                    val mid = (left + right) / 2.0
+                    val mid = left * 0.5 + right * 0.5
                     val fm = f(mid)
                     if (!fm.isFinite()) return true
                     if (kotlin.math.abs(fm) <= normalizedValueTolerance * 1e-3) {
                         left = mid
                         right = mid
-                    } else if (fl * fm <= 0.0) {
-                        right = mid
                     } else {
-                        left = mid
-                        fl = fm
+                        val leftAndMidHaveOppositeSigns =
+                            (fl < 0.0 && fm > 0.0) || (fl > 0.0 && fm < 0.0)
+                        if (leftAndMidHaveOppositeSigns) {
+                            right = mid
+                        } else {
+                            left = mid
+                            fl = fm
+                        }
                     }
                 }
                 roots += (left + right) / 2.0
