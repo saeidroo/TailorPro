@@ -2626,6 +2626,65 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun faceSplitAcceptsNaturalAdjacentBezierEndpointsAcrossCycleWrapAround() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "wrap-adjacent-bezier"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "wrap-adjacent-bezier-cut"
+        )
+
+        // e3 آخرین و e0 اولین یال چرخه‌اند؛ رأس مشترک آن‌ها در مرز wrap-around است.
+        val e0 = split.updatedGraph.edges.first { it.id == "e0" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(10.0 / 3.0, 0.0),
+                PatternPointCm(20.0 / 3.0, 0.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        )
+        val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(0.0, 20.0 / 3.0),
+                PatternPointCm(0.0, 10.0 / 3.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        )
+        val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            when (it.id) {
+                "e0" -> e0
+                "e3" -> e3
+                else -> it
+            }
+        })
+
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            graph, candidate, "wrap-moving", "wrap-fixed"
+        )
+        assertEquals(2, result.updatedGraph.faces.size)
+        assertEquals(
+            setOf("wrap-moving", "wrap-fixed"),
+            result.updatedGraph.faces.map { it.id }.toSet()
+        )
+        assertEquals(
+            result.sourceFaceAreaCm2,
+            result.firstFaceAreaCm2 + result.secondFaceAreaCm2,
+            1e-6
+        )
+        assertTrue(PatternSubdivisionGraphValidator.validate(result.updatedGraph).isValid)
+    }
+
+    @Test
     fun faceSplitRejectsSecondaryContactBetweenAdjacentBezierAndLineBoundaries() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
