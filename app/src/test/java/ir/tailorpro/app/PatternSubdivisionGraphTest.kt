@@ -3220,6 +3220,34 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightRejectsSecondaryIntersectionOutsideSharedEndpointTolerance() {
+        val tolerance = 1e-5
+        val length = 1.8 * tolerance
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, 0.0),
+            PatternPointCm(2.0 * length / 3.0, 0.0),
+            PatternPointCm(length, 0.0)
+        )
+        // y(t)=t*(t-5/6)*length: علاوه بر رأس مشترک t=0،
+        // در t=5/6 و فاصلهٔ 1.5× tolerance دوباره منحنی اول را قطع می‌کند.
+        // تمام نقاط کنترل هر دو منحنی داخل شعاع 2× tolerance هستند.
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(length / 3.0, -5.0 * length / 18.0),
+            PatternPointCm(2.0 * length / 3.0, -2.0 * length / 9.0),
+            PatternPointCm(length, length / 6.0)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, tolerance,
+                firstSharedAtStart = true,
+                secondSharedAtStart = true
+            )
+        )
+    }
+
+    @Test
     fun adjacentBezierPreflightRejectsSecondaryIntersectionAwayFromSharedEndpoint() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
