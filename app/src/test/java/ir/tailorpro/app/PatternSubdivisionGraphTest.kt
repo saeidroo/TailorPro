@@ -1019,6 +1019,66 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun applyingNotchBatchOwnershipRebuildsPieceAndPreservesPhysicalOffsets() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val source = PatternEdge(
+            "notch-apply-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val customNotches = listOf(
+            PatternNotch("apply-before", source.id, 10.0),
+            PatternNotch("apply-at-first-cut", source.id, 20.0),
+            PatternNotch("apply-middle", source.id, 50.0),
+            PatternNotch("apply-after", source.id, 90.0)
+        )
+        val piece = base.copy(edges = base.edges + source, notches = base.notches + customNotches)
+        val feature = PatternSubdivisionDartFeatureResolver.resolve(
+            base, PatternSubdivisionGraphFactory.fromPieceContour(base), base.darts.single().id
+        )
+        val foldPlan = PatternSubdivisionDartFoldRegionPlanResolver.resolve(
+            feature, twoFaceCutGraphForFoldPlan(), "left", "right",
+            listOf(PatternSubdivisionBoundaryUse("cut", true))
+        )
+        val first = PatternEdgeAnchor(source.id, 0, 0.2)
+        val second = PatternEdgeAnchor(source.id, 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "apply-before-edge", "apply-middle-edge", "apply-after-edge"
+        )
+        val plan = PatternSubdivisionNotchRemappingPlanResolver.resolve(
+            piece, foldPlan,
+            PatternSubdivisionNotchSplitRequest(source.id, first, second, split)
+        )
+        val updated = PatternNotchBatchRemappingOperations.apply(
+            piece, split, plan.ownership
+        )
+        val actual = updated.notches.filter { it.id.startsWith("apply-") }
+            .associate { it.id to (it.edgeId to it.offsetCm) }
+
+        assertEquals(
+            mapOf(
+                "apply-before" to ("apply-before-edge" to 10.0),
+                "apply-at-first-cut" to ("apply-before-edge" to 20.0),
+                "apply-middle" to ("apply-middle-edge" to 30.0),
+                "apply-after" to ("apply-after-edge" to 10.0)
+            ),
+            actual
+        )
+        assertEquals(
+            base.edges.map { it.id } + listOf(
+                "apply-before-edge", "apply-middle-edge", "apply-after-edge"
+            ),
+            updated.edges.map { it.id }
+        )
+        assertEquals(base.notches, updated.notches.filter { it.id in base.notches.map(PatternNotch::id) })
+        assertFalse(updated.edges.any { it.id == source.id })
+        assertEquals(4, updated.notches.count { it.id.startsWith("apply-") })
+    }
+
+
+    @Test
     fun notchBatchOwnershipRejectsDuplicateIdsCollidingOutputsAndReversedAnchors() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val base = drafted.pieces.single { it.id == "back" }
