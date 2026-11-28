@@ -56,7 +56,7 @@ if (!patternUi.includes("Android.updatePatternDraft(window.tpDraftId,source)")) 
 }
 console.log("PATTERN_DRAFT_UPDATE_TRACKING=OK");
 
-const cubicMatch = engine.match(/const cub=\\(a,b,c,d,n=16\\)=>\\{[\\s\\S]*?\\};/);
+const cubicMatch = engine.match(/const cub=\(a,b,c,d,n=16\)=>\{[\s\S]*?\};/);
 if (!cubicMatch) {
   throw new Error("Could not locate cubic Bézier sampler");
 }
