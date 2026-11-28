@@ -3351,22 +3351,18 @@ class PatternSubdivisionGraphTest {
         )
 
         // قطعهٔ دوم دقیقاً زیرقطعهٔ نیمهٔ راست منحنی اول است (تقسیم De Casteljau).
-        val p01 = PatternPointCm(0.5, 1.0)
-        val p12 = PatternPointCm(1.5, 2.0)
-        val p23 = PatternPointCm(2.5, 1.0)
-        val p012 = PatternPointCm(1.0, 1.5)
-        val p123 = PatternPointCm(2.0, 1.5)
-        val midpoint = PatternPointCm(1.5, 1.5)
-        val rightHalf = PatternSegment.CubicBezier(p012, p123, p23, forward.end)
+        val rightHalf = PatternSegment.CubicBezier(
+            PatternPointCm(1.0, 1.5),
+            PatternPointCm(2.0, 1.5),
+            PatternPointCm(2.5, 1.0),
+            forward.end
+        )
         assertTrue(
             "An exact shared subcurve must not be treated as separated",
             PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
                 forward, rightHalf, 1e-7
             )
         )
-        // جلوگیری از هشدار متغیرهای کمکی بلااستفاده و مستندسازی نقاط تقسیم:
-        assertEquals(1.0, p012.x, 0.0)
-        assertEquals(1.5, midpoint.x, 0.0)
     }
 
     @Test
