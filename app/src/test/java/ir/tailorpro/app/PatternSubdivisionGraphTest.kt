@@ -2630,8 +2630,8 @@ class PatternSubdivisionGraphTest {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             original, "fabric",
-            PatternSubdivisionBoundaryAnchor("e0", 0.2),
-            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+            PatternSubdivisionBoundaryAnchor("e1", 0.2),
+            PatternSubdivisionBoundaryAnchor("e2", 0.5)
         )
         val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
             original, interval, "wrap-adjacent-bezier"
