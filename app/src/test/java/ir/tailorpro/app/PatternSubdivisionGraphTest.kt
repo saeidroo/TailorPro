@@ -3124,6 +3124,47 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightRejectsThreeDistinctCrossings() {
+        val horizontal = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0 / 3.0, 0.0),
+            PatternPointCm(20.0 / 3.0, 0.0), PatternPointCm(10.0, 0.0)
+        )
+        // y(t)=(t-0.2)(t-0.5)(t-0.8): سه ریشهٔ متمایز در بازهٔ منحنی.
+        // ضرایب Bernstein متناظر: [-0.08, 0.14, -0.14, 0.08].
+        val threeCrossings = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -0.08), PatternPointCm(10.0 / 3.0, 0.14),
+            PatternPointCm(20.0 / 3.0, -0.14), PatternPointCm(10.0, 0.08)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                horizontal, threeCrossings, 1e-7
+            )
+        )
+    }
+
+    @Test
+    fun bezierBezierPreflightProvesNearDoubleTangencySeparatedBeyondTolerance() {
+        val tolerance = 1e-7
+        val baseline = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0 / 3.0, 0.0),
+            PatternPointCm(20.0 / 3.0, 0.0), PatternPointCm(10.0, 0.0)
+        )
+        // منحنی پایه در t=0.5 مماس مضاعف دارد؛ انتقال ۲× تلورانس
+        // باید با پالایش پوش‌های کنترل، جدایی را اثبات کند.
+        val nearTangentButClear = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.25 + 2.0 * tolerance),
+            PatternPointCm(10.0 / 3.0, -1.0 / 12.0 + 2.0 * tolerance),
+            PatternPointCm(20.0 / 3.0, -1.0 / 12.0 + 2.0 * tolerance),
+            PatternPointCm(10.0, 0.25 + 2.0 * tolerance)
+        )
+        assertFalse(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                baseline, nearTangentButClear, tolerance
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightProvesClearlySeparatedCurvesAcrossScales() {
         listOf(1e-3, 1.0, 1e3, 1e6).forEach { scale ->
             val first = PatternSegment.CubicBezier(
