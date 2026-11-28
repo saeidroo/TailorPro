@@ -3430,6 +3430,52 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightFailsClosedForMismatchedEndpointsNonFiniteInputAndBudgetExhaustion() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+        )
+        val mismatched = PatternSegment.CubicBezier(
+            PatternPointCm(3.01, 0.0), PatternPointCm(4.0, 1.0),
+            PatternPointCm(5.0, 1.0), PatternPointCm(6.0, 1.0)
+        )
+        assertTrue(
+            "Declared shared endpoints farther apart than tolerance must be rejected",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, mismatched, 1e-5,
+                firstSharedAtStart = false, secondSharedAtStart = true
+            )
+        )
+
+        val nonFinite = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.0),
+            PatternPointCm(Double.POSITIVE_INFINITY, 0.0),
+            PatternPointCm(4.0, 1.0),
+            PatternPointCm(5.0, 1.0)
+        )
+        assertTrue(
+            "Non-finite control points must fail closed",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, nonFinite, 1e-5,
+                firstSharedAtStart = false, secondSharedAtStart = true
+            )
+        )
+
+        val crossing = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, 0.0), PatternPointCm(4.0, 2.0),
+            PatternPointCm(5.0, -2.0), PatternPointCm(6.0, 0.0)
+        )
+        assertTrue(
+            "Exhausting the node budget must fail closed",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, crossing, 1e-5,
+                firstSharedAtStart = false, secondSharedAtStart = true,
+                maxNodes = 1
+            )
+        )
+    }
+
+    @Test
     fun adjacentBezierPreflightRejectsSecondaryIntersectionAwayFromSharedEndpoint() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
