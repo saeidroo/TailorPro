@@ -2125,7 +2125,9 @@ object PatternSubdivisionCubicBezierPairPreflight {
         if (points.any { !it.isFinite() } || !shared.isFinite() ||
             shared.distanceTo(secondShared) > toleranceCm) return true
         val toleranceSquared = toleranceCm * toleranceCm
-        val endpointNeighborhoodRadiusCm = toleranceCm * 2.0
+        val endpointNeighborhoodRadiusCm = toleranceCm
+        // فقط ناحیهٔ یک تلورانس پیرامون رأس مشترک مستثناست؛ دو برابر آن می‌تواند
+        // یک تقاطع ثانویهٔ واقعی را دورتر از تلورانس پنهان کند.
         val endpointNeighborhoodRadiusSquared =
             endpointNeighborhoodRadiusCm * endpointNeighborhoodRadiusCm
         if (!toleranceSquared.isFinite() ||
