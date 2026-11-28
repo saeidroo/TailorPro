@@ -1019,6 +1019,62 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun notchBatchOwnershipRejectsDuplicateIdsCollidingOutputsAndReversedAnchors() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val base = drafted.pieces.single { it.id == "back" }
+        val source = PatternEdge(
+            "notch-integrity-source",
+            listOf(PatternSegment.Line(
+                PatternPointCm(0.0, 0.0), PatternPointCm(100.0, 0.0)
+            ))
+        )
+        val first = PatternEdgeAnchor(source.id, 0, 0.2)
+        val second = PatternEdgeAnchor(source.id, 0, 0.8)
+        val duplicateNotchPiece = base.copy(
+            edges = base.edges + source,
+            notches = listOf(
+                PatternNotch("duplicate-notch", source.id, 10.0),
+                PatternNotch("duplicate-notch", source.id, 90.0)
+            )
+        )
+        val validSplit = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "notch-integrity-before",
+            "notch-integrity-middle", "notch-integrity-after"
+        )
+        val duplicateError = runCatching {
+            PatternNotchBatchOwnershipResolver.resolve(
+                duplicateNotchPiece, source.id, first, second, validSplit
+            )
+        }.exceptionOrNull()
+        assertTrue("Duplicate notch IDs must fail closed", duplicateError is IllegalArgumentException)
+        assertTrue(duplicateError?.message?.contains("تکراری") == true)
+
+        val collisionSplit = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, base.edges.first().id,
+            "notch-integrity-collision-middle", "notch-integrity-collision-after"
+        )
+        val collisionError = runCatching {
+            PatternNotchBatchOwnershipResolver.resolve(
+                base.copy(edges = base.edges + source),
+                source.id, first, second, collisionSplit
+            )
+        }.exceptionOrNull()
+        assertTrue("Output edge IDs must not collide with another piece edge",
+            collisionError is IllegalArgumentException)
+        assertTrue(collisionError?.message?.contains("تداخل") == true)
+
+        val reversedAnchorError = runCatching {
+            PatternEdgeIntervalOperations.splitBetween(
+                source, second, first, "reversed-before",
+                "reversed-middle", "reversed-after"
+            )
+        }.exceptionOrNull()
+        assertTrue("Reversed anchors must not silently reorder the source interval",
+            reversedAnchorError is IllegalArgumentException)
+    }
+
+
+    @Test
     fun subdivisionNotchRemappingRejectsMissingDartAndInvalidSplitAtomically() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val base = drafted.pieces.single { it.id == "back" }
