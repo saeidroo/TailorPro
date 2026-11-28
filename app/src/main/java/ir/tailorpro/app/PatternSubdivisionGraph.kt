@@ -2341,14 +2341,32 @@ internal fun patternSubdivisionPointOnSegmentWithinTolerance(
                         firstLocalIndex + 1
                     } else 0
                     for (secondLocalIndex in secondStart until secondCycle.size) {
-                        if (firstCycleIndex == secondCycleIndex) {
-                            val adjacent = secondLocalIndex == firstLocalIndex + 1 ||
-                                (firstLocalIndex == 0 && secondLocalIndex == firstCycle.lastIndex)
-                            if (adjacent) continue
-                        }
                         val secondIndex = cycleOffsets[secondCycleIndex] + secondLocalIndex
                         val firstBoundary = boundarySegments[firstIndex]
                         val secondBoundary = boundarySegments[secondIndex]
+                        if (firstCycleIndex == secondCycleIndex) {
+                            val consecutive = secondLocalIndex == firstLocalIndex + 1
+                            val wrapAround = firstLocalIndex == 0 &&
+                                secondLocalIndex == firstCycle.lastIndex
+                            if (consecutive || wrapAround) {
+                                // یال‌های Bézier مجاور فقط در رأس طراحی‌شده حق تماس دارند؛
+                                // استفاده از preflight عمومی در اینجا رأس مشترک را هم خطا می‌گیرد.
+                                if (firstBoundary is PatternSegment.CubicBezier &&
+                                    secondBoundary is PatternSegment.CubicBezier) {
+                                    require(!PatternSubdivisionCubicBezierPairPreflight
+                                        .hasForbiddenContactAtSharedEndpoint(
+                                            firstBoundary,
+                                            secondBoundary,
+                                            toleranceCm,
+                                            firstSharedAtStart = wrapAround,
+                                            secondSharedAtStart = consecutive
+                                        )) {
+                                        "دو منحنی Bézier مجاور علاوه بر رأس مشترک تماس یا تقاطع دیگری دارند."
+                                    }
+                                }
+                                continue
+                            }
+                        }
                         when {
                             firstBoundary is PatternSegment.CubicBezier &&
                                 secondBoundary is PatternSegment.CubicBezier -> {
