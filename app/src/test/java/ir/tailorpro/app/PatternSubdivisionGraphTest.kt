@@ -1019,6 +1019,72 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun seamPairLegacyAndPathJsonRoundTripAreBackwardCompatible() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val legacy = drafted.copy(seamPairs = listOf(
+            PatternSeamPair("legacy", back.id, back.edges.first().id, front.id, front.edges.first().id)
+        ))
+        val legacyJson = org.json.JSONObject(PatternDocumentJsonCodec.toJson(legacy))
+        val legacyPair = legacyJson.getJSONArray("seamPairs").getJSONObject(0)
+        legacyPair.remove("firstPath")
+        legacyPair.remove("secondPath")
+        assertEquals(legacy.seamPairs, PatternDocumentJsonCodec.fromJson(legacyJson.toString()).seamPairs)
+
+        val explicit = legacy.copy(seamPairs = listOf(legacy.seamPairs.single().copy(
+            firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef(back.id, back.edges.first().id))),
+            secondPath = PatternSeamPath(listOf(PatternSeamEdgeRef(front.id, front.edges.first().id)))
+        )))
+        assertEquals(explicit, PatternDocumentJsonCodec.fromJson(PatternDocumentJsonCodec.toJson(explicit)))
+    }
+
+    @Test
+    fun documentEdgeSplitRemapsSeamPairForwardAndReversedPaths() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val source = back.edges.first()
+        val a = PatternEdgeAnchor(source.id, 0, 0.2)
+        val b = PatternEdgeAnchor(source.id, 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(source, a, b, "pair-a", "pair-b", "pair-c")
+        val forward = PatternSeamPair("pair-forward", back.id, source.id, front.id, front.edges.first().id)
+        val reverse = forward.copy(id = "pair-reverse", firstPath = PatternSeamPath(
+            listOf(PatternSeamEdgeRef(back.id, source.id, reversed = true))
+        ))
+        val document = drafted.copy(seamPairs = listOf(forward, reverse))
+        val ownership = PatternNotchBatchOwnershipResolver.resolve(back, source.id, a, b, split)
+        val updated = PatternDocumentEdgeSplitOperations.apply(document, back.id, split, ownership)
+        assertEquals(listOf("pair-a", "pair-b", "pair-c"),
+            updated.seamPairs[0].resolvedFirstPath().edges.map { it.edgeId })
+        assertEquals(listOf("pair-c", "pair-b", "pair-a"),
+            updated.seamPairs[1].resolvedFirstPath().edges.map { it.edgeId })
+        assertTrue(updated.seamPairs[1].resolvedFirstPath().edges.all { it.reversed })
+        assertTrue(updated.validate().isEmpty())
+        assertEquals(drafted.revision, document.revision)
+    }
+
+    @Test
+    fun seamPairPathValidationRejectsMissingDuplicateAndDisconnectedEdges() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val base = PatternSeamPair("bad-path", back.id, back.edges.first().id, front.id, front.edges.first().id)
+        val missing = base.copy(firstPath = PatternSeamPath(listOf(PatternSeamEdgeRef(back.id, "missing"))))
+        assertTrue(drafted.copy(seamPairs = listOf(missing)).validate().isNotEmpty())
+        val duplicate = base.copy(firstPath = PatternSeamPath(listOf(
+            PatternSeamEdgeRef(back.id, back.edges.first().id),
+            PatternSeamEdgeRef(back.id, back.edges.first().id)
+        )))
+        assertTrue(drafted.copy(seamPairs = listOf(duplicate)).validate().isNotEmpty())
+        val disconnected = base.copy(firstPath = PatternSeamPath(listOf(
+            PatternSeamEdgeRef(back.id, back.edges.first().id),
+            PatternSeamEdgeRef(back.id, back.edges.last().id)
+        )))
+        assertTrue(drafted.copy(seamPairs = listOf(disconnected)).validate().isNotEmpty())
+    }
+
+    @Test
     fun documentEdgeSplitExpandsReversedSeamJoinReferencesInTraversalOrder() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val back = drafted.pieces.single { it.id == "back" }
