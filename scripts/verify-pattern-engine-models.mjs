@@ -68,7 +68,7 @@ if (cubicMidpoint.some((value, index) => !Number.isFinite(value) || Math.abs(val
 }
 console.log("CUBIC_BEZIER_BERNSTEIN=OK");
 
-const offsetMatch = patternUi.match(/function offs\\(P,d\\)\\{[\\s\\S]*?\\n\\}/);
+const offsetMatch = patternUi.match(/function offs\(P,d\)\{[\s\S]*?\n\}/);
 if (!offsetMatch) {
   throw new Error("Could not locate seam allowance offset function");
 }
@@ -87,4 +87,19 @@ for (const origin of [0, 1e6, 1e9, 1e12, 1e15]) {
   }
 }
 console.log("SEAM_OFFSET_TRANSLATION_INVARIANCE=OK");
+
+const clockwiseSquare = [[0,0],[0,10],[10,10],[10,0]];
+const clockwiseOffset = offset(clockwiseSquare, [1,1,1,1]);
+const clockwiseDisplacement = [
+  clockwiseOffset[0][0] - clockwiseSquare[0][0],
+  clockwiseOffset[0][1] - clockwiseSquare[0][1]
+];
+if (clockwiseDisplacement.some((value,index)=>Math.abs(value-[-1,-1][index])>1e-9)) {
+  throw new Error("Clockwise seam offset orientation is incorrect: " + JSON.stringify(clockwiseDisplacement));
+}
+const zeroOffset = offset([[0,0],[10,0],[10,10],[0,10]],[0,0,0,0]);
+if (zeroOffset.some((point,index)=>point.some((value,axis)=>Math.abs(value-[[0,0],[10,0],[10,10],[0,10]][index][axis])>1e-9))) {
+  throw new Error("Zero seam allowance must preserve the original polygon");
+}
+console.log("SEAM_OFFSET_ORIENTATION_AND_ZERO_ALLOWANCE=OK");
 
