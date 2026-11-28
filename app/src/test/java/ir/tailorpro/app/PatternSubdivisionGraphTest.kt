@@ -3183,6 +3183,32 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightIsStableUnderLargeCoordinateTranslation() {
+        val tolerance = 1e-7
+        val clearance = 1e-3
+        for (origin in listOf(0.0, 1e6, 1e9, 1e12)) {
+            val first = PatternSegment.CubicBezier(
+                PatternPointCm(origin, origin),
+                PatternPointCm(origin + 10.0 / 3.0, origin),
+                PatternPointCm(origin + 20.0 / 3.0, origin),
+                PatternPointCm(origin + 10.0, origin)
+            )
+            val second = PatternSegment.CubicBezier(
+                PatternPointCm(origin, origin + clearance),
+                PatternPointCm(origin + 10.0 / 3.0, origin + clearance),
+                PatternPointCm(origin + 20.0 / 3.0, origin + clearance),
+                PatternPointCm(origin + 10.0, origin + clearance)
+            )
+            assertFalse(
+                "A clearly separated pair must remain clear after translation by origin=$origin",
+                PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                    first, second, tolerance
+                )
+            )
+        }
+    }
+
+    @Test
     fun bezierBezierPreflightRefinesOverlappingControlBoundsBeforeAcceptingSeparation() {
         val baseline = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(10.0 / 3.0, 0.0),
