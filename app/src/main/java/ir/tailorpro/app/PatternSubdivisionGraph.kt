@@ -1881,17 +1881,23 @@ private object PatternSubdivisionCubicChordIntersection {
         curve: PatternSegment.CubicBezier,
         toleranceCm: Double
     ): Boolean {
+        require(toleranceCm.isFinite() && toleranceCm > 0.0)
+        val allPoints = listOf(chord.start, chord.end, curve.start, curve.control1, curve.control2, curve.end)
+        if (allPoints.any { !it.isFinite() }) return true
         val dx = chord.end.x - chord.start.x
         val dy = chord.end.y - chord.start.y
+        val chordLength = kotlin.math.hypot(dx, dy)
+        if (!chordLength.isFinite()) return true
+        require(chordLength > toleranceCm)
         val lengthSquared = dx * dx + dy * dy
-        if (!lengthSquared.isFinite()) return true
-        require(lengthSquared > toleranceCm * toleranceCm)
+        if (!lengthSquared.isFinite() || lengthSquared == 0.0) return true
         fun crossPoint(point: PatternPointCm): Double =
             dx * (point.y - chord.start.y) - dy * (point.x - chord.start.x)
         val f0 = crossPoint(curve.start)
         val f1 = crossPoint(curve.control1)
         val f2 = crossPoint(curve.control2)
         val f3 = crossPoint(curve.end)
+        if (listOf(f0, f1, f2, f3).any { !it.isFinite() }) return true
         val rawA = -f0 + 3.0 * f1 - 3.0 * f2 + f3
         val rawB = 3.0 * f0 - 6.0 * f1 + 3.0 * f2
         val rawC = -3.0 * f0 + 3.0 * f1
@@ -1933,18 +1939,22 @@ private object PatternSubdivisionCubicChordIntersection {
         }
         val divisions = (listOf(0.0) + critical.sorted() + 1.0)
         val roots = mutableListOf<Double>()
-        divisions.forEach { x ->
-            if (kotlin.math.abs(f(x)) <= normalizedValueTolerance) roots += x
+        val divisionValues = divisions.map(::f)
+        if (divisionValues.any { !it.isFinite() }) return true
+        divisions.zip(divisionValues).forEach { (x, value) ->
+            if (kotlin.math.abs(value) <= normalizedValueTolerance) roots += x
         }
         divisions.zipWithNext().forEach { (lo, hi) ->
             var left = lo
             var right = hi
             var fl = f(left)
             val fr = f(right)
+            if (!fl.isFinite() || !fr.isFinite()) return true
             if (fl * fr < 0.0) {
                 repeat(80) {
                     val mid = (left + right) / 2.0
                     val fm = f(mid)
+                    if (!fm.isFinite()) return true
                     if (kotlin.math.abs(fm) <= normalizedValueTolerance * 1e-3) {
                         left = mid
                         right = mid
@@ -1973,8 +1983,10 @@ private object PatternSubdivisionCubicChordIntersection {
         }
         return uniqueRoots.any { root ->
             val point = pointAt(root)
+            if (!point.isFinite()) return@any true
             val projection = ((point.x - chord.start.x) * dx +
                 (point.y - chord.start.y) * dy) / lengthSquared
+            if (!projection.isFinite()) return@any true
             // projection بی‌بُعد است؛ تلورانس سانتی‌متری باید به نسبت طول وتر نرمال شود.
             val parameterTolerance = toleranceCm / kotlin.math.sqrt(lengthSquared)
             if (projection < -parameterTolerance || projection > 1.0 + parameterTolerance) {
