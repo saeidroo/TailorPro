@@ -2425,6 +2425,91 @@ class PatternSubdivisionGraphTest {
 
 
     @Test
+    fun faceSplitPreservesGuideIdentityAndCompleteContourSourceParameterCoverage() {
+        val base = squareGraph()
+        val guide = PatternSubdivisionGuide(
+            id = "construction-grainline",
+            segments = listOf(
+                PatternSubdivisionGuideSegment(
+                    PatternSegment.Line(
+                        PatternPointCm(2.0, 2.0),
+                        PatternPointCm(8.0, 8.0)
+                    ),
+                    PatternSubdivisionSourceRef(
+                        PatternSubdivisionSourceKind.INTERNAL_PATH,
+                        "grainline-source",
+                        0,
+                        0.15,
+                        0.85
+                    )
+                ),
+                PatternSubdivisionGuideSegment(
+                    PatternSegment.Line(
+                        PatternPointCm(8.0, 8.0),
+                        PatternPointCm(9.0, 8.0)
+                    ),
+                    PatternSubdivisionSourceRef(
+                        PatternSubdivisionSourceKind.INTERNAL_PATH,
+                        "grainline-source",
+                        1,
+                        0.0,
+                        1.0
+                    )
+                )
+            )
+        )
+        val graph = base.copy(guides = listOf(guide))
+        val guidesReference = graph.guides
+        val guidesSnapshot = graph.guides.toList()
+        val originalSources = graph.edges.associate { it.source.sourceId to it.source }
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            graph, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            graph, interval, "guide-preservation"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "guide-preservation-cut"
+        )
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            split.updatedGraph, candidate, "guide-child-a", "guide-child-b"
+        )
+        val updated = result.updatedGraph
+
+        assertTrue("Guide list should be structurally shared by immutable graph copy",
+            updated.guides === guidesReference)
+        assertEquals(guidesSnapshot, updated.guides)
+        assertEquals(guide, updated.guides.single { it.id == guide.id })
+        assertEquals(originalSources.keys, updated.edges
+            .filter { it.source.kind == PatternSubdivisionSourceKind.CONTOUR_EDGE }
+            .map { it.source.sourceId }.toSet())
+
+        originalSources.forEach { (sourceId, source) ->
+            val fragments = updated.edges.filter { edge ->
+                edge.source.kind == source.kind &&
+                    edge.source.sourceId == sourceId &&
+                    edge.source.segmentIndex == source.segmentIndex
+            }.map { edge ->
+                minOf(edge.source.startT, edge.source.endT) to
+                    maxOf(edge.source.startT, edge.source.endT)
+            }.sortedBy { it.first }
+            assertTrue("Source $sourceId lost all fragments", fragments.isNotEmpty())
+            assertEquals("Source $sourceId must begin at zero", 0.0, fragments.first().first, 1e-9)
+            assertEquals("Source $sourceId must end at one", 1.0, fragments.last().second, 1e-9)
+            fragments.zipWithNext().forEach { (left, right) ->
+                assertEquals("Source $sourceId has a gap or overlap",
+                    left.second, right.first, 1e-9)
+            }
+        }
+        assertTrue(PatternSubdivisionGraphValidator.validate(updated).isValid)
+    }
+
+    @Test
     fun faceSplitIsInvariantWhenEveryStoredBoundaryEdgeDirectionIsReversed() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
