@@ -2062,6 +2062,85 @@ data class TailorPatternDocument(
     }
 }
 
+
+/**
+ * اعمال تقسیم edge در سطح سند، همراه با انتقال واقعی Notch و بازنویسی ارجاع‌های
+ * چندبخشی SeamJoin. SeamPair ذاتاً فقط یک edge در هر سمت می‌پذیرد؛ بنابراین
+ * اگر به edge تقسیم‌شونده اشاره کند، عملیات برای جلوگیری از از دست رفتن معنا رد می‌شود.
+ */
+object PatternDocumentEdgeSplitOperations {
+    fun apply(
+        document: TailorPatternDocument,
+        pieceId: String,
+        split: PatternEdgeIntervalSplit,
+        ownership: PatternNotchBatchOwnership,
+        toleranceCm: Double = 1e-6
+    ): TailorPatternDocument {
+        require(document.revision < Int.MAX_VALUE) { "شماره بازبینی سند قابل افزایش نیست." }
+        require(document.validate(toleranceCm).isEmpty()) {
+            "سند ورودی پیش از تقسیم معتبر نیست؛ ابتدا خطاهای سند باید رفع شوند."
+        }
+        require(pieceId == ownership.pieceId) {
+            "طرح انتقال Notch به قطعهٔ اعلام‌شده تعلق ندارد."
+        }
+        val sourceId = ownership.sourceEdgeId
+        val sourcePairRefs = document.seamPairs.any { pair ->
+            (pair.firstPieceId == pieceId && pair.firstEdgeId == sourceId) ||
+                (pair.secondPieceId == pieceId && pair.secondEdgeId == sourceId)
+        }
+        require(!sourcePairRefs) {
+            "SeamPair تک‌لبه‌ای قابل گسترش به سه edge نیست؛ ابتدا باید مدل اتصال آن ارتقا یابد."
+        }
+
+        val targetPiece = document.pieces.singleOrNull { it.id == pieceId }
+            ?: throw IllegalArgumentException("قطعهٔ هدف در سند یکتا نیست.")
+        val updatedPiece = PatternNotchBatchRemappingOperations.apply(
+            targetPiece, split, ownership, toleranceCm
+        )
+        val updatedPieces = document.pieces.map { piece ->
+            if (piece.id == pieceId) updatedPiece else piece
+        }
+
+        fun remapPath(path: PatternSeamPath): PatternSeamPath {
+            val refs = path.edges.flatMap { ref ->
+                if (ref.pieceId != pieceId || ref.edgeId != sourceId) {
+                    listOf(ref)
+                } else if (!ref.reversed) {
+                    listOf(
+                        PatternSeamEdgeRef(pieceId, split.before.id),
+                        PatternSeamEdgeRef(pieceId, split.interval.id),
+                        PatternSeamEdgeRef(pieceId, split.after.id)
+                    )
+                } else {
+                    listOf(
+                        PatternSeamEdgeRef(pieceId, split.after.id, reversed = true),
+                        PatternSeamEdgeRef(pieceId, split.interval.id, reversed = true),
+                        PatternSeamEdgeRef(pieceId, split.before.id, reversed = true)
+                    )
+                }
+            }
+            return PatternSeamPath(refs)
+        }
+
+        val updatedJoins = document.seamJoins.map { join ->
+            join.copy(
+                firstPath = remapPath(join.firstPath),
+                secondPath = remapPath(join.secondPath)
+            )
+        }
+        val result = document.copy(
+            revision = document.revision + 1,
+            pieces = updatedPieces,
+            seamJoins = updatedJoins
+        )
+        val errors = result.validate(toleranceCm)
+        require(errors.isEmpty()) {
+            "سند پس از تقسیم و انتقال ارجاع‌های درز معتبر نماند: ${errors.joinToString(" | ")}"
+        }
+        return result
+    }
+}
+
 /**
  * مسیر درز حل‌شده در یک دستگاه مختصات مونتاژ مشترک.
  * هیچ نقطه‌ای snap یا جابه‌جا نمی‌شود؛ پیوستگی باید در تلرانس ورودی برقرار باشد.
