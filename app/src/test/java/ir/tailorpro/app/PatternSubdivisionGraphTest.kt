@@ -1092,6 +1092,19 @@ class PatternSubdivisionGraphTest {
             PatternNotchBatchRemappingOperations.apply(piece, split, stalePlan)
         }.exceptionOrNull()
         assertTrue("Stale source offsets must fail closed", staleError is IllegalArgumentException)
+
+        val alteredSplit = split.copy(
+            interval = split.interval.copy(
+                segments = listOf(PatternSegment.Line(
+                    PatternPointCm(20.0, 0.0), PatternPointCm(81.0, 0.0)
+                ))
+            )
+        )
+        val alteredGeometryError = runCatching {
+            PatternNotchBatchRemappingOperations.apply(piece, alteredSplit, plan.ownership)
+        }.exceptionOrNull()
+        assertTrue("A plan must not be applied to a different split geometry",
+            alteredGeometryError is IllegalArgumentException)
     }
 
 
