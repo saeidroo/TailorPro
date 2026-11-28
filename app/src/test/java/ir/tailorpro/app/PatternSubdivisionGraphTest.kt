@@ -1075,6 +1075,23 @@ class PatternSubdivisionGraphTest {
         assertEquals(base.notches, updated.notches.filter { it.id in base.notches.map(PatternNotch::id) })
         assertFalse(updated.edges.any { it.id == source.id })
         assertEquals(4, updated.notches.count { it.id.startsWith("apply-") })
+
+        val incompletePlan = plan.ownership.copy(entries = plan.ownership.entries.dropLast(1))
+        val incompleteError = runCatching {
+            PatternNotchBatchRemappingOperations.apply(piece, split, incompletePlan)
+        }.exceptionOrNull()
+        assertTrue("Incomplete ownership must not return a partially remapped piece",
+            incompleteError is IllegalArgumentException)
+        assertEquals(base.notches + customNotches, piece.notches)
+
+        val staleEntry = plan.ownership.entries.first().copy(sourceOffsetCm = 10.5)
+        val stalePlan = plan.ownership.copy(
+            entries = listOf(staleEntry) + plan.ownership.entries.drop(1)
+        )
+        val staleError = runCatching {
+            PatternNotchBatchRemappingOperations.apply(piece, split, stalePlan)
+        }.exceptionOrNull()
+        assertTrue("Stale source offsets must fail closed", staleError is IllegalArgumentException)
     }
 
 
