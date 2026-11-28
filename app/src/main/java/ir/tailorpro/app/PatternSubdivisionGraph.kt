@@ -1931,12 +1931,28 @@ private object PatternSubdivisionCubicChordIntersection {
                 if (root > 0.0 && root < 1.0) critical += root
             }
         } else {
-            val discriminant = qb * qb - 4.0 * qa * qc
+            val qbSquared = qb * qb
+            val fourAqC = 4.0 * qa * qc
+            val discriminant = qbSquared - fourAqC
             if (!discriminant.isFinite()) return true
+            val discriminantScale = kotlin.math.abs(qbSquared) + kotlin.math.abs(fourAqC)
+            if (!discriminantScale.isFinite()) return true
+            val discriminantUncertainty = 32.0 * Math.ulp(discriminantScale)
+            if (discriminant < 0.0 && -discriminant <= discriminantUncertainty) {
+                // علامت ممیز در این مقیاس از دقت Double قابل اتکا نیست.
+                return true
+            }
             if (discriminant >= 0.0) {
                 val sqrtD = kotlin.math.sqrt(discriminant)
-                listOf((-qb - sqrtD) / (2.0 * qa), (-qb + sqrtD) / (2.0 * qa))
-                    .filter { it.isFinite() && it > 0.0 && it < 1.0 }.forEach(critical::add)
+                // فرمول q از حذف فاجعه‌آمیز در یکی از دو ریشه جلوگیری می‌کند.
+                val q = -0.5 * (qb + Math.copySign(sqrtD, qb))
+                val candidateRoots = if (q == 0.0) {
+                    listOf(-qb / (2.0 * qa))
+                } else {
+                    listOf(q / qa, qc / q)
+                }
+                candidateRoots.filter { it.isFinite() && it > 0.0 && it < 1.0 }
+                    .forEach(critical::add)
             }
         }
         val divisions = (listOf(0.0) + critical.sorted() + 1.0)
