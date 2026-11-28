@@ -3527,6 +3527,35 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightFailsClosedForExtremeFiniteCoordinatesAndUnderflowingTolerance() {
+        val huge = PatternSegment.CubicBezier(
+            PatternPointCm(1e308, 1e308),
+            PatternPointCm(1e308, 1e308),
+            PatternPointCm(1e308, 1e308),
+            PatternPointCm(1e308, 1e308)
+        )
+        assertTrue(
+            "Degenerate finite curves at extreme coordinates must remain fail-closed",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(huge, huge, 1e-7)
+        )
+
+        val tinyFirst = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1e-200, 0.0),
+            PatternPointCm(2e-200, 0.0), PatternPointCm(3e-200, 0.0)
+        )
+        val tinySecond = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1e-200), PatternPointCm(1e-200, 1e-200),
+            PatternPointCm(2e-200, 1e-200), PatternPointCm(3e-200, 1e-200)
+        )
+        assertTrue(
+            "Underflowing squared tolerance must not be treated as proof of separation",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                tinyFirst, tinySecond, 1e-200
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightFailsClosedForEndpointsNonFiniteAndBudgetExhaustion() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
