@@ -29,7 +29,9 @@ object PatternDocumentJsonCodec {
                     .put("firstPieceId", pair.firstPieceId)
                     .put("firstEdgeId", pair.firstEdgeId)
                     .put("secondPieceId", pair.secondPieceId)
-                    .put("secondEdgeId", pair.secondEdgeId))
+                    .put("secondEdgeId", pair.secondEdgeId)
+                    .put("firstPath", writeSeamPath(pair.resolvedFirstPath()))
+                    .put("secondPath", writeSeamPath(pair.resolvedSecondPath())))
             } })
             .put("seamJoins", JSONArray().apply { document.seamJoins.forEach { join ->
                 put(JSONObject()
@@ -53,10 +55,15 @@ object PatternDocumentJsonCodec {
         val seamPairsJson = root.optJSONArray("seamPairs") ?: JSONArray()
         val seamPairs = (0 until seamPairsJson.length()).map { index ->
             val item = seamPairsJson.getJSONObject(index)
+            val firstPieceId = item.requiredString("firstPieceId")
+            val firstEdgeId = item.requiredString("firstEdgeId")
+            val secondPieceId = item.requiredString("secondPieceId")
+            val secondEdgeId = item.requiredString("secondEdgeId")
             PatternSeamPair(
-                item.requiredString("id"), item.requiredString("firstPieceId"),
-                item.requiredString("firstEdgeId"), item.requiredString("secondPieceId"),
-                item.requiredString("secondEdgeId")
+                id = item.requiredString("id"), firstPieceId = firstPieceId,
+                firstEdgeId = firstEdgeId, secondPieceId = secondPieceId, secondEdgeId = secondEdgeId,
+                firstPath = item.optJSONObject("firstPath")?.let(::readSeamPath),
+                secondPath = item.optJSONObject("secondPath")?.let(::readSeamPath)
             )
         }
         val seamJoinsJson = root.optJSONArray("seamJoins") ?: JSONArray()
