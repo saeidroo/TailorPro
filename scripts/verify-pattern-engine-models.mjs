@@ -68,3 +68,23 @@ if (cubicMidpoint.some((value, index) => !Number.isFinite(value) || Math.abs(val
 }
 console.log("CUBIC_BEZIER_BERNSTEIN=OK");
 
+const offsetMatch = patternUi.match(/function offs\\(P,d\\)\\{[\\s\\S]*?\\n\\}/);
+if (!offsetMatch) {
+  throw new Error("Could not locate seam allowance offset function");
+}
+const offset = new Function(offsetMatch[0] + "; return offs;")();
+for (const origin of [0, 1e6, 1e9, 1e12, 1e15]) {
+  const square = [
+    [origin, origin],
+    [origin + 10, origin],
+    [origin + 10, origin + 10],
+    [origin, origin + 10],
+  ];
+  const expanded = offset(square, [1, 1, 1, 1]);
+  const displacement = [expanded[0][0] - square[0][0], expanded[0][1] - square[0][1]];
+  if (displacement.some((value, index) => Math.abs(value - [-1, -1][index]) > 1e-6)) {
+    throw new Error("Seam offset orientation changed under translation at origin " + origin + ": " + JSON.stringify(displacement));
+  }
+}
+console.log("SEAM_OFFSET_TRANSLATION_INVARIANCE=OK");
+
