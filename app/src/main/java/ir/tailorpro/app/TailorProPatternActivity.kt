@@ -91,7 +91,6 @@ class TailorProPatternActivity : ComponentActivity() {
         val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         val model = intent.getStringExtra(EXTRA_MODEL)
         val measurements = intent.getStringExtra(EXTRA_MEASUREMENTS)
-        val addon = runCatching { assets.open("tailorpro/addon.js").bufferedReader().use { it.readText() } }.getOrNull()
         val view = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -107,7 +106,6 @@ class TailorProPatternActivity : ComponentActivity() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (pageConfigured) return
                     pageConfigured = true
-                    addon?.let { view.evaluateJavascript(it, null) }
                     if (!model.isNullOrBlank() && !measurements.isNullOrBlank()) {
                         runCatching {
                             org.json.JSONObject()
