@@ -1978,10 +1978,9 @@ private object PatternSubdivisionCubicChordIntersection {
                 roots += (left + right) / 2.0
             }
         }
-        val uniqueRoots = roots.sorted().fold(mutableListOf<Double>()) { acc, root ->
-            if (acc.isEmpty() || kotlin.math.abs(acc.last() - root) > 1e-8) acc += root
-            acc
-        }
+        // ریشه‌های نزدیک را ادغام نکن: ممکن است یکی روی انتهای وتر و دیگری
+        // چند نانوواحد پارامتری داخل قطعه باشد؛ حذف دومی برخورد واقعی را پنهان می‌کند.
+        val candidateRoots = roots.distinct().sorted()
         fun pointAt(t: Double): PatternPointCm {
             val u = 1.0 - t
             return PatternPointCm(
@@ -1991,7 +1990,7 @@ private object PatternSubdivisionCubicChordIntersection {
                     3.0*u*t*t*curve.control2.y + t*t*t*curve.end.y
             )
         }
-        return uniqueRoots.any { root ->
+        return candidateRoots.any { root ->
             val point = pointAt(root)
             if (!point.isFinite()) return@any true
             val projection = ((point.x - chord.start.x) * dx +
