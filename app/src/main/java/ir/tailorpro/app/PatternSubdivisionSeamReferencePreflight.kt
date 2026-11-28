@@ -154,12 +154,14 @@ object PatternSubdivisionSeamReferencePreflightResolver {
         }
 
         document.seamPairs.forEach { pair ->
-            if (pair.firstPieceId == piece.id) {
-                mapReference("seam-pair:${pair.id}:first", pair.firstPieceId, pair.firstEdgeId, false)
-            }
-            if (pair.secondPieceId == piece.id) {
-                mapReference("seam-pair:${pair.id}:second", pair.secondPieceId, pair.secondEdgeId, false)
-            }
+            listOf("first" to pair.resolvedFirstPath(), "second" to pair.resolvedSecondPath())
+                .forEach { (side, path) ->
+                    path.edges.forEachIndexed { index, ref ->
+                        if (ref.pieceId == piece.id) mapReference(
+                            "seam-pair:${pair.id}:$side:$index", ref.pieceId, ref.edgeId, ref.reversed
+                        )
+                    }
+                }
         }
         document.seamJoins.forEach { join ->
             fun inspectPath(side: String, path: PatternSeamPath) {
