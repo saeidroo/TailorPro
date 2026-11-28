@@ -62,8 +62,8 @@ object PatternDocumentJsonCodec {
             PatternSeamPair(
                 id = item.requiredString("id"), firstPieceId = firstPieceId,
                 firstEdgeId = firstEdgeId, secondPieceId = secondPieceId, secondEdgeId = secondEdgeId,
-                firstPath = item.optJSONObject("firstPath")?.let(::readSeamPath),
-                secondPath = item.optJSONObject("secondPath")?.let(::readSeamPath)
+                firstPath = if (item.has("firstPath")) readSeamPath(item.getJSONObject("firstPath")) else null,
+                secondPath = if (item.has("secondPath")) readSeamPath(item.getJSONObject("secondPath")) else null
             )
         }
         val seamJoinsJson = root.optJSONArray("seamJoins") ?: JSONArray()
