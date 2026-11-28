@@ -2537,8 +2537,8 @@ class PatternSubdivisionGraphTest {
         val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
             geometry = PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 10.0),
-                PatternPointCm(10.0 / 3.0, 10.0),
-                PatternPointCm(10.0 / 3.0, 40.0 / 3.0),
+                PatternPointCm(4.0, 20.0 / 3.0),
+                PatternPointCm(8.0 / 3.0, 50.0 / 3.0),
                 PatternPointCm(0.0, 0.0)
             )
         )
