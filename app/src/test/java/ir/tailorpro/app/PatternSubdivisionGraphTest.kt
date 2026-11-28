@@ -2685,6 +2685,63 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun faceSplitRejectsSecondaryIntersectionBetweenWrapAroundAdjacentBeziers() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e1", 0.2),
+            PatternSubdivisionBoundaryAnchor("e2", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "wrap-secondary-contact"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "wrap-secondary-contact-cut"
+        )
+
+        // e0 و e3 در مبدأ رأس طبیعی مشترک دارند، اما هر دو در t=0.5
+        // دقیقاً از نقطهٔ (5,5) عبور می‌کنند؛ این تقاطع دوم باید رد شود.
+        val e0 = split.updatedGraph.edges.first { it.id == "e0" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 0.0),
+                PatternPointCm(0.0, 20.0 / 3.0),
+                PatternPointCm(10.0, 20.0 / 3.0),
+                PatternPointCm(10.0, 0.0)
+            )
+        )
+        val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(20.0 / 3.0, 10.0),
+                PatternPointCm(20.0 / 3.0, 0.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        )
+        val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            when (it.id) {
+                "e0" -> e0
+                "e3" -> e3
+                else -> it
+            }
+        })
+
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "wrap-secondary-moving", "wrap-secondary-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue("تقاطع دوم در جفت wrap-around باید رد شود.", error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("مجاور"))
+        assertEquals(
+            PatternSubdivisionGraphValidator.validate(split.updatedGraph).isValid,
+            true
+        )
+    }
+
+    @Test
     fun faceSplitRejectsSecondaryContactBetweenAdjacentBezierAndLineBoundaries() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
