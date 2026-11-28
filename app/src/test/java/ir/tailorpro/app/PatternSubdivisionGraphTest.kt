@@ -3315,6 +3315,31 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun adjacentBezierPreflightRejectsSecondaryTangencyWithDifferentCurvature() {
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.0),
+            PatternPointCm(2.0, 0.0),
+            PatternPointCm(3.0, 0.0)
+        )
+        // x(t)=3t و y(t)=t(t-0.5)^2؛
+        // علاوه بر رأس مشترک t=0، در t=0.5 تماس مماسی با انحنای متفاوت دارد.
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 1.0 / 12.0),
+            PatternPointCm(2.0, -1.0 / 6.0),
+            PatternPointCm(3.0, 0.25)
+        )
+        assertTrue(
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContactAtSharedEndpoint(
+                first, second, 1e-5,
+                firstSharedAtStart = true,
+                secondSharedAtStart = true
+            )
+        )
+    }
+
+    @Test
     fun adjacentBezierPreflightRejectsSecondaryIntersectionAwayFromSharedEndpoint() {
         val first = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(2.0, 0.0),
