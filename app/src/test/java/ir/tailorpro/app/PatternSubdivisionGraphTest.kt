@@ -3707,4 +3707,30 @@ class PatternSubdivisionGraphTest {
         )
     }
 
+    @Test
+    fun cubicChordIntersectionIsInvariantWhenCurveDirectionIsReversed() {
+        val chord = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)
+        )
+        val curve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, -2.0),
+            PatternPointCm(3.0, 3.0),
+            PatternPointCm(7.0, -3.0),
+            PatternPointCm(10.0, 2.0)
+        )
+        val reversed = PatternSegment.CubicBezier(
+            curve.end, curve.control2, curve.control1, curve.start
+        )
+        val forwardResult =
+            PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                chord, curve, 1e-7
+            )
+        val reverseResult =
+            PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                chord, reversed, 1e-7
+            )
+        assertEquals(forwardResult, reverseResult)
+        assertTrue(forwardResult)
+    }
+
 }
