@@ -105,6 +105,26 @@ object PatternDocumentJsonCodec {
         }
     }
 
+    /**
+     * اعتبارسنجی سخت‌گیرانه برای قفل‌کردن سند نهایی.
+     * ذخیرهٔ draft می‌تواند منبع legacy را بدون اتلاف نگه دارد، اما تبدیل legacy
+     * تا زمان رفع تمام هشدارهای معنایی/هندسی، مجوز FINAL شدن نمی‌دهد.
+     */
+    fun validateForFinalization(sourceJson: String, recordId: String, garmentId: String, revision: Int) {
+        validateForRecord(sourceJson, recordId, garmentId, revision)
+        when (JSONObject(sourceJson).optString("format")) {
+            FORMAT -> Unit
+            "tailorpro/1" -> {
+                val imported = PatternEngineJsonAdapter.fromJson(sourceJson, recordId, garmentId, revision)
+                require(imported.warnings.isEmpty()) {
+                    "الگوی legacy دارای هشدارهای حل‌نشده است و تا زمان تبدیل و بازبینی هندسه نهایی نمی‌شود: " +
+                        imported.warnings.joinToString("؛ ")
+                }
+            }
+            else -> throw IllegalArgumentException("Unsupported stored pattern format")
+        }
+    }
+
     private fun writePiece(piece: PatternPieceGeometry) = JSONObject()
         .put("id", piece.id)
         .put("title", piece.title)
