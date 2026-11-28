@@ -2559,6 +2559,55 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun faceSplitAcceptsNaturalAdjacentBezierBoundaryEndpoints() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "natural-adjacent-bezier"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "natural-adjacent-bezier-cut"
+        )
+
+        // دو ضلع مجاور چرخه را به Bézierهای خطی دقیق تبدیل می‌کنیم؛
+        // رأس مشترک باید مجاز بماند و کل Face split باید از preflight عبور کند.
+        val e2 = split.updatedGraph.edges.first { it.id == "e2" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(20.0 / 3.0, 10.0),
+                PatternPointCm(10.0 / 3.0, 10.0),
+                PatternPointCm(0.0, 10.0)
+            )
+        )
+        val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(0.0, 20.0 / 3.0),
+                PatternPointCm(0.0, 10.0 / 3.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        )
+        val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            when (it.id) {
+                "e2" -> e2
+                "e3" -> e3
+                else -> it
+            }
+        })
+        val result = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            graph, candidate, "natural-adjacent-moving", "natural-adjacent-fixed"
+        )
+        assertTrue(result.updatedGraph.faces.size >= 2)
+    }
+
+    @Test
     fun faceSplitRejectsSecondaryContactBetweenAdjacentBezierAndLineBoundaries() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
