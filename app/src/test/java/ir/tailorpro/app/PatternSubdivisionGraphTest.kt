@@ -3527,6 +3527,51 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun cubicChordIntersectionFailsClosedForExtremeAndUnderflowingArithmetic() {
+        val overflowChord = PatternSegment.Line(
+            PatternPointCm(-1e308, 0.0),
+            PatternPointCm(1e308, 0.0)
+        )
+        val ordinaryCurve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1.0), PatternPointCm(1.0, 1.0),
+            PatternPointCm(2.0, -1.0), PatternPointCm(3.0, -1.0)
+        )
+        assertTrue(
+            "An overflowing chord vector must not be classified as clear",
+            PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                overflowChord, ordinaryCurve, 1e-7
+            )
+        )
+
+        val tinyChord = PatternSegment.Line(
+            PatternPointCm(0.0, 0.0), PatternPointCm(1e-200, 0.0)
+        )
+        val tinyCurve = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 1e-200), PatternPointCm(3e-201, 1e-200),
+            PatternPointCm(7e-201, -1e-200), PatternPointCm(1e-200, -1e-200)
+        )
+        assertTrue(
+            "Underflow in squared chord length must fail closed",
+            PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                tinyChord, tinyCurve, 1e-210
+            )
+        )
+
+        val invalidCurve = ordinaryCurve.copy(
+            control1 = PatternPointCm(Double.NaN, 0.0)
+        )
+        val normalChord = PatternSegment.Line(
+            PatternPointCm(-10.0, 0.0), PatternPointCm(10.0, 0.0)
+        )
+        assertTrue(
+            "Non-finite curve controls must fail closed",
+            PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                normalChord, invalidCurve, 1e-7
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightFailsClosedForExtremeFiniteCoordinatesAndUnderflowingTolerance() {
         val huge = PatternSegment.CubicBezier(
             PatternPointCm(1e308, 1e308),
