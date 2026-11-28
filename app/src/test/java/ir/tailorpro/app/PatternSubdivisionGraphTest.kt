@@ -1062,6 +1062,8 @@ class PatternSubdivisionGraphTest {
         assertTrue(updated.seamPairs[1].resolvedFirstPath().edges.all { it.reversed })
         assertTrue(updated.validate().isEmpty())
         assertEquals(drafted.revision, document.revision)
+        assertEquals(source, document.pieces.single { it.id == back.id }.edges.first())
+        assertEquals(null, document.seamPairs.first().firstPath)
     }
 
     @Test
@@ -1168,7 +1170,7 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
-    fun documentEdgeSplitRejectsSingleEdgeSeamPairWithoutMutatingInput() {
+    fun documentEdgeSplitRemapsLegacySeamPairWithoutMutatingInput() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val back = drafted.pieces.single { it.id == "back" }
         val front = drafted.pieces.single { it.id == "front" }
@@ -1178,21 +1180,17 @@ class PatternSubdivisionGraphTest {
         val split = PatternEdgeIntervalOperations.splitBetween(
             source, first, second, "pair-before", "pair-middle", "pair-after"
         )
-        val document = drafted.copy(
-            seamPairs = listOf(
-                PatternSeamPair("single-edge-pair", back.id, source.id, front.id, front.edges.first().id)
-            )
-        )
-        val ownership = PatternNotchBatchOwnershipResolver.resolve(
-            back, source.id, first, second, split
-        )
-        val error = runCatching {
-            PatternDocumentEdgeSplitOperations.apply(document, back.id, split, ownership)
-        }.exceptionOrNull()
-        assertTrue(error is IllegalArgumentException)
+        val document = drafted.copy(seamPairs = listOf(
+            PatternSeamPair("legacy-pair", back.id, source.id, front.id, front.edges.first().id)
+        ))
+        val ownership = PatternNotchBatchOwnershipResolver.resolve(back, source.id, first, second, split)
+        val updated = PatternDocumentEdgeSplitOperations.apply(document, back.id, split, ownership)
+        assertEquals(listOf("pair-before", "pair-middle", "pair-after"),
+            updated.seamPairs.single().resolvedFirstPath().edges.map { it.edgeId })
         assertEquals(source, document.pieces.single { it.id == back.id }.edges.first())
         assertEquals(source.id, document.seamPairs.single().firstEdgeId)
-        assertEquals(drafted.revision, document.revision)
+        assertEquals(null, document.seamPairs.single().firstPath)
+        assertTrue(updated.validate().isEmpty())
     }
 
     @Test
