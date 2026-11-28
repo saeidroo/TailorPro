@@ -196,3 +196,15 @@
 - تست تکمیلی `documentEdgeSplitExpandsForwardSeamJoinAndPreservesUnrelatedPieceMetadata` ترتیب forward سه edge را کنترل می‌کند، پیوستگی endpointهای خروجی را بررسی می‌کند و ثابت می‌کند قطعهٔ دیگر و metadataهای دست‌نخوردهٔ قطعهٔ هدف (پنس‌ها، خطوط داخلی، مسیرهای داخلی و Grainline) حفظ می‌شوند.
 - هر دو جهت forward/reversed اکنون تست تعریف‌شده دارند؛ این تست‌ها هنوز روی Gradle اجرا نشده‌اند.
 - پیش‌بررسی موجود `PatternSubdivisionSeamReferencePreflightResolver` همچنان یک مرحلهٔ مستقل برای اثبات پوشش پارامتریک SourceRefهای گراف است؛ عملیات سندی جدید هنوز graph را بازنویسی نمی‌کند و نباید با اتصال کامل Face-split/SourceRef اشتباه گرفته شود.
+
+
+### ارتقای سازگاری SeamPair چندلبه‌ای (۲۸ نوامبر ۲۰۲۶)
+
+- مدل PatternSeamPair اکنون مسیرهای اختیاری و جهت‌دار firstPath و secondPath دارد؛ firstEdgeId و secondEdgeId به‌عنوان alias اولین edge پیمایش‌شده حفظ شده‌اند.
+- JSON نسخهٔ ۲ قدیمی بدون مسیرهای جدید همچنان خوانده می‌شود؛ writer مسیرهای resolved را ذخیره می‌کند تا round-trip جدید ترتیب و جهت را حفظ کند.
+- اعتبارسنجی مسیرها خالی نبودن، وجود edge، یکتایی edge، تعلق به قطعهٔ همان سمت، پیوستگی هندسی با رعایت reversed و هماهنگی alias قدیمی را بررسی می‌کند.
+- تقسیم edge در سطح سند SeamPair را به سه edge forward یا reversed گسترش می‌دهد؛ دیگر به‌دلیل ارجاع تک‌لبه‌ای عملیات رد نمی‌شود.
+- پیش‌بررسی SourceRef در subdivision تمام edgeهای مسیر SeamPair را با جهت صریح پردازش می‌کند.
+- تست‌های legacy/path JSON round-trip، remapping forward/reversed و مسیرهای missing/duplicate/disconnected اضافه شدند.
+- شمار تست‌های تعریف‌شده در PatternSubdivisionGraphTest.kt: 133. اجرای Gradle هنوز انجام نشده است.
+- محاسبهٔ اختلاف طول دو سمت SeamPair و ease خودکار همچنان خارج از این تغییر است.
