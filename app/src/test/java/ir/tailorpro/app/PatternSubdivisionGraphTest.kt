@@ -2508,6 +2508,57 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun faceSplitRejectsSecondaryContactBetweenAdjacentBezierBoundaries() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "adjacent-bezier-contact"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "adjacent-bezier-contact-cut"
+        )
+        // e2 و e3 در رأس (0,10) مجاورند؛ e3 علاوه بر رأس مشترک،
+        // در t=0.5 دوباره با e2 مماس می‌شود.
+        val e2 = split.updatedGraph.edges.first { it.id == "e2" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(20.0 / 3.0, 10.0),
+                PatternPointCm(10.0 / 3.0, 10.0),
+                PatternPointCm(0.0, 10.0)
+            )
+        )
+        val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(10.0 / 3.0, 10.0),
+                PatternPointCm(10.0 / 3.0, 40.0 / 3.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        )
+        val graph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            when (it.id) {
+                "e2" -> e2
+                "e3" -> e3
+                else -> it
+            }
+        })
+        val error = runCatching {
+            PatternSubdivisionFaceSplitPlanResolver.resolve(
+                graph, candidate, "adjacent-moving", "adjacent-fixed"
+            )
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("مجاور"))
+    }
+
+    @Test
     fun faceSplitPreservesBezierBoundaryGeometryAndArea() {
         val original = squareGraph()
         val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
