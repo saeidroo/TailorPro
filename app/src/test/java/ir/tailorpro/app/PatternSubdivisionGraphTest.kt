@@ -1056,6 +1056,52 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun documentEdgeSplitExpandsForwardSeamJoinAndPreservesUnrelatedPieceMetadata() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val source = back.edges.first()
+        val first = PatternEdgeAnchor(source.id, 0, 0.15)
+        val second = PatternEdgeAnchor(source.id, 0, 0.75)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "forward-before", "forward-middle", "forward-after"
+        )
+        val document = drafted.copy(
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "forward-join",
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(back.id, source.id))),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(front.id, front.edges.first().id)))
+                )
+            )
+        )
+        val ownership = PatternNotchBatchOwnershipResolver.resolve(
+            back, source.id, first, second, split
+        )
+        val updated = PatternDocumentEdgeSplitOperations.apply(document, back.id, split, ownership)
+        val refs = updated.seamJoins.single().firstPath.edges
+        assertEquals(
+            listOf(
+                PatternSeamEdgeRef(back.id, "forward-before"),
+                PatternSeamEdgeRef(back.id, "forward-middle"),
+                PatternSeamEdgeRef(back.id, "forward-after")
+            ),
+            refs
+        )
+        assertEquals(front, updated.pieces.single { it.id == front.id })
+        assertEquals(back.darts, updated.pieces.single { it.id == back.id }.darts)
+        assertEquals(back.internalLines, updated.pieces.single { it.id == back.id }.internalLines)
+        assertEquals(back.internalPaths, updated.pieces.single { it.id == back.id }.internalPaths)
+        assertEquals(back.grainline, updated.pieces.single { it.id == back.id }.grainline)
+        val changed = updated.pieces.single { it.id == back.id }
+        val ordered = refs.map { ref -> changed.edges.single { it.id == ref.edgeId } }
+        assertTrue(ordered.zipWithNext().all { (a, b) ->
+            a.segments.last().end.distanceTo(b.segments.first().start) <= 1e-6
+        })
+        assertTrue(updated.validate().isEmpty())
+    }
+
+    @Test
     fun documentEdgeSplitRejectsSingleEdgeSeamPairWithoutMutatingInput() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val back = drafted.pieces.single { it.id == "back" }
