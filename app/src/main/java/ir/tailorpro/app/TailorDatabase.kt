@@ -1103,7 +1103,7 @@ class TailorDatabase(context: Context) : SQLiteOpenHelper(
         val db = writableDatabase
         val current = getPatternRecord(db, id) ?: throw IllegalArgumentException("پیش‌نویس الگو پیدا نشد.")
         require(current.status == PatternDocumentStatus.DRAFT) { "این الگو قبلاً نهایی شده است." }
-        PatternDocumentJsonCodec.validateForRecord(current.sourceJson, id, current.garmentId, current.revision)
+        PatternDocumentJsonCodec.validateForFinalization(current.sourceJson, id, current.garmentId, current.revision)
         val now = System.currentTimeMillis()
         val changed = db.update("pattern_documents", ContentValues().apply {
             put("status", PatternDocumentStatus.FINAL.name); put("updated_at", now); put("finalized_at", now)
