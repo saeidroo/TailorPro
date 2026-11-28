@@ -208,3 +208,7 @@
 - تست‌های legacy/path JSON round-trip، remapping forward/reversed و مسیرهای missing/duplicate/disconnected اضافه شدند.
 - شمار تست‌های تعریف‌شده در PatternSubdivisionGraphTest.kt: 133. اجرای Gradle هنوز انجام نشده است.
 - محاسبهٔ اختلاف طول دو سمت SeamPair و ease خودکار همچنان خارج از این تغییر است.
+
+
+- ممیزی تکمیلی metadata ownership: inventory برای SeamPair چندلبه‌ای اکنون هر edge مسیر را جداگانه ثبت می‌کند تا پس از split امکان تعیین مالکیت هر fragment از بین نرود؛ قالب شناسهٔ legacy برای مسیر تک‌لبه‌ای حفظ شده است.
+- تست پوشش inventory چندلبه‌ای اضافه شد؛ شمار تست‌های تعریف‌شده اکنون 134 است.
