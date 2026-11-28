@@ -47,7 +47,7 @@ const activitySource = readFileSync("app/src/main/java/ir/tailorpro/app/TailorPr
 if (!patternUi.includes('<script src="addon.js"></script>')) {
   throw new Error("Pattern HTML must load addon.js exactly through its declared script entry point");
 }
-if (/assets\\.open\\("tailorpro\\/addon\\.js"\\)|evaluateJavascript\\(it,\\s*null\\)/.test(activitySource)) {
+if (/assets\.open\("tailorpro\/addon\.js"\)|evaluateJavascript\(it,\s*null\)/.test(activitySource)) {
   throw new Error("Android host must not inject addon.js after the HTML page has loaded");
 }
 console.log("PATTERN_ADDON_SINGLE_LOAD=OK");
