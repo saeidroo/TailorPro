@@ -1019,6 +1019,71 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun documentEdgeSplitExpandsReversedSeamJoinReferencesInTraversalOrder() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val source = back.edges.first()
+        val first = PatternEdgeAnchor(source.id, 0, 0.2)
+        val second = PatternEdgeAnchor(source.id, 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "seam-before", "seam-middle", "seam-after"
+        )
+        val front = drafted.pieces.single { it.id == "front" }
+        val document = drafted.copy(
+            seamJoins = listOf(
+                PatternSeamJoin(
+                    "split-seam-join",
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(back.id, source.id, reversed = true))),
+                    PatternSeamPath(listOf(PatternSeamEdgeRef(front.id, front.edges.first().id)))
+                )
+            )
+        )
+        val ownership = PatternNotchBatchOwnershipResolver.resolve(
+            back, source.id, first, second, split
+        )
+        val updated = PatternDocumentEdgeSplitOperations.apply(document, back.id, split, ownership)
+        assertEquals(
+            listOf(
+                PatternSeamEdgeRef(back.id, "seam-after", reversed = true),
+                PatternSeamEdgeRef(back.id, "seam-middle", reversed = true),
+                PatternSeamEdgeRef(back.id, "seam-before", reversed = true)
+            ),
+            updated.seamJoins.single().firstPath.edges
+        )
+        assertEquals(document.revision + 1, updated.revision)
+        assertTrue(updated.validate().isEmpty())
+        assertFalse(updated.pieces.single { it.id == back.id }.edges.any { it.id == source.id })
+    }
+
+    @Test
+    fun documentEdgeSplitRejectsSingleEdgeSeamPairWithoutMutatingInput() {
+        val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        val back = drafted.pieces.single { it.id == "back" }
+        val front = drafted.pieces.single { it.id == "front" }
+        val source = back.edges.first()
+        val first = PatternEdgeAnchor(source.id, 0, 0.2)
+        val second = PatternEdgeAnchor(source.id, 0, 0.8)
+        val split = PatternEdgeIntervalOperations.splitBetween(
+            source, first, second, "pair-before", "pair-middle", "pair-after"
+        )
+        val document = drafted.copy(
+            seamPairs = listOf(
+                PatternSeamPair("single-edge-pair", back.id, source.id, front.id, front.edges.first().id)
+            )
+        )
+        val ownership = PatternNotchBatchOwnershipResolver.resolve(
+            back, source.id, first, second, split
+        )
+        val error = runCatching {
+            PatternDocumentEdgeSplitOperations.apply(document, back.id, split, ownership)
+        }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertEquals(source, document.pieces.single { it.id == back.id }.edges.first())
+        assertEquals(source.id, document.seamPairs.single().firstEdgeId)
+        assertEquals(drafted.revision, document.revision)
+    }
+
+    @Test
     fun applyingNotchBatchOwnershipRebuildsPieceAndPreservesPhysicalOffsets() {
         val drafted = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
         val base = drafted.pieces.single { it.id == "back" }
