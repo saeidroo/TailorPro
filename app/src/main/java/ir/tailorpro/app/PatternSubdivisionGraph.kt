@@ -2102,7 +2102,7 @@ object PatternSubdivisionCubicBezierPairPreflight {
     /**
      * بررسی دو منحنی مجاور با یک رأس مشترک شناخته‌شده.
      * فقط جفت زیرقطعه‌هایی که هر دو هنوز رأس مشترک را دربر دارند و تمام
-     * نقاط کنترلشان در شعاع دو برابر tolerance آن رأس‌اند مستثنا می‌شوند.
+     * نقاط کنترلشان در شعاع یک tolerance آن رأس‌اند مستثنا می‌شوند.
      * بیرون این ناحیه جدایی بیش از tolerance باید اثبات شود؛ ابهام fail-closed است.
      */
     fun hasForbiddenContactAtSharedEndpoint(
@@ -2145,7 +2145,7 @@ object PatternSubdivisionCubicBezierPairPreflight {
             if (!lowerBoundSquared.isFinite()) return true
             if (lowerBoundSquared > toleranceSquared) continue
 
-            // حاشیهٔ ۲× تلورانس، نوار مرزی بین قطعات مجاور نزدیک رأس را پوشش می‌دهد؛
+            // ناحیهٔ یک تلورانس فقط تماس محلی رأس مشترک را مستثنا می‌کند؛
             // جدایی بیرون این ناحیه همچنان باید بیش از tolerance اثبات شود.
             fun confinedToSharedNeighborhood(curve: PatternSegment.CubicBezier): Boolean =
                 listOf(curve.start, curve.control1, curve.control2, curve.end)
