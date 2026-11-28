@@ -685,8 +685,18 @@ object PatternSubdivisionMetadataOwnershipPreflight {
         piece.internalLines.forEach { ids += "internal-line:${it.id}" }
         piece.internalPaths.forEach { ids += "internal-path:${it.id}" }
         document.seamPairs.forEach { pair ->
-            if (pair.firstPieceId == piece.id) ids += "seam-pair:${pair.id}:first"
-            if (pair.secondPieceId == piece.id) ids += "seam-pair:${pair.id}:second"
+            fun addPairSide(side: String, path: PatternSeamPath) {
+                val refs = path.edges.filter { it.pieceId == piece.id }
+                if (refs.size == 1) {
+                    ids += "seam-pair:${pair.id}:$side"
+                } else {
+                    refs.forEachIndexed { index, ref ->
+                        ids += "seam-pair:${pair.id}:$side:$index:${ref.edgeId}"
+                    }
+                }
+            }
+            addPairSide("first", pair.resolvedFirstPath())
+            addPairSide("second", pair.resolvedSecondPath())
         }
         document.seamJoins.forEach { join ->
             join.firstPath.edges.forEachIndexed { index, ref ->
