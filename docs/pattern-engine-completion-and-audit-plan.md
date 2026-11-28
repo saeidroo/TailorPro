@@ -186,11 +186,11 @@
 
 - `PatternDocumentEdgeSplitOperations.apply` عملیات immutable سطح سند را اضافه می‌کند: پس از اعتبارسنجی سند، تقسیم edge و اعمال Notch remapping را روی قطعه انجام می‌دهد، ارجاع‌های SeamJoin را بازنویسی می‌کند، revision را یک واحد افزایش می‌دهد و سند خروجی را دوباره validate می‌کند.
 - ارجاع forward به edge منبع به ترتیب `before → interval → after` گسترش می‌یابد. ارجاع reversed به ترتیب معکوس `after → interval → before` با `reversed=true` برای هر سه قطعه تبدیل می‌شود.
-- `PatternSeamPair` فعلی در هر سمت فقط یک edge ID دارد و ظرفیت نمایش یک edge split شده به سه edge را ندارد. بنابراین اگر هر سمت SeamPair به edge منبع اشاره کند، عملیات صریحاً fail-closed می‌کند؛ حذف یا کوتاه‌کردن خاموش ارجاع مجاز نیست.
+- محدودیت تک‌لبه‌ای SeamPair در commitهای بعدی با مسیر چندلبه‌ای سازگار با JSON قدیمی رفع شد؛ جزئیات در بخش «ارتقای سازگاری SeamPair چندلبه‌ای» ثبت شده است.
 - تست `documentEdgeSplitExpandsReversedSeamJoinReferencesInTraversalOrder` ترتیب reversed، افزایش revision، اعتبار سند خروجی و حذف edge منبع را بررسی می‌کند.
 - تست `documentEdgeSplitRejectsSingleEdgeSeamPairWithoutMutatingInput` محدودیت مدل SeamPair و عدم mutation سند ورودی را بررسی می‌کند.
 - شمار تست‌های تعریف‌شده در فایل به ۱۲۹ رسیده است. تست‌ها صرفاً در کد ثبت و از نظر متنی بررسی شده‌اند؛ اجرای Gradle در این محیط انجام نشده است.
-- کار باقیمانده: مدل SeamPair باید به representation چند edgeای یا path-based ارتقا یابد تا split کردن edgeهای دوطرف اتصال بدون رد عملیات ممکن شود. سپس باید SourceRefs/Guide/Grainline و metadataهای دیگر در همان تراکنش سندی به‌روزرسانی شوند.
+- کار باقیمانده: SourceRefs/Guide/Grainline و metadataهای گرافی هنوز در همان تراکنش سندی Face-split بازنویسی نمی‌شوند.
 
 
 - تست تکمیلی `documentEdgeSplitExpandsForwardSeamJoinAndPreservesUnrelatedPieceMetadata` ترتیب forward سه edge را کنترل می‌کند، پیوستگی endpointهای خروجی را بررسی می‌کند و ثابت می‌کند قطعهٔ دیگر و metadataهای دست‌نخوردهٔ قطعهٔ هدف (پنس‌ها، خطوط داخلی، مسیرهای داخلی و Grainline) حفظ می‌شوند.
