@@ -2425,6 +2425,113 @@ class PatternSubdivisionGraphTest {
 
 
     @Test
+    fun faceSplitIsInvariantWhenEveryStoredBoundaryEdgeDirectionIsReversed() {
+        val original = squareGraph()
+        val interval = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
+            original, "fabric",
+            PatternSubdivisionBoundaryAnchor("e0", 0.2),
+            PatternSubdivisionBoundaryAnchor("e1", 0.5)
+        )
+        val split = PatternSubdivisionBoundaryIntervalSplitPlanResolver.resolve(
+            original, interval, "direction-invariant-face-split"
+        )
+        val path = PatternSubdivisionBoundaryCutPathPlanResolver.resolve(
+            split.updatedGraph, interval, split
+        )
+        val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
+            split.updatedGraph, path, "direction-invariant-cut"
+        )
+        val e2 = split.updatedGraph.edges.first { it.id == "e2" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(10.0, 10.0),
+                PatternPointCm(20.0 / 3.0, 10.0),
+                PatternPointCm(10.0 / 3.0, 10.0),
+                PatternPointCm(0.0, 10.0)
+            )
+        )
+        val e3 = split.updatedGraph.edges.first { it.id == "e3" }.copy(
+            geometry = PatternSegment.CubicBezier(
+                PatternPointCm(0.0, 10.0),
+                PatternPointCm(0.0, 20.0 / 3.0),
+                PatternPointCm(0.0, 10.0 / 3.0),
+                PatternPointCm(0.0, 0.0)
+            )
+        )
+        val curvedGraph = split.updatedGraph.copy(edges = split.updatedGraph.edges.map {
+            when (it.id) {
+                "e2" -> e2
+                "e3" -> e3
+                else -> it
+            }
+        })
+        val curvedCandidate = candidate.copy(
+            boundaryPath = candidate.boundaryPath.copy(
+                directedSegments = candidate.boundaryPath.boundaryUses.map { use ->
+                    val edge = curvedGraph.edges.single { it.id == use.edgeId }
+                    if (use.forward) edge.geometry else PatternSegmentOperations.reversed(edge.geometry)
+                }
+            )
+        )
+        val baseline = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            curvedGraph, curvedCandidate, "direction-moving", "direction-fixed"
+        )
+
+        fun reverseSegment(segment: PatternSegment): PatternSegment =
+            PatternSegmentOperations.reversed(segment)
+        fun reverseSource(source: PatternSubdivisionSourceRef) = source.copy(
+            startT = source.endT,
+            endT = source.startT
+        )
+        val reversedGraph = curvedGraph.copy(
+            edges = curvedGraph.edges.map { edge ->
+                edge.copy(
+                    startVertexId = edge.endVertexId,
+                    endVertexId = edge.startVertexId,
+                    geometry = reverseSegment(edge.geometry),
+                    source = reverseSource(edge.source),
+                    leftFaceId = edge.rightFaceId,
+                    rightFaceId = edge.leftFaceId
+                )
+            },
+            faces = curvedGraph.faces.map { face ->
+                face.copy(
+                    boundary = face.boundary.map { it.copy(forward = !it.forward) },
+                    additionalBoundaries = face.additionalBoundaries.map { cycle ->
+                        cycle.map { it.copy(forward = !it.forward) }
+                    }
+                )
+            }
+        )
+        val reversedPath = curvedCandidate.boundaryPath.copy(
+            boundaryUses = curvedCandidate.boundaryPath.boundaryUses.map {
+                it.copy(forward = !it.forward)
+            },
+            sourceRefs = curvedCandidate.boundaryPath.sourceRefs.map(::reverseSource)
+        )
+        val reversedCandidate = curvedCandidate.copy(boundaryPath = reversedPath)
+
+        assertTrue(PatternSubdivisionGraphValidator.validate(reversedGraph).isValid)
+        val reversedResult = PatternSubdivisionFaceSplitPlanResolver.resolve(
+            reversedGraph, reversedCandidate, "direction-moving", "direction-fixed"
+        )
+
+        assertEquals(baseline.sourceFaceAreaCm2, reversedResult.sourceFaceAreaCm2, 1e-7)
+        assertEquals(baseline.firstFaceAreaCm2, reversedResult.firstFaceAreaCm2, 1e-7)
+        assertEquals(baseline.secondFaceAreaCm2, reversedResult.secondFaceAreaCm2, 1e-7)
+        assertEquals(baseline.cutEdgeId, reversedResult.cutEdgeId)
+        assertEquals(2, reversedResult.updatedGraph.faces.size)
+        assertTrue(PatternSubdivisionGraphValidator.validate(baseline.updatedGraph).isValid)
+        assertTrue(PatternSubdivisionGraphValidator.validate(reversedResult.updatedGraph).isValid)
+
+        val baselineCut = baseline.updatedGraph.edges.single { it.id == baseline.cutEdgeId }
+        val reversedCut = reversedResult.updatedGraph.edges.single { it.id == reversedResult.cutEdgeId }
+        assertEquals(baselineCut.startVertexId, reversedCut.startVertexId)
+        assertEquals(baselineCut.endVertexId, reversedCut.endVertexId)
+        assertEquals(baselineCut.leftFaceId, reversedCut.leftFaceId)
+        assertEquals(baselineCut.rightFaceId, reversedCut.rightFaceId)
+    }
+
+    @Test
     fun cubicChordIntersectionIgnoresCrossingBeyondLongChordEndpointTolerance() {
         val chord = PatternSegment.Line(
             PatternPointCm(0.0, 0.0), PatternPointCm(1000.0, 0.0)
