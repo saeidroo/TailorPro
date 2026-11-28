@@ -3733,4 +3733,35 @@ class PatternSubdivisionGraphTest {
         assertTrue(forwardResult)
     }
 
+    @Test
+    fun signedAreaIsStableUnderLargeCoordinateTranslation() {
+        val base = listOf(
+            PatternSegment.Line(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)),
+            PatternSegment.Line(PatternPointCm(10.0, 0.0), PatternPointCm(10.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(10.0, 10.0), PatternPointCm(0.0, 10.0)),
+            PatternSegment.Line(PatternPointCm(0.0, 10.0), PatternPointCm(0.0, 0.0))
+        )
+        assertEquals(100.0, PatternSubdivisionGeometryMetrics.signedArea(base), 1e-10)
+
+        for (origin in listOf(1e6, 1e9, 1e12, 1e15)) {
+            val translated = base.map { segment ->
+                fun shift(point: PatternPointCm) =
+                    PatternPointCm(point.x + origin, point.y + origin)
+                when (segment) {
+                    is PatternSegment.Line -> PatternSegment.Line(shift(segment.start), shift(segment.end))
+                    is PatternSegment.CubicBezier -> PatternSegment.CubicBezier(
+                        shift(segment.start), shift(segment.control1),
+                        shift(segment.control2), shift(segment.end)
+                    )
+                }
+            }
+            assertEquals(
+                "Translated square area must remain invariant at origin=$origin",
+                100.0,
+                PatternSubdivisionGeometryMetrics.signedArea(translated),
+                1e-8
+            )
+        }
+    }
+
 }
