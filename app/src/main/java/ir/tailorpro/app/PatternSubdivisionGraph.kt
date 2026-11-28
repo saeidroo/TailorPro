@@ -1907,7 +1907,9 @@ private object PatternSubdivisionCubicChordIntersection {
             kotlin.math.abs(rawA), kotlin.math.abs(rawB),
             kotlin.math.abs(rawC), kotlin.math.abs(rawD)
         )
-        if (!coefficientScale.isFinite() || !valueTolerance.isFinite()) return true
+        if (!coefficientScale.isFinite() || !valueTolerance.isFinite() || valueTolerance == 0.0) {
+            return true
+        }
         if (coefficientScale <= valueTolerance) {
             // کل منحنی در محدودهٔ تلورانس خط برش است؛ وضعیت هم‌پوشانی ناامن است.
             return true
