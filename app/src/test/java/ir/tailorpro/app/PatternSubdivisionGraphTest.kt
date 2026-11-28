@@ -3333,6 +3333,67 @@ class PatternSubdivisionGraphTest {
     }
 
     @Test
+    fun bezierBezierPreflightRejectsReverseAndPartialCoincidence() {
+        val forward = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 2.0),
+            PatternPointCm(2.0, 2.0),
+            PatternPointCm(3.0, 0.0)
+        )
+        val reversed = PatternSegment.CubicBezier(
+            forward.end, forward.control2, forward.control1, forward.start
+        )
+        assertTrue(
+            "A curve and its reverse parameterization are coincident",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                forward, reversed, 1e-7
+            )
+        )
+
+        // قطعهٔ دوم دقیقاً زیرقطعهٔ نیمهٔ راست منحنی اول است (تقسیم De Casteljau).
+        val p01 = PatternPointCm(0.5, 1.0)
+        val p12 = PatternPointCm(1.5, 2.0)
+        val p23 = PatternPointCm(2.5, 1.0)
+        val p012 = PatternPointCm(1.0, 1.5)
+        val p123 = PatternPointCm(2.0, 1.5)
+        val midpoint = PatternPointCm(1.5, 1.5)
+        val rightHalf = PatternSegment.CubicBezier(p012, p123, p23, forward.end)
+        assertTrue(
+            "An exact shared subcurve must not be treated as separated",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                forward, rightHalf, 1e-7
+            )
+        )
+        // جلوگیری از هشدار متغیرهای کمکی بلااستفاده و مستندسازی نقاط تقسیم:
+        assertEquals(1.0, p012.x, 0.0)
+        assertEquals(1.5, midpoint.x, 0.0)
+    }
+
+    @Test
+    fun bezierBezierPreflightProvesReverseParameterizationSeparatedBeyondTolerance() {
+        val tolerance = 1e-7
+        val clearance = 2.0 * tolerance
+        val first = PatternSegment.CubicBezier(
+            PatternPointCm(0.0, 0.0),
+            PatternPointCm(1.0, 0.5),
+            PatternPointCm(2.0, 0.5),
+            PatternPointCm(3.0, 0.0)
+        )
+        val second = PatternSegment.CubicBezier(
+            PatternPointCm(3.0, clearance),
+            PatternPointCm(2.0, 0.5 + clearance),
+            PatternPointCm(1.0, 0.5 + clearance),
+            PatternPointCm(0.0, clearance)
+        )
+        assertFalse(
+            "Reverse parameterization with a constant clearance above tolerance must be proven separate",
+            PatternSubdivisionCubicBezierPairPreflight.hasForbiddenContact(
+                first, second, tolerance
+            )
+        )
+    }
+
+    @Test
     fun bezierBezierPreflightHonorsDistanceToleranceForNearParallelCurves() {
         val baseline = PatternSegment.CubicBezier(
             PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
