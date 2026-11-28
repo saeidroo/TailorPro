@@ -55,3 +55,16 @@ if (!patternUi.includes("Android.updatePatternDraft(window.tpDraftId,source)")) 
   throw new Error("Pattern UI must route dirty saved drafts through updatePatternDraft()");
 }
 console.log("PATTERN_DRAFT_UPDATE_TRACKING=OK");
+
+const cubicMatch = engine.match(/const cub=\\(a,b,c,d,n=16\\)=>\\{[\\s\\S]*?\\};/);
+if (!cubicMatch) {
+  throw new Error("Could not locate cubic Bézier sampler");
+}
+const cubicSampler = new Function(cubicMatch[0] + "; return cub;")();
+const cubicMidpoint = cubicSampler([0, 0], [0, 10], [10, 10], [10, 0], 2)[0];
+const cubicExpected = [5, 7.5];
+if (cubicMidpoint.some((value, index) => !Number.isFinite(value) || Math.abs(value - cubicExpected[index]) > 1e-12)) {
+  throw new Error("Cubic Bézier Bernstein coefficients are incorrect: " + JSON.stringify(cubicMidpoint));
+}
+console.log("CUBIC_BEZIER_BERNSTEIN=OK");
+
