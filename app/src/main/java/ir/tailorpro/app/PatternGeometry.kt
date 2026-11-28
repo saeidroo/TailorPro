@@ -1807,10 +1807,19 @@ object PatternPieceRigidTransformOperations {
 data class PatternSeamPair(
     val id: String,
     val firstPieceId: String,
+    /** Legacy alias for the first traversed edge in firstPath. */
     val firstEdgeId: String,
     val secondPieceId: String,
-    val secondEdgeId: String
-)
+    /** Legacy alias for the first traversed edge in secondPath. */
+    val secondEdgeId: String,
+    val firstPath: PatternSeamPath? = null,
+    val secondPath: PatternSeamPath? = null
+) {
+    fun resolvedFirstPath(): PatternSeamPath =
+        firstPath ?: PatternSeamPath(listOf(PatternSeamEdgeRef(firstPieceId, firstEdgeId)))
+    fun resolvedSecondPath(): PatternSeamPath =
+        secondPath ?: PatternSeamPath(listOf(PatternSeamEdgeRef(secondPieceId, secondEdgeId)))
+}
 
 /**
  * ارجاع به یک لبه در مسیر درز. در صورت reversed=true لبه از انتها به ابتدا پیمایش می‌شود.
@@ -2029,14 +2038,30 @@ data class TailorPatternDocument(
         if (seamPairs.map { it.id }.distinct().size != seamPairs.size) {
             add("شناسه اتصال درزها باید یکتا باشد.")
         }
+        val piecesById = pieces.associateBy { it.id }
         seamPairs.forEach { pair ->
             if (pair.id.isBlank()) add("شناسه اتصال درز الزامی است.")
-            if (pair.firstPieceId == pair.secondPieceId) {
-                add("دو طرف اتصال درز باید متعلق به دو قطعه متفاوت باشند.")
-            }
-            if (pair.firstEdgeId !in edgeIdsByPiece[pair.firstPieceId].orEmpty() ||
-                pair.secondEdgeId !in edgeIdsByPiece[pair.secondPieceId].orEmpty()) {
-                add("اتصال درز ${pair.id} به قطعه یا لبه ناموجود اشاره می‌کند.")
+            if (pair.firstPieceId == pair.secondPieceId) add("دو طرف اتصال درز باید متعلق به دو قطعه متفاوت باشند.")
+            listOf(
+                Triple(pair.firstPieceId, pair.resolvedFirstPath(), pair.firstEdgeId),
+                Triple(pair.secondPieceId, pair.resolvedSecondPath(), pair.secondEdgeId)
+            ).forEach { (pieceId, path, legacyId) ->
+                if (path.edges.isEmpty()) add("مسیر اتصال درز ${pair.id} خالی است.")
+                if (path.edges.any { it.pieceId != pieceId }) add("مسیر اتصال درز ${pair.id} به قطعهٔ نادرست اشاره می‌کند.")
+                if (path.edges.map { it.edgeId }.distinct().size != path.edges.size) add("مسیر اتصال درز ${pair.id} edge تکراری دارد.")
+                val edgeMap = piecesById[pieceId]?.edges?.associateBy { it.id }.orEmpty()
+                if (path.edges.any { it.edgeId !in edgeMap }) add("مسیر اتصال درز ${pair.id} به edge ناموجود اشاره می‌کند.")
+                val ends = path.edges.mapNotNull { ref ->
+                    edgeMap[ref.edgeId]?.let { edge ->
+                        val start = if (ref.reversed) edge.segments.lastOrNull()?.end else edge.segments.firstOrNull()?.start
+                        val end = if (ref.reversed) edge.segments.firstOrNull()?.start else edge.segments.lastOrNull()?.end
+                        if (start != null && end != null) start to end else null
+                    }
+                }
+                if (ends.size == path.edges.size && ends.zipWithNext().any { (a, b) -> a.second.distanceTo(b.first) > toleranceCm }) {
+                    add("مسیر اتصال درز ${pair.id} از نظر هندسی پیوسته نیست.")
+                }
+                if (path.edges.firstOrNull()?.edgeId != legacyId) add("شناسهٔ legacy اتصال درز ${pair.id} با ابتدای مسیر هماهنگ نیست.")
             }
         }
         if (seamJoins.map { it.id }.distinct().size != seamJoins.size) {
@@ -2065,8 +2090,8 @@ data class TailorPatternDocument(
 
 /**
  * اعمال تقسیم edge در سطح سند، همراه با انتقال واقعی Notch و بازنویسی ارجاع‌های
- * چندبخشی SeamJoin. SeamPair ذاتاً فقط یک edge در هر سمت می‌پذیرد؛ بنابراین
- * اگر به edge تقسیم‌شونده اشاره کند، عملیات برای جلوگیری از از دست رفتن معنا رد می‌شود.
+ * چندبخشی SeamJoin و مسیرهای چندلبه‌ای SeamPair؛ شناسه‌های قدیمی edge
+ * به‌عنوان alias اولین edge مسیر حفظ می‌شوند.
  */
 object PatternDocumentEdgeSplitOperations {
     fun apply(
@@ -2084,14 +2109,6 @@ object PatternDocumentEdgeSplitOperations {
             "طرح انتقال Notch به قطعهٔ اعلام‌شده تعلق ندارد."
         }
         val sourceId = ownership.sourceEdgeId
-        val sourcePairRefs = document.seamPairs.any { pair ->
-            (pair.firstPieceId == pieceId && pair.firstEdgeId == sourceId) ||
-                (pair.secondPieceId == pieceId && pair.secondEdgeId == sourceId)
-        }
-        require(!sourcePairRefs) {
-            "SeamPair تک‌لبه‌ای قابل گسترش به سه edge نیست؛ ابتدا باید مدل اتصال آن ارتقا یابد."
-        }
-
         val targetPiece = document.pieces.singleOrNull { it.id == pieceId }
             ?: throw IllegalArgumentException("قطعهٔ هدف در سند یکتا نیست.")
         val updatedPiece = PatternNotchBatchRemappingOperations.apply(
@@ -2123,15 +2140,17 @@ object PatternDocumentEdgeSplitOperations {
         }
 
         val updatedJoins = document.seamJoins.map { join ->
-            join.copy(
-                firstPath = remapPath(join.firstPath),
-                secondPath = remapPath(join.secondPath)
-            )
+            join.copy(firstPath = remapPath(join.firstPath), secondPath = remapPath(join.secondPath))
+        }
+        val updatedPairs = document.seamPairs.map { pair ->
+            val first = remapPath(pair.resolvedFirstPath())
+            val second = remapPath(pair.resolvedSecondPath())
+            pair.copy(firstEdgeId = first.edges.first().edgeId, secondEdgeId = second.edges.first().edgeId,
+                firstPath = first, secondPath = second)
         }
         val result = document.copy(
-            revision = document.revision + 1,
-            pieces = updatedPieces,
-            seamJoins = updatedJoins
+            revision = document.revision + 1, pieces = updatedPieces,
+            seamPairs = updatedPairs, seamJoins = updatedJoins
         )
         val errors = result.validate(toleranceCm)
         require(errors.isEmpty()) {
