@@ -1913,7 +1913,7 @@ object PatternSubdivisionCutEdgeCandidatePlanResolver {
 
 
 /** تقاطع عددیِ کنترل‌شدهٔ یک وتر با منحنی مکعبی؛ ریشه‌های مماسی نیز بررسی می‌شوند. */
-private object PatternSubdivisionCubicChordIntersection {
+internal object PatternSubdivisionCubicChordIntersection {
     fun hasForbiddenIntersection(
         chord: PatternSegment.Line,
         curve: PatternSegment.CubicBezier,
