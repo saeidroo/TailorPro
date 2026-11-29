@@ -30,8 +30,8 @@ object PatternDocumentJsonCodec {
                     .put("firstEdgeId", pair.firstEdgeId)
                     .put("secondPieceId", pair.secondPieceId)
                     .put("secondEdgeId", pair.secondEdgeId)
-                    .put("firstPath", writeSeamPath(pair.resolvedFirstPath()))
-                    .put("secondPath", writeSeamPath(pair.resolvedSecondPath())))
+                    .put("firstPath", pair.firstPath?.let(::writeSeamPath) ?: JSONObject.NULL)
+                    .put("secondPath", pair.secondPath?.let(::writeSeamPath) ?: JSONObject.NULL))
             } })
             .put("seamJoins", JSONArray().apply { document.seamJoins.forEach { join ->
                 put(JSONObject()
@@ -62,8 +62,8 @@ object PatternDocumentJsonCodec {
             PatternSeamPair(
                 id = item.requiredString("id"), firstPieceId = firstPieceId,
                 firstEdgeId = firstEdgeId, secondPieceId = secondPieceId, secondEdgeId = secondEdgeId,
-                firstPath = if (item.has("firstPath")) readSeamPath(item.getJSONObject("firstPath")) else null,
-                secondPath = if (item.has("secondPath")) readSeamPath(item.getJSONObject("secondPath")) else null
+                firstPath = item.optionalSeamPath("firstPath"),
+                secondPath = item.optionalSeamPath("secondPath")
             )
         }
         val seamJoinsJson = root.optJSONArray("seamJoins") ?: JSONArray()
@@ -306,6 +306,14 @@ object PatternDocumentJsonCodec {
             put(JSONObject().put("pieceId", edge.pieceId).put("edgeId", edge.edgeId).put("reversed", edge.reversed))
         } }
     )
+
+    private fun JSONObject.optionalSeamPath(key: String): PatternSeamPath? {
+        val raw = opt(key)
+        if (raw == null || raw === JSONObject.NULL) return null
+        val value = raw as? JSONObject
+            ?: throw IllegalArgumentException("$key must be an object or null")
+        return readSeamPath(value)
+    }
 
     private fun readSeamPath(item: JSONObject): PatternSeamPath {
         val edges = item.optJSONArray("edges") ?: JSONArray()
