@@ -1573,7 +1573,6 @@ class PatternCurveSamplerTest {
         assertEquals(0.0, halfway.tangentY, 1e-9)
         assertEquals(1.0, halfway.tangentX, 1e-9)
     }
-}
 
 
     @Test
@@ -1593,3 +1592,4 @@ class PatternCurveSamplerTest {
         assertEquals(0.0, backward.tangentX, 1e-9)
         assertEquals(-1.0, backward.tangentY, 1e-9)
     }
+}
