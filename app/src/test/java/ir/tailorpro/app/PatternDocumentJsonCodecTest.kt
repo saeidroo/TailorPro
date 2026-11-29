@@ -62,21 +62,21 @@ class PatternDocumentJsonCodecTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsFractionalDocumentVersionInsteadOfTruncatingIt() {
         PatternDocumentJsonCodec.fromJson(
-            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"version\\":2", "\\"version\\":2.5")
+            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}version${quote}:2", "${quote}version${quote}:2.5")
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonStringDocumentFormat() {
         PatternDocumentJsonCodec.fromJson(
-            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"format\\":\\"tailorpro-pattern-document\\"", "\\"format\\":7")
+            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}format${quote}:${quote}tailorpro-pattern-document${quote}", "${quote}format${quote}:7")
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonStringRequiredMetadata() {
         PatternDocumentJsonCodec.fromJson(
-            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"garmentId\\":\\"w_blouse\\"", "\\"garmentId\\":7")
+            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}garmentId${quote}:${quote}w_blouse${quote}", "${quote}garmentId${quote}:7")
         )
     }
 
@@ -98,7 +98,7 @@ class PatternDocumentJsonCodecTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNumericStringCoordinatesInsteadOfCoercingThem() {
         PatternDocumentJsonCodec.fromJson(
-            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\\"x\\":1.0", "\\"x\\":\\"1.0\\"")
+            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}x${quote}:1.0", "${quote}x${quote}:${quote}1.0${quote}")
         )
     }
 
