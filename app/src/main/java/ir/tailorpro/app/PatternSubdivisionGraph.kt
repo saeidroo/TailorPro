@@ -834,7 +834,9 @@ object PatternSubdivisionGrainlineOwnershipResolver {
         kotlin.math.hypot(a.x - b.x, a.y - b.y)
 
     private fun onSegment(a: Point2, b: Point2, p: Point2, eps: Double): Boolean {
-        val crossTolerance = eps * maxOf(1.0, aDistance(a, b))
+        val length = aDistance(a, b)
+        val crossTolerance = eps * length
+        if (!length.isFinite() || !crossTolerance.isFinite()) return false
         if (kotlin.math.abs(cross(a, b, p)) > crossTolerance) return false
         return p.x >= minOf(a.x, b.x) - eps && p.x <= maxOf(a.x, b.x) + eps &&
             p.y >= minOf(a.y, b.y) - eps && p.y <= maxOf(a.y, b.y) + eps
@@ -845,8 +847,12 @@ object PatternSubdivisionGrainlineOwnershipResolver {
         val abD = cross(a, b, d)
         val cdA = cross(c, d, a)
         val cdB = cross(c, d, b)
-        val abTolerance = eps * maxOf(1.0, aDistance(a, b))
-        val cdTolerance = eps * maxOf(1.0, aDistance(c, d))
+        val abLength = aDistance(a, b)
+        val cdLength = aDistance(c, d)
+        val abTolerance = eps * abLength
+        val cdTolerance = eps * cdLength
+        if (!abLength.isFinite() || !cdLength.isFinite() ||
+            !abTolerance.isFinite() || !cdTolerance.isFinite()) return true
         if (((abC > abTolerance && abD < -abTolerance) ||
                 (abC < -abTolerance && abD > abTolerance)) &&
             ((cdA > cdTolerance && cdB < -cdTolerance) ||
