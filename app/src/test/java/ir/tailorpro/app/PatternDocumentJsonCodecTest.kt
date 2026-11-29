@@ -2,6 +2,7 @@ package ir.tailorpro.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.json.JSONObject
 import org.junit.Test
 
 class PatternDocumentJsonCodecTest {
@@ -102,11 +103,11 @@ class PatternDocumentJsonCodecTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNumericStringCoordinatesInsteadOfCoercingThem() {
-        val json = PatternDocumentJsonCodec.toJson(sampleDocument())
-        val malformed = Regex("""("x":)1(?:\.0)?""").replace(json) {
-            "${it.groupValues[1]}\"1.0\""
-        }
-        PatternDocumentJsonCodec.fromJson(malformed)
+        val root = JSONObject(PatternDocumentJsonCodec.toJson(sampleDocument()))
+        val piece = root.getJSONArray("pieces").getJSONObject(0)
+        val dart = piece.getJSONArray("darts").getJSONObject(0)
+        dart.getJSONObject("apex").put("x", "1.0")
+        PatternDocumentJsonCodec.fromJson(root.toString())
     }
 
     @Test
