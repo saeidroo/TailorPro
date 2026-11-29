@@ -93,7 +93,7 @@ class PatternDocumentJsonCodecTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonFiniteCurveCoordinates() {
         val json = PatternDocumentJsonCodec.toJson(sampleDocument())
-        val malformed = Regex("""("x":)1(?:\\.0)?""").replace(json) {
+        val malformed = Regex("""("x":)1(?:\.0)?""").replace(json) {
             "${it.groupValues[1]}1e309"
         }
         PatternDocumentJsonCodec.fromJson(malformed)
@@ -103,7 +103,7 @@ class PatternDocumentJsonCodecTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNumericStringCoordinatesInsteadOfCoercingThem() {
         val json = PatternDocumentJsonCodec.toJson(sampleDocument())
-        val malformed = Regex("""("x":)1(?:\\.0)?""").replace(json) {
+        val malformed = Regex("""("x":)1(?:\.0)?""").replace(json) {
             "${it.groupValues[1]}\\"1.0\\""
         }
         PatternDocumentJsonCodec.fromJson(malformed)
