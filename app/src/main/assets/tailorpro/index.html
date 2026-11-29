@@ -318,7 +318,7 @@ function pieceSvg(b,tx,ty){
   if(b.p.fold)s+=`<text class="lb" style="font-size:.65px" transform="translate(${o[0]+0.4},${o[1]+b.py0+(b.py1-b.py0)*.85}) rotate(-90)">لبهٔ تا</text>`;
   return s;
 }
-function pack(items,FW){const G=2;let x=G,y=G,rh=0;items.sort((a,b)=>b.h-a.h);
+function pack(items,FW){const G=2;if(!Number.isFinite(FW)||FW<=2*G)throw new Error('عرض پارچه معتبر نیست');for(const it of items){if(!Number.isFinite(it.w)||!Number.isFinite(it.h)||it.w<=0||it.h<=0)throw new Error('ابعاد قطعه معتبر نیست');if(it.w>FW-2*G)throw new Error('عرض یک قطعه از عرض مفید پارچه بیشتر است؛ چیدمان و متراژ قابل تأیید نیست')}items.sort((a,b)=>b.h-a.h);let x=G,y=G,rh=0;
   for(const it of items){if(x+it.w>FW-G&&x>G){x=G;y+=rh+G;rh=0}it.x=x;it.y=y;x+=it.w+G;rh=Math.max(rh,it.h)}
   return y+rh+G}
 
@@ -361,18 +361,27 @@ function render(){
   if(window.tpDraftId)window.tpDraftDirty=true;
   const sa=+$('#sa').value||0,hs=+$('#hs').value||0,FW=(+$('#fw').value||150);
   const pcs=MD().fn(M),bs=pcs.map(p=>build(p,sa,hs));
-  const items=bs.flatMap(b=>[b]).map(b=>({b,w:b.w,h:b.h}));
-  items.push({cal:1,w:10,h:10});
-  const H=pack(items,FW);
-  let g='';items.forEach(it=>{if(it.cal)g+=`<rect x="${it.x}" y="${it.y}" width="10" height="10" fill="none" stroke="#111" stroke-width=".06"/><text class="lb" x="${it.x+5}" y="${it.y+4.8}">مربع تست</text><text class="lb" x="${it.x+5}" y="${it.y+6}">۱۰×۱۰ سانتی‌متر</text>`;else g+=pieceSvg(it.b,it.x,it.y)});
-  last={g,FW,H,pcs,m:{...M},sa,hs};
-  $('#paper').innerHTML=`<svg viewBox="0 0 ${FW} ${H}" width="${FW}cm" height="${H}cm" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+  const items=bs.map(b=>({b,w:b.w,h:b.h}));
+  let H;
+  try{H=pack(items,FW)}catch(e){
+    last=null;$('#paper').innerHTML='';$('#tbl').innerHTML='';$('#json').value='';
+    $('#stats').textContent='چیدمان پارچه ممکن نیست: '+(e&&e.message?e.message:'خطای نامشخص');
+    $('#qc').innerHTML='<li class="er">به دلیل ناممکن‌بودن چیدمان، متراژ پارچه تولید نشد.</li>';
+    $('#bSvg').disabled=true;$('#bPrint').disabled=true;$('#bJson').disabled=true;$('#bDraft').disabled=true;$('#bFinalize').disabled=true;
+    return;
+  }
+  let g='';items.forEach(it=>{g+=pieceSvg(it.b,it.x,it.y)});
+  const calibrationX=FW-12,calibrationY=H+2;
+  g+=`<rect x="${calibrationX}" y="${calibrationY}" width="10" height="10" fill="none" stroke="#111" stroke-width=".06"/><text class="lb" x="${calibrationX+5}" y="${calibrationY+4.8}">مربع تست</text><text class="lb" x="${calibrationX+5}" y="${calibrationY+6}">۱۰×۱۰ سانتی‌متر</text>`;
+  const Hprint=H+14;
+  last={g,FW,H,Hprint,pcs,m:{...M},sa,hs};
+  $('#paper').innerHTML=`<svg viewBox="0 0 ${FW} ${Hprint}" width="${FW}cm" height="${Hprint}cm" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
   $('#stats').innerHTML=`قطعات: <b>${pcs.length}</b> · طول چیدمان روی پارچه ${FW} سانتی‌متری: <b>${(H/100).toFixed(2)} متر</b> · صفحات A4 برای چاپ: <b>${pages().n}</b>`;
   $('#tbl').innerHTML=bs.map(b=>`<h3 style="font-size:.88rem;margin:6px 0 2px">${b.p.name}</h3><table class="tb">`+b.DM.map(g=>`<tr><td>${g.e.c}</td><td dir="ltr">${g.v.toFixed(1)} cm</td></tr>`).join('')+`<tr><td>ابعاد برش (با زاپاس)</td><td dir="ltr">${b.cw.toFixed(1)} × ${b.ch.toFixed(1)} cm</td></tr></table>`).join('')+'<p class="st">اندازه‌ها روی خط دوخت و بدون زاپاس‌اند.</p>';
   $('#qc').innerHTML=qc(M,pcs).map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
   $('#json').value=JSON.stringify({format:'tailorpro/1',units:'cm',measurements:M,garment:cur,seamAllowance:sa,hemAllowance:hs,pieces:pcs},null,1);
 }
-function pages(){const w=20,h=28.7,{FW,H}=last,cx=Math.ceil(FW/w),cy=Math.ceil(H/h);return{n:cx*cy,cx,cy,w,h}}
+function pages(){const w=20,h=28.7,{FW,H}=last,printHeight=last.Hprint||H,cx=Math.ceil(FW/w),cy=Math.ceil(printHeight/h);return{n:cx*cy,cx,cy,w,h}}
 function printPdf(){
   const{cx,cy,w,h}=pages(),{g,FW,H}=last;let s=`<svg width="0" height="0" style="position:absolute"><defs><g id="lay">${g}</g></defs></svg>`;
   for(let j=0;j<cy;j++)for(let i=0;i<cx;i++){
@@ -385,7 +394,7 @@ function printPdf(){
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&e.target.tagName==='INPUT')M[k]=+e.target.value;if(e.target.closest('#app'))render()});
 function pick(){Object.assign(M,DEF,MD().p);$('#fw').value=MD().p.fw||150;tabs();fields();render()}
 $('#tabs').addEventListener('change',e=>{if(e.target.id==='cs'){cat=e.target.value;cur=MODELS.findIndex(x=>x.cat===cat)}else cur=+e.target.value;pick()});
-$('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.H}" width="${last.FW}cm" height="${last.H}cm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.07}.sew{fill:none;stroke:#555;stroke-width:.045;stroke-dasharray:.3 .2}.gr{stroke:#111;stroke-width:.05;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:.9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.035;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:.62px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.05}</style>${last.g}</svg>`,'image/svg+xml');
+$('#bSvg').onclick=()=>save('tailorpro-pattern.svg',`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${last.FW} ${last.Hprint||last.H}" width="${last.FW}cm" height="${last.Hprint||last.H}cm"><style>.cut{fill:#eef0ff;stroke:#111;stroke-width:.07}.sew{fill:none;stroke:#555;stroke-width:.045;stroke-dasharray:.3 .2}.gr{stroke:#111;stroke-width:.05;fill:none}.lb{font-family:Tahoma,sans-serif;font-size:.9px;fill:#111;text-anchor:middle}.dm{stroke:#c0392b;stroke-width:.035;fill:none}.dt{font-family:Tahoma,sans-serif;font-size:.62px;fill:#c0392b;text-anchor:middle}.dr{fill:none;stroke:#111;stroke-width:.05}</style>${last.g}</svg>`,'image/svg+xml');
 $('#bPrint').onclick=printPdf;
 $('#bJson').onclick=()=>{const t=$('#json');t.hidden=!t.hidden;if(!t.hidden)t.select()};
 $('#bDraft').onclick=()=>{
