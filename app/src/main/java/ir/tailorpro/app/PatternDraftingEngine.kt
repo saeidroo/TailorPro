@@ -848,7 +848,9 @@ object PatternDraftingEngine {
         )
         require(targetLengthCm.isFinite() &&
             targetLengthCm in shortestWithLevelUnderarm..longestWithCrownLevel) {
-            "Armhole length cannot be matched by the supported sleeve-cap curve family"
+            "Armhole length ${targetLengthCm} cm cannot be matched by the supported sleeve-cap curve family; " +
+                "supported range is [${shortestWithLevelUnderarm}, ${longestWithCrownLevel}] cm " +
+                "(shortest with crown level: ${shortestWithCrownLevel} cm)"
         }
 
         if (targetLengthCm >= shortestWithCrownLevel) {
