@@ -1036,7 +1036,7 @@ class PatternGeometryTest {
         assertEquals(second.end, reversed.first().start)
         assertEquals(first.start, reversed.last().end)
         assertEquals(reversed.first().end, reversed.last().start)
-        assertEquals(second.end, PatternSegmentOperations.reversed(reversed).first().start)
+        assertEquals(first.start, PatternSegmentOperations.reversed(reversed).first().start)
         assertEquals(listOf(first, second), PatternSegmentOperations.reversed(reversed))
     }
 
