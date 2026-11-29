@@ -372,7 +372,7 @@ function render(){
   }
   $('#bSvg').disabled=false;$('#bPrint').disabled=false;$('#bJson').disabled=false;$('#bDraft').disabled=false;
   let g='';items.forEach(it=>{g+=pieceSvg(it.b,it.x,it.y)});
-  const calibrationX=FW-12,calibrationY=H+2;
+  const calibrationX=2,calibrationY=H+2;
   g+=`<rect x="${calibrationX}" y="${calibrationY}" width="10" height="10" fill="none" stroke="#111" stroke-width=".06"/><text class="lb" x="${calibrationX+5}" y="${calibrationY+4.8}">مربع تست</text><text class="lb" x="${calibrationX+5}" y="${calibrationY+6}">۱۰×۱۰ سانتی‌متر</text>`;
   const Hprint=H+14;
   last={g,FW,H,Hprint,pcs,m:{...M},sa,hs};
