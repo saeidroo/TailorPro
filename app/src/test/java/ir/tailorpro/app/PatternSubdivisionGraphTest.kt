@@ -6,6 +6,40 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PatternSubdivisionGraphTest {
+    private fun blouseMeasurements() = mapOf(
+        GarmentMeasurementKey.BUST to 92.0,
+        GarmentMeasurementKey.WAIST to 74.0,
+        GarmentMeasurementKey.HIP to 98.0,
+        GarmentMeasurementKey.WAIST_TO_HIP to 18.0,
+        GarmentMeasurementKey.NECK to 36.0,
+        GarmentMeasurementKey.BACK_NECK_WIDTH to 8.255,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER to 21.5,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER to 22.0,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE to 44.5,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE to 44.5,
+        GarmentMeasurementKey.SHOULDER_LENGTH to 14.5,
+        GarmentMeasurementKey.FRONT_BUST_ARC to 25.4,
+        GarmentMeasurementKey.BACK_ARC to 21.9075,
+        GarmentMeasurementKey.FRONT_BUST_DEPTH to 24.0,
+        GarmentMeasurementKey.FRONT_BUST_SPAN to 9.5,
+        GarmentMeasurementKey.FRONT_WAIST_ARC to 17.78,
+        GarmentMeasurementKey.BACK_WAIST_ARC to 16.8275,
+        GarmentMeasurementKey.FRONT_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.BACK_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.FRONT_STRAP to 38.0,
+        GarmentMeasurementKey.SIDE_LENGTH to 20.0,
+        GarmentMeasurementKey.FRONT_CROSS to 32.0,
+        GarmentMeasurementKey.BACK_CROSS to 36.0,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH to 42.5,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH to 37.0,
+        GarmentMeasurementKey.FRONT_FULL_LENGTH to 45.0,
+        GarmentMeasurementKey.BACK_FULL_LENGTH to 44.5,
+        GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
+        GarmentMeasurementKey.UPPER_ARM to 30.0,
+        GarmentMeasurementKey.WRIST to 17.0,
+        GarmentMeasurementKey.DRESS_LENGTH to 65.0
+    )
+
     private fun squareGraph(): PatternSubdivisionGraph {
         val vertices = listOf(
             PatternSubdivisionVertex("v0", PatternPointCm(0.0, 0.0)),
@@ -2366,7 +2400,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + holeVertices,
             edges = split.updatedGraph.edges + holeEdges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, holeCycle)
+                additionalBoundaries = listOf(split.updatedGraph.faces.single().boundary, holeCycle)
             ))
         )
         val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
@@ -2415,7 +2449,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + vertices,
             edges = split.updatedGraph.edges + edges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, hole)
+                additionalBoundaries = listOf(split.updatedGraph.faces.single().boundary, hole)
             ))
         )
         val error = runCatching {
