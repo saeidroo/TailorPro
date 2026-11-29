@@ -61,22 +61,25 @@ class PatternDocumentJsonCodecTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsFractionalDocumentVersionInsteadOfTruncatingIt() {
+        val quote = '"'
         PatternDocumentJsonCodec.fromJson(
-            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}version${quote}:2", "${quote}version${quote}:2.5")
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}version${quote}:2", "${quote}version${quote}:2.5")
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonStringDocumentFormat() {
+        val quote = '"'
         PatternDocumentJsonCodec.fromJson(
-            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}format${quote}:${quote}tailorpro-pattern-document${quote}", "${quote}format${quote}:7")
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}format${quote}:${quote}tailorpro-pattern-document${quote}", "${quote}format${quote}:7")
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonStringRequiredMetadata() {
+        val quote = '"'
         PatternDocumentJsonCodec.fromJson(
-            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}garmentId${quote}:${quote}w_blouse${quote}", "${quote}garmentId${quote}:7")
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}garmentId${quote}:${quote}w_blouse${quote}", "${quote}garmentId${quote}:7")
         )
     }
 
@@ -97,8 +100,9 @@ class PatternDocumentJsonCodecTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNumericStringCoordinatesInsteadOfCoercingThem() {
+        val quote = '"'
         PatternDocumentJsonCodec.fromJson(
-            val quote = '"' ; PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}x${quote}:1.0", "${quote}x${quote}:${quote}1.0${quote}")
+            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}x${quote}:1.0", "${quote}x${quote}:${quote}1.0${quote}")
         )
     }
 
