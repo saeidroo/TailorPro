@@ -4651,6 +4651,25 @@ class PatternSubdivisionGraphTest {
         assertFalse(
             patternSubdivisionPointOnSegmentWithinTolerance(outside, start, end, tolerance)
         )
+
+        val shortStart = PatternPointCm(0.0, 0.0)
+        val shortEnd = PatternPointCm(1e-6, 0.0)
+        assertTrue(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(5e-7, tolerance * 0.5),
+                shortStart,
+                shortEnd,
+                tolerance
+            )
+        )
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(5e-7, tolerance * 1.5),
+                shortStart,
+                shortEnd,
+                tolerance
+            )
+        )
     }
 
     @Test
