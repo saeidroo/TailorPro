@@ -92,18 +92,21 @@ class PatternDocumentJsonCodecTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNonFiniteCurveCoordinates() {
-        PatternDocumentJsonCodec.fromJson(
-            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("\"x\":1.0", "\"x\":\"NaN\"")
-        )
+        val json = PatternDocumentJsonCodec.toJson(sampleDocument())
+        val malformed = Regex("""("x":)1(?:\\.0)?""").replace(json) {
+            "${it.groupValues[1]}1e309"
+        }
+        PatternDocumentJsonCodec.fromJson(malformed)
     }
 
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsNumericStringCoordinatesInsteadOfCoercingThem() {
-        val quote = '"'
-        PatternDocumentJsonCodec.fromJson(
-            PatternDocumentJsonCodec.toJson(sampleDocument()).replace("${quote}x${quote}:1.0", "${quote}x${quote}:${quote}1.0${quote}")
-        )
+        val json = PatternDocumentJsonCodec.toJson(sampleDocument())
+        val malformed = Regex("""("x":)1(?:\\.0)?""").replace(json) {
+            "${it.groupValues[1]}\\"1.0\\""
+        }
+        PatternDocumentJsonCodec.fromJson(malformed)
     }
 
     @Test
