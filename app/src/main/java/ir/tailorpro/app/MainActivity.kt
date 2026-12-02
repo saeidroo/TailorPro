@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -111,8 +112,42 @@ private fun TailorProApp() {
     var phone by remember { mutableStateOf(prefs.getString("phone", "") ?: "") }
     var userId by remember { mutableStateOf(prefs.getString("user_id", "") ?: "") }
     var page by remember { mutableStateOf(AppPage.HOME) }
+    val pageHistory = remember { mutableStateListOf<AppPage>() }
+    var showExitDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    fun navigateTo(target: AppPage, clearBackStack: Boolean = false) {
+        if (target == page) return
+        if (clearBackStack) pageHistory.clear() else pageHistory.add(page)
+        page = target
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            drawerState.isOpen -> scope.launch { drawerState.close() }
+            pageHistory.isNotEmpty() -> page = pageHistory.removeAt(pageHistory.lastIndex)
+            page != AppPage.HOME -> page = AppPage.HOME
+            else -> showExitDialog = true
+        }
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("خروج از برنامه") },
+            text = { Text("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false
+                    (context as? android.app.Activity)?.finish()
+                }) { Text("خروج") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) { Text("ماندن در برنامه") }
+            }
+        )
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -137,15 +172,15 @@ private fun TailorProApp() {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    DrawerEntry("⌂", "صفحه اصلی") { page = AppPage.HOME; scope.launch { drawerState.close() } }
-                    DrawerEntry("▣", "خرید اشتراک ماهانه") { page = AppPage.SUBSCRIPTION; scope.launch { drawerState.close() } }
-                    DrawerEntry("♙", "ثبت‌نام / اطلاعات حساب") { page = AppPage.REGISTER; scope.launch { drawerState.close() } }
-                    DrawerEntry("☏", "پشتیبانی روبیکا") { page = AppPage.SUPPORT; scope.launch { drawerState.close() } }
+                    DrawerEntry("⌂", "صفحه اصلی") { navigateTo(AppPage.HOME, clearBackStack = true); scope.launch { drawerState.close() } }
+                    DrawerEntry("▣", "خرید اشتراک ماهانه") { navigateTo(AppPage.SUBSCRIPTION); scope.launch { drawerState.close() } }
+                    DrawerEntry("♙", "ثبت‌نام / اطلاعات حساب") { navigateTo(AppPage.REGISTER); scope.launch { drawerState.close() } }
+                    DrawerEntry("☏", "پشتیبانی روبیکا") { navigateTo(AppPage.SUPPORT); scope.launch { drawerState.close() } }
                     Divider(color = Line, modifier = Modifier.padding(vertical = 8.dp))
-                    DrawerEntry("▤", "سفارش‌ها") { page = AppPage.ORDERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("◷", "یادآوری‌ها") { page = AppPage.REMINDERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("♧", "مشتریان") { page = AppPage.CUSTOMERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("⚙", "حساب کاربری") { page = AppPage.PROFILE; scope.launch { drawerState.close() } }
+                    DrawerEntry("▤", "سفارش‌ها") { navigateTo(AppPage.ORDERS); scope.launch { drawerState.close() } }
+                    DrawerEntry("◷", "یادآوری‌ها") { navigateTo(AppPage.REMINDERS); scope.launch { drawerState.close() } }
+                    DrawerEntry("♧", "مشتریان") { navigateTo(AppPage.CUSTOMERS); scope.launch { drawerState.close() } }
+                    DrawerEntry("⚙", "حساب کاربری") { navigateTo(AppPage.PROFILE); scope.launch { drawerState.close() } }
                     Spacer(Modifier.weight(1f))
                     Text("نسخه ۰.۲.۰", color = MutedBrown, fontSize = 10.sp)
                 }
@@ -178,7 +213,7 @@ private fun TailorProApp() {
                         activeOrderCount = orders.count { it.status != "تحویل‌شده" && it.status != "لغوشده" },
                         readyOrderCount = orders.count { it.status == "آماده تحویل" },
                         recentOrders = orders.take(3),
-                        onOpenPage = { page = it },
+                        onOpenPage = { navigateTo(it) },
                         onOpenDrawer = { scope.launch { drawerState.open() } }
                     )
                     AppPage.REGISTER -> RegistrationPage(
@@ -188,14 +223,14 @@ private fun TailorProApp() {
                             firstName = f; lastName = l; phone = p; userId = id
                             prefs.edit().putString("first_name", f).putString("last_name", l)
                                 .putString("phone", p).putString("user_id", id).apply()
-                            page = AppPage.PROFILE
+                            navigateTo(AppPage.PROFILE)
                         }
                     )
-                    AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { page = AppPage.REGISTER })
+                    AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { navigateTo(AppPage.REGISTER) })
                     AppPage.SUPPORT -> SupportPage(userId)
-                    AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
-                    AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
-                    AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
+                    AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { navigateTo(AppPage.REGISTER) }, onSubscription = { navigateTo(AppPage.SUBSCRIPTION) })
+                    AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { navigateTo(AppPage.ORDERS) })
+                    AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { navigateTo(AppPage.ORDERS) })
                     AppPage.ORDERS -> OrdersPage(
                         customers = customers,
                         orders = orders,
@@ -221,7 +256,7 @@ private fun TailorProApp() {
                         },
                         onOpenCustomer = { customer ->
                             selectedCustomerId = customer.id
-                            page = AppPage.CUSTOMER_PROFILE
+                            navigateTo(AppPage.CUSTOMER_PROFILE)
                         }
                     )
                     AppPage.CUSTOMER_PROFILE -> {
@@ -242,9 +277,9 @@ private fun TailorProApp() {
                                 customers.clear()
                                 customers.addAll(database.getCustomers())
                             },
-                            onOpenMeasurements = { page = AppPage.MEASUREMENTS },
-                            onOpenPattern = { page = AppPage.FABRIC_CALCULATOR },
-                            onBack = { page = AppPage.CUSTOMERS }
+                            onOpenMeasurements = { navigateTo(AppPage.MEASUREMENTS) },
+                            onOpenPattern = { navigateTo(AppPage.FABRIC_CALCULATOR) },
+                            onBack = { navigateTo(AppPage.CUSTOMERS) }
                         )
                     }
                     AppPage.MEASUREMENTS -> {
@@ -292,14 +327,14 @@ private fun TailorProApp() {
                                     notes = notes
                                 )
                                 measurementRefresh++
-                                page = AppPage.MEASUREMENTS
+                                navigateTo(AppPage.MEASUREMENTS)
                             },
                             onUpdate = { measurementId, values, notes ->
                                 val updated = database.updateDetailedMeasurement(customer.id, measurementId, values, notes)
                                 if (updated) measurementRefresh++
                                 updated
                             },
-                            onBack = { page = AppPage.CUSTOMER_PROFILE }
+                            onBack = { navigateTo(AppPage.CUSTOMER_PROFILE) }
                         )
                     }
                 }
