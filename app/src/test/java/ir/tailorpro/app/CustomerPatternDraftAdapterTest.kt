@@ -357,6 +357,34 @@ class CustomerPatternDraftAdapterTest {
     }
 
     @Test
+    fun latestKnownBodyValuesReuseNewestValuePerKeyAcrossGarmentSessions() {
+        val newest = mapOf(
+            GarmentMeasurementKey.BUST to 94.0,
+            GarmentMeasurementKey.WAIST to Double.NaN,
+            GarmentMeasurementKey.DRESS_LENGTH to 68.0
+        )
+        val older = mapOf(
+            GarmentMeasurementKey.BUST to 90.0,
+            GarmentMeasurementKey.WAIST to 72.0,
+            GarmentMeasurementKey.HIP to 98.0,
+            GarmentMeasurementKey.HEM to 120.0
+        )
+
+        val reused = CustomerPatternDraftAdapter.latestKnownBodyValues(listOf(newest, older))
+
+        assertEquals(94.0, reused[GarmentMeasurementKey.BUST]!!, 0.001)
+        assertEquals(72.0, reused[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(98.0, reused[GarmentMeasurementKey.HIP]!!, 0.001)
+        assertFalse(reused.containsKey(GarmentMeasurementKey.DRESS_LENGTH))
+        assertFalse(reused.containsKey(GarmentMeasurementKey.HEM))
+    }
+
+    @Test
+    fun latestKnownBodyValuesFromNoSessionsIsEmpty() {
+        assertTrue(CustomerPatternDraftAdapter.latestKnownBodyValues(emptyList()).isEmpty())
+    }
+
+    @Test
     fun patternInputFromNoSessionsIsEmpty() {
         assertTrue(CustomerPatternDraftAdapter.latestSessionBodyValues(emptyList()).isEmpty())
     }
