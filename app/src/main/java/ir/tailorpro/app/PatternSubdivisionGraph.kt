@@ -2605,7 +2605,10 @@ object PatternSubdivisionFaceSplitPlanResolver {
             cycle[(startIndex + offset) % cycle.size]
         }
         require(complement.isNotEmpty())
-        val edgesById = graph.edges.associateBy { it.id }
+        // The two child cycles already reference the proposed cut edge. Include
+        // that candidate in the local lookup before computing their geometry;
+        // it is appended to the persisted graph after face ownership is resolved.
+        val edgesById = (graph.edges + candidate.edge).associateBy { it.id }
         val verticesById = graph.vertices.associateBy { it.id }
         fun directedSegments(uses: List<PatternSubdivisionBoundaryUse>): List<PatternSegment> =
             uses.map { use ->
