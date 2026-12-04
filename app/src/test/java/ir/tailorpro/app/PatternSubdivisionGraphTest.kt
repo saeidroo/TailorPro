@@ -2579,10 +2579,12 @@ class PatternSubdivisionGraphTest {
         val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
             split.updatedGraph, path, "backtrack-cut"
         )
+        // Interior boundaries are stored clockwise; retain the deliberate
+        // adjacent backtracking while using the correct hole winding.
         val points = listOf(
-            PatternPointCm(7.5, 1.0), PatternPointCm(9.5, 1.0),
-            PatternPointCm(8.5, 1.0), PatternPointCm(8.5, 3.0),
-            PatternPointCm(7.5, 3.0)
+            PatternPointCm(7.5, 3.0), PatternPointCm(8.5, 3.0),
+            PatternPointCm(8.5, 1.0), PatternPointCm(9.5, 1.0),
+            PatternPointCm(7.5, 1.0)
         )
         val vertices = points.mapIndexed { i, p -> PatternSubdivisionVertex("back-v$i", p) }
         val edges = points.indices.map { i ->
@@ -3638,9 +3640,11 @@ class PatternSubdivisionGraphTest {
         )
         // فاصلهٔ ۵e-8 سانتی‌متر کمتر از تلورانس پیش‌فرض ۱e-7 است.
         val x = 5e-8
+        // The hole ring is clockwise; its left edge remains within
+        // tolerance of the outer boundary to exercise the clearance check.
         val points = listOf(
-            PatternPointCm(x, 2.0), PatternPointCm(1.0, 2.0),
-            PatternPointCm(1.0, 3.0), PatternPointCm(x, 3.0)
+            PatternPointCm(x, 3.0), PatternPointCm(1.0, 3.0),
+            PatternPointCm(1.0, 2.0), PatternPointCm(x, 2.0)
         )
         val vertices = points.mapIndexed { i, point ->
             PatternSubdivisionVertex("near-touch-v$i", point)
