@@ -2670,6 +2670,56 @@ class PatternDraftingEngineTest {
 
 
     @Test
+    fun sleeveCapSolverVerifiesResidualForIndependentFrontAndBackHalves() {
+        val start = PatternPointCm(0.0, 7.0)
+        val crown = PatternPointCm(14.0, 0.0)
+        val targetLengthCm = 18.5
+
+        listOf(true, false).forEach { frontHalf ->
+            val curve = PatternDraftingEngine.fitSleeveCapHalf(
+                start = start,
+                crown = crown,
+                widthCm = 28.0,
+                targetLengthCm = targetLengthCm,
+                frontHalf = frontHalf
+            )
+            val measurement = PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+                PatternEdge("synthetic-cap", listOf(curve))
+            )
+            assertTrue("Arc measurement must converge", measurement.converged)
+            assertTrue("Arc measurement must be finite", measurement.lengthCm.isFinite())
+            assertTrue(
+                "Solver residual must be within its declared tolerance",
+                kotlin.math.abs(measurement.lengthCm - targetLengthCm) <=
+                    PatternDraftingEngine.SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM +
+                    measurement.estimatedAbsoluteErrorCm
+            )
+            if (frontHalf) {
+                assertEquals(start, curve.start)
+                assertEquals(crown, curve.end)
+            } else {
+                assertEquals(crown, curve.start)
+                assertEquals(start, curve.end)
+            }
+        }
+    }
+
+    @Test
+    fun sleeveCapSolverRejectsTargetBelowGeometricChord() {
+        val failure = runCatching {
+            PatternDraftingEngine.fitSleeveCapHalf(
+                start = PatternPointCm(0.0, 7.0),
+                crown = PatternPointCm(14.0, 0.0),
+                widthCm = 28.0,
+                targetLengthCm = 10.0,
+                frontHalf = true
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure?.message.orEmpty().contains("straight-line lower bound"))
+    }
+
+    @Test
     fun sleeveCapFailureReportsGeometricChordLowerBound() {
         val failure = runCatching {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
