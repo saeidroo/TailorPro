@@ -756,10 +756,15 @@ object PatternNotchSplitOwnershipResolver {
                 PatternNotchOwnership.OnEdge(
                     split.interval.id, index - first.segmentIndex, t
                 )
-            index == first.segmentIndex && t > first.t && t < second.t &&
-                first.segmentIndex == second.segmentIndex ->
+            index == first.segmentIndex && index == second.segmentIndex &&
+                t > first.t && t < second.t ->
                 PatternNotchOwnership.OnEdge(
                     split.interval.id, 0, (t - first.t) / (second.t - first.t)
+                )
+            index == first.segmentIndex && index == second.segmentIndex &&
+                t > second.t ->
+                PatternNotchOwnership.OnEdge(
+                    split.after.id, 0, (t - second.t) / (1.0 - second.t)
                 )
             index == first.segmentIndex && t > first.t ->
                 PatternNotchOwnership.OnEdge(
