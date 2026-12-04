@@ -39,14 +39,15 @@ class CatalogValidationTest {
     fun bodiceLengthFieldsUseArmstrongCenterLengthLandmarks() {
         val front = MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).instruction
         val back = MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).instruction
-        assertTrue(front.contains("مرکز گردن جلو"))
+        assertTrue(front.contains("نقطه گردن"))
         assertTrue(front.contains("برجستگی سینه"))
-        assertTrue(front.contains("Full length شماره ۶ نیست"))
-        assertTrue(front.contains("طول کانتوری است"))
-        assertTrue(front.contains("مختصات عمودی مستقیم الگو"))
+        assertTrue(front.contains("Full length شماره ۶"))
+        assertTrue(front.contains("تفاوت دارد"))
+        assertTrue(front.contains("اندازه کانتوری است"))
+        assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_FULL_LENGTH).instruction.contains("موازی خط مرکزی جلو"))
         assertFalse(front.contains("کنار گردن"))
-        assertTrue(back.contains("مرکز گردن پشت"))
-        assertTrue(back.contains("مرکز خط کمر پشت"))
+        assertTrue(back.contains("نقطه گردن پشت"))
+        assertTrue(back.contains("خط کمر پشت"))
         assertTrue(back.contains("Full length شماره ۶ نیست"))
         assertEquals("طول مرکزی جلو (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).key.label)
         assertEquals("طول مرکزی پشت (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).key.label)
@@ -327,12 +328,14 @@ class CatalogValidationTest {
         listOf("w_blouse", "w_shirt", "w_tunic", "w_crop_top", "w_top", "w_tshirt")
             .forEach { id ->
                 val garment = requireNotNull(GarmentCatalog.findById(id))
-                assertTrue(GarmentMeasurementKey.NECK in garment.measurementKeys)
                 assertTrue(GarmentMeasurementKey.WRIST in garment.measurementKeys)
                 if (id in setOf("w_blouse", "w_shirt", "w_tunic")) {
+                    assertTrue(GarmentMeasurementKey.BACK_NECK_WIDTH in garment.measurementKeys)
+                    assertFalse(GarmentMeasurementKey.NECK in garment.measurementKeys)
                     assertFalse(GarmentMeasurementKey.ARMHOLE in garment.measurementKeys)
                     assertTrue(GarmentMeasurementKey.FRONT_BODICE_LENGTH in garment.measurementKeys)
                 } else {
+                    assertTrue(GarmentMeasurementKey.NECK in garment.measurementKeys)
                     assertTrue(GarmentMeasurementKey.ARMHOLE in garment.measurementKeys)
                 }
                 assertFalse(GarmentMeasurementKey.BUST_POINT_DISTANCE in garment.measurementKeys)
