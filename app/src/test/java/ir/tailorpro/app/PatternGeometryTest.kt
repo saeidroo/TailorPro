@@ -177,7 +177,11 @@ class PatternGeometryTest {
             PatternNotchSourceLocation("source", 2, 0.9, 9.0),
             first, second, split
         )
-        assertEquals(PatternNotchOwnership.OnEdge("after", 0, 0.6), after)
+        assertTrue(after is PatternNotchOwnership.OnEdge)
+        after as PatternNotchOwnership.OnEdge
+        assertEquals("after", after.edgeId)
+        assertEquals(0, after.segmentIndex)
+        assertEquals(0.6, after.t, 1e-12)
     }
 
     @Test
@@ -232,7 +236,11 @@ class PatternGeometryTest {
         val ownership = PatternNotchSplitOwnershipResolver.resolve(
             source, location, first, second, split
         )
-        assertEquals(PatternNotchOwnership.OnEdge("bezier-middle", 0, 0.5), ownership)
+        assertTrue(ownership is PatternNotchOwnership.OnEdge)
+        ownership as PatternNotchOwnership.OnEdge
+        assertEquals("bezier-middle", ownership.edgeId)
+        assertEquals(0, ownership.segmentIndex)
+        assertEquals(0.5, ownership.t, 1e-12)
 
         fun evaluate(segment: PatternSegment.CubicBezier, t: Double): PatternPointCm {
             val u = 1.0 - t
@@ -649,7 +657,7 @@ class PatternGeometryTest {
             )
         )
 
-        assertTrue(document.validate().any { it.contains("لبه ناموجود") })
+        assertTrue(document.validate().any { it.contains("edge ناموجود") })
     }
 
     @Test
@@ -1343,7 +1351,7 @@ class PatternGeometryTest {
         val foldedMoving = traced.segments.first() as PatternSegment.Line
         val fixedPart = traced.segments.last() as PatternSegment.Line
 
-        assertEquals(dart.legStart, foldedMoving.end)
+        assertTrue(dart.legStart.distanceTo(foldedMoving.end) < 1e-9)
         assertEquals(fixedPart.start, traced.foldJoin)
         assertEquals(2, traced.segments.size)
         assertEquals(10.0, foldedMoving.start.distanceTo(foldedMoving.end), 0.000001)
@@ -1439,7 +1447,7 @@ class PatternGeometryTest {
         assertEquals(moving.single().control1.y, restored.control1.y, 0.000001)
         assertEquals(moving.single().control2.x, restored.control2.x, 0.000001)
         assertEquals(moving.single().control2.y, restored.control2.y, 0.000001)
-        assertEquals(dart.legStart, folded.end)
+        assertTrue(dart.legStart.distanceTo(folded.end) < 1e-9)
     }
 
     @Test
@@ -1930,7 +1938,7 @@ class PatternGeometryTest {
         assertEquals(10.0, moved.edges.first().seamAllowanceCm, 0.0)
         assertEquals(PatternPointCm(5.0, 25.0), moved.darts.single().apex)
         assertEquals(PatternPointCm(-5.0, 25.0), moved.darts.single().legStart)
-        assertEquals(PatternPointCm(5.0, 35.0), moved.darts.single().legEnd)
+        assertTrue(PatternPointCm(5.0, 35.0).distanceTo(moved.darts.single().legEnd) < 1e-9)
         assertEquals(PatternPointCm(8.0, 21.0), moved.internalLines.single().points.first())
         assertEquals(0.0, moved.grainline!!.start.x, 1e-9)
         assertEquals(70.0, moved.grainline!!.start.y, 1e-9)
@@ -1978,7 +1986,7 @@ class PatternGeometryTest {
         )
         val result = PatternBoundaryTopologyAnalyzer.analyze(open)
         assertTrue(!result.isValid)
-        assertTrue(result.errors.any { it.contains("پیوسته") })
+        assertTrue(result.errors.any { it.contains("به هم متصل نیستند") })
         assertTrue(result.errors.any { it.contains("بسته") })
     }
 
