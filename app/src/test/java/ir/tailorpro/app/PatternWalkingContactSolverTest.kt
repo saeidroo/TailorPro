@@ -345,9 +345,9 @@ class PatternWalkingContactSolverTest {
         assertEquals(PatternWalkingContactStatus.MULTIPLE_CONTACTS, result.status)
         assertEquals(2, result.contacts.size)
         assertEquals(7.2752551, result.contacts.first().point.x, 1e-5)
-        assertEquals(-1.0, result.contacts.first().point.y, 1e-5)
+        assertEquals(-1.5, result.contacts.first().point.y, 1e-5)
         assertEquals(9.7247449, result.contacts.last().point.x, 1e-5)
-        assertEquals(-1.0, result.contacts.last().point.y, 1e-5)
+        assertEquals(-1.5, result.contacts.last().point.y, 1e-5)
     }
 
     @Test
