@@ -758,7 +758,7 @@ class PatternMixedBoundaryOffsetTest {
             PatternPointCm(1.0, 1.0)
         )
         assertTrue(runCatching {
-            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, 1.0, 0.0)
+            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, -1.0, 0.0)
         }.isFailure)
         assertTrue(runCatching {
             PatternCubicOffsetSampler.flatten(
