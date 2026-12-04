@@ -1870,6 +1870,13 @@ class PatternSubdivisionGraphTest {
         val reversed = original.copy(
             edges = original.edges.map { edge ->
                 if (edge.id == "e0") edge.copy(
+                    startVertexId = edge.endVertexId,
+                    endVertexId = edge.startVertexId,
+                    geometry = PatternSegmentOperations.reversed(edge.geometry),
+                    source = edge.source.copy(
+                        startT = edge.source.endT,
+                        endT = edge.source.startT
+                    ),
                     leftFaceId = null,
                     rightFaceId = "fabric"
                 ) else edge
@@ -1982,8 +1989,8 @@ class PatternSubdivisionGraphTest {
                 )
             },
             faces = graph.faces.map { face ->
-                face.copy(boundary = face.boundary.asReversed().map {
-                    PatternSubdivisionBoundaryUse(it.edgeId, true)
+                face.copy(boundary = face.boundary.map {
+                    PatternSubdivisionBoundaryUse(it.edgeId, false)
                 })
             }
         )
@@ -1993,7 +2000,7 @@ class PatternSubdivisionGraphTest {
             PatternSubdivisionBoundaryAnchor("e0", 0.8)
         )
         assertEquals(13.0, reverse.totalLengthCm, 1e-10)
-        assertTrue(reverse.fragments.first().boundaryForward)
+        assertFalse(reverse.fragments.first().boundaryForward)
     }
 
 
@@ -2401,7 +2408,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + holeVertices,
             edges = split.updatedGraph.edges + holeEdges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                additionalBoundaries = listOf(split.updatedGraph.faces.single().boundary, holeCycle)
+                additionalBoundaries = listOf(holeCycle)
             ))
         )
         val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
@@ -2804,7 +2811,7 @@ class PatternSubdivisionGraphTest {
     fun faceSplitPreservesGuideIdentityAndCompleteContourSourceParameterCoverage() {
         val base = squareGraph()
         val guide = PatternSubdivisionGuide(
-            id = "construction-grainline",
+            id = "internal-path:grainline-source",
             segments = listOf(
                 PatternSubdivisionGuideSegment(
                     PatternSegment.Line(
