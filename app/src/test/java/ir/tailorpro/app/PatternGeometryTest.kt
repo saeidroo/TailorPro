@@ -2275,7 +2275,11 @@ class PatternGeometryTest {
 
     @Test
     fun boundaryChainExtractorPreservesReverseTraversalOrientation() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(0.0, 8.0),
+            legEnd = PatternPointCm(2.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.2),
             PatternEdgeAnchor("left", 0, 0.2),
@@ -2395,7 +2399,11 @@ class PatternGeometryTest {
 
     @Test
     fun boundaryChainPartitionProducesComplementaryReversePaths() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(0.0, 8.0),
+            legEnd = PatternPointCm(2.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.2),
             PatternEdgeAnchor("left", 0, 0.2),
