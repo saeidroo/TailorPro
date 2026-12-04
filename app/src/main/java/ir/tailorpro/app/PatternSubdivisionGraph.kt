@@ -2233,8 +2233,13 @@ object PatternSubdivisionCubicBezierPairPreflight {
                             distanceSquared <= endpointNeighborhoodRadiusSquared
                     }
 
-            if (node.firstHasSharedEndpoint && node.secondHasSharedEndpoint &&
-                confinedToSharedNeighborhood(node.first) &&
+            // The non-shared child produced by subdivision can still lie
+            // entirely inside the same endpoint neighborhood. It must also be
+            // exempted: otherwise a pair of naturally adjacent curves is
+            // rejected while the away-from-vertex child is repeatedly refined.
+            // The geometric radius remains the guard; a secondary contact
+            // outside the shared neighborhood cannot be hidden by this rule.
+            if (confinedToSharedNeighborhood(node.first) &&
                 confinedToSharedNeighborhood(node.second)) continue
 
             val firstSize = firstBounds.diagonalSquared
