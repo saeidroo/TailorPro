@@ -698,7 +698,7 @@ class PatternCurveSamplerTest {
             first, second, toleranceCm = 1e-2
         )
 
-        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, result.status)
         assertTrue(result.intersections.isEmpty())
     }
 
@@ -723,7 +723,7 @@ class PatternCurveSamplerTest {
             first, second, toleranceCm = 1e-2
         )
 
-        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertEquals(PatternCurveSampler.IntersectionStatus.NONE, result.status)
         assertTrue(result.intersections.isEmpty())
     }
 
