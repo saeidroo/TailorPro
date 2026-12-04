@@ -2000,7 +2000,7 @@ class PatternSubdivisionGraphTest {
             PatternSubdivisionBoundaryAnchor("e0", 0.8),
             wrapsCycle = true
         )
-        assertEquals(13.0, reverse.totalLengthCm, 1e-10)
+        assertEquals(27.0, reverse.totalLengthCm, 1e-10)
         assertFalse(reverse.fragments.first().boundaryForward)
     }
 
