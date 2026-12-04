@@ -846,10 +846,14 @@ object PatternDraftingEngine {
             MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
             MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION
         )
+        val straightLineLowerBoundCm = start.distanceTo(crown)
         require(targetLengthCm.isFinite() &&
+            targetLengthCm >= straightLineLowerBoundCm &&
             targetLengthCm in shortestWithLevelUnderarm..longestWithCrownLevel) {
-            "Armhole length ${targetLengthCm} cm cannot be matched by the supported sleeve-cap curve family; " +
-                "supported range is [${shortestWithLevelUnderarm}, ${longestWithCrownLevel}] cm " +
+            "Armhole target ${targetLengthCm} cm cannot be matched by the supported sleeve-cap curve family; " +
+                "the straight-line lower bound from underarm to crown is ${straightLineLowerBoundCm} cm, " +
+                "so a valid cap cannot be shorter than this distance; supported curve range is " +
+                "[${shortestWithLevelUnderarm}, ${longestWithCrownLevel}] cm " +
                 "(shortest with crown level: ${shortestWithCrownLevel} cm)"
         }
 
