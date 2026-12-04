@@ -836,6 +836,30 @@ object PatternCurveSampler {
             PatternPointCm(normalized[2], 0.0),
             PatternPointCm(normalized[3], 0.0)
         )
+        val polynomialA = -normalized[0] + 3.0 * normalized[1] -
+            3.0 * normalized[2] + normalized[3]
+        val polynomialB = 3.0 * normalized[0] - 6.0 * normalized[1] +
+            3.0 * normalized[2]
+        val polynomialC = -3.0 * normalized[0] + 3.0 * normalized[1]
+        val polynomialD = normalized[0]
+        fun signedValue(t: Double): Double =
+            ((polynomialA * t + polynomialB) * t + polynomialC) * t + polynomialD
+        val roots = cubicXRoots(signedCurve, 0.0)
+        val stationaryParameters = quadraticRoots(
+            3.0 * polynomialA, 2.0 * polynomialB, polynomialC
+        )
+        val uncertifiedTangency = roots.any { root ->
+            stationaryParameters.any { stationary ->
+                kotlin.math.abs(root - stationary) <= 64.0 * Math.ulp(1.0)
+            } && signedValue(root) != 0.0
+        }
+        if (uncertifiedTangency) {
+            // A non-dyadic stationary near-zero value can be either a true
+            // tangency or a floating-point near miss. Without an exact zero or
+            // a certified sign change, preserve that distinction as unresolved.
+            return CurveIntersectionResult(IntersectionStatus.AMBIGUOUS, emptyList())
+        }
+
         val localScale = listOf(
             kotlin.math.abs(localLineEnd.x), kotlin.math.abs(localLineEnd.y),
             kotlin.math.abs(localCurve.start.x), kotlin.math.abs(localCurve.start.y),
@@ -847,7 +871,7 @@ object PatternCurveSampler {
             4.0 * Math.ulp(localScale),
             1e-10 * lineLength
         )
-        val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
+        val intersections = roots.mapNotNull { curveT ->
             val localPoint = cubicPoint(localCurve, curveT)
             val lineT = (
                 localPoint.x * dx + localPoint.y * dy
