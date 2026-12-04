@@ -431,6 +431,8 @@ object PatternDraftingEngine {
             val armholeCurve = PatternSegment.CubicBezier(
                 shoulderTip, armControl1, armControl2, armholeEnd
             )
+            // A fold edge has no seam allowance; a button-front shirt center edge is a cut edge.
+            val centerAllowanceCm = if (front && garmentId == "w_shirt") seamAllowanceCm else 0.0
             val sideUpperSegments = if (front) {
                 listOf(
                     PatternSegment.Line(armholeEnd, underarm),
@@ -451,7 +453,7 @@ object PatternDraftingEngine {
                 PatternEdge("$id-side-waist-to-hip", listOf(PatternSegment.Line(waistSide, hipSide)), seamAllowanceCm),
                 PatternEdge("$id-side-hip-to-hem", listOf(PatternSegment.Line(hipSide, hemSide)), seamAllowanceCm),
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
-                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), seamAllowanceCm)
+                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), centerAllowanceCm)
             )
             // شماره ۲۰ محل پایه آغازین پنس را از خط مرکزی مشخص می‌کند.
             // پایه دوم به اندازه بازشدگی پنس از آن فاصله می‌گیرد.
@@ -642,8 +644,8 @@ object PatternDraftingEngine {
                 grainline = PatternGrainline(PatternPointCm(quarterHip * 0.45, waistY + 2.0),
                     PatternPointCm(quarterHip * 0.45, garmentLength - 2.0)),
                 label = PatternLabel(title + " — نیم‌الگوی " + if (front) "جلو" else "پشت",
-                    cutQuantity = if (front && garmentId == "w_shirt") 2 else if (front) 1 else 2,
-                    cutOnFold = front && garmentId != "w_shirt")
+                    cutQuantity = if (front && garmentId == "w_shirt") 2 else 1,
+                    cutOnFold = !(front && garmentId == "w_shirt"))
             )
         }
 
@@ -689,6 +691,9 @@ object PatternDraftingEngine {
         val sleeveCapDepthCm = max(18.0, bust / 6.0 + 6.0)
         val sleeveTopLeft = PatternPointCm(0.0, sleeveCapDepthCm * 0.35)
         val sleeveTopRight = PatternPointCm(sleeveWidth, sleeveCapDepthCm * 0.35)
+        require(sleeveLength > sleeveTopLeft.y && sleeveLength > sleeveTopRight.y) {
+            "Sleeve length must extend below both sleeve-cap underarm endpoints"
+        }
         val sleeveCrown = PatternPointCm(sleeveWidth / 2.0, 0.0)
         val frontCapCurve = fitSleeveCapHalf(
             start = sleeveTopLeft,
