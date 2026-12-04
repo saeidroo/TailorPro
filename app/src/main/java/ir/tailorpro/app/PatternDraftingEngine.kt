@@ -3,6 +3,7 @@ package ir.tailorpro.app
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import kotlin.math.abs
 
 /**
  * Legacy native drafting prototype for three women's upper-body models.
@@ -794,13 +795,17 @@ object PatternDraftingEngine {
      * sleeve-walking procedure or proof of a correct cap shape. The bounded
      * handle search changes curvature; impossible targets are rejected.
      */
-    private fun fitSleeveCapHalf(
+    internal fun fitSleeveCapHalf(
         start: PatternPointCm,
         crown: PatternPointCm,
         widthCm: Double,
         targetLengthCm: Double,
         frontHalf: Boolean
     ): PatternSegment.CubicBezier {
+        require(start.isFinite() && crown.isFinite() &&
+            widthCm.isFinite() && widthCm > 0.0 &&
+            targetLengthCm.isFinite() && targetLengthCm > 0.0
+        ) { "Sleeve-cap solver inputs must be finite and positive" }
         // Armstrong's walking method fixes the target arc from the matching
         // armscye. First adjust the crown handle; only then adjust the underarm
         // handle. This keeps the crown as the highest point of the cap.
@@ -873,10 +878,11 @@ object PatternDraftingEngine {
                     high = middle
                 }
             }
-            return curve(
+            val fitted = curve(
                 MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
                 (low + high) / 2.0
             )
+            return validateSleeveCapFit(fitted, targetLengthCm)
         }
 
         // For a shorter target, keep the crown handle at its bounded maximum
@@ -894,10 +900,33 @@ object PatternDraftingEngine {
                 high = middle
             }
         }
-        return curve(
+        val fitted = curve(
             (low + high) / 2.0,
             MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION
         )
+        return validateSleeveCapFit(fitted, targetLengthCm)
+    }
+
+    private fun validateSleeveCapFit(
+        curve: PatternSegment.CubicBezier,
+        targetLengthCm: Double
+    ): PatternSegment.CubicBezier {
+        val measurement = PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+            PatternEdge("sleeve-cap-solver-result", listOf(curve)),
+            absoluteToleranceCm = SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM / 10.0
+        )
+        require(measurement.converged && measurement.lengthCm.isFinite() &&
+            measurement.estimatedAbsoluteErrorCm.isFinite()
+        ) { "Sleeve-cap solver result could not be measured reliably" }
+        val residualCm = abs(measurement.lengthCm - targetLengthCm)
+        val allowedResidualCm = SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM +
+            measurement.estimatedAbsoluteErrorCm
+        require(residualCm <= allowedResidualCm) {
+            "Sleeve-cap solver did not converge: target=" + targetLengthCm +
+                " cm, actual=" + measurement.lengthCm + " cm, residual=" +
+                residualCm + " cm, allowed=" + allowedResidualCm + " cm"
+        }
+        return curve
     }
 
     // Armstrong Chapter 3, Figure 8: standard back-waist dart intake is 1 1/2 in.
@@ -915,4 +944,5 @@ object PatternDraftingEngine {
     private const val MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR = 0.0
     private const val MAX_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR = 0.45
     private const val SLEEVE_CAP_SOLVER_ITERATIONS = 48
+    internal const val SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM = 0.01
 }
