@@ -350,20 +350,24 @@ class PatternGeometryTest {
             ),
             result.entries.map { it.notchId }
         )
+        val ownership = result.entries.map { it.ownership }
+        assertEquals(5, ownership.size)
+        assertEquals(PatternNotchOwnership.OnEdge("batch-before", 0, 0.5), ownership[0])
         assertEquals(
-            listOf(
-                PatternNotchOwnership.OnEdge("batch-before", 0, 0.5),
-                PatternNotchOwnership.OnSplitVertex(
-                    "batch-source", 0, 0.2, "batch-before", "batch-middle"
-                ),
-                PatternNotchOwnership.OnEdge("batch-middle", 0, 0.5),
-                PatternNotchOwnership.OnSplitVertex(
-                    "batch-source", 0, 0.8, "batch-middle", "batch-after"
-                ),
-                PatternNotchOwnership.OnEdge("batch-after", 0, 0.5)
-            ),
-            result.entries.map { it.ownership }
+            PatternNotchOwnership.OnSplitVertex(
+                "batch-source", 0, 0.2, "batch-before", "batch-middle"
+            ), ownership[1]
         )
+        val middle = ownership[2] as PatternNotchOwnership.OnEdge
+        assertEquals("batch-middle", middle.edgeId)
+        assertEquals(0, middle.segmentIndex)
+        assertEquals(0.5, middle.t, 1e-12)
+        assertEquals(
+            PatternNotchOwnership.OnSplitVertex(
+                "batch-source", 0, 0.8, "batch-middle", "batch-after"
+            ), ownership[3]
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("batch-after", 0, 0.5), ownership[4])
         assertEquals(
             listOf(10.0, 20.0, 50.0, 80.0, 90.0),
             result.entries.map { it.sourceOffsetCm }
