@@ -352,6 +352,7 @@ object PatternMixedBoundaryOffset {
         // intersection is accepted only if the complete boundary validates.
         val candidateEvaluationBudget = 64
         var candidateEvaluations = 0
+        var lastCandidateRejection: String? = null
 
         fun lineOrMixedJoin(
             index: Int,
@@ -438,9 +439,10 @@ object PatternMixedBoundaryOffset {
                     "مرز Offset شده مساحت معتبر یا جهت اولیه را حفظ نکرده است."
                 }
                 Result(compact + compact.first(), resultArea, maxDeviation)
-            } catch (_: IllegalArgumentException) {
+            } catch (error: IllegalArgumentException) {
                 // A candidate can be locally sound but invalidate the complete
-                // polygon. The caller then backtracks to the next candidate.
+                // polygon. Preserve the rejection cause for a useful final diagnostic.
+                lastCandidateRejection = error.message ?: error::class.java.simpleName
                 null
             }
         }
@@ -480,7 +482,9 @@ object PatternMixedBoundaryOffset {
                     val nextJoins = joins.toMutableList()
                     nextJoins[index] = try {
                         lineOrMixedJoin(index, paths)
-                    } catch (_: IllegalArgumentException) {
+                    } catch (error: IllegalArgumentException) {
+                        lastCandidateRejection =
+                            "اتصال ${index} به ${next}: ${error.message ?: error::class.java.simpleName}"
                         return null
                     }
                     joins = nextJoins
@@ -498,7 +502,9 @@ object PatternMixedBoundaryOffset {
                         initialSecondT = 0.0,
                         toleranceCm = minOf(toleranceCm, 1e-7)
                     )
-                } catch (_: IllegalArgumentException) {
+                } catch (error: IllegalArgumentException) {
+                    lastCandidateRejection =
+                        "حل کاندید اتصال ${index} به ${next}: ${error.message ?: error::class.java.simpleName}"
                     emptyList()
                 }
 
@@ -550,8 +556,10 @@ object PatternMixedBoundaryOffset {
                             joinOrder, position + 1,
                             nextPaths, nextParameters, nextJoins
                         )
-                    } catch (_: IllegalArgumentException) {
+                    } catch (error: IllegalArgumentException) {
                         // Reject only this candidate branch; continue deterministically.
+                        lastCandidateRejection =
+                            "کاندید (${candidate.firstT}, ${candidate.secondT}): ${error.message ?: error::class.java.simpleName}"
                         null
                     }
                 }
@@ -575,7 +583,8 @@ object PatternMixedBoundaryOffset {
         ) ?: throw IllegalArgumentException(
             if (candidateEvaluations >= candidateEvaluationBudget)
                 "اتصال مرز در بودجه جست‌وجوی محدود به $candidateEvaluationBudget کاندید معتبر نشد."
-            else "هیچ ترکیب اتصال Offset، مرز ساده و با جهت معتبر تولید نکرد."
+            else "هیچ ترکیب اتصال Offset، مرز ساده و با جهت معتبر تولید نکرد." +
+                (lastCandidateRejection?.let { " آخرین علت رد: $it" } ?: "")
         )
         return result
     }
