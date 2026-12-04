@@ -306,7 +306,8 @@ class MeasurementSessionValidatorTest {
                 GarmentMeasurementKey.BUST to Double.NaN
             )
         )
-        assertEquals(3, errors.size)
+        assertEquals(2, errors.size)
+        assertFalse(MeasurementCatalog.isBodyMeasurement(GarmentMeasurementKey.FRONT_CROSS_BACK))
         assertTrue(errors.any { it.contains("فقط می‌تواند شامل اندازه‌های بدن") })
         assertTrue(errors.any { it.contains("عدد معتبر") })
     }
@@ -365,7 +366,11 @@ class MeasurementSessionValidatorTest {
     fun documentedEndpointProtocolsRequireBothLandmarksAndTechnique() {
         val missing = MeasurementSessionValidator.validate(
             session(),
-            listOf(observation(GarmentMeasurementKey.HEIGHT))
+            listOf(observation(GarmentMeasurementKey.HEIGHT).copy(
+                startLandmarkId = null,
+                endLandmarkId = null,
+                techniqueId = null
+            ))
         )
         assertFalse(missing.isValid)
         assertTrue(missing.errors.any { it.contains("ثبت هر دو نقطه") })
@@ -537,7 +542,8 @@ class MeasurementSessionValidatorTest {
         val partialLandmarks = wrongSide.copy(
             measurementKey = GarmentMeasurementKey.BUST,
             side = null,
-            startLandmarkId = "neck"
+            startLandmarkId = "neck",
+            endLandmarkId = null
         )
         val result = MeasurementSessionValidator.validate(
             session(), listOf(wrongSide, partialLandmarks)
