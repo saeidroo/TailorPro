@@ -139,14 +139,14 @@ internal object PatternCubicOffsetJoinSolver {
             val fy = a.y - b.y
             residual = kotlin.math.hypot(fx, fy)
             require(residual.isFinite()) { "باقیمانده تقاطع غیرمعتبر است." }
-            if (residual <= toleranceCm) {
-                intersection = PatternPointCm((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
-                return Intersection(tA, tB, intersection, residual, iteration)
-            }
-            require(iteration < maxIterations) {
+            require(iteration < maxIterations || residual <= toleranceCm) {
                 "حل‌گر تقاطع منحنی-منحنی در تعداد تکرار مجاز همگرا نشد."
             }
 
+            // Even a tiny residual is not enough to certify a stable join:
+            // nearly parallel offset tangents make the intersection parameter
+            // ill-conditioned. Validate the normalized Jacobian before accepting
+            // the point, including when the initial seed is already within tolerance.
             val da = PatternCubicOffsetSampler.offsetDerivativeAt(
                 first, allowanceCm, firstSide, tA, singularityTolerance
             )
@@ -171,6 +171,10 @@ internal object PatternCubicOffsetJoinSolver {
             require(normalizedDeterminant.isFinite() &&
                 abs(normalizedDeterminant) > singularityTolerance) {
                 "مماس‌های دو Offset در محل تقاطع موازی یا ژاکوبین تکین است."
+            }
+            if (residual <= toleranceCm) {
+                intersection = PatternPointCm((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+                return Intersection(tA, tB, intersection, residual, iteration)
             }
 
             val rhsX = -fx
