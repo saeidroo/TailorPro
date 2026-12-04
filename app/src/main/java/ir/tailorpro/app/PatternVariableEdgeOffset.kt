@@ -128,7 +128,9 @@ object PatternVariableEdgeOffset {
             val nextPoint = point(vertex, nextNormal, nextAllowance)
             val cross = cross(prevDirection, nextDirection)
 
-            if (abs(prevAllowance - nextAllowance) > toleranceCm) {
+            if ((prevAllowance <= toleranceCm || nextAllowance <= toleranceCm) &&
+                abs(prevAllowance - nextAllowance) > toleranceCm
+            ) {
                 // A change in seam allowance at a corner is a real discontinuity:
                 // bridge the two independently offset edge endpoints instead of
                 // intersecting their support lines. A miter would move the endpoint
