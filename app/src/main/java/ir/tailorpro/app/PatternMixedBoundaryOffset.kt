@@ -424,7 +424,10 @@ object PatternMixedBoundaryOffset {
             output.addAll(joins.last()!!)
             paths.forEachIndexed { index, path ->
                 output.addAll(path.drop(1))
-                output.addAll(joins[index]!!)
+                // The closing join (last edge -> first edge) was emitted before
+                // the first path above. Emitting it again here duplicates the
+                // bevel/round arc at both ends and creates a reversed overlap.
+                if (index != paths.lastIndex) output.addAll(joins[index]!!)
             }
             val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
                 // PatternBoundaryValidation rejects every boundary edge whose
