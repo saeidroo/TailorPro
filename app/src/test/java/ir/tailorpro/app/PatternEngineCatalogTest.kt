@@ -170,16 +170,21 @@ class PatternEngineCatalogTest {
     }
 
     @Test
-    fun upperBodyProfileMapsHipRequiredByTheJavascriptTopBlock() {
-        val garment = requireNotNull(GarmentCatalog.findById("w_blouse"))
-        val profile = requireNotNull(PatternEngineCatalog.profileFor(garment))
-        assertTrue(profile.requiredMeasurementKeys.contains(GarmentMeasurementKey.HIP))
-
-        val values = profile.requiredMeasurementKeys.associateWith { key ->
-            if (key == GarmentMeasurementKey.HIP) 96.0 else 60.0
+    fun nativeBlouseModelsUseTheirDedicatedDraftAdapterInsteadOfLegacyJavascriptProfiles() {
+        assertEquals(
+            setOf("w_blouse", "w_shirt", "w_tunic"),
+            CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS
+        )
+        CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS.forEach { id ->
+            val garment = requireNotNull(GarmentCatalog.findById(id))
+            assertTrue(
+                "$id must expose all inputs consumed by its native drafting adapter",
+                garment.measurementKeys.containsAll(
+                    CustomerPatternDraftAdapter.missingMeasurements(emptyMap()).toSet()
+                )
+            )
+            assertNull(PatternEngineCatalog.profileFor(garment))
         }
-        val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values))
-        assertEquals(96.0, mapped["hip"])
     }
 
     @Test
@@ -259,13 +264,18 @@ class PatternEngineCatalogTest {
     }
 
     @Test
-    fun everyWearableCatalogGarmentResolvesToAPatternProfile() {
+    fun everyWearableCatalogGarmentHasEitherLegacyOrDedicatedNativePatternSupport() {
+        val nativeIds = CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS
         val unsupported = GarmentCatalog.garments
-            .filter { PatternEngineCatalog.profileFor(it) == null }
+            .filter { it.id !in nativeIds && PatternEngineCatalog.profileFor(it) == null }
             .map { "${it.id}: ${it.name}" }
-        // Keep the exact unresolved catalog entries visible in GitHub Actions logs.
+        val incorrectlyRoutedNative = nativeIds.filter { id ->
+            PatternEngineCatalog.profileFor(requireNotNull(GarmentCatalog.findById(id))) != null
+        }
         System.err.println("UNSUPPORTED_PATTERN_GARMENTS=${unsupported.joinToString("|")}")
-        assertTrue("Garments without a pattern profile: ${unsupported.joinToString()}", unsupported.isEmpty())
+        assertTrue("Garments without either pattern engine: ${unsupported.joinToString()}", unsupported.isEmpty())
+        assertTrue("Native-only garments must not be routed through the legacy profile map: ${incorrectlyRoutedNative.joinToString()}",
+            incorrectlyRoutedNative.isEmpty())
     }
 
     @Test
@@ -440,20 +450,31 @@ class PatternEngineCatalogTest {
     }
 
     @Test
-    fun everyCatalogGarmentHasAUsablePatternProfileAndCompleteMeasurementMapping() {
+    fun everyCatalogGarmentHasACompleteMappingForItsAssignedPatternEngine() {
+        val nativeIds = CustomerPatternDraftAdapter.SUPPORTED_GARMENT_IDS
         GarmentCatalog.garments.forEach { garment ->
-            val profile = requireNotNull(PatternEngineCatalog.profileFor(garment)) {
-                "${garment.id} (${garment.name}) has no usable pattern profile"
+            if (garment.id in nativeIds) {
+                assertTrue(
+                    "${garment.id} native measurement contract is incomplete",
+                    garment.measurementKeys.containsAll(
+                        CustomerPatternDraftAdapter.missingMeasurements(emptyMap()).toSet()
+                    )
+                )
+                assertNull(PatternEngineCatalog.profileFor(garment))
+            } else {
+                val profile = requireNotNull(PatternEngineCatalog.profileFor(garment)) {
+                    "${garment.id} (${garment.name}) has no usable pattern profile"
+                }
+                assertTrue("${garment.id} profile asks for unlisted measurements",
+                    garment.measurementKeys.containsAll(profile.requiredMeasurementKeys))
+                val values = profile.requiredMeasurementKeys.associateWith { 100.0 }
+                val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values)) {
+                    "${garment.id} could not map its required measurements"
+                }
+                assertTrue("${garment.id} produced no engine inputs", mapped.isNotEmpty())
+                assertTrue("${garment.id} produced invalid cm values",
+                    mapped.values.all { it.isFinite() && it > 0.0 && it <= 500.0 })
             }
-            assertTrue("${garment.id} profile asks for unlisted measurements",
-                garment.measurementKeys.containsAll(profile.requiredMeasurementKeys))
-            val values = profile.requiredMeasurementKeys.associateWith { 100.0 }
-            val mapped = requireNotNull(PatternEngineCatalog.mapMeasurements(garment, values)) {
-                "${garment.id} could not map its required measurements"
-            }
-            assertTrue("${garment.id} produced no engine inputs", mapped.isNotEmpty())
-            assertTrue("${garment.id} produced invalid cm values",
-                mapped.values.all { it.isFinite() && it > 0.0 && it <= 500.0 })
         }
     }
 
