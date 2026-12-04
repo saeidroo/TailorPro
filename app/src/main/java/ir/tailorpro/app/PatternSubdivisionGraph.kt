@@ -2136,6 +2136,46 @@ object PatternSubdivisionCubicBezierPairPreflight {
         if (allPoints.any { !it.isFinite() }) return true
         val toleranceSquared = toleranceCm * toleranceCm
         if (!toleranceSquared.isFinite()) return true
+
+        // Exact reversed/forward Bézier translations have a constant pointwise
+        // separation. Prove that relation directly instead of exploring the
+        // Cartesian product of two subdivision trees whose AABBs overlap along
+        // the complete curve (a common case for near-parallel reverse edges).
+        fun constantTranslationIsSeparated(reverseSecond: Boolean): Boolean? {
+            val firstPoints = listOf(first.start, first.control1, first.control2, first.end)
+            val secondPoints = listOf(second.start, second.control1, second.control2, second.end)
+            val deltas = firstPoints.indices.map { index ->
+                val otherIndex = if (reverseSecond) 3 - index else index
+                val a = firstPoints[index]
+                val b = secondPoints[otherIndex]
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                if (!dx.isFinite() || !dy.isFinite()) return null
+                dx to dy
+            }
+            val translation = deltas.first()
+            val coordinateScale = allPoints.maxOf {
+                maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y))
+            }.coerceAtLeast(Double.MIN_VALUE)
+            val arithmeticBound = 64.0 * Math.ulp(coordinateScale)
+            if (!arithmeticBound.isFinite()) return null
+            if (deltas.any { (dx, dy) ->
+                kotlin.math.hypot(dx - translation.first, dy - translation.second) > arithmeticBound
+            }) return null
+
+            val distance = kotlin.math.hypot(translation.first, translation.second)
+            if (!distance.isFinite()) return null
+            return when {
+                distance - arithmeticBound > toleranceCm -> false
+                distance + arithmeticBound <= toleranceCm -> true
+                else -> null
+            }
+        }
+        val provenTranslationRelation =
+            constantTranslationIsSeparated(reverseSecond = false)
+                ?: constantTranslationIsSeparated(reverseSecond = true)
+        if (provenTranslationRelation != null) return !provenTranslationRelation
+
         val pending = java.util.ArrayDeque<PairNode>()
         pending.addLast(PairNode(first, second, 0))
         var visited = 0
