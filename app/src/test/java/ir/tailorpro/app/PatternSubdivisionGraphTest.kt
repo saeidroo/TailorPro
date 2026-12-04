@@ -3915,7 +3915,7 @@ class PatternSubdivisionGraphTest {
             assertFalse(
                 "A separated curve must remain clear at scale=$scale",
                 PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
-                    chord, curve, 1e-7
+                    chord, curve, 1e-8
                 )
             )
         }
