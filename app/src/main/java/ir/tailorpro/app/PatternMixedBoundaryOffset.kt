@@ -427,8 +427,18 @@ object PatternMixedBoundaryOffset {
                 output.addAll(joins[index]!!)
             }
             val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
-                if (acc.isEmpty() || acc.last().distanceTo(p) > toleranceCm * 0.1) acc += p
+                // PatternBoundaryValidation rejects every boundary edge whose
+                // length is <= toleranceCm. Use the same threshold here so
+                // near-duplicate join vertices are removed before validation.
+                if (acc.isEmpty() || acc.last().distanceTo(p) > toleranceCm) acc += p
                 acc
+            }
+            // The first/last join is also a cyclic adjacency. Remove its duplicate
+            // representation before checking the closed polygon.
+            if (compact.size > 1 &&
+                compact.first().distanceTo(compact.last()) <= toleranceCm
+            ) {
+                compact.removeAt(compact.lastIndex)
             }
             return try {
                 require(compact.size >= 3 && compact.all(PatternPointCm::isFinite))
