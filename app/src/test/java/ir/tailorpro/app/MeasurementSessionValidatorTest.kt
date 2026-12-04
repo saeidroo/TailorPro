@@ -380,7 +380,8 @@ class MeasurementSessionValidatorTest {
             session(),
             listOf(observation(GarmentMeasurementKey.HEIGHT).copy(
                 startLandmarkId = "head_top",
-                endLandmarkId = "floor"
+                endLandmarkId = "floor",
+                techniqueId = null
             ))
         )
         assertFalse(missingTechnique.isValid)
