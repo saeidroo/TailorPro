@@ -2248,6 +2248,77 @@ object PatternSubdivisionCubicBezierPairPreflight {
             endpointNeighborhoodRadiusCm * endpointNeighborhoodRadiusCm
         if (!toleranceSquared.isFinite() ||
             !endpointNeighborhoodRadiusSquared.isFinite()) return true
+
+        // Exact monotone straight Béziers have no interior curvature or secondary
+        // roots: their only possible contact is determined by the two rays that
+        // leave the known shared endpoint. Classify this case directly to avoid
+        // a large Cartesian subdivision tree for ordinary straight boundary runs.
+        fun monotoneStraightRay(
+            curve: PatternSegment.CubicBezier,
+            sharedAtStart: Boolean
+        ): PatternPointCm? {
+            val ordered = if (sharedAtStart) {
+                listOf(curve.start, curve.control1, curve.control2, curve.end)
+            } else {
+                listOf(curve.end, curve.control2, curve.control1, curve.start)
+            }
+            val origin = ordered.first()
+            val destination = ordered.last()
+            val dx = destination.x - origin.x
+            val dy = destination.y - origin.y
+            val length = kotlin.math.hypot(dx, dy)
+            if (!length.isFinite() || length <= toleranceCm) return null
+            val coordinateScale = points.maxOf {
+                maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y))
+            }.coerceAtLeast(Double.MIN_VALUE)
+            val arithmeticBound = 64.0 * Math.ulp(coordinateScale)
+            if (!arithmeticBound.isFinite()) return null
+            val lengthSquared = dx * dx + dy * dy
+            if (!lengthSquared.isFinite() || lengthSquared <= 0.0) return null
+            val fractions = ordered.map { point ->
+                val crossDistance = kotlin.math.abs(
+                    dx * (point.y - origin.y) - dy * (point.x - origin.x)
+                ) / length
+                if (!crossDistance.isFinite() || crossDistance > arithmeticBound) return null
+                ((point.x - origin.x) * dx + (point.y - origin.y) * dy) / lengthSquared
+            }
+            if (fractions.any { !it.isFinite() } ||
+                fractions.first() != 0.0 || fractions.last() != 1.0 ||
+                fractions.zipWithNext().any { (a, b) -> b + 64.0 * Math.ulp(1.0) < a }
+            ) return null
+            return destination
+        }
+        if (shared.distanceTo(secondShared) <= 64.0 * Math.ulp(
+                points.maxOf { maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y)) }
+                    .coerceAtLeast(Double.MIN_VALUE)
+            )
+        ) {
+            val firstDestination = monotoneStraightRay(first, firstSharedAtStart)
+            val secondDestination = monotoneStraightRay(second, secondSharedAtStart)
+            if (firstDestination != null && secondDestination != null) {
+                val firstDx = firstDestination.x - shared.x
+                val firstDy = firstDestination.y - shared.y
+                val secondDx = secondDestination.x - shared.x
+                val secondDy = secondDestination.y - shared.y
+                val firstLength = kotlin.math.hypot(firstDx, firstDy)
+                val secondLength = kotlin.math.hypot(secondDx, secondDy)
+                val normalizedCross =
+                    (firstDx / firstLength) * (secondDy / secondLength) -
+                        (firstDy / firstLength) * (secondDx / secondLength)
+                val normalizedDot =
+                    (firstDx / firstLength) * (secondDx / secondLength) +
+                        (firstDy / firstLength) * (secondDy / secondLength)
+                if (normalizedCross.isFinite() && normalizedDot.isFinite()) {
+                    if (kotlin.math.abs(normalizedCross) > 64.0 * Math.ulp(1.0)) {
+                        return false
+                    }
+                    // Same ray means a positive-length overlap; opposite rays
+                    // have only the declared common endpoint.
+                    return normalizedDot > 0.0
+                }
+            }
+        }
+
         val pending = java.util.ArrayDeque<EndpointPairNode>()
         pending.addLast(EndpointPairNode(first, second, true, true, 0))
         var visited = 0
