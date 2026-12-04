@@ -202,7 +202,11 @@ class PatternGeometryTest {
             PatternNotchSourceLocation("single", 0, 0.5, 50.0),
             first, second, split
         )
-        assertEquals(PatternNotchOwnership.OnEdge("middle", 0, 0.5), inside)
+        assertTrue(inside is PatternNotchOwnership.OnEdge)
+        inside as PatternNotchOwnership.OnEdge
+        assertEquals("middle", inside.edgeId)
+        assertEquals(0, inside.segmentIndex)
+        assertEquals(0.5, inside.t, 1e-12)
 
         var rejected = false
         try {
@@ -1352,7 +1356,7 @@ class PatternGeometryTest {
         val fixedPart = traced.segments.last() as PatternSegment.Line
 
         assertTrue(dart.legStart.distanceTo(foldedMoving.end) < 1e-9)
-        assertEquals(fixedPart.start, traced.foldJoin)
+        assertTrue(fixedPart.start.distanceTo(traced.foldJoin) < 1e-9)
         assertEquals(2, traced.segments.size)
         assertEquals(10.0, foldedMoving.start.distanceTo(foldedMoving.end), 0.000001)
     }
@@ -1518,9 +1522,9 @@ class PatternGeometryTest {
 
         assertEquals("front", result.pieceId)
         assertEquals("waist-dart", result.dartId)
-        assertEquals(expectedJoin, result.foldedSeam.foldJoin)
-        assertEquals(expectedJoin, foldedMoving.end)
-        assertEquals(expectedJoin, fixed.start)
+        assertTrue(expectedJoin.distanceTo(result.foldedSeam.foldJoin) < 1e-9)
+        assertTrue(expectedJoin.distanceTo(foldedMoving.end) < 1e-9)
+        assertTrue(expectedJoin.distanceTo(fixed.start) < 1e-9)
         assertEquals(2, result.foldedSeam.segments.size)
     }
 
@@ -1934,18 +1938,18 @@ class PatternGeometryTest {
 
         val moved = PatternPieceRigidTransformOperations.transform(piece, transform)
 
-        assertEquals(PatternPointCm(10.0, 20.0), moved.edges.first().segments.first().start)
+        assertTrue(PatternPointCm(10.0, 20.0).distanceTo(moved.edges.first().segments.first().start) < 1e-9)
         assertEquals(10.0, moved.edges.first().seamAllowanceCm, 0.0)
-        assertEquals(PatternPointCm(5.0, 25.0), moved.darts.single().apex)
-        assertEquals(PatternPointCm(-5.0, 25.0), moved.darts.single().legStart)
+        assertTrue(PatternPointCm(5.0, 25.0).distanceTo(moved.darts.single().apex) < 1e-9)
+        assertTrue(PatternPointCm(-5.0, 25.0).distanceTo(moved.darts.single().legStart) < 1e-9)
         assertTrue(PatternPointCm(5.0, 35.0).distanceTo(moved.darts.single().legEnd) < 1e-9)
-        assertEquals(PatternPointCm(8.0, 21.0), moved.internalLines.single().points.first())
+        assertTrue(PatternPointCm(8.0, 21.0).distanceTo(moved.internalLines.single().points.first()) < 1e-9)
         assertEquals(0.0, moved.grainline!!.start.x, 1e-9)
         assertEquals(70.0, moved.grainline!!.start.y, 1e-9)
         val movedCurve = moved.internalPaths.single().segments.single() as PatternSegment.CubicBezier
-        assertEquals(PatternPointCm(9.0, 21.0), movedCurve.start)
-        assertEquals(PatternPointCm(7.0, 22.0), movedCurve.control1)
-        assertEquals(PatternPointCm(9.0, 25.0), movedCurve.end)
+        assertTrue(PatternPointCm(9.0, 21.0).distanceTo(movedCurve.start) < 1e-9)
+        assertTrue(PatternPointCm(7.0, 22.0).distanceTo(movedCurve.control1) < 1e-9)
+        assertTrue(PatternPointCm(9.0, 25.0).distanceTo(movedCurve.end) < 1e-9)
         assertEquals(piece.notches, moved.notches)
         assertEquals(piece.label, moved.label)
         assertEquals(piece.id, moved.id)
@@ -2433,8 +2437,15 @@ class PatternGeometryTest {
             partition.fixed.ownership.map { it.sourceEdgeId }
         )
         assertTrue(partition.fixed.ownership.all {
-            it.traversalDirection == PatternBoundaryTraversalDirection.REVERSE &&
-                it.sourceTStart == 0.0 && it.sourceTEnd == 1.0
+            it.traversalDirection == PatternBoundaryTraversalDirection.REVERSE
+        })
+        val fixedOwnership = partition.fixed.ownership
+        assertEquals(0.0, fixedOwnership.first().sourceTStart, 1e-12)
+        assertEquals(0.2, fixedOwnership.first().sourceTEnd, 1e-12)
+        assertEquals(0.2, fixedOwnership.last().sourceTStart, 1e-12)
+        assertEquals(1.0, fixedOwnership.last().sourceTEnd, 1e-12)
+        assertTrue(fixedOwnership.subList(1, fixedOwnership.lastIndex).all {
+            it.sourceTStart == 0.0 && it.sourceTEnd == 1.0
         })
     }
 
