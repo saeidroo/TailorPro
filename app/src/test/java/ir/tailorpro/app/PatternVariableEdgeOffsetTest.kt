@@ -84,9 +84,9 @@ class PatternVariableEdgeOffsetTest {
 
         // Both zero-allowance edges must remain exactly on their original
         // sewing lines, while their adjacent 2 cm edges keep the outer offset.
-        assertTrue(containsDirectedSegment(PatternPointCm(0.0, 0.0), PatternPointCm(12.0, 0.0)))
-        assertTrue(containsDirectedSegment(PatternPointCm(12.0, 8.0), PatternPointCm(0.0, 8.0)))
-        assertTrue(containsDirectedSegment(PatternPointCm(14.0, 0.0), PatternPointCm(14.0, 8.0)))
+        assertTrue(containsDirectedSegment(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+        assertTrue(containsDirectedSegment(PatternPointCm(10.0, 8.0), PatternPointCm(0.0, 8.0)))
+        assertTrue(containsDirectedSegment(PatternPointCm(12.0, 0.0), PatternPointCm(12.0, 8.0)))
         assertTrue(containsDirectedSegment(PatternPointCm(-2.0, 8.0), PatternPointCm(-2.0, 0.0)))
         assertEquals(result.boundary.first(), result.boundary.last())
         assertTrue(result.signedAreaCm2 > 0.0)
