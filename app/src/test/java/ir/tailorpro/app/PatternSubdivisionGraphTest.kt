@@ -2232,8 +2232,9 @@ class PatternSubdivisionGraphTest {
             split.updatedGraph, interval, split
         )
         val duplicate = runCatching {
+            val existingEdgeId = split.updatedGraph.edges.first().id
             PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
-                split.updatedGraph, path, "e0"
+                split.updatedGraph, path, existingEdgeId
             )
         }.exceptionOrNull()
         assertTrue(duplicate is IllegalArgumentException)
