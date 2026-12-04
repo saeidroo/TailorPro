@@ -2673,7 +2673,7 @@ class PatternDraftingEngineTest {
     fun sleeveCapSolverVerifiesResidualForIndependentFrontAndBackHalves() {
         val start = PatternPointCm(0.0, 7.0)
         val crown = PatternPointCm(14.0, 0.0)
-        val targetLengthCm = 19.0
+        val targetLengthCm = 20.0
 
         listOf(true, false).forEach { frontHalf ->
             val curve = PatternDraftingEngine.fitSleeveCapHalf(
