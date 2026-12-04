@@ -2641,17 +2641,6 @@ object PatternDartMovingBoundaryChainResolver {
             )
         }
         val direction = directions.single()
-        for (i in 0 until indices.lastIndex) {
-            val expected = when (direction) {
-                PatternBoundaryTraversalDirection.FORWARD -> (indices[i] + 1) % piece.edges.size
-                PatternBoundaryTraversalDirection.REVERSE -> (indices[i] - 1 + piece.edges.size) % piece.edges.size
-            }
-            if (indices[i + 1] != expected) return fail(
-                PatternBoundaryChainFailure.DISCONNECTED_CHAIN,
-                "لبه‌های زنجیره در ترتیب و جهت انتخاب‌شده مجاور نیستند."
-            )
-        }
-
         val sameEdge = chain.traversals.first().edgeId == chain.traversals.last().edgeId
         if (sameEdge && chain.traversals.size == 1) {
             val a = chain.movingAnchor
@@ -2678,6 +2667,17 @@ object PatternDartMovingBoundaryChainResolver {
             PatternBoundaryChainFailure.DUPLICATE_EDGE,
             "تکرار لبه در میانه زنجیره مرزی مجاز نیست."
         )
+
+        for (i in 0 until indices.lastIndex) {
+            val expected = when (direction) {
+                PatternBoundaryTraversalDirection.FORWARD -> (indices[i] + 1) % piece.edges.size
+                PatternBoundaryTraversalDirection.REVERSE -> (indices[i] - 1 + piece.edges.size) % piece.edges.size
+            }
+            if (indices[i + 1] != expected) return fail(
+                PatternBoundaryChainFailure.DISCONNECTED_CHAIN,
+                "لبه‌های زنجیره در ترتیب و جهت انتخاب‌شده مجاور نیستند."
+            )
+        }
 
         val legCheck = runCatching {
             PatternDartBoundaryAnchorResolver.resolve(
