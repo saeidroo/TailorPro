@@ -2055,7 +2055,9 @@ private fun MeasurementsPage(
                                         storedBodyValues.forEach { (key, value) -> values[key] = value.toString() }
                                         parsed.forEach { (key, value) -> values[key] = value.toString() }
                                     }
-                                    editedMeasurementKeys.clear()
+                                    // Preserve edits made for another garment that were not
+                                    // part of this save; only mark the committed keys as clean.
+                                    editedMeasurementKeys.removeAll(keysToSave)
                                     notes = ""
                                     editingMeasurementId = null
                                     measurementError = ""
