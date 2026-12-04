@@ -1997,7 +1997,8 @@ class PatternSubdivisionGraphTest {
         val reverse = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             reverseGraph, "fabric",
             PatternSubdivisionBoundaryAnchor("e1", 0.5),
-            PatternSubdivisionBoundaryAnchor("e0", 0.8)
+            PatternSubdivisionBoundaryAnchor("e0", 0.8),
+            wrapsCycle = true
         )
         assertEquals(13.0, reverse.totalLengthCm, 1e-10)
         assertFalse(reverse.fragments.first().boundaryForward)
@@ -3072,8 +3073,8 @@ class PatternSubdivisionGraphTest {
         val edge = split.updatedGraph.edges.first { it.id == "e2" }
         val curve = edge.copy(geometry = PatternSegment.CubicBezier(
             PatternPointCm(10.0, 10.0),
-            PatternPointCm(30.0, 12.0),
-            PatternPointCm(30.0, 12.0),
+            PatternPointCm(20.0 / 3.0, 12.0),
+            PatternPointCm(10.0 / 3.0, 12.0),
             PatternPointCm(0.0, 10.0)
         ))
         val graph = split.updatedGraph.copy(edges =
