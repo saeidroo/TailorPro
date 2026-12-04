@@ -2141,7 +2141,7 @@ object PatternSubdivisionCubicBezierPairPreflight {
         // separation. Prove that relation directly instead of exploring the
         // Cartesian product of two subdivision trees whose AABBs overlap along
         // the complete curve (a common case for near-parallel reverse edges).
-        fun constantTranslationIsSeparated(reverseSecond: Boolean): Boolean? {
+        fun constantTranslationContactStatus(reverseSecond: Boolean): Boolean? {
             val firstPoints = listOf(first.start, first.control1, first.control2, first.end)
             val secondPoints = listOf(second.start, second.control1, second.control2, second.end)
             val deltas = firstPoints.indices.map { index ->
@@ -2172,9 +2172,9 @@ object PatternSubdivisionCubicBezierPairPreflight {
             }
         }
         val provenTranslationRelation =
-            constantTranslationIsSeparated(reverseSecond = false)
-                ?: constantTranslationIsSeparated(reverseSecond = true)
-        if (provenTranslationRelation != null) return !provenTranslationRelation
+            constantTranslationContactStatus(reverseSecond = false)
+                ?: constantTranslationContactStatus(reverseSecond = true)
+        if (provenTranslationRelation != null) return provenTranslationRelation
 
         val pending = java.util.ArrayDeque<PairNode>()
         pending.addLast(PairNode(first, second, 0))
