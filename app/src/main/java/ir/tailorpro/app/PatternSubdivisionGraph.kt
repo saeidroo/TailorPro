@@ -1917,7 +1917,9 @@ internal object PatternSubdivisionCubicChordIntersection {
     fun hasForbiddenIntersection(
         chord: PatternSegment.Line,
         curve: PatternSegment.CubicBezier,
-        toleranceCm: Double
+        toleranceCm: Double,
+        allowedSharedEndpoint: PatternPointCm? = null,
+        allowedCurveParameter: Double? = null
     ): Boolean {
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
         val allPoints = listOf(chord.start, chord.end, curve.start, curve.control1, curve.control2, curve.end)
@@ -2044,6 +2046,12 @@ internal object PatternSubdivisionCubicChordIntersection {
                     3.0*u*t*t*curve.control2.y + t*t*t*curve.end.y
             )
         }
+        if ((allowedSharedEndpoint == null) != (allowedCurveParameter == null)) {
+            return true
+        }
+        if (allowedCurveParameter != null &&
+            (!allowedCurveParameter.isFinite() || allowedCurveParameter !in 0.0..1.0)
+        ) return true
         return candidateRoots.any { root ->
             val point = pointAt(root)
             if (!point.isFinite()) return@any true
@@ -2057,7 +2065,14 @@ internal object PatternSubdivisionCubicChordIntersection {
             } else {
                 val atChordStart = point.distanceTo(chord.start) <= toleranceCm
                 val atChordEnd = point.distanceTo(chord.end) <= toleranceCm
-                !(atChordStart || atChordEnd)
+                val isDeclaredSharedContact = allowedSharedEndpoint != null &&
+                    allowedCurveParameter != null &&
+                    kotlin.math.abs(root - allowedCurveParameter) <= 64.0 *
+                        maxOf(Math.ulp(root), Math.ulp(allowedCurveParameter)) &&
+                    point.distanceTo(allowedSharedEndpoint) <= toleranceCm &&
+                    (atChordStart || atChordEnd)
+                if (allowedSharedEndpoint != null) !isDeclaredSharedContact
+                else !(atChordStart || atChordEnd)
             }
         }
     }
@@ -2316,6 +2331,28 @@ object PatternSubdivisionCubicBezierPairPreflight {
                     // have only the declared common endpoint.
                     return normalizedDot > 0.0
                 }
+            }
+            // If only one curve is a straight monotone chord, solve its contact
+            // with the other cubic analytically. Allow exactly the declared
+            // shared endpoint parameter; a second contact anywhere else remains
+            // forbidden, including a hit at the far chord endpoint.
+            if (firstDestination != null) {
+                return PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    PatternSegment.Line(shared, firstDestination),
+                    second,
+                    toleranceCm,
+                    allowedSharedEndpoint = shared,
+                    allowedCurveParameter = if (secondSharedAtStart) 0.0 else 1.0
+                )
+            }
+            if (secondDestination != null) {
+                return PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    PatternSegment.Line(shared, secondDestination),
+                    first,
+                    toleranceCm,
+                    allowedSharedEndpoint = shared,
+                    allowedCurveParameter = if (firstSharedAtStart) 0.0 else 1.0
+                )
             }
         }
 
