@@ -334,10 +334,17 @@ object PatternSubdivisionGraphFactory {
             if (signedArea > 0.0) edge.copy(leftFaceId = faceId)
             else edge.copy(rightFaceId = faceId)
         }
+        // Face cycles are always traversed with their material on the left.
+        // A clockwise source contour therefore needs both reversed use order
+        // and reversed edge traversal; flipping only edge ownership leaves an
+        // invalid face whose boundary uses select the opposite (empty) side.
+        val faceBoundary = if (signedArea > 0.0) boundary else {
+            boundary.asReversed().map { use -> use.copy(forward = false) }
+        }
         return PatternSubdivisionGraph(
             vertices = vertices,
             edges = edgesWithOwnership,
-            faces = listOf(PatternSubdivisionFace(faceId, boundary)),
+            faces = listOf(PatternSubdivisionFace(faceId, faceBoundary)),
             guides = guides
         )
     }
