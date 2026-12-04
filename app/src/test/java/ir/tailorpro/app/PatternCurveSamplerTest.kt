@@ -1253,10 +1253,11 @@ class PatternCurveSamplerTest {
 
         val result = PatternCurveSampler.intersectLineWithCubicCm(line, curve)
 
-        assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
-        assertEquals(1, result.intersections.size)
-        assertEquals(tangentParameter, result.intersections.single().curveParameter, 1e-8)
-        assertTrue(result.intersections.single().residualCm <= 1e-10)
+        // The non-dyadic stationary root has a non-zero floating-point
+        // residual at the critical parameter. It cannot be distinguished
+        // rigorously from a near miss, so the solver must preserve uncertainty.
+        assertEquals(PatternCurveSampler.IntersectionStatus.AMBIGUOUS, result.status)
+        assertTrue(result.intersections.isEmpty())
     }
 
     @Test
