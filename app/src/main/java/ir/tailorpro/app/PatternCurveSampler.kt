@@ -460,6 +460,62 @@ object PatternCurveSampler {
             return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
         }
 
+        // A cubic whose controls are the one-third and two-thirds chord points
+        // is exactly a line with uniform parameterization. Solve that case with
+        // the dedicated polynomial line/cubic solver; the generic 2-D
+        // subdivision otherwise leaves endpoint and tangent neighborhoods
+        // unresolved even when the crossing polynomial has isolatable roots.
+        fun asLinearlyParameterizedLine(
+            curve: PatternSegment.CubicBezier
+        ): PatternSegment.Line? {
+            val dx = curve.end.x - curve.start.x
+            val dy = curve.end.y - curve.start.y
+            val length = hypot(dx, dy)
+            if (!length.isFinite() || length == 0.0) return null
+            val oneThird = PatternPointCm(
+                curve.start.x + dx / 3.0,
+                curve.start.y + dy / 3.0
+            )
+            val twoThirds = PatternPointCm(
+                curve.start.x + 2.0 * dx / 3.0,
+                curve.start.y + 2.0 * dy / 3.0
+            )
+            val coordinateScale = maxOf(
+                1.0,
+                kotlin.math.abs(curve.start.x), kotlin.math.abs(curve.start.y),
+                kotlin.math.abs(curve.control1.x), kotlin.math.abs(curve.control1.y),
+                kotlin.math.abs(curve.control2.x), kotlin.math.abs(curve.control2.y),
+                kotlin.math.abs(curve.end.x), kotlin.math.abs(curve.end.y)
+            )
+            val controlTolerance = maxOf(length * 1e-12, 64.0 * Math.ulp(coordinateScale))
+            if (curve.control1.distanceTo(oneThird) > controlTolerance ||
+                curve.control2.distanceTo(twoThirds) > controlTolerance
+            ) return null
+            return PatternSegment.Line(curve.start, curve.end)
+        }
+        fun restoreOrigin(result: CurveIntersectionResult, swapParameters: Boolean = false) =
+            CurveIntersectionResult(
+                result.status,
+                result.intersections.map { hit ->
+                    CurveIntersection(
+                        firstParameter = if (swapParameters) hit.secondParameter else hit.firstParameter,
+                        secondParameter = if (swapParameters) hit.firstParameter else hit.secondParameter,
+                        point = PatternPointCm(
+                            origin.x + hit.point.x,
+                            origin.y + hit.point.y
+                        ),
+                        residualCm = hit.residualCm
+                    )
+                }
+            )
+
+        asLinearlyParameterizedLine(localFirst)?.let { line ->
+            return restoreOrigin(intersectLineWithCubicCm(line, localSecond))
+        }
+        asLinearlyParameterizedLine(localSecond)?.let { line ->
+            return restoreOrigin(intersectLineWithCubicCm(line, localFirst), swapParameters = true)
+        }
+
         // Exact, monotone collinear cubics can be classified without subdivision.
         // This handles partial straight-line overlap while avoiding the unsafe
         // assumption that intersecting control-point boxes imply curve overlap.
