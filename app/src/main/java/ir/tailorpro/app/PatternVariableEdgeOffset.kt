@@ -128,6 +128,16 @@ object PatternVariableEdgeOffset {
             val nextPoint = point(vertex, nextNormal, nextAllowance)
             val cross = cross(prevDirection, nextDirection)
 
+            if (abs(prevAllowance - nextAllowance) > toleranceCm) {
+                // A change in seam allowance at a corner is a real discontinuity:
+                // bridge the two independently offset edge endpoints instead of
+                // intersecting their support lines. A miter would move the endpoint
+                // of a zero-allowance edge off the original sewing boundary.
+                output += prevPoint
+                output += nextPoint
+                continue
+            }
+
             if (abs(cross) <= 1e-12) {
                 require(dot(prevDirection, nextDirection) > 0.0) {
                     "گوشه برگشتی یا نوک‌تیز قابل Offset ایمن نیست."
