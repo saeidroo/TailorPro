@@ -421,13 +421,21 @@ object PatternMixedBoundaryOffset {
         ): Result? {
             if (joins.any { it == null }) return null
             val output = ArrayList<PatternPointCm>()
-            output.addAll(joins.last()!!)
             paths.forEachIndexed { index, path ->
-                output.addAll(path.drop(1))
-                // The closing join (last edge -> first edge) was emitted before
-                // the first path above. Emitting it again here duplicates the
-                // bevel/round arc at both ends and creates a reversed overlap.
-                if (index != paths.lastIndex) output.addAll(joins[index]!!)
+                val join = joins[index]!!
+                // A bevel/round join starts at the prior offset endpoint, which
+                // is already emitted by this path. A miter join is a replacement
+                // vertex: remove the path endpoint and let the intersection
+                // connect directly to the next path's interior.
+                val beginsAtOffsetEndpoint =
+                    join.first().distanceTo(path.last()) <= toleranceCm
+                if (beginsAtOffsetEndpoint) {
+                    output.addAll(path.drop(1))
+                    output.addAll(join.drop(1))
+                } else {
+                    output.addAll(path.drop(1).dropLast(1))
+                    output.addAll(join)
+                }
             }
             val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
                 // PatternBoundaryValidation rejects every boundary edge whose
