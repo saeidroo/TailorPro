@@ -48,7 +48,7 @@ class CatalogValidationTest {
         assertFalse(front.contains("کنار گردن"))
         assertTrue(back.contains("نقطه گردن پشت"))
         assertTrue(back.contains("خط کمر پشت"))
-        assertTrue(back.contains("Full length شماره ۶ نیست"))
+        assertTrue(back.contains("Full length شماره ۶ تفاوت دارد"))
         assertEquals("طول مرکزی جلو (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_BODICE_LENGTH).key.label)
         assertEquals("طول مرکزی پشت (#5)", MeasurementCatalog.definition(GarmentMeasurementKey.BACK_BODICE_LENGTH).key.label)
         assertTrue(MeasurementCatalog.definition(GarmentMeasurementKey.FRONT_FULL_LENGTH).instruction.contains("قد کامل جلو"))
