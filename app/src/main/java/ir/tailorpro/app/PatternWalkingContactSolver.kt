@@ -407,6 +407,11 @@ object PatternWalkingContactSolver {
         val divisions = (listOf(0.0) + critical.distinct().sorted() + 1.0)
         val rootValues = mutableListOf<Pair<Double, Boolean>>()
         var ambiguous = false
+        val geometryScale = (firstXs + secondXs +
+            listOf(first.start.y, first.control1.y, first.control2.y, first.end.y,
+                second.start.y, second.control1.y, second.control2.y, second.end.y)
+        ).maxOf { kotlin.math.abs(it) }.coerceAtLeast(Double.MIN_VALUE)
+        val arithmeticDistanceBound = 64.0 * Math.ulp(geometryScale)
         val normalizedResidualTolerance = maxOf(
             128.0 * Math.ulp(1.0),
             tolerance / coefficientScale
@@ -416,13 +421,28 @@ object PatternWalkingContactSolver {
             if (!residual.isFinite()) {
                 ambiguous = true
             } else if (kotlin.math.abs(residual) <= normalizedResidualTolerance) {
-                val exact = residual == 0.0
-                if (exact) rootValues += t to critical.any {
+                val isStationary = critical.any {
                     kotlin.math.abs(it - t) <= 64.0 * Math.ulp(1.0)
                 }
-                else if (t > 0.0 && t < 1.0) {
-                    // A nonzero extremum inside tolerance may be either a
-                    // tangency or a near miss. Do not invent an intersection.
+                if (isStationary) {
+                    // Coefficient expansion may leave a one-ULP residual even
+                    // for an exactly symmetric tangent. Certify the geometric
+                    // point directly at the stationary parameter; a merely
+                    // tolerance-close near miss remains ambiguous.
+                    val firstPoint = cubicPoint(first, t)
+                    val secondPoint = cubicPoint(second, t)
+                    if (firstPoint.isFinite() && secondPoint.isFinite() &&
+                        firstPoint.distanceTo(secondPoint) <= arithmeticDistanceBound
+                    ) {
+                        rootValues += t to true
+                    } else {
+                        ambiguous = true
+                    }
+                } else if (residual == 0.0) {
+                    rootValues += t to (t <= 0.0 || t >= 1.0)
+                } else if (t > 0.0 && t < 1.0) {
+                    // A nonzero non-stationary near-root is not isolated by
+                    // this interval test; preserve uncertainty.
                     ambiguous = true
                 } else {
                     val endpointDistance = kotlin.math.abs(residual) * coefficientScale
@@ -482,10 +502,16 @@ object PatternWalkingContactSolver {
             PatternWalkingContact(
                 PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0),
                 firstIndex, secondIndex, t, t,
-                if (tangent) PatternWalkingContactStatus.TOUCHING
+                if (tangent || t <= 1e-8 || t >= 1.0 - 1e-8)
+                    PatternWalkingContactStatus.TOUCHING
                 else PatternWalkingContactStatus.CROSSING
             )
         }
+        // A mixed tangential/transverse pair is reported conservatively as
+        // ambiguous while preserving every isolated transverse contact.
+        if (contacts.any { it.status == PatternWalkingContactStatus.TOUCHING } &&
+            contacts.any { it.status == PatternWalkingContactStatus.CROSSING }
+        ) ambiguous = true
         return CubicContactSearchResult(contacts, ambiguous)
     }
 
