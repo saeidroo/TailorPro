@@ -1836,31 +1836,58 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun nativeEngineKeepsShirtPlacketTunicSlitAndCuttingInstructions() {
+    fun nativeEngineUsesCorrectCutQuantityAndFoldForFrontAndBack() {
+        listOf("w_blouse", "w_tunic", "w_shirt").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(garmentId, blouseMeasurements())
+            val front = document.pieces.single { it.id == "front" }.label
+            val back = document.pieces.single { it.id == "back" }.label
+            val isButtonFront = garmentId == "w_shirt"
+
+            assertEquals(if (isButtonFront) 2 else 1, front.cutQuantity)
+            assertEquals(!isButtonFront, front.cutOnFold)
+            assertEquals(1, back.cutQuantity)
+            assertTrue("Back of $garmentId must be cut on fold", back.cutOnFold)
+        }
+
         val shirt = PatternDraftingEngine.draftBasicBlouse("w_shirt", blouseMeasurements())
-        val shirtFront = shirt.pieces.first { it.id == "front" }
-        assertEquals(2, shirtFront.label.cutQuantity)
-        assertTrue(!shirtFront.label.cutOnFold)
+        val shirtFront = shirt.pieces.single { it.id == "front" }
         assertTrue(shirtFront.internalLines.any { it.id == "button-placket-fold" })
         assertTrue(shirtFront.internalLines.any { it.id == "button-placket-edge" })
 
-        val blouse = PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
-        assertTrue(blouse.pieces.first { it.id == "front" }.label.cutOnFold)
-
         val tunic = PatternDraftingEngine.draftBasicBlouse("w_tunic", blouseMeasurements())
-        assertTrue(tunic.pieces.first { it.id == "front" }
+        assertTrue(tunic.pieces.single { it.id == "front" }
             .internalLines.any { it.id == "front-side-slit-guide" })
-        assertTrue(tunic.pieces.first { it.id == "back" }
+        assertTrue(tunic.pieces.single { it.id == "back" }
             .internalLines.any { it.id == "back-side-slit-guide" })
     }
 
     @Test
-    fun selectedSeamAllowanceIsAppliedToEveryEdge() {
-        val document = PatternDraftingEngine.draftBasicBlouse(
-            "w_blouse", blouseMeasurements(), seamAllowanceCm = 1.4
-        )
-        assertTrue(document.pieces.flatMap { it.edges }
-            .all { it.seamAllowanceCm == 1.4 })
+    fun selectedSeamAllowanceIsOmittedOnlyOnFoldEdges() {
+        listOf("w_blouse", "w_tunic", "w_shirt").forEach { garmentId ->
+            val document = PatternDraftingEngine.draftBasicBlouse(
+                garmentId, blouseMeasurements(), seamAllowanceCm = 1.4
+            )
+            document.pieces.forEach { piece ->
+                piece.edges.forEach { edge ->
+                    val expected = if (edge.id == "${piece.id}-center" &&
+                        !(garmentId == "w_shirt" && piece.id == "front")) 0.0 else 1.4
+                    assertEquals("${garmentId}/${edge.id}", expected, edge.seamAllowanceCm, 0.0001)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun sleeveHemMustRemainBelowBothCapUnderarmEndpoints() {
+        val values = blouseMeasurements().toMutableMap().apply {
+            this[GarmentMeasurementKey.BUST] = 150.0
+            this[GarmentMeasurementKey.SLEEVE_LENGTH] = 10.1
+        }
+        val failure = runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure?.message?.contains("must extend below both sleeve-cap") == true)
     }
 
     @Test(expected = IllegalArgumentException::class)
