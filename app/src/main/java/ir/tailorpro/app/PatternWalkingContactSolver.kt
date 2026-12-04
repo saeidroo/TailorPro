@@ -178,6 +178,9 @@ object PatternWalkingContactSolver {
         secondIndex: Int,
         tolerance: Double
     ): CubicContactSearchResult {
+        intersectCubicsWithSharedMonotoneX(first, second, firstIndex, secondIndex, tolerance)
+            ?.let { return it }
+
         // بزیه‌ای که کنترل‌هایش دقیقاً در یک‌سوم و دوسوم وتر باشند،
         // همان خط با پارامتردهی یکنواخت است. در این حالت حل خط-بزیه
         // ریشه مماسی را با نقاط بحرانی چندجمله‌ای درجه سه دقیق‌تر می‌یابد.
@@ -315,6 +318,174 @@ object PatternWalkingContactSolver {
         }
 
         search(CubicSearchNode(first, 0.0, 1.0), CubicSearchNode(second, 0.0, 1.0), 0)
+        return CubicContactSearchResult(contacts, ambiguous)
+    }
+
+    /**
+     * When both curves share the same strictly-monotone x parameterization,
+     * their intersections are exactly the roots of the cubic difference in y.
+     * Isolating roots at derivative extrema finds multiple crossings and
+     * tangencies without a Cartesian subdivision tree. A near-zero but
+     * non-exact stationary value remains AMBIGUOUS rather than being promoted
+     * to a fabricated contact.
+     */
+    private fun intersectCubicsWithSharedMonotoneX(
+        first: PatternSegment.CubicBezier,
+        second: PatternSegment.CubicBezier,
+        firstIndex: Int,
+        secondIndex: Int,
+        tolerance: Double
+    ): CubicContactSearchResult? {
+        val firstXs = listOf(first.start.x, first.control1.x, first.control2.x, first.end.x)
+        val secondXs = listOf(second.start.x, second.control1.x, second.control2.x, second.end.x)
+        val coordinateScale = (firstXs + secondXs).maxOf { kotlin.math.abs(it) }
+            .coerceAtLeast(Double.MIN_VALUE)
+        val xTolerance = 64.0 * Math.ulp(coordinateScale)
+        if (firstXs.zip(secondXs).any { (a, b) -> kotlin.math.abs(a - b) > xTolerance }) {
+            return null
+        }
+        if (firstXs.zipWithNext().any { (a, b) -> b <= a } ||
+            secondXs.zipWithNext().any { (a, b) -> b <= a }) return null
+
+        val differences = listOf(
+            first.start.y - second.start.y,
+            first.control1.y - second.control1.y,
+            first.control2.y - second.control2.y,
+            first.end.y - second.end.y
+        )
+        if (differences.any { !it.isFinite() }) {
+            return CubicContactSearchResult(emptyList(), ambiguous = true)
+        }
+        val coefficientScale = differences.maxOf { kotlin.math.abs(it) }
+        if (coefficientScale == 0.0) {
+            // The two parameterized curves coincide over an interval.
+            return CubicContactSearchResult(emptyList(), ambiguous = true)
+        }
+        val d = differences[0] / coefficientScale
+        val c = 3.0 * (differences[1] - differences[0]) / coefficientScale
+        val b = 3.0 * (differences[2] - 2.0 * differences[1] + differences[0]) /
+            coefficientScale
+        val a = (differences[3] - 3.0 * differences[2] +
+            3.0 * differences[1] - differences[0]) / coefficientScale
+        if (listOf(a, b, c, d).any { !it.isFinite() }) {
+            return CubicContactSearchResult(emptyList(), ambiguous = true)
+        }
+        fun value(t: Double) = ((a * t + b) * t + c) * t + d
+        fun slope(t: Double) = (3.0 * a * t + 2.0 * b) * t + c
+
+        val critical = mutableListOf<Double>()
+        val qa = 3.0 * a
+        val qb = 2.0 * b
+        val qc = c
+        val quadraticScale = maxOf(kotlin.math.abs(qa), kotlin.math.abs(qb), kotlin.math.abs(qc))
+        if (quadraticScale > 0.0) {
+            val A = qa / quadraticScale
+            val B = qb / quadraticScale
+            val C = qc / quadraticScale
+            if (kotlin.math.abs(A) <= 64.0 * Math.ulp(1.0)) {
+                if (kotlin.math.abs(B) > 64.0 * Math.ulp(1.0)) {
+                    val root = -C / B
+                    if (root > 0.0 && root < 1.0) critical += root
+                }
+            } else {
+                val discriminant = B * B - 4.0 * A * C
+                if (!discriminant.isFinite()) {
+                    return CubicContactSearchResult(emptyList(), ambiguous = true)
+                }
+                if (discriminant >= 0.0) {
+                    val sqrt = kotlin.math.sqrt(discriminant)
+                    val q = -0.5 * (B + Math.copySign(sqrt, B))
+                    val roots = if (q == 0.0) listOf(-B / (2.0 * A))
+                        else listOf(q / A, C / q)
+                    roots.filter { it.isFinite() && it > 0.0 && it < 1.0 }
+                        .forEach(critical::add)
+                } else if (-discriminant <= 64.0 * Math.ulp(1.0)) {
+                    return CubicContactSearchResult(emptyList(), ambiguous = true)
+                }
+            }
+        }
+        val divisions = (listOf(0.0) + critical.distinct().sorted() + 1.0)
+        val rootValues = mutableListOf<Pair<Double, Boolean>>()
+        var ambiguous = false
+        val normalizedResidualTolerance = maxOf(
+            128.0 * Math.ulp(1.0),
+            tolerance / coefficientScale
+        )
+        divisions.forEach { t ->
+            val residual = value(t)
+            if (!residual.isFinite()) {
+                ambiguous = true
+            } else if (kotlin.math.abs(residual) <= normalizedResidualTolerance) {
+                val exact = residual == 0.0
+                if (exact) rootValues += t to critical.any {
+                    kotlin.math.abs(it - t) <= 64.0 * Math.ulp(1.0)
+                }
+                else if (t > 0.0 && t < 1.0) {
+                    // A nonzero extremum inside tolerance may be either a
+                    // tangency or a near miss. Do not invent an intersection.
+                    ambiguous = true
+                } else {
+                    val endpointDistance = kotlin.math.abs(residual) * coefficientScale
+                    if (endpointDistance <= tolerance) ambiguous = true
+                }
+            }
+        }
+        divisions.zipWithNext().forEach { (lo, hi) ->
+            var left = lo
+            var right = hi
+            var fLeft = value(left)
+            val fRight = value(right)
+            if (!fLeft.isFinite() || !fRight.isFinite()) {
+                ambiguous = true
+            } else if ((fLeft < 0.0 && fRight > 0.0) ||
+                (fLeft > 0.0 && fRight < 0.0)
+            ) {
+                repeat(96) {
+                    val middle = left * 0.5 + right * 0.5
+                    val fMiddle = value(middle)
+                    if (!fMiddle.isFinite()) {
+                        ambiguous = true
+                    } else if (fMiddle == 0.0) {
+                        left = middle
+                        right = middle
+                    } else if ((fLeft < 0.0 && fMiddle > 0.0) ||
+                        (fLeft > 0.0 && fMiddle < 0.0)
+                    ) {
+                        right = middle
+                    } else {
+                        left = middle
+                        fLeft = fMiddle
+                    }
+                }
+                rootValues += ((left + right) * 0.5) to false
+            }
+        }
+        val sortedRoots = rootValues.sortedBy { it.first }
+        val uniqueRoots = mutableListOf<Pair<Double, Boolean>>()
+        sortedRoots.forEach { candidate ->
+            val previous = uniqueRoots.lastOrNull()
+            if (previous == null ||
+                kotlin.math.abs(candidate.first - previous.first) >
+                    64.0 * maxOf(Math.ulp(candidate.first), Math.ulp(previous.first))
+            ) uniqueRoots += candidate
+            else if (candidate.second) {
+                uniqueRoots[uniqueRoots.lastIndex] = previous.first to true
+            }
+        }
+        val contacts = uniqueRoots.mapNotNull { (t, tangent) ->
+            val p = cubicPoint(first, t)
+            val q = cubicPoint(second, t)
+            if (!p.isFinite() || !q.isFinite() || p.distanceTo(q) > tolerance) {
+                ambiguous = true
+                return@mapNotNull null
+            }
+            PatternWalkingContact(
+                PatternPointCm((p.x + q.x) / 2.0, (p.y + q.y) / 2.0),
+                firstIndex, secondIndex, t, t,
+                if (tangent) PatternWalkingContactStatus.TOUCHING
+                else PatternWalkingContactStatus.CROSSING
+            )
+        }
         return CubicContactSearchResult(contacts, ambiguous)
     }
 
