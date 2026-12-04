@@ -2641,4 +2641,19 @@ class PatternDraftingEngineTest {
         }
     }
 
+
+    @Test
+    fun sleeveCapFailureReportsGeometricChordLowerBound() {
+        val failure = runCatching {
+            PatternDraftingEngine.draftBasicBlouse("w_blouse", blouseMeasurements())
+        }.exceptionOrNull()
+
+        assertTrue("Baseline draft must expose the known sleeve-cap geometry blocker",
+            failure is IllegalArgumentException)
+        assertTrue("Failure must report the underarm-to-crown straight-line lower bound",
+            failure?.message?.contains("straight-line lower bound") == true)
+        assertTrue("Failure must explain why a shorter cap is impossible",
+            failure?.message?.contains("cannot be shorter than this distance") == true)
+    }
+
 }
