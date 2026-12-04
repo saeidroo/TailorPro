@@ -3065,8 +3065,8 @@ class PatternSubdivisionGraphTest {
         val edge = split.updatedGraph.edges.first { it.id == "e2" }
         val curve = edge.copy(geometry = PatternSegment.CubicBezier(
             PatternPointCm(10.0, 10.0),
-            PatternPointCm(30.0, 10.0),
-            PatternPointCm(30.0, 10.0),
+            PatternPointCm(30.0, 12.0),
+            PatternPointCm(30.0, 12.0),
             PatternPointCm(0.0, 10.0)
         ))
         val graph = split.updatedGraph.copy(edges =
@@ -4435,8 +4435,8 @@ class PatternSubdivisionGraphTest {
     @Test
     fun adjacentBezierPreflightFailsClosedForMismatchedEndpointsNonFiniteInputAndBudgetExhaustion() {
         val first = PatternSegment.CubicBezier(
-            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
-            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.8),
+            PatternPointCm(2.0, -0.8), PatternPointCm(3.0, 0.0)
         )
         val mismatched = PatternSegment.CubicBezier(
             PatternPointCm(3.01, 0.0), PatternPointCm(4.0, 1.0),
