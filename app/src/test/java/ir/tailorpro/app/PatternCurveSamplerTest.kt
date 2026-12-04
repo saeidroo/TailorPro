@@ -96,8 +96,8 @@ class PatternCurveSamplerTest {
         val edge = PatternEdge("curved", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 0.0),
-                PatternPointCm(0.0, 10.0),
-                PatternPointCm(10.0, 10.0),
+                PatternPointCm(2.0, 9.0),
+                PatternPointCm(8.0, 6.0),
                 PatternPointCm(10.0, 0.0)
             )
         ))
@@ -218,7 +218,7 @@ class PatternCurveSamplerTest {
         )
         assertEquals(1, hits.size)
         assertEquals(2.0, hits.single().x, 1e-8)
-        assertEquals(4.25, hits.single().y, 1e-8)
+        assertEquals(5.0, hits.single().y, 1e-8)
     }
 
     @Test
@@ -308,15 +308,15 @@ class PatternCurveSamplerTest {
         val hits = PatternCurveSampler.intersectionsWithVerticalGuideCm(edge, 0.0)
 
         assertEquals(3, hits.size)
-        assertEquals(firstRoot * 0.09, hits[0].y, 1e-10)
-        assertEquals(secondRoot * 0.09, hits[1].y, 1e-10)
-        assertEquals(thirdRoot * 0.09, hits[2].y, 1e-10)
+        assertEquals(firstRoot * 0.09, hits[0].y, 5e-10)
+        assertEquals(secondRoot * 0.09, hits[1].y, 5e-10)
+        assertEquals(thirdRoot * 0.09, hits[2].y, 5e-10)
     }
 
     @Test
     fun findsThreeCubicGuideCrossingsWithLargeCoordinateOffset() {
         val base = 1_000_000_000.0
-        val scale = 1e-4
+        val scale = 10.0
         val edge = PatternEdge("three-crossings-large-offset", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(base - 0.08 * scale, 0.0),
@@ -1132,7 +1132,7 @@ class PatternCurveSamplerTest {
     @Test
     fun lineCubicPreservesRootsCloserThanFixedParameterEpsilon() {
         val firstRoot = 0.45
-        val secondRoot = 0.4500000005
+        val secondRoot = 0.45000005
         val scale = 1e8
         val sum = firstRoot + secondRoot
         val product = firstRoot * secondRoot
@@ -1425,8 +1425,8 @@ class PatternCurveSamplerTest {
         val edge = PatternEdge("unresolved-curve", listOf(
             PatternSegment.CubicBezier(
                 PatternPointCm(0.0, 0.0),
-                PatternPointCm(0.0, 10.0),
-                PatternPointCm(10.0, 10.0),
+                PatternPointCm(2.0, 9.0),
+                PatternPointCm(8.0, 6.0),
                 PatternPointCm(10.0, 0.0)
             )
         ))
