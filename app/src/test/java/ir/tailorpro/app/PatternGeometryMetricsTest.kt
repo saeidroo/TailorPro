@@ -1062,8 +1062,8 @@ class PatternGeometryMetricsTest {
                     listOf(
                         PatternSegment.CubicBezier(
                             PatternPointCm(0.0, 0.0),
-                            PatternPointCm(0.0, 100.0),
-                            PatternPointCm(100.0, 100.0),
+                            PatternPointCm(0.0, 80.0),
+                            PatternPointCm(100.0, 110.0),
                             PatternPointCm(100.0, 0.0)
                         )
                     )
