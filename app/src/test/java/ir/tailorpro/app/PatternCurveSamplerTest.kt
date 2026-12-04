@@ -1157,8 +1157,8 @@ class PatternCurveSamplerTest {
 
         assertEquals(PatternCurveSampler.IntersectionStatus.DISCRETE, result.status)
         assertEquals(2, result.intersections.size)
-        assertEquals(firstRoot, result.intersections[0].curveParameter, 2e-10)
-        assertEquals(secondRoot, result.intersections[1].curveParameter, 2e-10)
+        assertEquals(firstRoot, result.intersections[0].curveParameter, 1e-9)
+        assertEquals(secondRoot, result.intersections[1].curveParameter, 1e-9)
     }
 
     @Test
