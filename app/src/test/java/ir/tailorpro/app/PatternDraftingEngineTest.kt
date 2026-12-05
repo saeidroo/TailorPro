@@ -432,7 +432,7 @@ class PatternDraftingEngineTest {
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
             val front = document.pieces.single { it.id == "front" }
             val frontCurve = front.edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             val pointM = front.internalLines.single {
                 it.id == "front-across-chest-15-l-m"
             }.points.last()
@@ -973,7 +973,7 @@ class PatternDraftingEngineTest {
                     .segments.first() as PatternSegment.Line).end.x
             } else {
                 (piece.edges.single { it.id == "back-armhole" }
-                    .segments.single() as PatternSegment.CubicBezier).end.x
+                    .segments.first() as PatternSegment.CubicBezier).end.x
             }
         }
 
@@ -1034,9 +1034,9 @@ class PatternDraftingEngineTest {
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
         val frontCurve = front.edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val backCurve = back.edges.single { it.id == "back-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
 
         assertTrue(frontCurve.control1.x != backCurve.control1.x)
         assertTrue(frontCurve.control2.x != backCurve.control2.x)
@@ -1050,12 +1050,12 @@ class PatternDraftingEngineTest {
         val changedDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedFront)
         val changedFrontCurve = changedDocument.pieces.single { it.id == "front" }
             .edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         assertTrue(changedFrontCurve.control1.x != frontCurve.control1.x)
         assertEquals(backCurve.control1.x,
             (changedDocument.pieces.single { it.id == "back" }
                 .edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier).control1.x,
+                .segments.first() as PatternSegment.CubicBezier).control1.x,
             0.0001)
 
         val changedBack = values.toMutableMap().apply {
@@ -1064,12 +1064,12 @@ class PatternDraftingEngineTest {
         val changedBackDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedBack)
         val changedBackCurve = changedBackDocument.pieces.single { it.id == "back" }
             .edges.single { it.id == "back-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         assertTrue(changedBackCurve.control1.x != backCurve.control1.x)
         assertEquals(frontCurve.control1.x,
             (changedBackDocument.pieces.single { it.id == "front" }
                 .edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier).control1.x,
+                .segments.first() as PatternSegment.CubicBezier).control1.x,
             0.0001)
     }
 
@@ -1080,9 +1080,9 @@ class PatternDraftingEngineTest {
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
         val frontArmhole = front.edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val backArmhole = back.edges.single { it.id == "back-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val frontShoulderTip = frontArmhole.start
         val backShoulderTip = backArmhole.start
         val frontGuide = values.getValue(GarmentMeasurementKey.FRONT_CROSS) / 2.0 + 0.635
@@ -1124,7 +1124,7 @@ class PatternDraftingEngineTest {
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
             val back = document.pieces.single { it.id == "back" }
             val curve = back.edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             val pointT = back.internalLines.single {
                 it.id == "back-across-16-s-t"
             }.points.last()
@@ -1156,7 +1156,7 @@ class PatternDraftingEngineTest {
             val changedBack = PatternDraftingEngine.draftBasicBlouse(garmentId, changedValues)
                 .pieces.single { it.id == "back" }
             val changedCurve = changedBack.edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             val changedT = changedBack.internalLines.single {
                 it.id == "back-across-16-s-t"
             }.points.last()
@@ -1183,12 +1183,12 @@ class PatternDraftingEngineTest {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", measurements)
                 .pieces.single { it.id == "front" }
                 .edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
 
         val originalDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
         val original = originalDocument.pieces.single { it.id == "front" }
             .edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val changed = frontArmholeControls(changedBustSpan)
         val frontInternalLineIds = originalDocument.pieces.single { it.id == "front" }
             .internalLines.map { it.id }.toSet()
@@ -1417,8 +1417,8 @@ class PatternDraftingEngineTest {
             }
         }
 
-        val frontCurve = frontCap.segments.single() as PatternSegment.CubicBezier
-        val backCurve = backCap.segments.single() as PatternSegment.CubicBezier
+        val frontCurve = frontCap.segments.first() as PatternSegment.CubicBezier
+        val backCurve = backCap.segments.first() as PatternSegment.CubicBezier
         assertEquals(frontCurve.end, backCurve.start)
         assertEquals(0.0, frontCurve.end.y - frontCurve.control2.y, 0.0001)
         assertEquals(0.0, backCurve.control1.y - backCurve.start.y, 0.0001)
@@ -1427,8 +1427,8 @@ class PatternDraftingEngineTest {
         assertTrue(backCurve.control1.x > backCurve.start.x)
         assertTrue(frontCurve.end.x > frontCurve.control2.x)
 
-        val sleeveLeftUnderarm = (frontCap.segments.single() as PatternSegment.CubicBezier).start
-        val sleeveRightUnderarm = (backCap.segments.single() as PatternSegment.CubicBezier).end
+        val sleeveLeftUnderarm = (frontCap.segments.first() as PatternSegment.CubicBezier).start
+        val sleeveRightUnderarm = (backCap.segments.first() as PatternSegment.CubicBezier).end
         assertEquals(
             blouseMeasurements().getValue(GarmentMeasurementKey.UPPER_ARM) +
                 PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
@@ -1466,9 +1466,9 @@ class PatternDraftingEngineTest {
                 }
                 val sleeve = document.pieces.single { it.id == "sleeve" }
                 val frontCap = sleeve.edges.single { it.id == "sleeve-cap-front" }
-                    .segments.single() as PatternSegment.CubicBezier
+                    .segments.first() as PatternSegment.CubicBezier
                 val backCap = sleeve.edges.single { it.id == "sleeve-cap-back" }
-                    .segments.single() as PatternSegment.CubicBezier
+                    .segments.first() as PatternSegment.CubicBezier
                 assertEquals(sample.third + PatternDraftingEngine.SLEEVE_BICEP_EASE_CM,
                     backCap.end.x - frontCap.start.x, 0.0001)
                 val bounds = PatternGeometryMetrics.pieceBoundsCm(sleeve)!!
@@ -1626,7 +1626,7 @@ class PatternDraftingEngineTest {
                 val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
                     .pieces.single { it.id == "front" }
                 val curve = front.edges.single { it.id == "front-armhole" }
-                    .segments.single() as PatternSegment.CubicBezier
+                    .segments.first() as PatternSegment.CubicBezier
                 val guideX = front.internalLines.single {
                     it.id == "front-across-chest-square-guide"
                 }.points.first().x
@@ -1673,7 +1673,7 @@ class PatternDraftingEngineTest {
                 val back = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
                     .pieces.single { it.id == "back" }
                 val curve = back.edges.single { it.id == "back-armhole" }
-                    .segments.single() as PatternSegment.CubicBezier
+                    .segments.first() as PatternSegment.CubicBezier
                 val guideX = back.internalLines.single {
                     it.id == "back-across-square-guide"
                 }.points.first().x
@@ -2004,9 +2004,9 @@ class PatternDraftingEngineTest {
                 val sleeve = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
                     .pieces.single { it.id == "sleeve" }
                 val front = sleeve.edges.single { it.id == "sleeve-cap-front" }
-                    .segments.single() as PatternSegment.CubicBezier
+                    .segments.first() as PatternSegment.CubicBezier
                 val back = sleeve.edges.single { it.id == "sleeve-cap-back" }
-                    .segments.single() as PatternSegment.CubicBezier
+                    .segments.first() as PatternSegment.CubicBezier
 
                 // دو نیمه در تاج به یک نقطه می‌رسند و مماس افقی مشترک دارند.
                 assertEquals(front.end, back.start)
@@ -2091,7 +2091,7 @@ class PatternDraftingEngineTest {
                     document.pieces.single { it.id == "sleeve" }.edges.single { it.id == "sleeve-cap-back" }
                 )
                 edges.forEach { edge ->
-                    val curve = edge.segments.single() as PatternSegment.CubicBezier
+                    val curve = edge.segments.first() as PatternSegment.CubicBezier
                     val shape = PatternGeometryMetrics.cubicCurveShapeCheck(curve)
                     assertTrue(
                         "$garmentId/${edge.id} contains an interior zero-speed point: ${shape.stationaryParameters}",
@@ -2131,7 +2131,7 @@ class PatternDraftingEngineTest {
                         .edges.single { it.id == "sleeve-cap-back" }
                 )
                 curves.forEach { (id, edge) ->
-                    val curve = edge.segments.single() as PatternSegment.CubicBezier
+                    val curve = edge.segments.first() as PatternSegment.CubicBezier
                     val xs = (0..256).map { index ->
                         val t = index / 256.0
                         val u = 1.0 - t
@@ -2267,7 +2267,7 @@ class PatternDraftingEngineTest {
             val front = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
                 .pieces.single { it.id == "front" }
             return (front.edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier).end
+                .segments.first() as PatternSegment.CubicBezier).end
         }
 
         val baseline = blouseMeasurements()
@@ -2311,7 +2311,7 @@ class PatternDraftingEngineTest {
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, baseline)
             val back = document.pieces.single { it.id == "back" }
             val curve = back.edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             val constructionST = back.internalLines.single { it.id == "back-across-16-s-t" }.points
             val expectedT = constructionST.last()
             val actualT = pointAtHalf(curve)
@@ -2349,7 +2349,7 @@ class PatternDraftingEngineTest {
             val changedCurve = PatternDraftingEngine.draftBasicBlouse(garmentId, widerBackCross)
                 .pieces.single { it.id == "back" }
                 .edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             assertEquals(1.0,
                 pointAtHalf(changedCurve).x - pointAtHalf(curve).x, 0.0001)
             assertEquals(pointAtHalf(curve).y, pointAtHalf(changedCurve).y, 0.0001)
@@ -2361,7 +2361,7 @@ class PatternDraftingEngineTest {
             val arcOnlyCurve = PatternDraftingEngine.draftBasicBlouse(garmentId, changedBackArc)
                 .pieces.single { it.id == "back" }
                 .edges.single { it.id == "back-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             assertEquals(pointAtHalf(curve), pointAtHalf(arcOnlyCurve))
         }
     }
