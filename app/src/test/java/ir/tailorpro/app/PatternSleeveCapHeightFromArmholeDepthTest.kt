@@ -79,7 +79,7 @@ class PatternSleeveCapHeightFromArmholeDepthTest {
             PatternPointCm(0.0, 1.0),
             PatternPointCm(0.0, 16.0),
             PatternPointCm(0.0, 1.00001),
-            PatternPointCm(0.0, 16.00001)
+            PatternPointCm(0.0, 16.00002)
         )
 
         assertEquals(PatternSleeveCapHeightFromArmholeDepth.Status.READY, accepted.status)
