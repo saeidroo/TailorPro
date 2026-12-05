@@ -36,6 +36,8 @@ object PatternSleeveCapTrianglePreflight {
         val bicepsLineMaximumOffsetCm: Double? = null,
         /** halfBicepsMarkCm - armholeMarkFromCenterCm */
         val signedMarkDifferenceCm: Double? = null,
+        /** Set only when the explicit source chart grade overload was used. */
+        val sourceGrade: Int? = null,
         val message: String? = null
     )
 
@@ -114,6 +116,28 @@ object PatternSleeveCapTrianglePreflight {
                 "The source construction marks differ; the final biceps line must be selected within the reported interval after the approved fitting policy is applied."
             }
         )
+    }
+
+    /**
+     * Resolve the source triangle from an explicit Armstrong chart grade.
+     * Grade selection is never inferred from a single customer measurement.
+     */
+    fun resolveForGrade(
+        frontArmholeLengthCm: Double,
+        backArmholeLengthCm: Double,
+        grade: Int
+    ): Result {
+        val chart = ArmstrongSleeveMeasurementChart.forGrade(grade)
+            ?: return Result(
+                status = Status.INVALID_INPUT,
+                message = "Sleeve chart grade $grade is not present in the supported source table."
+            )
+        return resolve(
+            frontArmholeLengthCm = frontArmholeLengthCm,
+            backArmholeLengthCm = backArmholeLengthCm,
+            bicepsPatternWidthCm = chart.bicepsPatternWidthCm,
+            capHeightCm = chart.capHeightCm
+        ).copy(sourceGrade = grade)
     }
 
     const val ARMHOLE_REFERENCE_ALLOWANCE_CM = 0.635 // 1/4 inch
