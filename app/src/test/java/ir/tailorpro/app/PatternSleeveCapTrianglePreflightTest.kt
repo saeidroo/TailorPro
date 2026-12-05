@@ -89,4 +89,41 @@ class PatternSleeveCapTrianglePreflightTest {
         })
         assertTrue(invalid.all { it.armholeMarkFromCenterCm == null })
     }
+    @Test
+    fun explicitChartGradeFeedsItsBicepsWidthAndCapHeightIntoTrianglePreflight() {
+        val result = PatternSleeveCapTrianglePreflight.resolveForGrade(
+            frontArmholeLengthCm = 20.0,
+            backArmholeLengthCm = 22.0,
+            grade = 14
+        )
+        val grade = ArmstrongSleeveMeasurementChart.forGrade(14)!!
+
+        assertEquals(PatternSleeveCapTrianglePreflight.Status.MARKS_NEED_BALANCING, result.status)
+        assertEquals(14, result.sourceGrade)
+        assertEquals(grade.capHeightCm, result.capHeightCm!!, 1e-9)
+        assertEquals(grade.bicepsPatternWidthCm / 2.0, result.halfBicepsMarkCm!!, 1e-9)
+        assertEquals(
+            kotlin.math.sqrt(
+                result.armholeMeasurementCm!! * result.armholeMeasurementCm -
+                    grade.capHeightCm * grade.capHeightCm
+            ),
+            result.armholeMarkFromCenterCm!!,
+            1e-9
+        )
+    }
+
+    @Test
+    fun chartGradeOverloadRejectsUnknownGradeWithoutGuessing() {
+        val result = PatternSleeveCapTrianglePreflight.resolveForGrade(
+            frontArmholeLengthCm = 20.0,
+            backArmholeLengthCm = 22.0,
+            grade = 13
+        )
+
+        assertEquals(PatternSleeveCapTrianglePreflight.Status.INVALID_INPUT, result.status)
+        assertNull(result.sourceGrade)
+        assertNull(result.bicepsLineMinimumOffsetCm)
+        assertNull(result.bicepsLineMaximumOffsetCm)
+    }
+
 }
