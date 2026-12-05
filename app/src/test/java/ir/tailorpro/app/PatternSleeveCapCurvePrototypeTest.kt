@@ -91,9 +91,9 @@ class PatternSleeveCapCurvePrototypeTest {
 
     @Test
     fun evaluatesTotalCapEaseAgainstSourceGradeRangeWithoutSplittingItByHalf() {
-        val frontLength = 25.0
-        val backLength = 25.0
-        val grade = 18
+        val frontLength = 22.881180676
+        val backLength = 22.285
+        val grade = 16
         val result = PatternSleeveCapCurvePrototype.create(
             frontArmholeLengthCm = frontLength,
             backArmholeLengthCm = backLength,
@@ -105,7 +105,7 @@ class PatternSleeveCapCurvePrototypeTest {
         assertEquals(PatternSleeveCapCurvePrototype.Status.READY, result.status)
         assertEquals(3.175, result.sourceEaseMinimumCm!!, 1e-9)
         assertEquals(3.81, result.sourceEaseMaximumCm!!, 1e-9)
-        assertTrue(result.totalCapEaseCm!! in 3.175..3.81)
+        assertTrue("totalEase=${result.totalCapEaseCm}", result.totalCapEaseCm!! in 3.175..3.81)
         assertEquals(
             PatternSleeveCapCurvePrototype.SourceEaseAssessment.WITHIN_SOURCE_RANGE,
             result.easeAssessment
@@ -115,8 +115,8 @@ class PatternSleeveCapCurvePrototypeTest {
     @Test
     fun reportsExcessiveTotalEaseForAnIncompatibleBodyAndChartGrade() {
         val frontLength = 22.881180676
-        val backLength = 22.0
-        val grade = 14
+        val backLength = 22.285
+        val grade = 18
         val result = PatternSleeveCapCurvePrototype.create(
             frontArmholeLengthCm = frontLength,
             backArmholeLengthCm = backLength,
@@ -126,7 +126,7 @@ class PatternSleeveCapCurvePrototypeTest {
         )
 
         assertEquals(PatternSleeveCapCurvePrototype.Status.READY, result.status)
-        assertTrue(result.totalCapEaseCm!! > result.sourceEaseMaximumCm!!)
+        assertTrue("totalEase=${result.totalCapEaseCm}", result.totalCapEaseCm!! > result.sourceEaseMaximumCm!!)
         assertEquals(
             PatternSleeveCapCurvePrototype.SourceEaseAssessment.ABOVE_SOURCE_RANGE,
             result.easeAssessment
