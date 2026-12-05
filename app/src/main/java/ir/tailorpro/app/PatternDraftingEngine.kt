@@ -11,6 +11,37 @@ import kotlin.math.abs
  * Chapter 3 front/back drafting sequence. All coordinates and measurements are
  * centimetres. Do not treat this prototype as a production-approved pattern.
  */
+/**
+ * Structured fail-closed diagnostic for an armhole target outside the current
+ * one-cubic-per-half sleeve-cap family. This does not imply the bodice block
+ * or the supported curve family is production-approved.
+ */
+internal class PatternSleeveCapFitOutOfRangeException(
+    val frontHalf: Boolean,
+    val targetLengthCm: Double,
+    val straightLineLowerBoundCm: Double,
+    val minimumSupportedLengthCm: Double,
+    val maximumSupportedLengthCm: Double,
+    val shortestWithCrownLevelCm: Double
+) : IllegalArgumentException(
+    "Armhole target ${targetLengthCm} cm cannot be matched by the supported sleeve-cap curve family; " +
+        "the straight-line lower bound from underarm to crown is ${straightLineLowerBoundCm} cm, " +
+        "so a valid cap cannot be shorter than this distance; supported curve range is " +
+        "[${minimumSupportedLengthCm}, ${maximumSupportedLengthCm}] cm " +
+        "(shortest with crown level: ${shortestWithCrownLevelCm} cm)"
+) {
+    fun toPersianUserMessage(): String {
+        val side = if (frontHalf) "جلو" else "پشت"
+        fun cm(value: Double): String = String.format(java.util.Locale.ROOT, "%.2f", value)
+        return "ساخت الگو متوقف شد: طول قوس حلقه آستین $side " +
+            "(${cm(targetLengthCm)} سانتی‌متر) با شکل فعلی تاج قابل تطبیق نیست. " +
+            "بازه قابل‌ساخت این شکل ${cm(minimumSupportedLengthCm)} تا " +
+            "${cm(maximumSupportedLengthCm)} سانتی‌متر است؛ حد مستقیم هندسی " +
+            "${cm(straightLineLowerBoundCm)} سانتی‌متر است. " +
+            "اندازه‌ها و مبنای ترسیم باید بازبینی شوند؛ این الگو برای برش تأیید نشد."
+    }
+}
+
 object PatternDraftingEngine {
     val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
 
@@ -860,14 +891,16 @@ object PatternDraftingEngine {
             MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION
         )
         val straightLineLowerBoundCm = start.distanceTo(crown)
-        require(targetLengthCm.isFinite() &&
-            targetLengthCm >= straightLineLowerBoundCm &&
-            targetLengthCm in shortestWithLevelUnderarm..longestWithCrownLevel) {
-            "Armhole target ${targetLengthCm} cm cannot be matched by the supported sleeve-cap curve family; " +
-                "the straight-line lower bound from underarm to crown is ${straightLineLowerBoundCm} cm, " +
-                "so a valid cap cannot be shorter than this distance; supported curve range is " +
-                "[${shortestWithLevelUnderarm}, ${longestWithCrownLevel}] cm " +
-                "(shortest with crown level: ${shortestWithCrownLevel} cm)"
+        if (targetLengthCm < straightLineLowerBoundCm ||
+            targetLengthCm !in shortestWithLevelUnderarm..longestWithCrownLevel) {
+            throw PatternSleeveCapFitOutOfRangeException(
+                frontHalf = frontHalf,
+                targetLengthCm = targetLengthCm,
+                straightLineLowerBoundCm = straightLineLowerBoundCm,
+                minimumSupportedLengthCm = shortestWithLevelUnderarm,
+                maximumSupportedLengthCm = longestWithCrownLevel,
+                shortestWithCrownLevelCm = shortestWithCrownLevel
+            )
         }
 
         if (targetLengthCm >= shortestWithCrownLevel) {
