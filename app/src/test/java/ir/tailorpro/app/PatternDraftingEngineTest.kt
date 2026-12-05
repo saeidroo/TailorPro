@@ -2733,4 +2733,26 @@ class PatternDraftingEngineTest {
             failure?.message?.contains("cannot be shorter than this distance") == true)
     }
 
+
+    @Test
+    fun outOfRangeSleeveCapFitCarriesStructuredDiagnosticsAndPersianMessage() {
+        val error = runCatching {
+            PatternDraftingEngine.fitSleeveCapHalf(
+                start = PatternPointCm(0.0, 10.0),
+                crown = PatternPointCm(18.0, 0.0),
+                widthCm = 36.0,
+                targetLengthCm = 40.0,
+                frontHalf = true
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is PatternSleeveCapFitOutOfRangeException)
+        val diagnostic = error as PatternSleeveCapFitOutOfRangeException
+        assertTrue(diagnostic.frontHalf)
+        assertEquals(40.0, diagnostic.targetLengthCm, 0.0001)
+        assertTrue(diagnostic.maximumSupportedLengthCm < diagnostic.targetLengthCm)
+        assertTrue(diagnostic.toPersianUserMessage().contains("جلو"))
+        assertTrue(diagnostic.toPersianUserMessage().contains("الگو"))
+    }
+
 }
