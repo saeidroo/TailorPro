@@ -55,15 +55,15 @@ class PatternSleeveCapLandmarkBuilderTest {
         val a = result.pointA!!
 
         listOf(
-            result.backK!! to 0.25,
-            result.backH!! to 0.50,
-            result.backG!! to 0.75,
-            result.frontL!! to 0.25,
-            result.frontM!! to 0.50,
-            result.frontN!! to 0.75
-        ).forEach { (landmark, fraction) ->
+            Triple(result.backK!!, 0.25, -1.0),
+            Triple(result.backH!!, 0.50, -1.0),
+            Triple(result.backG!!, 0.75, -1.0),
+            Triple(result.frontL!!, 0.25, 1.0),
+            Triple(result.frontM!!, 0.50, 1.0),
+            Triple(result.frontN!!, 0.75, 1.0)
+        ).forEach { (landmark, fraction, sideSign) ->
             assertEquals(
-                a.x + (landmark.basePoint.x - a.x),
+                result.selectedBicepsHalfWidthCm!! * fraction * sideSign,
                 landmark.basePoint.x,
                 1e-9
             )
