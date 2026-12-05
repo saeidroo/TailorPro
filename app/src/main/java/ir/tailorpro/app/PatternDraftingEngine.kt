@@ -434,14 +434,17 @@ object PatternDraftingEngine {
             )
             // A fold edge has no seam allowance; a button-front shirt center edge is a cut edge.
             val centerAllowanceCm = if (front && garmentId == "w_shirt") seamAllowanceCm else 0.0
-            val sideUpperSegments = if (front) {
-                listOf(
-                    PatternSegment.Line(armholeEnd, underarm),
-                    PatternSegment.Line(underarm, waistSide)
-                )
+            // The front French-curve construction stops at M, but the
+            // source boundary continues from M to underarm point O before the
+            // side seam begins. Keep that straight transition in the measured
+            // armscye seam (not in the side seam), otherwise sleeve fitting
+            // silently omits the M–O segment.
+            val armholeSegments = if (front) {
+                listOf(armholeCurve, PatternSegment.Line(armholeEnd, underarm))
             } else {
-                listOf(PatternSegment.Line(underarm, waistSide))
+                listOf(armholeCurve)
             }
+            val sideUpperSegments = listOf(PatternSegment.Line(underarm, waistSide))
             val edges = listOf(
                 PatternEdge("$id-neck", listOf(PatternSegment.CubicBezier(
                     centerNeck,
@@ -449,7 +452,7 @@ object PatternDraftingEngine {
                     PatternPointCm(neckOuter.x * 0.55, neckOuter.y), neckOuter
                 )), seamAllowanceCm),
                 PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), seamAllowanceCm),
-                PatternEdge("$id-armhole", listOf(armholeCurve), seamAllowanceCm),
+                PatternEdge("$id-armhole", armholeSegments, seamAllowanceCm),
                 PatternEdge("$id-side-upper", sideUpperSegments, seamAllowanceCm),
                 PatternEdge("$id-side-waist-to-hip", listOf(PatternSegment.Line(waistSide, hipSide)), seamAllowanceCm),
                 PatternEdge("$id-side-hip-to-hem", listOf(PatternSegment.Line(hipSide, hemSide)), seamAllowanceCm),
