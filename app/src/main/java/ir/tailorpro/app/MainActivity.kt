@@ -812,7 +812,10 @@ private fun FabricCalculatorPage(
                                             )
                                             patternMessage = "پیش‌نویس پایه ساخته شد؛ پیش از برش باید توسط خیاط بازبینی و پرو شود."
                                         }.onFailure { error ->
-                                            patternMessage = error.message ?: "ساخت پیش‌نویس الگو ناموفق بود."
+                                            patternMessage = when (error) {
+                                                is PatternSleeveCapFitOutOfRangeException -> error.toPersianUserMessage()
+                                                else -> error.message ?: "ساخت پیش‌نویس الگو ناموفق بود."
+                                            }
                                         }
                                     }
                                 } else {
