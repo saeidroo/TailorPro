@@ -1,106 +1,121 @@
 package ir.tailorpro.app
 
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * Source-oriented preflight for the basic sleeve triangle.
+ * Source-oriented geometric preflight for the basic sleeve biceps-line marks.
  *
- * Armstrong, Patternmaking for Fashion Design, 5th ed., Ch. 3, Fig. 2:
- * the armhole reference is (front armhole + back armhole) / 2 plus 1/4 in;
- * C-E is one-half of the biceps measurement. The instructions then compare
- * the two marks and place the biceps line between them.
+ * Armstrong, Patternmaking for Fashion Design, 5th ed., Ch. 14, pp. 62-63:
+ * (front armhole + back armhole) / 2 + 1/4 in is the A-to-biceps-line ruler
+ * length. With an explicitly supplied cap height A-C, its horizontal reach
+ * from C is sqrt(AE^2 - AC^2). The other reference mark C-E is half the
+ * finished pattern biceps width. The source says to compare the two marks and
+ * position the biceps line between them; it does not prescribe an arithmetic
+ * 50/50 split or a unique final position.
  *
- * This resolver reports those two reference marks. It deliberately does not
- * choose the final in-between position, invent French-curve geometry, or
- * claim that the resulting sleeve is fit-approved. The Pythagorean rise is
- * only the unadjusted right-triangle candidate when the two reference lengths
- * permit one.
+ * This class reports the two marks and the interval only. It never chooses
+ * the final biceps line, generates a sleeve curve, or approves garment fit.
  */
 object PatternSleeveCapTrianglePreflight {
     enum class Status {
-        READY,
+        MARKS_NEED_BALANCING,
         MARKS_COINCIDE,
-        BICEPS_MARK_BEYOND_ARMHOLE_MARK,
+        CAP_HEIGHT_EXCEEDS_ARMHOLE_MEASUREMENT,
         INVALID_INPUT
     }
 
     data class Result(
         val status: Status,
-        val armholeReferenceLengthCm: Double? = null,
-        val halfBicepsReferenceLengthCm: Double? = null,
-        /** Positive means the half-biceps reference exceeds the armhole reference. */
-        val referenceGapCm: Double? = null,
-        /** Unadjusted geometric candidate only; not a selected production cap height. */
-        val unadjustedCapRiseCm: Double? = null,
+        val armholeMeasurementCm: Double? = null,
+        val capHeightCm: Double? = null,
+        val halfBicepsMarkCm: Double? = null,
+        val armholeMarkFromCenterCm: Double? = null,
+        /** The interval bounded by the two source construction marks. */
+        val bicepsLineMinimumOffsetCm: Double? = null,
+        val bicepsLineMaximumOffsetCm: Double? = null,
+        /** halfBicepsMarkCm - armholeMarkFromCenterCm */
+        val signedMarkDifferenceCm: Double? = null,
         val message: String? = null
     )
 
+    /**
+     * @param bicepsPatternWidthCm finished pattern width across the biceps line,
+     * not the body's upper-arm circumference.
+     * @param capHeightCm explicit A-C height from an approved size chart or
+     * verified pattern specification; it is deliberately not guessed here.
+     */
     fun resolve(
         frontArmholeLengthCm: Double,
         backArmholeLengthCm: Double,
-        bicepsWidthCm: Double,
+        bicepsPatternWidthCm: Double,
+        capHeightCm: Double,
         armholeAllowanceCm: Double = ARMHOLE_REFERENCE_ALLOWANCE_CM
     ): Result {
         if (!frontArmholeLengthCm.isFinite() || frontArmholeLengthCm <= 0.0 ||
             !backArmholeLengthCm.isFinite() || backArmholeLengthCm <= 0.0 ||
-            !bicepsWidthCm.isFinite() || bicepsWidthCm <= 0.0 ||
+            !bicepsPatternWidthCm.isFinite() || bicepsPatternWidthCm <= 0.0 ||
+            !capHeightCm.isFinite() || capHeightCm <= 0.0 ||
             !armholeAllowanceCm.isFinite() || armholeAllowanceCm < 0.0
         ) return Result(
             status = Status.INVALID_INPUT,
-            message = "Sleeve-triangle reference measurements must be finite and positive."
+            message = "Sleeve-triangle inputs must be finite and positive; allowance cannot be negative."
         )
 
-        val armholeReference = (frontArmholeLengthCm + backArmholeLengthCm) / 2.0 +
+        val armholeMeasurement = (frontArmholeLengthCm + backArmholeLengthCm) / 2.0 +
             armholeAllowanceCm
-        val halfBicepsReference = bicepsWidthCm / 2.0
-        if (!armholeReference.isFinite() || !halfBicepsReference.isFinite()) {
+        val halfBicepsMark = bicepsPatternWidthCm / 2.0
+        if (!armholeMeasurement.isFinite() || !halfBicepsMark.isFinite()) {
             return Result(
                 status = Status.INVALID_INPUT,
                 message = "Sleeve-triangle reference calculation exceeded the numeric range."
             )
         }
 
-        val gap = halfBicepsReference - armholeReference
-        if (kotlin.math.abs(gap) <= REFERENCE_COINCIDENCE_TOLERANCE_CM) {
+        if (capHeightCm > armholeMeasurement + GEOMETRY_TOLERANCE_CM) {
             return Result(
-                status = Status.MARKS_COINCIDE,
-                armholeReferenceLengthCm = armholeReference,
-                halfBicepsReferenceLengthCm = halfBicepsReference,
-                referenceGapCm = gap,
-                unadjustedCapRiseCm = 0.0,
-                message = "The two source reference marks coincide; no positive unadjusted cap rise is defined."
-            )
-        }
-        if (gap > 0.0) {
-            return Result(
-                status = Status.BICEPS_MARK_BEYOND_ARMHOLE_MARK,
-                armholeReferenceLengthCm = armholeReference,
-                halfBicepsReferenceLengthCm = halfBicepsReference,
-                referenceGapCm = gap,
-                message = "The half-biceps reference exceeds the armhole reference; the source method calls for balancing the two marks."
+                status = Status.CAP_HEIGHT_EXCEEDS_ARMHOLE_MEASUREMENT,
+                armholeMeasurementCm = armholeMeasurement,
+                capHeightCm = capHeightCm,
+                halfBicepsMarkCm = halfBicepsMark,
+                message = "The A-to-biceps armhole ruler length is shorter than the supplied cap height; the armhole mark cannot intersect the biceps line."
             )
         }
 
-        val riseSquared = (armholeReference - halfBicepsReference) *
-            (armholeReference + halfBicepsReference)
-        if (!riseSquared.isFinite() || riseSquared <= 0.0) {
+        val horizontalSquared = (armholeMeasurement - capHeightCm) *
+            (armholeMeasurement + capHeightCm)
+        if (!horizontalSquared.isFinite() || horizontalSquared < -GEOMETRY_TOLERANCE_CM) {
             return Result(
                 status = Status.INVALID_INPUT,
-                armholeReferenceLengthCm = armholeReference,
-                halfBicepsReferenceLengthCm = halfBicepsReference,
-                referenceGapCm = gap,
-                message = "The unadjusted sleeve-triangle rise is not numerically valid."
+                armholeMeasurementCm = armholeMeasurement,
+                capHeightCm = capHeightCm,
+                halfBicepsMarkCm = halfBicepsMark,
+                message = "The sleeve-triangle reference marks could not be calculated reliably."
             )
         }
+        val armholeMark = sqrt(horizontalSquared.coerceAtLeast(0.0))
+        val difference = halfBicepsMark - armholeMark
+        val minimum = minOf(halfBicepsMark, armholeMark)
+        val maximum = maxOf(halfBicepsMark, armholeMark)
+        val coincident = abs(difference) <= GEOMETRY_TOLERANCE_CM
+
         return Result(
-            status = Status.READY,
-            armholeReferenceLengthCm = armholeReference,
-            halfBicepsReferenceLengthCm = halfBicepsReference,
-            referenceGapCm = gap,
-            unadjustedCapRiseCm = sqrt(riseSquared)
+            status = if (coincident) Status.MARKS_COINCIDE else Status.MARKS_NEED_BALANCING,
+            armholeMeasurementCm = armholeMeasurement,
+            capHeightCm = capHeightCm,
+            halfBicepsMarkCm = halfBicepsMark,
+            armholeMarkFromCenterCm = armholeMark,
+            bicepsLineMinimumOffsetCm = minimum,
+            bicepsLineMaximumOffsetCm = maximum,
+            signedMarkDifferenceCm = difference,
+            message = if (coincident) {
+                "The two source construction marks coincide."
+            } else {
+                "The source construction marks differ; the final biceps line must be selected within the reported interval after the approved fitting policy is applied."
+            }
         )
     }
 
     const val ARMHOLE_REFERENCE_ALLOWANCE_CM = 0.635 // 1/4 inch
-    private const val REFERENCE_COINCIDENCE_TOLERANCE_CM = 1e-9
+    private const val GEOMETRY_TOLERANCE_CM = 1e-9
 }
