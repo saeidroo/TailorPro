@@ -98,11 +98,11 @@ object PatternSleeveCapCurvePrototype {
 
         val backEdge = PatternEdge(
             id = "sleeve-cap-back-prototype",
-            segments = catmullRom(frontToBack = false, points = backPoints, tension = interpolationTension)
+            segments = catmullRom(points = backPoints, tension = interpolationTension)
         )
         val frontEdge = PatternEdge(
             id = "sleeve-cap-front-prototype",
-            segments = catmullRom(frontToBack = true, points = frontPoints, tension = interpolationTension)
+            segments = catmullRom(points = frontPoints, tension = interpolationTension)
         )
 
         return try {
@@ -169,7 +169,6 @@ object PatternSleeveCapCurvePrototype {
     }
 
     private fun catmullRom(
-        frontToBack: Boolean,
         points: List<PatternPointCm>,
         tension: Double
     ): List<PatternSegment.CubicBezier> {
@@ -211,8 +210,6 @@ object PatternSleeveCapCurvePrototype {
                 ),
                 end = end
             )
-        }.let { segments ->
-            if (frontToBack) segments else segments
         }
     }
 
