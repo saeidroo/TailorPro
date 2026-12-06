@@ -2349,6 +2349,57 @@ data class FrontWaistDartConstruction(
     val pToQDistanceCm: Double,
     val dartLegLengthCm: Double
 ) {
+    /**
+     * Rebuild the second final dart leg after the apex is shifted from K.
+     *
+     * K-F = K-R is a construction constraint at K. It does not imply that
+     * the final legs remain equal after the apex moves. Keep the source R
+     * landmark unchanged, then intersect the forward K-to-Q ray with the
+     * circle centred at the final apex and passing through F.
+     */
+    fun finalDartLegEnd(
+        bustPointK: PatternPointCm,
+        finalApex: PatternPointCm,
+        pointF: PatternPointCm,
+        toleranceCm: Double = DEFAULT_TOLERANCE_CM
+    ): PatternPointCm {
+        require(
+            bustPointK.isFinite() && finalApex.isFinite() && pointF.isFinite() &&
+                toleranceCm.isFinite() && toleranceCm > 0.0
+        ) { "Final dart construction inputs must be finite and valid" }
+
+        val rayX = pointQ.x - bustPointK.x
+        val rayY = pointQ.y - bustPointK.y
+        val rayLength = kotlin.math.hypot(rayX, rayY)
+        require(rayLength > toleranceCm) { "K-to-Q dart construction ray is degenerate" }
+        val unitX = rayX / rayLength
+        val unitY = rayY / rayLength
+
+        val apexFromKX = finalApex.x - bustPointK.x
+        val apexFromKY = finalApex.y - bustPointK.y
+        val projection = apexFromKX * unitX + apexFromKY * unitY
+        val radius = finalApex.distanceTo(pointF)
+        val discriminant = projection * projection -
+            (apexFromKX * apexFromKX + apexFromKY * apexFromKY - radius * radius)
+        require(discriminant >= -toleranceCm * toleranceCm) {
+            "No real intersection can produce equal final waist-dart legs on the K-to-Q ray"
+        }
+
+        val rayDistance = projection + kotlin.math.sqrt(discriminant.coerceAtLeast(0.0))
+        require(rayDistance > toleranceCm) {
+            "Equal final waist-dart leg intersection is not on the forward K-to-Q ray"
+        }
+        val result = PatternPointCm(
+            bustPointK.x + unitX * rayDistance,
+            bustPointK.y + unitY * rayDistance
+        )
+        require(
+            result.isFinite() &&
+                kotlin.math.abs(finalApex.distanceTo(result) - radius) <= toleranceCm * 10.0
+        ) { "Unable to satisfy equal final waist-dart leg lengths" }
+        return result
+    }
+
     companion object {
         const val WAIST_EASE_CM = 0.635 // 1/4 inch
         const val DEFAULT_TOLERANCE_CM = 0.000001
