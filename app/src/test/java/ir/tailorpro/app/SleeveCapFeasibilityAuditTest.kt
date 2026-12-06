@@ -157,13 +157,13 @@ class SleeveCapFeasibilityAuditTest {
                 PatternDraftingEngine.draftBasicBlouse(
                     garmentId = garmentId,
                     measurementsCm = measurements,
-                    geometryObserver = { frontBody, backBody ->
+                    geometryObserver = { frontBodySnapshot, backBodySnapshot ->
                         check(!captured) { "Observer invoked more than once for $garmentId" }
                         captured = true
                         snapshots.appendLine("PIECE|FRONT")
-                        snapshots.appendLine(frontBody.toString())
+                        snapshots.appendLine(frontBodySnapshot)
                         snapshots.appendLine("PIECE|BACK")
-                        snapshots.appendLine(backBody.toString())
+                        snapshots.appendLine(backBodySnapshot)
                     }
                 )
                 snapshots.appendLine("solver_outcome=DRAFT_OK")
