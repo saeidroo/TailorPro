@@ -29,7 +29,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pre-refactor-bodice-geometry-baseline
-          path: app/build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt
+          path: |
+            app/build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt
+            app/build/reports/geometry-baseline/post-solver-document-observation.txt
           if-no-files-found: warn
       - name: Upload unit test reports
         if: always()
