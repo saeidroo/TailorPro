@@ -530,7 +530,11 @@ object PatternDraftingEngine {
                 )
             }
             val dartLegEnd = if (front) {
-                requireNotNull(frontWaistDart).pointR
+                requireNotNull(frontWaistDart).finalDartLegEnd(
+                    bustPointK = frontBustPointK,
+                    finalApex = dartApex,
+                    pointF = dartLegStart
+                )
             } else {
                 PatternPointCm(
                     dartCenter + dartHalf + backDartLegExtension,
