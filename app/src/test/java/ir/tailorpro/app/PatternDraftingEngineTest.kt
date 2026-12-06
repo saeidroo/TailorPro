@@ -262,6 +262,37 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    fun largeTunicFrontDartRebuildsTheSecondLegFromTheShiftedFinalApex() {
+        // Source-derived coordinates for PatternDraftingBaselineGuardTest's
+        // w_tunic/large fixture (bust 105, front cross 30, upper arm 34).
+        // These values isolate the dart geometry from the independent sleeve-cap solver.
+        val k = PatternPointCm(10.135, 26.971950810181024)
+        val f = PatternPointCm(8.255, 45.79375)
+        val q = PatternPointCm(20.44900025677667, 38.638559083559244)
+        val constructionR = PatternPointCm(22.663484613490155, 41.14345736493415)
+        val finalApex = PatternPointCm(9.36734151097932, 28.36150350591965)
+        val construction = FrontWaistDartConstruction(
+            pointQ = q,
+            pointR = constructionR,
+            pToQDistanceCm = 0.0,
+            dartLegLengthCm = k.distanceTo(f)
+        )
+
+        assertEquals(k.distanceTo(f), k.distanceTo(constructionR), 0.000001)
+        assertTrue(
+            kotlin.math.abs(finalApex.distanceTo(f) - finalApex.distanceTo(constructionR)) > 0.9
+        )
+
+        val finalR = construction.finalDartLegEnd(
+            bustPointK = k,
+            finalApex = finalApex,
+            pointF = f
+        )
+        assertEquals(finalApex.distanceTo(f), finalApex.distanceTo(finalR), 0.000001)
+        assertTrue(constructionR.distanceTo(finalR) > 0.5)
+    }
+
+    @Test
     fun nativeDraftRejectsMissingOrImpossibleBustDepthAndSpan() {
         listOf(
             GarmentMeasurementKey.FRONT_BUST_DEPTH,
