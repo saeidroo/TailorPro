@@ -1,0 +1,81 @@
+name: Pattern Failure Ledger v2
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Run ID containing the tailorpro-junit-reports artifact"
+        required: true
+        type: string
+        default: "47696565609"
+      expected_total:
+        description: "Expected failure/error rows"
+        required: true
+        type: string
+        default: "200"
+      branch_ref:
+        description: "Branch metadata for the ledger"
+        required: true
+        type: string
+        default: "work/pattern-engine-completion"
+      commit_under_test:
+        description: "Commit under test represented by the downloaded XML"
+        required: true
+        type: string
+        default: "7b9c6371c2f7a4f21d40f0ee0afe440ba8565c2a"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  generate-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ledger tools
+        uses: actions/checkout@v4
+        with:
+          ref: work/pattern-engine-completion
+
+      - name: Download source JUnit artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/junit-reports
+          gh run download "${{ inputs.source_run_id }}" \
+            --repo "${{ github.repository }}" \
+            --name tailorpro-junit-reports \
+            --dir build/junit-reports
+
+      - name: Generate Ledger v2
+        run: |
+          python3 scripts/generate-pattern-failure-ledger.py \
+            "build/junit-reports/**/*.xml" \
+            --run-id "${{ inputs.source_run_id }}" \
+            --branch "${{ inputs.branch_ref }}" \
+            --commit "${{ inputs.commit_under_test }}" \
+            --output-dir build/pattern-failure-ledger-v2
+
+      - name: Verify Ledger v2 invariants
+        run: |
+          python3 scripts/verify-pattern-failure-ledger.py \
+            build/pattern-failure-ledger-v2 \
+            --expected-total "${{ inputs.expected_total }}" \
+            --expected-tests 834 \
+            --expected-errors 0 \
+            --expected-skipped 0 \
+            --expected-bucket SLEEVE_CAP_FAMILY=95 \
+            --expected-bucket MIXED_BOUNDARY_OFFSET=20 \
+            --expected-bucket BEZIER_CONTACT=6 \
+            --expected-bucket SUBDIVISION_AMBIGUOUS=7 \
+            --expected-bucket TOPOLOGY_MISSING_EDGE=4 \
+            --expected-bucket OTHER=68 \
+            --expected-sleeve-class DIRECT_ENGINE_TEST=51 \
+            --expected-sleeve-class FIXTURE_DEPENDENT_CANDIDATE=44
+
+      - name: Upload verified Ledger artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pattern-failure-ledger-v2
+          path: build/pattern-failure-ledger-v2/
+          if-no-files-found: error
