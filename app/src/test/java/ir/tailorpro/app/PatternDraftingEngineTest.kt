@@ -216,9 +216,16 @@ class PatternDraftingEngineTest {
             // K–F and K–R are equal-length construction references.
             assertEquals(kToF.first().distanceTo(kToF.last()),
                 kToR.first().distanceTo(kToR.last()), 0.000001)
-            // Final legs are redrawn from the shifted apex to F and R.
+            // F remains the source waist landmark. R remains the equal-radius
+            // K-centred construction guide, while the final R leg is recomputed
+            // on the K-to-Q ray so the shifted apex has equal final leg lengths.
             assertEquals(kToF.last(), dart.legStart)
-            assertEquals(kToR.last(), dart.legEnd)
+            assertTrue(kToR.last().distanceTo(dart.legEnd) > 0.000001)
+            assertEquals(
+                dart.apex.distanceTo(dart.legStart),
+                dart.apex.distanceTo(dart.legEnd),
+                0.000001
+            )
             assertEquals(pointK, kToQ.first())
             val q = kToQ.last()
             val r = kToR.last()
