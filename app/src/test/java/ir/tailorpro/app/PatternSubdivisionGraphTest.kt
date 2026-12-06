@@ -2366,7 +2366,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + holeVertices,
             edges = split.updatedGraph.edges + holeEdges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, holeCycle)
+                additionalBoundaries = listOf(holeCycle)
             ))
         )
         val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
@@ -2415,7 +2415,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + vertices,
             edges = split.updatedGraph.edges + edges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, hole)
+                additionalBoundaries = listOf(hole)
             ))
         )
         val error = runCatching {
