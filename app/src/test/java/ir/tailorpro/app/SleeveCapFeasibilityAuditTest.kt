@@ -153,6 +153,13 @@ class SleeveCapFeasibilityAuditTest {
             var captured = false
             snapshots.appendLine()
             snapshots.appendLine("FIXTURE|$garmentId|$sizeLabel")
+            measurements.entries
+                .sortedBy { it.key.ordinal }
+                .forEach { (key, value) ->
+                    snapshots.appendLine(
+                        "MEASUREMENT|${key.name}|" + String.format(Locale.ROOT, "%.12f", value)
+                    )
+                }
             try {
                 PatternDraftingEngine.draftBasicBlouse(
                     garmentId = garmentId,
