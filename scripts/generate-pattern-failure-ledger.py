@@ -1,149 +1,224 @@
 #!/usr/bin/env python3
-"""Generate evidence-only CSV ledgers from Gradle/JUnit XML reports.
+"""Failure Ledger v2: structure-only extraction from JUnit XML.
 
-This script never changes production code or test outcomes. Geometry bounds are
-only recorded when explicitly present in the XML message/trace; absent values
-remain blank and feasibility remains UNKNOWN.
+This tool is read-only with respect to production sources and tests. It never
+parses geometry numbers from exception text. Numeric feasibility stays UNKNOWN
+until a separate structured probe supplies verified measurements.
 """
 from __future__ import annotations
 import argparse
 import csv
 import glob
-import os
+import hashlib
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
+UNKNOWN = "UNKNOWN"
+NA = "NOT_APPLICABLE"
+SLEEVE = "SLEEVE_CAP_FAMILY"
+MIXED = "MIXED_BOUNDARY_OFFSET"
+BEZIER = "BEZIER_CONTACT"
+AMBIGUOUS = "SUBDIVISION_AMBIGUOUS"
+MISSING_EDGE = "TOPOLOGY_MISSING_EDGE"
+OTHER = "OTHER"
+DIRECT = "DIRECT_ENGINE_TEST"
+FIXTURE = "FIXTURE_DEPENDENT_CANDIDATE"
+UNKNOWN_CLASS = "UNKNOWN_CLASSIFICATION"
+
 FIELDS = [
-    "failure_bucket", "test_class", "test_method", "fixture_label", "garment_id",
-    "exception_type", "side", "target_length_cm", "straight_line_lower_bound_cm",
-    "current_family_upper_bound_cm", "proposed_family_upper_bound_cm",
-    "current_family_status", "proposed_family_status", "is_collateral_candidate",
-    "originating_method", "source_location", "error_message", "stack_trace",
+    "run_id", "branch", "commit_under_test", "xml_file", "test_class",
+    "test_method", "display_name", "exception_type", "exception_message_hash",
+    "failure_bucket", "classification", "side", "target_cm", "lower_cm",
+    "upper_current_cm", "upper_proposed_cm", "status_current", "status_proposed",
+    "evidence_source", "stack_root_frame", "fixture_label", "fixture_source", "notes",
 ]
-NUM = r"([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)"
-FIXTURE_DEPENDENT_CLASSES = {
-    "ir.tailorpro.app.BasicTopPatternDraftingTest",
-    "ir.tailorpro.app.CustomerPatternDraftAdapterTest",
-    "ir.tailorpro.app.PatternSubdivisionGraphTest",
+PATTERNS = {
+    SLEEVE: ("patternsleevecapfitoutofrangeexception", "sleeve-cap curve family",
+             "sleeve cap curve family", "armhole target"),
+    MIXED: ("mixed boundary offset", "mixed-boundary offset", "patternmixedboundaryoffset"),
+    BEZIER: ("adjacent bezier curves have additional contact", "additional contact/intersection",
+             "bezier contact"),
+    AMBIGUOUS: ("ambiguous instead of discrete", "subdivision contact classified as ambiguous"),
+    MISSING_EDGE: ("references a missing edge", "missing edge",
+                   "subdivision graph references a missing edge"),
 }
 
-def attr_number(text: str, names: list[str]) -> str:
-    for name in names:
-        match = re.search(rf"\b{name}\s*[=:]\s*{NUM}", text, re.I)
-        if match:
-            return match.group(1)
-    return ""
+def fold(value: str) -> str:
+    return unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode().lower()
 
-def classify(message: str, trace: str) -> str:
-    value = (message + "\n" + trace).lower()
-    if "patternsleevecapfitoutofrangeexception" in value or "armhole length cannot be matched by the supported sleeve-cap curve family" in value:
-        return "SLEEVE_CAP_FEASIBILITY"
-    if "هیچ ترکیب اتصال offset" in value or "mixedboundary" in value or "mixed boundary" in value:
-        return "COMPLEX_BOUNDARY_OFFSET"
-    if "bezier" in value or "cubic-cubic" in value or "cubic cubic" in value:
-        return "BEZIER_INTERSECTION_OR_SAMPLING"
-    if "چرخه به یال ناموجود" in value or "subdivisiongraph" in value or "topology" in value:
-        return "SUBDIVISION_OR_TOPOLOGY"
-    return "OTHER"
+def digest(value: str) -> str:
+    normalized = " ".join((value or "").split())[:1000]
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:16]
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("inputs", nargs="+", help="JUnit XML files or glob patterns")
-    parser.add_argument("--out-dir", default="build/pattern-failure-ledger")
-    args = parser.parse_args()
+def attr(element, name):
+    value = element.get(name)
+    return value.strip() if value and value.strip() else UNKNOWN
 
-    files: list[str] = []
-    for item in args.inputs:
-        matches = glob.glob(item, recursive=True)
-        if matches:
-            files.extend(matches)
-        elif os.path.isfile(item):
-            files.append(item)
-    files = sorted({name for name in files if name.lower().endswith(".xml")})
-    if not files:
-        parser.error("No JUnit XML files found")
+def exception_name(type_attr, message, stack):
+    if type_attr and type_attr.strip():
+        return type_attr.strip()
+    match = re.search(r"([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*(?:Exception|Error|Throwable))",
+                      (message or "") + "\n" + (stack or ""))
+    return match.group(1) if match else UNKNOWN
 
-    totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
-    rows: list[dict[str, str]] = []
-    for filename in files:
-        try:
-            root = ET.parse(filename).getroot()
-        except ET.ParseError as error:
-            print(f"WARN: cannot parse {filename}: {error}", file=sys.stderr)
-            continue
-        for key in totals:
-            totals[key] += int(root.attrib.get(key, 0))
-        for case in root.iter("testcase"):
-            node = case.find("failure")
-            if node is None:
-                node = case.find("error")
+def root_frame(stack):
+    lines = [line.strip() for line in (stack or "").splitlines() if line.strip()]
+    for line in lines:
+        if line.startswith("at ") and "ir.tailorpro" in line:
+            return line.split("(", 1)[0]
+    for line in lines:
+        if line.startswith("at "):
+            return line.split("(", 1)[0]
+    return UNKNOWN
+
+def bucket_for(exception_type, message, stack):
+    combined = fold("\n".join((exception_type, message, stack)))
+    for bucket, phrases in PATTERNS.items():
+        if any(phrase in combined for phrase in phrases):
+            return bucket
+    return OTHER
+
+def sleeve_classification(test_class, stack, bucket):
+    if bucket != SLEEVE:
+        return NA
+    if test_class.endswith("PatternDraftingEngineTest"):
+        return DIRECT
+    if any(token in fold(stack) for token in ("fitsleevecaphalf", "draftbasicblouse")):
+        return FIXTURE
+    return UNKNOWN_CLASS
+
+def notes_for(bucket, classification):
+    if bucket == SLEEVE:
+        if classification == DIRECT:
+            return "Direct engine-test candidate; XML-only evidence, no numeric feasibility inferred."
+        if classification == FIXTURE:
+            return "Fixture-dependent candidate, not proven collateral; rerun after root cause is fixed."
+        return "Sleeve-cap candidate with unknown classification; numeric feasibility not inferred."
+    return {
+        MIXED: "Independent mixed-boundary offset bucket; audit separately.",
+        BEZIER: "Independent Bezier contact/intersection bucket; audit separately.",
+        AMBIGUOUS: "Subdivision contact classification bucket; audit separately.",
+        MISSING_EDGE: "Topology/missing-edge bucket; audit graph construction separately.",
+        OTHER: "Unclassified failure; requires independent triage.",
+    }[bucket]
+
+def parse_file(path, metadata):
+    rows, totals = [], Counter()
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as exc:
+        print(f"WARNING: cannot parse {path}: {exc}", file=sys.stderr)
+        return rows, totals, 1
+    suites = root.findall("testsuite") if root.tag == "testsuites" else [root]
+    for suite in suites:
+        for case in suite.findall("testcase"):
+            totals["tests"] += 1
+            if case.find("skipped") is not None:
+                totals["skipped"] += 1
+            failure, error = case.find("failure"), case.find("error")
+            node = failure if failure is not None else error
             if node is None:
                 continue
-            message = node.attrib.get("message", "")
-            trace = node.text or ""
-            combined = message + "\n" + trace
-            bucket = classify(message, trace)
-            test_class = case.attrib.get("classname", "")
-            collateral = "UNKNOWN"
-            if bucket == "SLEEVE_CAP_FEASIBILITY":
-                collateral = (
-                    "CANDIDATE" if test_class in FIXTURE_DEPENDENT_CLASSES
-                    else "DIRECT_ENGINE_TEST" if test_class == "ir.tailorpro.app.PatternDraftingEngineTest"
-                    else "UNKNOWN"
-                )
+            totals["failures" if failure is not None else "errors"] += 1
+            cls, method = attr(case, "classname"), attr(case, "name")
+            message, stack = node.get("message") or "", (node.text or "").strip()
+            ex_type = exception_name(node.get("type") or "", message, stack)
+            bucket = bucket_for(ex_type, message, stack)
+            classification = sleeve_classification(cls, stack, bucket)
             rows.append({
-                "failure_bucket": bucket,
-                "test_class": test_class,
-                "test_method": case.attrib.get("name", ""),
-                "fixture_label": attr_number(combined, ["fixture", "fixtureLabel"]),
-                "garment_id": next(iter(re.findall(r"\b(w_(?:blouse|shirt|tunic))\b", combined)), ""),
-                "exception_type": message.split(":", 1)[0] if message else node.tag,
-                "side": next(iter(re.findall(r"\b(front|back|left|right)\b", combined, re.I)), ""),
-                "target_length_cm": attr_number(combined, ["targetLengthCm", "target_length_cm", "targetCm"]),
-                "straight_line_lower_bound_cm": attr_number(combined, ["straightLineLowerBoundCm", "lowerBoundCm"]),
-                "current_family_upper_bound_cm": attr_number(combined, ["currentFamilyUpperBoundCm", "currentUpperBoundCm"]),
-                "proposed_family_upper_bound_cm": attr_number(combined, ["proposedFamilyUpperBoundCm", "proposedUpperBoundCm"]),
-                "current_family_status": "UNKNOWN",
-                "proposed_family_status": "UNKNOWN",
-                "is_collateral_candidate": collateral,
-                "originating_method": "fitSleeveCapHalf" if "PatternDraftingEngine.fitSleeveCapHalf" in trace else "",
-                "source_location": next(iter(re.findall(r"(?:[\w./-]+\.kt:\d+)", trace)), ""),
-                "error_message": message.replace("\n", " "),
-                "stack_trace": trace.replace("\r", ""),
+                "run_id": metadata["run_id"], "branch": metadata["branch"],
+                "commit_under_test": metadata["commit"], "xml_file": str(path),
+                "test_class": cls, "test_method": method, "display_name": cls + "." + method,
+                "exception_type": ex_type, "exception_message_hash": digest(message or stack),
+                "failure_bucket": bucket, "classification": classification,
+                "side": UNKNOWN, "target_cm": UNKNOWN, "lower_cm": UNKNOWN,
+                "upper_current_cm": UNKNOWN, "upper_proposed_cm": UNKNOWN,
+                "status_current": UNKNOWN, "status_proposed": UNKNOWN,
+                "evidence_source": "JUNIT_XML_ONLY", "stack_root_frame": root_frame(stack),
+                "fixture_label": UNKNOWN, "fixture_source": UNKNOWN,
+                "notes": notes_for(bucket, classification),
             })
+    return rows, totals, 0
 
-    output = Path(args.out_dir)
-    output.mkdir(parents=True, exist_ok=True)
+def write_csv(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
 
-    def write_csv(name: str, selected: list[dict[str, str]]) -> None:
-        with (output / name).open("w", newline="", encoding="utf-8-sig") as stream:
-            writer = csv.DictWriter(stream, fieldnames=FIELDS)
-            writer.writeheader()
-            writer.writerows(selected)
+def markdown_table(counter, heading):
+    lines = [f"| {heading} | Count |", "|---|---:|"]
+    lines.extend(f"| {key} | {value} |" for key, value in
+                 sorted(counter.items(), key=lambda item: (-item[1], item[0])))
+    return "\n".join(lines) if counter else "| NONE | 0 |"
 
-    write_csv("all-failures.csv", rows)
+def main():
+    parser = argparse.ArgumentParser(description="Generate a structure-only JUnit failure ledger.")
+    parser.add_argument("patterns", nargs="+", help="JUnit XML glob patterns.")
+    parser.add_argument("--run-id", default=UNKNOWN)
+    parser.add_argument("--branch", default=UNKNOWN)
+    parser.add_argument("--commit", dest="commit", default=UNKNOWN)
+    parser.add_argument("--output-dir", default="build/pattern-failure-ledger-v2")
+    args = parser.parse_args()
+    files = sorted({Path(p).resolve() for pattern in args.patterns
+                    for p in glob.glob(pattern, recursive=True) if Path(p).is_file()})
+    if not files:
+        print("ERROR: no JUnit XML files matched.", file=sys.stderr)
+        return 2
+    metadata = {"run_id": args.run_id, "branch": args.branch, "commit": args.commit}
+    rows, totals, parse_errors = [], Counter(), 0
+    for file in files:
+        found, counts, errors = parse_file(file, metadata)
+        rows.extend(found)
+        totals.update(counts)
+        parse_errors += errors
+    out = Path(args.output_dir)
+    sleeve = [r for r in rows if r["failure_bucket"] == SLEEVE]
     buckets = {
-        "sleeve-cap.csv": "SLEEVE_CAP_FEASIBILITY",
-        "complex-boundary-offset.csv": "COMPLEX_BOUNDARY_OFFSET",
-        "bezier.csv": "BEZIER_INTERSECTION_OR_SAMPLING",
-        "topology.csv": "SUBDIVISION_OR_TOPOLOGY",
-        "other.csv": "OTHER",
+        "all_failures.csv": rows,
+        "sleeve_cap_failures.csv": sleeve,
+        "sleeve_cap_direct_engine_candidates.csv": [r for r in sleeve if r["classification"] == DIRECT],
+        "sleeve_cap_fixture_dependent_candidates.csv": [r for r in sleeve if r["classification"] == FIXTURE],
+        "mixed_boundary_offset_failures.csv": [r for r in rows if r["failure_bucket"] == MIXED],
+        "bezier_contact_failures.csv": [r for r in rows if r["failure_bucket"] == BEZIER],
+        "subdivision_ambiguous_failures.csv": [r for r in rows if r["failure_bucket"] == AMBIGUOUS],
+        "topology_missing_edge_failures.csv": [r for r in rows if r["failure_bucket"] == MISSING_EDGE],
+        "other_failures.csv": [r for r in rows if r["failure_bucket"] == OTHER],
     }
-    for filename, bucket in buckets.items():
-        write_csv(filename, [row for row in rows if row["failure_bucket"] == bucket])
-    sleeve = [row for row in rows if row["failure_bucket"] == "SLEEVE_CAP_FEASIBILITY"]
-    write_csv("sleeve-cap-fixture-dependent-candidates.csv", [row for row in sleeve if row["is_collateral_candidate"] == "CANDIDATE"])
-    write_csv("sleeve-cap-direct-engine-tests.csv", [row for row in sleeve if row["is_collateral_candidate"] == "DIRECT_ENGINE_TEST"])
-
-    print(f"JUnit XML files: {len(files)}")
-    print("Totals: " + ", ".join(f"{key}={value}" for key, value in totals.items()))
-    print(f"Failure ledger rows: {len(rows)}")
-    for bucket in sorted({row["failure_bucket"] for row in rows}):
-        print(f"{bucket}: {sum(row['failure_bucket'] == bucket for row in rows)}")
-    print(f"Sleeve fixture-dependent candidates: {sum(row['is_collateral_candidate'] == 'CANDIDATE' for row in sleeve)}")
-    print(f"Output directory: {output.resolve()}")
+    for name, selected in buckets.items():
+        write_csv(out / name, selected)
+    bucket_counts = Counter(r["failure_bucket"] for r in rows)
+    class_counts = Counter(r["test_class"] for r in rows)
+    class_sleeve = Counter(r["classification"] for r in sleeve)
+    summary = [
+        "# Failure Ledger v2", "",
+        f"- Run ID: {args.run_id}", f"- Branch: {args.branch}",
+        f"- Commit under test: {args.commit}", f"- XML files processed: {len(files)}",
+        f"- Parse errors: {parse_errors}", "", "## Totals", "",
+        f"- Test cases: {totals['tests']}", f"- Failures: {totals['failures']}",
+        f"- Errors: {totals['errors']}", f"- Skipped: {totals['skipped']}", "",
+        "## Failure buckets", "", markdown_table(bucket_counts, "Bucket"), "",
+        "## Test classes", "", markdown_table(class_counts, "Test class"), "",
+        "## Sleeve-cap classifications", "", markdown_table(class_sleeve, "Classification"), "",
+        "## Numeric feasibility policy", "",
+        "- Extracted from JUnit XML only.",
+        "- Geometry columns remain UNKNOWN; no numbers are parsed from messages.",
+        "- No feasibility status is inferred from exception text.",
+        "- Fixture-dependent candidates are not proven collateral until rerun.",
+        "- Independent geometry subsystems remain separate from the sleeve-cap solver audit.", "",
+        "## Generated files", "",
+    ]
+    summary.extend("- " + name for name in list(buckets) + ["summary.md"])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    print(f"Failure Ledger v2 written to: {out.resolve()}")
+    print(f"XML files: {len(files)}; failure/error rows: {len(rows)}; sleeve-cap: {len(sleeve)}; parse errors: {parse_errors}")
+    return 1 if parse_errors else 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
