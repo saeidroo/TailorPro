@@ -135,6 +135,55 @@ class SleeveCapFeasibilityAuditTest {
         }
     }
 
+    @Test
+    fun `capture exact production bodice geometry before sleeve solver for all official fixtures`() {
+        val fixtures = listOf(
+            Triple("w_blouse", "small", sizeFixture(78.0, 28.0, 25.0)),
+            Triple("w_shirt", "medium", sizeFixture(92.0, 29.0, 30.0)),
+            Triple("w_tunic", "large", sizeFixture(105.0, 30.0, 34.0))
+        )
+        val snapshots = StringBuilder()
+        snapshots.appendLine("TAILORPRO_GEOMETRY_BASELINE_V1")
+        snapshots.appendLine("source_commit=42b88b0757a9cac749c9419e2614f349faf337ef")
+        snapshots.appendLine("capture=actual PatternPieceGeometry objects; data-class serialization; pre-solver")
+        snapshots.appendLine("serialization=Kotlin data-class toString; preserves declared property/list order")
+        var capturedFixtures = 0
+
+        fixtures.forEach { (garmentId, sizeLabel, measurements) ->
+            var captured = false
+            snapshots.appendLine()
+            snapshots.appendLine("FIXTURE|$garmentId|$sizeLabel")
+            try {
+                PatternDraftingEngine.draftBasicBlouse(
+                    garmentId = garmentId,
+                    measurementsCm = measurements,
+                    geometryObserver = { frontBody, backBody ->
+                        check(!captured) { "Observer invoked more than once for $garmentId" }
+                        captured = true
+                        snapshots.appendLine("PIECE|FRONT")
+                        snapshots.appendLine(frontBody.toString())
+                        snapshots.appendLine("PIECE|BACK")
+                        snapshots.appendLine(backBody.toString())
+                    }
+                )
+                snapshots.appendLine("solver_outcome=DRAFT_OK")
+            } catch (error: PatternSleeveCapFitOutOfRangeException) {
+                snapshots.appendLine("solver_outcome=EXPECTED_OUT_OF_RANGE")
+                snapshots.appendLine("solver_failure_side=" + if (error.frontHalf) "FRONT" else "BACK")
+                snapshots.appendLine("solver_target_cm=" + String.format(Locale.ROOT, "%.12f", error.targetLengthCm))
+            }
+            assertTrue("$garmentId/$sizeLabel: production geometry observer did not run", captured)
+            capturedFixtures++
+        }
+
+        assertTrue("All three official fixtures must be captured", capturedFixtures == 3)
+        val output = File("app/build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt")
+        output.parentFile?.mkdirs()
+        output.writeText(snapshots.toString(), Charsets.UTF_8)
+        println("Production geometry baseline written to: ${output.absolutePath}")
+        println("Captured fixtures=$capturedFixtures; pieces=${capturedFixtures * 2}")
+    }
+
     private fun auditOne(
         garmentId: String,
         sizeLabel: String,
