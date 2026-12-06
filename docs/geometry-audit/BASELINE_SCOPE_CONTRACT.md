@@ -57,6 +57,13 @@ Snapshot فعلی از PatternPieceGeometry.toString() استفاده می‌ک�
 
 در این مرحله GeometrySnapshotSerializer V1 عمداً پیاده‌سازی نمی‌شود؛ طراحی آن پس از بسته‌شدن و تأیید دامنه Baseline انجام خواهد شد. تا آن زمان، Snapshot فعلی دست‌نخورده و به‌عنوان Artifact مشاهده‌ای نگهداری می‌شود.
 
+
+## ۲-الف. دقت قرارداد Observer
+
+امضای فعلی Observer از نوع تابعی با دو ورودی String است و محل فراخوانی آن frontBody.toString() و backBody.toString() را ارسال می‌کند؛ خود referenceهای PatternPieceGeometry به callback تحویل داده نمی‌شوند. بنابراین عبارت «دریافت مستقیم اشیای immutable» در توضیح کد دقیق نیست. Snapshot، نمایش متنی Data Classهای واقعی را ثبت می‌کند، نه یک serialization رسمی با schema مستقل.
+
+این نکته رفتار هندسه را تغییر نمی‌دهد و در این مرحله اصلاح نمی‌شود؛ اما باید پیش از اتکا به Serializer V1 در قرارداد فنی Observer صریحاً لحاظ شود.
+
 ## ۳. یافته ممیزی درباره Baseline Guard موجود
 
 PatternDraftingBaselineGuardTest.appendPiece() در نسخه فعلی edges, darts, internalLines, internalPaths و notches را بر اساس شناسه مرتب می‌کند. این رفتار برای fingerprint مستقل از ترتیب ممکن است مفید باشد، اما با قرارداد حفظ ترتیب واقعی سازگار نیست و به‌تنهایی نمی‌تواند مرجع برابری کامل Snapshot برای Builder Extraction باشد.
