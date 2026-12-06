@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-    branches: ["main", "setup/**"]
+    branches: ["main", "setup/**", "audit/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
