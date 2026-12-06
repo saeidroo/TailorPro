@@ -24,6 +24,13 @@ jobs:
         run: node scripts/verify-pattern-engine-models.mjs
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Upload production geometry baseline snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-refactor-bodice-geometry-baseline
+          path: app/build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt
+          if-no-files-found: warn
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
