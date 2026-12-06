@@ -3105,7 +3105,7 @@ object PatternBoundaryChainGeometryExtractor {
                     if (direction == PatternBoundaryTraversalDirection.FORWARD) {
                         indices.toList()
                     } else {
-                        indices.reversed()
+                        indices.reversed().toList()
                     }
                 orderedIndices.forEach { index -> addFull(traversal.edgeId, index) }
             }
