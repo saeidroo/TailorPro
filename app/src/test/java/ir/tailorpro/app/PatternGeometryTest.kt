@@ -2123,7 +2123,7 @@ class PatternGeometryTest {
             )
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "مسیر صریح باید معتبر باشد.")
+        assertTrue(result.message ?: "مسیر صریح باید معتبر باشد.", result.isValid)
         assertEquals(chain, result.chain)
     }
 
@@ -2141,7 +2141,7 @@ class PatternGeometryTest {
             )
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "مسیر معکوس باید معتبر باشد.")
+        assertTrue(result.message ?: "مسیر معکوس باید معتبر باشد.", result.isValid)
     }
 
     @Test
@@ -2208,7 +2208,7 @@ class PatternGeometryTest {
             listOf(PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.REVERSE))
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "بازه مستقیم معکوس باید معتبر باشد.")
+        assertTrue(result.message ?: "بازه مستقیم معکوس باید معتبر باشد.", result.isValid)
     }
 
     @Test
@@ -2226,7 +2226,7 @@ class PatternGeometryTest {
             )
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "دور کامل contour باید با انتخاب صریح پذیرفته شود.")
+        assertTrue(result.message ?: "دور کامل contour باید با انتخاب صریح پذیرفته شود.", result.isValid)
     }
 
     @Test
