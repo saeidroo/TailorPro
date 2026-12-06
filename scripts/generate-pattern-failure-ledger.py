@@ -22,7 +22,7 @@ FIELDS = [
     "current_family_status", "proposed_family_status", "is_collateral_candidate",
     "originating_method", "source_location", "error_message", "stack_trace",
 ]
-NUM = r"([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)"
+NUM = r"([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)"
 FIXTURE_DEPENDENT_CLASSES = {
     "ir.tailorpro.app.BasicTopPatternDraftingTest",
     "ir.tailorpro.app.CustomerPatternDraftAdapterTest",
@@ -31,13 +31,13 @@ FIXTURE_DEPENDENT_CLASSES = {
 
 def attr_number(text: str, names: list[str]) -> str:
     for name in names:
-        match = re.search(rf"\\b{name}\\s*[=:]\\s*{NUM}", text, re.I)
+        match = re.search(rf"\b{name}\s*[=:]\s*{NUM}", text, re.I)
         if match:
             return match.group(1)
     return ""
 
 def classify(message: str, trace: str) -> str:
-    value = (message + "\\n" + trace).lower()
+    value = (message + "\n" + trace).lower()
     if "patternsleevecapfitoutofrangeexception" in value or "armhole length cannot be matched by the supported sleeve-cap curve family" in value:
         return "SLEEVE_CAP_FEASIBILITY"
     if "هیچ ترکیب اتصال offset" in value or "mixedboundary" in value or "mixed boundary" in value:
@@ -83,7 +83,7 @@ def main() -> None:
                 continue
             message = node.attrib.get("message", "")
             trace = node.text or ""
-            combined = message + "\\n" + trace
+            combined = message + "\n" + trace
             bucket = classify(message, trace)
             test_class = case.attrib.get("classname", "")
             collateral = "UNKNOWN"
@@ -98,9 +98,9 @@ def main() -> None:
                 "test_class": test_class,
                 "test_method": case.attrib.get("name", ""),
                 "fixture_label": attr_number(combined, ["fixture", "fixtureLabel"]),
-                "garment_id": next(iter(re.findall(r"\\b(w_(?:blouse|shirt|tunic))\\b", combined)), ""),
+                "garment_id": next(iter(re.findall(r"\b(w_(?:blouse|shirt|tunic))\b", combined)), ""),
                 "exception_type": message.split(":", 1)[0] if message else node.tag,
-                "side": next(iter(re.findall(r"\\b(front|back|left|right)\\b", combined, re.I)), ""),
+                "side": next(iter(re.findall(r"\b(front|back|left|right)\b", combined, re.I)), ""),
                 "target_length_cm": attr_number(combined, ["targetLengthCm", "target_length_cm", "targetCm"]),
                 "straight_line_lower_bound_cm": attr_number(combined, ["straightLineLowerBoundCm", "lowerBoundCm"]),
                 "current_family_upper_bound_cm": attr_number(combined, ["currentFamilyUpperBoundCm", "currentUpperBoundCm"]),
@@ -109,9 +109,9 @@ def main() -> None:
                 "proposed_family_status": "UNKNOWN",
                 "is_collateral_candidate": collateral,
                 "originating_method": "fitSleeveCapHalf" if "PatternDraftingEngine.fitSleeveCapHalf" in trace else "",
-                "source_location": next(iter(re.findall(r"(?:[\\w./-]+\\.kt:\\d+)", trace)), ""),
-                "error_message": message.replace("\\n", " "),
-                "stack_trace": trace.replace("\\r", ""),
+                "source_location": next(iter(re.findall(r"(?:[\w./-]+\.kt:\d+)", trace)), ""),
+                "error_message": message.replace("\n", " "),
+                "stack_trace": trace.replace("\r", ""),
             })
 
     output = Path(args.out_dir)
