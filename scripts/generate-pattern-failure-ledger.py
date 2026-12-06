@@ -75,8 +75,21 @@ def root_frame(stack):
             return line.split("(", 1)[0]
     return UNKNOWN
 
-def bucket_for(exception_type, message, stack):
-    combined = fold("\n".join((exception_type, message, stack)))
+def bucket_for(exception_type, message, stack, test_class):
+    # CI XML stores several diagnostic messages in Persian. Match by the
+    # failing test family and literal diagnostic; never infer geometry values.
+    combined = fold("\\n".join((exception_type, message, stack)))
+    if test_class.endswith("PatternMixedBoundaryOffsetTest"):
+        return MIXED
+    if test_class.endswith("PatternSubdivisionGraphTest"):
+        if "دو منحنی Bézier مجاور" in (message or ""):
+            return BEZIER
+        if "چرخه به یال ناموجود اشاره می‌کند" in (message or ""):
+            return MISSING_EDGE
+    if test_class.endswith("PatternCurveSamplerTest") and (
+        "expected:<DISCRETE> but was:<AMBIGUOUS>" in (message or "")
+    ):
+        return AMBIGUOUS
     for bucket, phrases in PATTERNS.items():
         if any(phrase in combined for phrase in phrases):
             return bucket
@@ -127,7 +140,7 @@ def parse_file(path, metadata):
             cls, method = attr(case, "classname"), attr(case, "name")
             message, stack = node.get("message") or "", (node.text or "").strip()
             ex_type = exception_name(node.get("type") or "", message, stack)
-            bucket = bucket_for(ex_type, message, stack)
+            bucket = bucket_for(ex_type, message, stack, cls)
             classification = sleeve_classification(cls, stack, bucket)
             rows.append({
                 "run_id": metadata["run_id"], "branch": metadata["branch"],
