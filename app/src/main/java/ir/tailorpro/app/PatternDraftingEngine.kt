@@ -86,7 +86,8 @@ object PatternDraftingEngine {
         measurementsCm: Map<GarmentMeasurementKey, Double>,
         revision: Int = 1,
         bustEaseCm: Double = 6.0,
-        seamAllowanceCm: Double = 1.0
+        seamAllowanceCm: Double = 1.0,
+        geometryObserver: ((PatternPieceGeometry, PatternPieceGeometry) -> Unit)? = null
     ): TailorPatternDocument {
         requireSupportedMeasurementShape(measurementsCm)
         require(garmentId in SUPPORTED_GARMENT_IDS) {
@@ -710,6 +711,9 @@ object PatternDraftingEngine {
             upperWidthCm = backBustWidth,
             front = false
         )
+        // Capture-only seam: observers receive the exact immutable production objects.
+        // The default null path performs no work and preserves normal drafting behavior.
+        geometryObserver?.invoke(frontBody, backBody)
         // All lengths used for sleeve fitting and notch offsets share the
         // converged adaptive arc-length measurement, not polyline sampling.
         fun measuredEdgeLengthCm(edge: PatternEdge): Double {
