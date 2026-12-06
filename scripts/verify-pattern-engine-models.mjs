@@ -43,6 +43,7 @@ if (missing.length) {
 
 // The HTML page is the single owner of addon.js loading. The Android host must
 // configure the already-loaded page, not evaluate the same addon a second time.
+const patternUi = readFileSync(enginePaths[0], "utf8");
 const activitySource = readFileSync("app/src/main/java/ir/tailorpro/app/TailorProPatternActivity.kt", "utf8");
 if (!patternUi.includes('<script src="addon.js"></script>')) {
   throw new Error("Pattern HTML must load addon.js exactly through its declared script entry point");
@@ -52,7 +53,6 @@ if (/assets\.open\("tailorpro\/addon\.js"\)|evaluateJavascript\(it,\s*null\)/.te
 }
 console.log("PATTERN_ADDON_SINGLE_LOAD=OK");
 
-const patternUi = readFileSync(enginePaths[0], "utf8");
 const renderStart = patternUi.indexOf("function render(){");
 const renderEnd = patternUi.indexOf("\nfunction pages()", renderStart);
 if (renderStart < 0 || renderEnd < 0) {

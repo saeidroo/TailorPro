@@ -2,9 +2,9 @@ name: Android Build
 
 on:
   push:
-    branches: ["main", "setup/**"]
+    branches: ["main", "setup/**", "work/**"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "setup/**"]
   workflow_dispatch:
 
 jobs:
@@ -24,6 +24,13 @@ jobs:
         run: node scripts/verify-pattern-engine-models.mjs
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tailorpro-junit-reports
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
       - name: Upload APK
