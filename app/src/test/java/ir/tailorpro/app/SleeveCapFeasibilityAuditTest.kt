@@ -1,5 +1,6 @@
 package ir.tailorpro.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -189,6 +190,111 @@ class SleeveCapFeasibilityAuditTest {
         output.writeText(snapshots.toString(), Charsets.UTF_8)
         println("Production geometry baseline written to: ${output.absolutePath}")
         println("Captured fixtures=$capturedFixtures; pieces=${capturedFixtures * 2}")
+    }
+
+
+    @Test
+    fun recordPostSolverDocumentAvailabilityAndActualFinalNotches() {
+        val fixtures = listOf(
+            Triple("w_blouse", "small", sizeFixture(78.0, 28.0, 25.0)),
+            Triple("w_shirt", "medium", sizeFixture(92.0, 29.0, 30.0)),
+            Triple("w_tunic", "large", sizeFixture(105.0, 30.0, 34.0))
+        )
+        val manifest = StringBuilder()
+        manifest.appendLine("TAILORPRO_POST_SOLVER_DOCUMENT_OBSERVATION_V1")
+        manifest.appendLine("scope=observation-only; not a final refactor baseline")
+        manifest.appendLine("capture=actual return value from PatternDraftingEngine.draftBasicBlouse")
+        manifest.appendLine("serialization=explicit stage/document manifest; no geometry reconstruction")
+
+        var returnedDocuments = 0
+        var notReachedDocuments = 0
+
+        fixtures.forEach { (garmentId, sizeLabel, measurements) ->
+            var preSolverObserverReached = false
+            manifest.appendLine()
+            manifest.appendLine("FIXTURE|$garmentId|$sizeLabel")
+
+            try {
+                val document = PatternDraftingEngine.draftBasicBlouse(
+                    garmentId = garmentId,
+                    measurementsCm = measurements,
+                    geometryObserver = { _, _ -> preSolverObserverReached = true }
+                )
+                assertTrue("$garmentId/$sizeLabel: pre-solver observer was not reached", preSolverObserverReached)
+                returnedDocuments++
+                manifest.appendLine("pre_solver_observer=REACHED")
+                manifest.appendLine("solver_outcome=SUCCESS")
+                manifest.appendLine("document_outcome=RETURNED")
+                manifest.appendLine("document_id=${document.id}")
+                manifest.appendLine("garment_id=${document.garmentId}")
+                manifest.appendLine("design_version=${document.designVersion}")
+                manifest.appendLine("revision=${document.revision}")
+                manifest.appendLine("document_validation_errors=${document.validate().size}")
+                manifest.appendLine("piece_order=${document.pieces.joinToString(",") { it.id }}")
+
+                document.pieces.forEachIndexed { pieceIndex, piece ->
+                    manifest.appendLine("PIECE|$pieceIndex|${piece.id}")
+                    piece.edges.forEachIndexed { edgeIndex, edge ->
+                        manifest.appendLine("EDGE|$pieceIndex|$edgeIndex|${edge.id}")
+                    }
+                    piece.notches.forEachIndexed { notchIndex, notch ->
+                        manifest.appendLine(
+                            "NOTCH|$pieceIndex|$notchIndex|${notch.id}|${notch.edgeId}|" +
+                                String.format(Locale.ROOT, "%.12f", notch.offsetCm)
+                        )
+                    }
+                }
+                document.seamJoins.forEachIndexed { joinIndex, join ->
+                    val first = join.firstPath.edges.joinToString(",") {
+                        "${it.pieceId}/${it.edgeId}/${it.reversed}"
+                    }
+                    val second = join.secondPath.edges.joinToString(",") {
+                        "${it.pieceId}/${it.edgeId}/${it.reversed}"
+                    }
+                    manifest.appendLine(
+                        "SEAM_JOIN|$joinIndex|${join.id}|$first|$second|" +
+                            String.format(Locale.ROOT, "%.12f", join.expectedEaseCm)
+                    )
+                }
+                document.seamPairs.forEachIndexed { pairIndex, pair ->
+                    manifest.appendLine(
+                        "SEAM_PAIR|$pairIndex|${pair.id}|${pair.firstPieceId}|${pair.firstEdgeId}|" +
+                            "${pair.secondPieceId}|${pair.secondEdgeId}"
+                    )
+                }
+
+                assertEquals("Only the successful fixture should return a document", "w_tunic", garmentId)
+                assertEquals(listOf("front", "back", "sleeve"), document.pieces.map { it.id })
+                assertEquals(1, document.pieces.single { it.id == "front" }.notches.size)
+                assertEquals(2, document.pieces.single { it.id == "back" }.notches.size)
+                assertEquals(4, document.pieces.single { it.id == "sleeve" }.notches.size)
+                assertEquals(2, document.seamJoins.size)
+                assertTrue(document.validate().isEmpty())
+            } catch (error: PatternSleeveCapFitOutOfRangeException) {
+                assertTrue("$garmentId/$sizeLabel: observer must run before solver failure", preSolverObserverReached)
+                notReachedDocuments++
+                manifest.appendLine("pre_solver_observer=REACHED")
+                manifest.appendLine("solver_outcome=EXPECTED_OUT_OF_RANGE")
+                manifest.appendLine("solver_failure_side=${if (error.frontHalf) "FRONT" else "BACK"}")
+                manifest.appendLine(
+                    "solver_target_cm=" + String.format(Locale.ROOT, "%.12f", error.targetLengthCm)
+                )
+                manifest.appendLine("document_outcome=NOT_REACHED")
+                assertTrue(
+                    "Only known failing fixtures may stop before document creation",
+                    garmentId == "w_blouse" || garmentId == "w_shirt"
+                )
+            }
+        }
+
+        assertEquals("Exactly one official fixture should reach the document stage", 1, returnedDocuments)
+        assertEquals("Exactly two official fixtures should stop before document creation", 2, notReachedDocuments)
+
+        val output = File("build/reports/geometry-baseline/post-solver-document-observation.txt")
+        output.parentFile?.mkdirs()
+        output.writeText(manifest.toString(), Charsets.UTF_8)
+        println("Post-solver production document observation written to: ${output.absolutePath}")
+        println("Returned documents=$returnedDocuments; not reached=$notReachedDocuments")
     }
 
     private fun auditOne(
