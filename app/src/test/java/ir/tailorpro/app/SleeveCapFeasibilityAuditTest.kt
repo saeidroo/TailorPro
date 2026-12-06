@@ -177,7 +177,7 @@ class SleeveCapFeasibilityAuditTest {
         }
 
         assertTrue("All three official fixtures must be captured", capturedFixtures == 3)
-        val output = File("app/build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt")
+        val output = File("build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt")
         output.parentFile?.mkdirs()
         output.writeText(snapshots.toString(), Charsets.UTF_8)
         println("Production geometry baseline written to: ${output.absolutePath}")
