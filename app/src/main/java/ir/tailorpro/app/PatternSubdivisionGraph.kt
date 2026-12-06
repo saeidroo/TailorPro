@@ -834,7 +834,7 @@ object PatternSubdivisionGrainlineOwnershipResolver {
         kotlin.math.hypot(a.x - b.x, a.y - b.y)
 
     private fun onSegment(a: Point2, b: Point2, p: Point2, eps: Double): Boolean {
-        val crossTolerance = eps * maxOf(1.0, aDistance(b))
+        val crossTolerance = eps * maxOf(1.0, aDistance(a, b))
         if (kotlin.math.abs(cross(a, b, p)) > crossTolerance) return false
         return p.x >= minOf(a.x, b.x) - eps && p.x <= maxOf(a.x, b.x) + eps &&
             p.y >= minOf(a.y, b.y) - eps && p.y <= maxOf(a.y, b.y) + eps
@@ -2279,6 +2279,31 @@ data class PatternSubdivisionCutChordPlanarPreflight(
  * بررسی محافظه‌کارانهٔ وتر برش در Face با مرز خطی یا Bézier مکعبی.
  * تقاطع و تماس داخلی، هم‌پوشانی و عبور از رأس میانی رد می‌شود.
  */
+/**
+ * آزمون فاصلهٔ نقطه تا پاره‌خط با تلورانس بر حسب سانتی‌متر.
+ * cross بر حسب cm² است؛ بنابراین حد آن باید toleranceCm * segmentLength باشد.
+ */
+internal fun patternSubdivisionPointOnSegmentWithinTolerance(
+    point: PatternPointCm,
+    start: PatternPointCm,
+    end: PatternPointCm,
+    toleranceCm: Double
+): Boolean {
+    require(toleranceCm.isFinite() && toleranceCm > 0.0)
+    if (!point.isFinite() || !start.isFinite() || !end.isFinite()) return false
+    val segmentLength = start.distanceTo(end)
+    if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
+    val crossTolerance = toleranceCm * segmentLength
+    if (!crossTolerance.isFinite()) return false
+    val cross = (end.x - start.x) * (point.y - start.y) -
+        (end.y - start.y) * (point.x - start.x)
+    if (!cross.isFinite() || kotlin.math.abs(cross) > crossTolerance) return false
+    return point.x >= minOf(start.x, end.x) - toleranceCm &&
+        point.x <= maxOf(start.x, end.x) + toleranceCm &&
+        point.y >= minOf(start.y, end.y) - toleranceCm &&
+        point.y <= maxOf(start.y, end.y) + toleranceCm
+}
+
 object PatternSubdivisionCutChordPlanarPreflightResolver {
     fun resolve(
         graph: PatternSubdivisionGraph,
@@ -2365,31 +2390,6 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
             }
         fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
             (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-/**
- * آزمون فاصلهٔ نقطه تا پاره‌خط با تلورانس بر حسب سانتی‌متر.
- * cross بر حسب cm² است؛ بنابراین حد آن باید toleranceCm * segmentLength باشد.
- */
-internal fun patternSubdivisionPointOnSegmentWithinTolerance(
-    point: PatternPointCm,
-    start: PatternPointCm,
-    end: PatternPointCm,
-    toleranceCm: Double
-): Boolean {
-    require(toleranceCm.isFinite() && toleranceCm > 0.0)
-    if (!point.isFinite() || !start.isFinite() || !end.isFinite()) return false
-    val segmentLength = start.distanceTo(end)
-    if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
-    val crossTolerance = toleranceCm * segmentLength
-    if (!crossTolerance.isFinite()) return false
-    val cross = (end.x - start.x) * (point.y - start.y) -
-        (end.y - start.y) * (point.x - start.x)
-    if (!cross.isFinite() || kotlin.math.abs(cross) > crossTolerance) return false
-    return point.x >= minOf(start.x, end.x) - toleranceCm &&
-        point.x <= maxOf(start.x, end.x) + toleranceCm &&
-        point.y >= minOf(start.y, end.y) - toleranceCm &&
-        point.y <= maxOf(start.y, end.y) + toleranceCm
-}
-
         fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean =
             patternSubdivisionPointOnSegmentWithinTolerance(p, a, b, toleranceCm)
         fun properIntersection(a: PatternPointCm, b: PatternPointCm,
