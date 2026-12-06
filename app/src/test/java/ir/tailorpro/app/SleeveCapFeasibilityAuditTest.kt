@@ -211,7 +211,7 @@ class SleeveCapFeasibilityAuditTest {
         fixtures.forEach { (garmentId, sizeLabel, measurements) ->
             var preSolverObserverReached = false
             manifest.appendLine()
-            manifest.appendLine("FIXTURE|\$garmentId|\$sizeLabel")
+            manifest.appendLine("FIXTURE|$garmentId|$sizeLabel")
 
             try {
                 val document = PatternDraftingEngine.draftBasicBlouse(
@@ -219,46 +219,46 @@ class SleeveCapFeasibilityAuditTest {
                     measurementsCm = measurements,
                     geometryObserver = { _, _ -> preSolverObserverReached = true }
                 )
-                assertTrue("\$garmentId/\$sizeLabel: pre-solver observer was not reached", preSolverObserverReached)
+                assertTrue("$garmentId/$sizeLabel: pre-solver observer was not reached", preSolverObserverReached)
                 returnedDocuments++
                 manifest.appendLine("pre_solver_observer=REACHED")
                 manifest.appendLine("solver_outcome=SUCCESS")
                 manifest.appendLine("document_outcome=RETURNED")
-                manifest.appendLine("document_id=\${document.id}")
-                manifest.appendLine("garment_id=\${document.garmentId}")
-                manifest.appendLine("design_version=\${document.designVersion}")
-                manifest.appendLine("revision=\${document.revision}")
-                manifest.appendLine("document_validation_errors=\${document.validate().size}")
-                manifest.appendLine("piece_order=\${document.pieces.joinToString(",") { it.id }}")
+                manifest.appendLine("document_id=${document.id}")
+                manifest.appendLine("garment_id=${document.garmentId}")
+                manifest.appendLine("design_version=${document.designVersion}")
+                manifest.appendLine("revision=${document.revision}")
+                manifest.appendLine("document_validation_errors=${document.validate().size}")
+                manifest.appendLine("piece_order=${document.pieces.joinToString(",") { it.id }}")
 
                 document.pieces.forEachIndexed { pieceIndex, piece ->
-                    manifest.appendLine("PIECE|\$pieceIndex|\${piece.id}")
+                    manifest.appendLine("PIECE|$pieceIndex|${piece.id}")
                     piece.edges.forEachIndexed { edgeIndex, edge ->
-                        manifest.appendLine("EDGE|\$pieceIndex|\$edgeIndex|\${edge.id}")
+                        manifest.appendLine("EDGE|$pieceIndex|$edgeIndex|${edge.id}")
                     }
                     piece.notches.forEachIndexed { notchIndex, notch ->
                         manifest.appendLine(
-                            "NOTCH|\$pieceIndex|\$notchIndex|\${notch.id}|\${notch.edgeId}|" +
+                            "NOTCH|$pieceIndex|$notchIndex|${notch.id}|${notch.edgeId}|" +
                                 String.format(Locale.ROOT, "%.12f", notch.offsetCm)
                         )
                     }
                 }
                 document.seamJoins.forEachIndexed { joinIndex, join ->
                     val first = join.firstPath.edges.joinToString(",") {
-                        "\${it.pieceId}/\${it.edgeId}/\${it.reversed}"
+                        "${it.pieceId}/${it.edgeId}/${it.reversed}"
                     }
                     val second = join.secondPath.edges.joinToString(",") {
-                        "\${it.pieceId}/\${it.edgeId}/\${it.reversed}"
+                        "${it.pieceId}/${it.edgeId}/${it.reversed}"
                     }
                     manifest.appendLine(
-                        "SEAM_JOIN|\$joinIndex|\${join.id}|\$first|\$second|" +
+                        "SEAM_JOIN|$joinIndex|${join.id}|$first|$second|" +
                             String.format(Locale.ROOT, "%.12f", join.expectedEaseCm)
                     )
                 }
                 document.seamPairs.forEachIndexed { pairIndex, pair ->
                     manifest.appendLine(
-                        "SEAM_PAIR|\$pairIndex|\${pair.id}|\${pair.firstPieceId}|\${pair.firstEdgeId}|" +
-                            "\${pair.secondPieceId}|\${pair.secondEdgeId}"
+                        "SEAM_PAIR|$pairIndex|${pair.id}|${pair.firstPieceId}|${pair.firstEdgeId}|" +
+                            "${pair.secondPieceId}|${pair.secondEdgeId}"
                     )
                 }
 
@@ -270,11 +270,11 @@ class SleeveCapFeasibilityAuditTest {
                 assertEquals(2, document.seamJoins.size)
                 assertTrue(document.validate().isEmpty())
             } catch (error: PatternSleeveCapFitOutOfRangeException) {
-                assertTrue("\$garmentId/\$sizeLabel: observer must run before solver failure", preSolverObserverReached)
+                assertTrue("$garmentId/$sizeLabel: observer must run before solver failure", preSolverObserverReached)
                 notReachedDocuments++
                 manifest.appendLine("pre_solver_observer=REACHED")
                 manifest.appendLine("solver_outcome=EXPECTED_OUT_OF_RANGE")
-                manifest.appendLine("solver_failure_side=\${if (error.frontHalf) "FRONT" else "BACK"}")
+                manifest.appendLine("solver_failure_side=${if (error.frontHalf) "FRONT" else "BACK"}")
                 manifest.appendLine(
                     "solver_target_cm=" + String.format(Locale.ROOT, "%.12f", error.targetLengthCm)
                 )
@@ -292,8 +292,8 @@ class SleeveCapFeasibilityAuditTest {
         val output = File("build/reports/geometry-baseline/post-solver-document-observation.txt")
         output.parentFile?.mkdirs()
         output.writeText(manifest.toString(), Charsets.UTF_8)
-        println("Post-solver production document observation written to: \${output.absolutePath}")
-        println("Returned documents=\$returnedDocuments; not reached=\$notReachedDocuments")
+        println("Post-solver production document observation written to: ${output.absolutePath}")
+        println("Returned documents=$returnedDocuments; not reached=$notReachedDocuments")
     }
 
     private fun auditOne(
