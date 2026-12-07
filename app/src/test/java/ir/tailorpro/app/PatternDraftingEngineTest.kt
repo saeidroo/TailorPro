@@ -2116,8 +2116,7 @@ class PatternDraftingEngineTest {
                         .edges.single { it.id == "sleeve-cap-back" }
                 )
                 curves.forEach { (id, edge) ->
-                    val curve = edge.segments.single() as PatternSegment.CubicBezier
-                    val xs = (0..256).map { index ->
+                    fun sampledX(curve: PatternSegment.CubicBezier) = (0..256).map { index ->
                         val t = index / 256.0
                         val u = 1.0 - t
                         u * u * u * curve.start.x +
@@ -2126,6 +2125,8 @@ class PatternDraftingEngineTest {
                             t * t * t * curve.end.x
                     }
                     if (id == "back-armhole") {
+                        val curve = edge.segments.single() as PatternSegment.CubicBezier
+                        val xs = sampledX(curve)
                         // منحنی پشت باید در T به خط راهنما برسد و در همان نقطه جهت افقی را عوض کند.
                         val firstDirection = xs[128].compareTo(xs.first())
                         val secondDirection = xs.last().compareTo(xs[128])
@@ -2139,13 +2140,18 @@ class PatternDraftingEngineTest {
                             )
                         }
                     } else {
-                        val direction = curve.end.x.compareTo(curve.start.x)
-                        assertTrue("Curve $id must have nonzero horizontal span", direction != 0)
-                        xs.zipWithNext().forEachIndexed { index, (previous, current) ->
-                            assertTrue(
-                                "$garmentId/$id reverses horizontal direction at sample $index",
-                                (current - previous) * direction >= -1e-8
-                            )
+                        edge.segments.forEachIndexed { segmentIndex, segment ->
+                            val curve = segment as PatternSegment.CubicBezier
+                            val xs = sampledX(curve)
+                            val direction = curve.end.x.compareTo(curve.start.x)
+                            assertTrue("Curve $id segment $segmentIndex must have nonzero horizontal span",
+                                direction != 0)
+                            xs.zipWithNext().forEachIndexed { index, (previous, current) ->
+                                assertTrue(
+                                    "$garmentId/$id segment $segmentIndex reverses horizontal direction at sample $index",
+                                    (current - previous) * direction >= -1e-8
+                                )
+                            }
                         }
                     }
                 }
