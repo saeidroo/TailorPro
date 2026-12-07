@@ -1609,6 +1609,7 @@ class PatternDraftingEngineTest {
     }
 
     @Test
+    // M remains a geometric joint; O is now the front armscye endpoint.
     fun frontArmholePassesThroughMAndContinuesToUnderarmWithoutCrossingItsGuideAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
             // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
