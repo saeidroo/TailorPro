@@ -434,7 +434,7 @@ class PatternDraftingEngineTest {
             val document = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
             val front = document.pieces.single { it.id == "front" }
             val frontCurve = front.edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
             val pointM = front.internalLines.single {
                 it.id == "front-across-chest-15-l-m"
             }.points.last()
@@ -1036,7 +1036,7 @@ class PatternDraftingEngineTest {
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
         val frontCurve = front.edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val backCurve = back.edges.single { it.id == "back-armhole" }
             .segments.single() as PatternSegment.CubicBezier
 
@@ -1052,7 +1052,7 @@ class PatternDraftingEngineTest {
         val changedDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", changedFront)
         val changedFrontCurve = changedDocument.pieces.single { it.id == "front" }
             .edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         assertTrue(changedFrontCurve.control1.x != frontCurve.control1.x)
         assertEquals(backCurve.control1.x,
             (changedDocument.pieces.single { it.id == "back" }
@@ -1071,7 +1071,7 @@ class PatternDraftingEngineTest {
         assertEquals(frontCurve.control1.x,
             (changedBackDocument.pieces.single { it.id == "front" }
                 .edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier).control1.x,
+                .segments.first() as PatternSegment.CubicBezier).control1.x,
             0.0001)
     }
 
@@ -1082,7 +1082,7 @@ class PatternDraftingEngineTest {
         val front = document.pieces.single { it.id == "front" }
         val back = document.pieces.single { it.id == "back" }
         val frontArmhole = front.edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val backArmhole = back.edges.single { it.id == "back-armhole" }
             .segments.single() as PatternSegment.CubicBezier
         val frontShoulderTip = frontArmhole.start
@@ -1103,12 +1103,13 @@ class PatternDraftingEngineTest {
         assertEquals(frontM, frontArmhole.end)
         val frontSideUpper = front.edges.single { it.id == "front-side-upper" }
         val frontSideJoin = frontSideUpper.segments.first() as PatternSegment.Line
-        assertEquals("The front side seam must continue from M", frontM, frontSideJoin.start)
-        assertEquals("The M-to-O transition must meet the measured side construction",
-            frontSideJoin.end,
-            front.internalLines.single {
-                it.id == "front-side-length-construction-11"
-            }.points.last())
+        val frontSideConstruction = front.internalLines.single {
+            it.id == "front-side-length-construction-11"
+        }.points
+        assertEquals("The armhole continuation must meet measured underarm O",
+            frontM, frontArmhole.segments.first().end)
+        assertEquals("The front side seam must begin at underarm O",
+            frontSideConstruction.last(), frontSideJoin.start)
         assertEquals(frontShoulderTip, frontArmhole.start)
         assertEquals(backShoulderTip, backArmhole.start)
         assertEquals(backArmhole.end,
@@ -1185,12 +1186,12 @@ class PatternDraftingEngineTest {
             PatternDraftingEngine.draftBasicBlouse("w_blouse", measurements)
                 .pieces.single { it.id == "front" }
                 .edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier
+                .segments.first() as PatternSegment.CubicBezier
 
         val originalDocument = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
         val original = originalDocument.pieces.single { it.id == "front" }
             .edges.single { it.id == "front-armhole" }
-            .segments.single() as PatternSegment.CubicBezier
+            .segments.first() as PatternSegment.CubicBezier
         val changed = frontArmholeControls(changedBustSpan)
         val frontInternalLineIds = originalDocument.pieces.single { it.id == "front" }
             .internalLines.map { it.id }.toSet()
@@ -1608,7 +1609,8 @@ class PatternDraftingEngineTest {
     }
 
     @Test
-    fun frontArmholeStopsAtMAndDoesNotCrossItsSquareGuideAcrossAllBaseBlocksAndSizes() {
+    // M remains a geometric joint; O is now the front armscye endpoint.
+    fun frontArmholePassesThroughMAndContinuesToUnderarmWithoutCrossingItsGuideAcrossAllBaseBlocksAndSizes() {
         val samples = listOf(
             // هر نمونه: دور سینه، عرض کامل کارور جلو؛ کارور پشت ۴ سانتی‌متر بیشتر است، سپس دور بازو.
             Triple(78.0, 28.0, 25.0),
@@ -1627,28 +1629,37 @@ class PatternDraftingEngineTest {
                 }
                 val front = PatternDraftingEngine.draftBasicBlouse(garmentId, values)
                     .pieces.single { it.id == "front" }
-                val curve = front.edges.single { it.id == "front-armhole" }
-                    .segments.single() as PatternSegment.CubicBezier
+                val edge = front.edges.single { it.id == "front-armhole" }
+                assertEquals("Front armhole must preserve M as a segment joint", 2, edge.segments.size)
+                val first = edge.segments.first() as PatternSegment.CubicBezier
+                val continuation = edge.segments.last() as PatternSegment.CubicBezier
                 val guideX = front.internalLines.single {
                     it.id == "front-across-chest-square-guide"
                 }.points.first().x
+                val underarm = front.internalLines.single {
+                    it.id == "front-side-length-construction-11"
+                }.points.last()
 
-                assertTrue("G must remain outside M's vertical guide",
-                    curve.start.x > guideX)
-                assertEquals("M must be the front armhole endpoint",
-                    guideX, curve.end.x, 1e-8)
-                assertEquals("The front curve must touch the guide at M",
-                    0.0, 3.0 * (curve.end.x - curve.control2.x), 1e-8)
+                assertTrue("G must remain outside M's vertical guide", first.start.x > guideX)
+                assertEquals("M must remain the exact joint", guideX, first.end.x, 1e-8)
+                assertEquals(first.end, continuation.start)
+                assertEquals(underarm, continuation.end)
+                assertEquals("The first segment must touch the guide vertically at M",
+                    0.0, 3.0 * (first.end.x - first.control2.x), 1e-8)
+                assertEquals("The continuation must leave M with a vertical tangent",
+                    0.0, 3.0 * (continuation.control1.x - continuation.start.x), 1e-8)
 
-                for (step in 0..100) {
-                    val u = step / 100.0
-                    val v = 1.0 - u
-                    val x = v * v * v * curve.start.x +
-                        3.0 * v * v * u * curve.control1.x +
-                        3.0 * v * u * u * curve.control2.x +
-                        u * u * u * curve.end.x
-                    assertTrue("Front armhole must not cross inward past its square guide",
-                        x >= guideX - 1e-7)
+                listOf(first, continuation).forEach { curve ->
+                    for (step in 0..100) {
+                        val u = step / 100.0
+                        val v = 1.0 - u
+                        val x = v * v * v * curve.start.x +
+                            3.0 * v * v * u * curve.control1.x +
+                            3.0 * v * u * u * curve.control2.x +
+                            u * u * u * curve.end.x
+                        assertTrue("Front armhole must not cross inward past its square guide",
+                            x >= guideX - 1e-7)
+                    }
                 }
             }
         }
@@ -2106,8 +2117,7 @@ class PatternDraftingEngineTest {
                         .edges.single { it.id == "sleeve-cap-back" }
                 )
                 curves.forEach { (id, edge) ->
-                    val curve = edge.segments.single() as PatternSegment.CubicBezier
-                    val xs = (0..256).map { index ->
+                    fun sampledX(curve: PatternSegment.CubicBezier) = (0..256).map { index ->
                         val t = index / 256.0
                         val u = 1.0 - t
                         u * u * u * curve.start.x +
@@ -2116,6 +2126,8 @@ class PatternDraftingEngineTest {
                             t * t * t * curve.end.x
                     }
                     if (id == "back-armhole") {
+                        val curve = edge.segments.single() as PatternSegment.CubicBezier
+                        val xs = sampledX(curve)
                         // منحنی پشت باید در T به خط راهنما برسد و در همان نقطه جهت افقی را عوض کند.
                         val firstDirection = xs[128].compareTo(xs.first())
                         val secondDirection = xs.last().compareTo(xs[128])
@@ -2129,13 +2141,18 @@ class PatternDraftingEngineTest {
                             )
                         }
                     } else {
-                        val direction = curve.end.x.compareTo(curve.start.x)
-                        assertTrue("Curve $id must have nonzero horizontal span", direction != 0)
-                        xs.zipWithNext().forEachIndexed { index, (previous, current) ->
-                            assertTrue(
-                                "$garmentId/$id reverses horizontal direction at sample $index",
-                                (current - previous) * direction >= -1e-8
-                            )
+                        edge.segments.forEachIndexed { segmentIndex, segment ->
+                            val curve = segment as PatternSegment.CubicBezier
+                            val xs = sampledX(curve)
+                            val direction = curve.end.x.compareTo(curve.start.x)
+                            assertTrue("Curve $id segment $segmentIndex must have nonzero horizontal span",
+                                direction != 0)
+                            xs.zipWithNext().forEachIndexed { index, (previous, current) ->
+                                assertTrue(
+                                    "$garmentId/$id segment $segmentIndex reverses horizontal direction at sample $index",
+                                    (current - previous) * direction >= -1e-8
+                                )
+                            }
                         }
                     }
                 }
@@ -2242,7 +2259,7 @@ class PatternDraftingEngineTest {
             val front = PatternDraftingEngine.draftBasicBlouse("w_blouse", values)
                 .pieces.single { it.id == "front" }
             return (front.edges.single { it.id == "front-armhole" }
-                .segments.single() as PatternSegment.CubicBezier).end
+                .segments.first() as PatternSegment.CubicBezier).end
         }
 
         val baseline = blouseMeasurements()

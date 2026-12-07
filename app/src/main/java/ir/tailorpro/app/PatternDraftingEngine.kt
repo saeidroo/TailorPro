@@ -431,11 +431,29 @@ object PatternDraftingEngine {
             val armholeCurve = PatternSegment.CubicBezier(
                 shoulderTip, armControl1, armControl2, armholeEnd
             )
-            val sideUpperSegments = if (front) {
-                listOf(
-                    PatternSegment.Line(armholeEnd, underarm),
-                    PatternSegment.Line(underarm, waistSide)
+            // نقطه M یک لنگر واقعی روی حلقه است؛ مسیر حلقه از M تا زیربغل O
+            // ادامه می‌یابد. مماس در M در هر دو قطعه عمودی نگه داشته می‌شود.
+            val armholeSegments = if (front) {
+                val deltaX = underarm.x - frontAcrossChestPointM.x
+                val deltaY = underarm.y - frontAcrossChestPointM.y
+                val continuation = PatternSegment.CubicBezier(
+                    start = frontAcrossChestPointM,
+                    control1 = PatternPointCm(
+                        frontAcrossChestPointM.x,
+                        frontAcrossChestPointM.y + deltaY * 0.25
+                    ),
+                    control2 = PatternPointCm(
+                        underarm.x - deltaX * 0.25,
+                        underarm.y - deltaY * 0.25
+                    ),
+                    end = underarm
                 )
+                listOf(armholeCurve, continuation)
+            } else {
+                listOf(armholeCurve)
+            }
+            val sideUpperSegments = if (front) {
+                listOf(PatternSegment.Line(underarm, waistSide))
             } else {
                 listOf(PatternSegment.Line(underarm, waistSide))
             }
@@ -446,7 +464,7 @@ object PatternDraftingEngine {
                     PatternPointCm(neckOuter.x * 0.55, neckOuter.y), neckOuter
                 )), seamAllowanceCm),
                 PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), seamAllowanceCm),
-                PatternEdge("$id-armhole", listOf(armholeCurve), seamAllowanceCm),
+                PatternEdge("$id-armhole", armholeSegments, seamAllowanceCm),
                 PatternEdge("$id-side-upper", sideUpperSegments, seamAllowanceCm),
                 PatternEdge("$id-side-waist-to-hip", listOf(PatternSegment.Line(waistSide, hipSide)), seamAllowanceCm),
                 PatternEdge("$id-side-hip-to-hem", listOf(PatternSegment.Line(hipSide, hemSide)), seamAllowanceCm),
