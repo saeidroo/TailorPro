@@ -937,7 +937,6 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
                 ModuleItem("طراحی لباس", "مدل و جزئیات", "✧", AppPage.HOME),
                 ModuleItem("الگوسازی", "الگو و اصلاح", "⌗", AppPage.HOME),
                 ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.FABRIC_CALCULATOR),
-                ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧", AppPage.HOME),
                 ModuleItem("آموزش خیاطی", "آموزش‌های منتخب", "✎", AppPage.TRAINING),
                 ModuleItem("تقویم و سفارش‌ها", "برنامه تحویل", "◷", AppPage.CALENDAR)
             )
