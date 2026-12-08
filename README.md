@@ -1,28 +1,47 @@
 # TailorPro
 
-A professional, offline-first Android workspace for tailoring: customer measurements, garment design, pattern drafting, fabric estimation, and learning resources.
+TailorPro is an offline-first Android tailoring workspace built with Kotlin and Jetpack Compose.
 
-**Current status:** The Android/Kotlin/Compose foundation is on `setup/android-foundation`. The repository contains preliminary pattern-geometry components and tests, including curve sampling/arc-length estimation and a conservative subset of sleeve-walking contact solving. These are not yet a production-certified drafting system.
+## Main workflow
 
-**Active priority:** complete and validate the native pattern-making engine before unrelated app sections. The first acceptance scope remains the three pilot women's blocks:
-- `w_blouse`
-- `w_shirt`
-- `w_tunic`
+1. Select or create a customer.
+2. Choose the customer group: women's, men's or children's.
+3. Select a garment model.
+4. Capture or confirm only the measurements required for that model.
+5. Draft and review the pattern.
+6. Calculate fabric consumption from the approved pattern and fabric properties.
 
-All measurements use centimetres. The current code is still a preliminary prototype; completing a geometry primitive or adding a unit test does not certify a complete block. Broader women's, men's, and children's support remains an architectural goal and is deferred until the pattern engine's pilot blocks pass source-traceable geometry, seam, fit, and test acceptance.
+All body measurements are stored in centimetres. The pattern engine and its pilot blocks remain under validation; a generated pattern must not be considered production-approved until its geometry, seam walking, fit and tests pass.
 
-See [README.fa.md](README.fa.md) for the Persian project overview and [the measurement/geometry acceptance contract](docs/pattern/measurement-and-geometry-acceptance-contract-fa.md) for the current technical decisions and implementation-status boundaries.
+## Project layout
 
-A failed GitHub Actions run that stops before runner allocation is not evidence that Kotlin tests or Gradle compilation failed. CI infrastructure status must be reported separately from code/test status.
+- `app/src/main/java`: Kotlin and Android application code.
+- `app/src/main/assets`: bundled offline web assets used by the pattern interface.
+- `app/src/main/res`: Android resources, icons, splash artwork and themes.
+- `app/src/test`: JVM unit tests.
+- `app/src/androidTest`: reserved for emulator/device tests.
+- `docs`: architecture, measurement, pattern-engine and release documentation.
+- `assets/brand`: editable master brand artwork and export guidance.
 
+The photo-to-pattern scanning engine, its research submodule, image-classification dataset and related UI entry have been removed. Optional customer profile pictures remain separate from pattern analysis and are not sent to an image-recognition engine.
 
-## Photo-based pattern research: SewFormer
+## Build
 
-SewFormer is tracked as a pinned Git submodule at `external/SewFormer`. It is a research reference, not a ready-to-run Android component. Its Python/PyTorch runtime and model weights are separate dependencies; adding the submodule does not mean offline Android inference has been implemented.
+Requires JDK 17 and Android SDK Platform 36.
 
-Before redistribution or packaging, review the code, model-weight, and training-data licenses. Image-derived geometry must be validated before it can enter a TailorPro pattern. It must never overwrite a customer's confirmed body measurements.
+macOS/Linux:
+```bash
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+```
 
-Persian architecture and integration notes:
-- [SewFormer offline architecture](docs/SEWFORMER_OFFLINE_ARCHITECTURE_FA.md)
-- [Core tailoring workflow](docs/CORE_WORKFLOW_FA.md)
-- [Pattern Studio v14 replacement map](docs/5-map-fa.txt)
+Windows:
+```bat
+gradlew.bat :app:testDebugUnitTest
+gradlew.bat :app:assembleDebug
+```
+
+Debug APK output:
+`app/build/outputs/apk/debug/app-debug.apk`
+
+See [README.fa.md](README.fa.md) and [the Android project layout guide](docs/ANDROID_PROJECT_LAYOUT_AND_RELEASE_FA.md) for Persian instructions and release preparation.
