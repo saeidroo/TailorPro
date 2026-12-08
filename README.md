@@ -1,28 +1,47 @@
 # TailorPro
 
-A professional, offline-first Android workspace for tailoring: customer measurements, garment design, pattern drafting, fabric estimation, and learning resources.
+TailorPro is an offline-first Android tailoring workspace built with Kotlin, Jetpack Compose and a local pattern-design engine.
 
-**Current status:** The Android/Kotlin/Compose foundation is on `setup/android-foundation`. The repository contains preliminary pattern-geometry components and tests, including curve sampling/arc-length estimation and a conservative subset of sleeve-walking contact solving. These are not yet a production-certified drafting system.
+## Android project
 
-**Active priority:** complete and validate the native pattern-making engine before unrelated app sections. The first acceptance scope remains the three pilot women's blocks:
-- `w_blouse`
-- `w_shirt`
-- `w_tunic`
+The repository follows the Android Gradle project layout:
 
-All measurements use centimetres. The current code is still a preliminary prototype; completing a geometry primitive or adding a unit test does not certify a complete block. Broader women's, men's, and children's support remains an architectural goal and is deferred until the pattern engine's pilot blocks pass source-traceable geometry, seam, fit, and test acceptance.
+- `app/src/main/java`: Android/Kotlin application source.
+- `app/src/main/assets`: bundled HTML, JavaScript and model/catalog data.
+- `app/src/main/res`: Android resources, icons, splash artwork and themes.
+- `app/src/test`: JVM unit tests.
+- `app/src/androidTest`: reserved for emulator/device tests.
+- `docs`: architecture, measurement, pattern-engine and release documentation.
+- `external/SewFormer`: pinned research submodule; not an Android runtime dependency.
 
-See [README.fa.md](README.fa.md) for the Persian project overview and [the measurement/geometry acceptance contract](docs/pattern/measurement-and-geometry-acceptance-contract-fa.md) for the current technical decisions and implementation-status boundaries.
+## Build
 
-A failed GitHub Actions run that stops before runner allocation is not evidence that Kotlin tests or Gradle compilation failed. CI infrastructure status must be reported separately from code/test status.
+Requires JDK 17 and Android SDK Platform 36.
 
+On macOS/Linux:
+```bash
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:bundleRelease
+```
 
-## Photo-based pattern research: SewFormer
+On Windows:
+```bat
+gradlew.bat :app:testDebugUnitTest
+gradlew.bat :app:assembleDebug
+gradlew.bat :app:bundleRelease
+```
 
-SewFormer is tracked as a pinned Git submodule at `external/SewFormer`. It is a research reference, not a ready-to-run Android component. Its Python/PyTorch runtime and model weights are separate dependencies; adding the submodule does not mean offline Android inference has been implemented.
+Outputs:
+- Debug APK: `app/build/outputs/apk/debug/app-debug.apk`
+- Release AAB: `app/build/outputs/bundle/release/app-release.aab`
 
-Before redistribution or packaging, review the code, model-weight, and training-data licenses. Image-derived geometry must be validated before it can enter a TailorPro pattern. It must never overwrite a customer's confirmed body measurements.
+A release bundle is unsigned unless the upload keystore environment variables documented in [the Android build and release guide](docs/ANDROID_PROJECT_LAYOUT_AND_RELEASE_FA.md) are configured. Never commit a keystore or signing password.
 
-Persian architecture and integration notes:
-- [SewFormer offline architecture](docs/SEWFORMER_OFFLINE_ARCHITECTURE_FA.md)
-- [Core tailoring workflow](docs/CORE_WORKFLOW_FA.md)
-- [Pattern Studio v14 replacement map](docs/5-map-fa.txt)
+## Current development status
+
+The app project structure and Gradle build/release configuration are prepared. The pattern engine remains under active validation. The three initial native women's blocks are `w_blouse`, `w_shirt` and `w_tunic`; they are not to be treated as production-certified cutting patterns until geometry, fit, seam walking and the complete test suite pass.
+
+SewFormer is a research reference only. Its Python/PyTorch environment and model weights are not bundled into the Android application. Review code, model and dataset licenses before any redistribution.
+
+See [README.fa.md](README.fa.md) for the Persian overview and [the Android project layout and release guide](docs/ANDROID_PROJECT_LAYOUT_AND_RELEASE_FA.md) for the detailed folder map, build steps and store-signing setup.
