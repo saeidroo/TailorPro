@@ -31,6 +31,19 @@ jobs:
           name: tailorpro-junit-reports
           path: app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: warn
+      - name: Restore Google Play upload key when configured
+        if: ${{ secrets.TAILORPRO_UPLOAD_KEYSTORE_BASE64 != '' }}
+        env:
+          TAILORPRO_UPLOAD_KEYSTORE_BASE64: ${{ secrets.TAILORPRO_UPLOAD_KEYSTORE_BASE64 }}
+          TAILORPRO_UPLOAD_STORE_PASSWORD: ${{ secrets.TAILORPRO_UPLOAD_STORE_PASSWORD }}
+          TAILORPRO_UPLOAD_KEY_ALIAS: ${{ secrets.TAILORPRO_UPLOAD_KEY_ALIAS }}
+          TAILORPRO_UPLOAD_KEY_PASSWORD: ${{ secrets.TAILORPRO_UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$TAILORPRO_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tailorpro-upload.jks"
+          echo "TAILORPRO_UPLOAD_STORE_FILE=$RUNNER_TEMP/tailorpro-upload.jks" >> "$GITHUB_ENV"
+          echo "TAILORPRO_UPLOAD_STORE_PASSWORD=$TAILORPRO_UPLOAD_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "TAILORPRO_UPLOAD_KEY_ALIAS=$TAILORPRO_UPLOAD_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "TAILORPRO_UPLOAD_KEY_PASSWORD=$TAILORPRO_UPLOAD_KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Build debug APK and release Android App Bundle
         id: build_android_packages
         if: always()
