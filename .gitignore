@@ -1,0 +1,25 @@
+# Gradle and Android build outputs
+.gradle/
+**/build/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Local Android SDK and machine-specific IDE state
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local release signing material (never commit keys or passwords)
+*.jks
+*.keystore
+keystore.properties
+
+# Generated packages and crash dumps
+*.apk
+*.aab
+*.ap_
+*.hprof
