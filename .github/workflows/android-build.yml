@@ -1,0 +1,41 @@
+name: Android Build
+
+on:
+  push:
+    branches: ["main", "setup/**", "work/**"]
+  pull_request:
+    branches: ["main", "setup/**"]
+  workflow_dispatch:
+
+jobs:
+  debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle (Wrapper validation and caching)
+        uses: gradle/actions/setup-gradle@v4
+      - name: Verify Kotlin pattern profiles exist in JavaScript engine
+        run: node scripts/verify-pattern-engine-models.mjs
+      - name: Run unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tailorpro-junit-reports
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tailorpro-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

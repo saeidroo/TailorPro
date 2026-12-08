@@ -1,0 +1,47 @@
+name: Export TailorPro icons
+
+on:
+  push:
+    branches: ["setup/android-foundation"]
+    paths:
+      - "assets/brand/tailorpro-icon.svg"
+      - ".github/workflows/export-icons.yml"
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SVG renderer
+        run: python -m pip install cairosvg
+      - name: Export PNG sizes
+        run: |
+          mkdir -p dist/android/mipmap-mdpi dist/android/mipmap-hdpi dist/android/mipmap-xhdpi
+          mkdir -p dist/android/mipmap-xxhdpi dist/android/mipmap-xxxhdpi
+          python - <<'PY'
+          import cairosvg
+          from pathlib import Path
+          source = "assets/brand/tailorpro-icon.svg"
+          exports = {
+              "dist/tailorpro-icon-1024.png": 1024,
+              "dist/tailorpro-icon-512.png": 512,
+              "dist/android/mipmap-mdpi/ic_launcher.png": 48,
+              "dist/android/mipmap-hdpi/ic_launcher.png": 72,
+              "dist/android/mipmap-xhdpi/ic_launcher.png": 96,
+              "dist/android/mipmap-xxhdpi/ic_launcher.png": 144,
+              "dist/android/mipmap-xxxhdpi/ic_launcher.png": 192,
+          }
+          for path, size in exports.items():
+              cairosvg.svg2png(url=source, write_to=path, output_width=size, output_height=size)
+          PY
+      - name: Package icon exports
+        run: cd dist && zip -qr ../tailorpro-icons.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tailorpro-icons
+          path: tailorpro-icons.zip
+          if-no-files-found: error
