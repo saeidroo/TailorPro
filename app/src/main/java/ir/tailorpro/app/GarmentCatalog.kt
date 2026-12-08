@@ -12,7 +12,7 @@ enum class GarmentGroup(val title: String) {
     KIDS("بچگانه")
 }
 
-/** روش ورود مدل به محاسبه‌گر؛ اسکن عکس یک روش انتخاب است، نه یک نوع لباس مستقل. */
+/** روش ورود مدل به محاسبه‌گر؛ انتخاب از کاتالوگ یا تعریف سفارشی. */
 enum class GarmentInputMode {
     CATALOG,
     CUSTOM
