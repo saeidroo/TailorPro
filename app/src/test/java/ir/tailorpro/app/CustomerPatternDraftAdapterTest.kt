@@ -295,7 +295,7 @@ class CustomerPatternDraftAdapterTest {
         )
         val values = legacy.detailedValues()
         assertEquals(92.0, values[GarmentMeasurementKey.BUST]!!, 0.001)
-        assertEquals(76.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
         // رشته عددی JSON نباید با optDouble به‌اشتباه به عدد معتبر تبدیل شود؛
         // در اینجا مقدار ستون قدیمیِ معتبر باید بازیابی شود.
         assertTrue(CustomerPatternDraftAdapter.missingMeasurements(values)
@@ -354,6 +354,34 @@ class CustomerPatternDraftAdapterTest {
         assertFalse(latestOnly.containsKey(GarmentMeasurementKey.WAIST))
         assertFalse(latestOnly.containsKey(GarmentMeasurementKey.HIP))
         assertFalse(latestOnly.containsKey(GarmentMeasurementKey.DRESS_LENGTH))
+    }
+
+    @Test
+    fun latestKnownBodyValuesReuseNewestValuePerKeyAcrossGarmentSessions() {
+        val newest = mapOf(
+            GarmentMeasurementKey.BUST to 94.0,
+            GarmentMeasurementKey.WAIST to Double.NaN,
+            GarmentMeasurementKey.DRESS_LENGTH to 68.0
+        )
+        val older = mapOf(
+            GarmentMeasurementKey.BUST to 90.0,
+            GarmentMeasurementKey.WAIST to 72.0,
+            GarmentMeasurementKey.HIP to 98.0,
+            GarmentMeasurementKey.HEM to 120.0
+        )
+
+        val reused = CustomerPatternDraftAdapter.latestKnownBodyValues(listOf(newest, older))
+
+        assertEquals(94.0, reused[GarmentMeasurementKey.BUST]!!, 0.001)
+        assertEquals(72.0, reused[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(98.0, reused[GarmentMeasurementKey.HIP]!!, 0.001)
+        assertFalse(reused.containsKey(GarmentMeasurementKey.DRESS_LENGTH))
+        assertFalse(reused.containsKey(GarmentMeasurementKey.HEM))
+    }
+
+    @Test
+    fun latestKnownBodyValuesFromNoSessionsIsEmpty() {
+        assertTrue(CustomerPatternDraftAdapter.latestKnownBodyValues(emptyList()).isEmpty())
     }
 
     @Test
@@ -442,7 +470,7 @@ class CustomerPatternDraftAdapterTest {
         val values = legacy.detailedValues()
 
         assertEquals(92.0, values[GarmentMeasurementKey.BUST]!!, 0.001)
-        assertEquals(74.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
+        assertEquals(76.0, values[GarmentMeasurementKey.WAIST]!!, 0.001)
         assertEquals(98.0, values[GarmentMeasurementKey.HIP]!!, 0.001)
         // مقدار JSON معتبر همچنان بر مقدار قدیمی اولویت دارد.
         assertEquals(21.5, values[GarmentMeasurementKey.SHOULDER]!!, 0.001)

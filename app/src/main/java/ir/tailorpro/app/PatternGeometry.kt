@@ -756,10 +756,15 @@ object PatternNotchSplitOwnershipResolver {
                 PatternNotchOwnership.OnEdge(
                     split.interval.id, index - first.segmentIndex, t
                 )
-            index == first.segmentIndex && t > first.t &&
-                first.segmentIndex == second.segmentIndex ->
+            index == first.segmentIndex && index == second.segmentIndex &&
+                t > first.t && t < second.t ->
                 PatternNotchOwnership.OnEdge(
                     split.interval.id, 0, (t - first.t) / (second.t - first.t)
+                )
+            index == first.segmentIndex && index == second.segmentIndex &&
+                t > second.t ->
+                PatternNotchOwnership.OnEdge(
+                    split.after.id, 0, (t - second.t) / (1.0 - second.t)
                 )
             index == first.segmentIndex && t > first.t ->
                 PatternNotchOwnership.OnEdge(
@@ -2344,6 +2349,57 @@ data class FrontWaistDartConstruction(
     val pToQDistanceCm: Double,
     val dartLegLengthCm: Double
 ) {
+    /**
+     * Rebuild the second final dart leg after the apex is shifted from K.
+     *
+     * K-F = K-R is a construction constraint at K. It does not imply that
+     * the final legs remain equal after the apex moves. Keep the source R
+     * landmark unchanged, then intersect the forward K-to-Q ray with the
+     * circle centred at the final apex and passing through F.
+     */
+    fun finalDartLegEnd(
+        bustPointK: PatternPointCm,
+        finalApex: PatternPointCm,
+        pointF: PatternPointCm,
+        toleranceCm: Double = DEFAULT_TOLERANCE_CM
+    ): PatternPointCm {
+        require(
+            bustPointK.isFinite() && finalApex.isFinite() && pointF.isFinite() &&
+                toleranceCm.isFinite() && toleranceCm > 0.0
+        ) { "Final dart construction inputs must be finite and valid" }
+
+        val rayX = pointQ.x - bustPointK.x
+        val rayY = pointQ.y - bustPointK.y
+        val rayLength = kotlin.math.hypot(rayX, rayY)
+        require(rayLength > toleranceCm) { "K-to-Q dart construction ray is degenerate" }
+        val unitX = rayX / rayLength
+        val unitY = rayY / rayLength
+
+        val apexFromKX = finalApex.x - bustPointK.x
+        val apexFromKY = finalApex.y - bustPointK.y
+        val projection = apexFromKX * unitX + apexFromKY * unitY
+        val radius = finalApex.distanceTo(pointF)
+        val discriminant = projection * projection -
+            (apexFromKX * apexFromKX + apexFromKY * apexFromKY - radius * radius)
+        require(discriminant >= -toleranceCm * toleranceCm) {
+            "No real intersection can produce equal final waist-dart legs on the K-to-Q ray"
+        }
+
+        val rayDistance = projection + kotlin.math.sqrt(discriminant.coerceAtLeast(0.0))
+        require(rayDistance > toleranceCm) {
+            "Equal final waist-dart leg intersection is not on the forward K-to-Q ray"
+        }
+        val result = PatternPointCm(
+            bustPointK.x + unitX * rayDistance,
+            bustPointK.y + unitY * rayDistance
+        )
+        require(
+            result.isFinite() &&
+                kotlin.math.abs(finalApex.distanceTo(result) - radius) <= toleranceCm * 10.0
+        ) { "Unable to satisfy equal final waist-dart leg lengths" }
+        return result
+    }
+
     companion object {
         const val WAIST_EASE_CM = 0.635 // 1/4 inch
         const val DEFAULT_TOLERANCE_CM = 0.000001
@@ -2641,17 +2697,6 @@ object PatternDartMovingBoundaryChainResolver {
             )
         }
         val direction = directions.single()
-        for (i in 0 until indices.lastIndex) {
-            val expected = when (direction) {
-                PatternBoundaryTraversalDirection.FORWARD -> (indices[i] + 1) % piece.edges.size
-                PatternBoundaryTraversalDirection.REVERSE -> (indices[i] - 1 + piece.edges.size) % piece.edges.size
-            }
-            if (indices[i + 1] != expected) return fail(
-                PatternBoundaryChainFailure.DISCONNECTED_CHAIN,
-                "لبه‌های زنجیره در ترتیب و جهت انتخاب‌شده مجاور نیستند."
-            )
-        }
-
         val sameEdge = chain.traversals.first().edgeId == chain.traversals.last().edgeId
         if (sameEdge && chain.traversals.size == 1) {
             val a = chain.movingAnchor
@@ -2678,6 +2723,17 @@ object PatternDartMovingBoundaryChainResolver {
             PatternBoundaryChainFailure.DUPLICATE_EDGE,
             "تکرار لبه در میانه زنجیره مرزی مجاز نیست."
         )
+
+        for (i in 0 until indices.lastIndex) {
+            val expected = when (direction) {
+                PatternBoundaryTraversalDirection.FORWARD -> (indices[i] + 1) % piece.edges.size
+                PatternBoundaryTraversalDirection.REVERSE -> (indices[i] - 1 + piece.edges.size) % piece.edges.size
+            }
+            if (indices[i + 1] != expected) return fail(
+                PatternBoundaryChainFailure.DISCONNECTED_CHAIN,
+                "لبه‌های زنجیره در ترتیب و جهت انتخاب‌شده مجاور نیستند."
+            )
+        }
 
         val legCheck = runCatching {
             PatternDartBoundaryAnchorResolver.resolve(
@@ -3105,7 +3161,7 @@ object PatternBoundaryChainGeometryExtractor {
                     if (direction == PatternBoundaryTraversalDirection.FORWARD) {
                         indices.toList()
                     } else {
-                        indices.reversed()
+                        indices.reversed().toList()
                     }
                 orderedIndices.forEach { index -> addFull(traversal.edgeId, index) }
             }

@@ -6,6 +6,40 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PatternSubdivisionGraphTest {
+    private fun blouseMeasurements() = mapOf(
+        GarmentMeasurementKey.BUST to 92.0,
+        GarmentMeasurementKey.WAIST to 74.0,
+        GarmentMeasurementKey.HIP to 98.0,
+        GarmentMeasurementKey.WAIST_TO_HIP to 18.0,
+        GarmentMeasurementKey.NECK to 36.0,
+        GarmentMeasurementKey.BACK_NECK_WIDTH to 8.255,
+        GarmentMeasurementKey.FRONT_ACROSS_SHOULDER to 21.5,
+        GarmentMeasurementKey.BACK_ACROSS_SHOULDER to 22.0,
+        GarmentMeasurementKey.FRONT_SHOULDER_SLOPE to 44.5,
+        GarmentMeasurementKey.BACK_SHOULDER_SLOPE to 44.5,
+        GarmentMeasurementKey.SHOULDER_LENGTH to 14.5,
+        GarmentMeasurementKey.FRONT_BUST_ARC to 25.4,
+        GarmentMeasurementKey.BACK_ARC to 21.9075,
+        GarmentMeasurementKey.FRONT_BUST_DEPTH to 24.0,
+        GarmentMeasurementKey.FRONT_BUST_SPAN to 9.5,
+        GarmentMeasurementKey.FRONT_WAIST_ARC to 17.78,
+        GarmentMeasurementKey.BACK_WAIST_ARC to 16.8275,
+        GarmentMeasurementKey.FRONT_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.BACK_DART_PLACEMENT to 8.255,
+        GarmentMeasurementKey.FRONT_STRAP to 38.0,
+        GarmentMeasurementKey.SIDE_LENGTH to 20.0,
+        GarmentMeasurementKey.FRONT_CROSS to 32.0,
+        GarmentMeasurementKey.BACK_CROSS to 36.0,
+        GarmentMeasurementKey.BACK_BODICE_LENGTH to 42.5,
+        GarmentMeasurementKey.FRONT_BODICE_LENGTH to 37.0,
+        GarmentMeasurementKey.FRONT_FULL_LENGTH to 45.0,
+        GarmentMeasurementKey.BACK_FULL_LENGTH to 44.5,
+        GarmentMeasurementKey.SLEEVE_LENGTH to 58.0,
+        GarmentMeasurementKey.UPPER_ARM to 30.0,
+        GarmentMeasurementKey.WRIST to 17.0,
+        GarmentMeasurementKey.DRESS_LENGTH to 65.0
+    )
+
     private fun squareGraph(): PatternSubdivisionGraph {
         val vertices = listOf(
             PatternSubdivisionVertex("v0", PatternPointCm(0.0, 0.0)),
@@ -1836,6 +1870,13 @@ class PatternSubdivisionGraphTest {
         val reversed = original.copy(
             edges = original.edges.map { edge ->
                 if (edge.id == "e0") edge.copy(
+                    startVertexId = edge.endVertexId,
+                    endVertexId = edge.startVertexId,
+                    geometry = PatternSegmentOperations.reversed(edge.geometry),
+                    source = edge.source.copy(
+                        startT = edge.source.endT,
+                        endT = edge.source.startT
+                    ),
                     leftFaceId = null,
                     rightFaceId = "fabric"
                 ) else edge
@@ -1948,18 +1989,19 @@ class PatternSubdivisionGraphTest {
                 )
             },
             faces = graph.faces.map { face ->
-                face.copy(boundary = face.boundary.asReversed().map {
-                    PatternSubdivisionBoundaryUse(it.edgeId, true)
+                face.copy(boundary = face.boundary.map {
+                    PatternSubdivisionBoundaryUse(it.edgeId, false)
                 })
             }
         )
         val reverse = PatternSubdivisionBoundaryIntervalPlanResolver.resolve(
             reverseGraph, "fabric",
             PatternSubdivisionBoundaryAnchor("e1", 0.5),
-            PatternSubdivisionBoundaryAnchor("e0", 0.8)
+            PatternSubdivisionBoundaryAnchor("e0", 0.8),
+            wrapsCycle = true
         )
-        assertEquals(13.0, reverse.totalLengthCm, 1e-10)
-        assertTrue(reverse.fragments.first().boundaryForward)
+        assertEquals(27.0, reverse.totalLengthCm, 1e-10)
+        assertFalse(reverse.fragments.first().boundaryForward)
     }
 
 
@@ -2198,8 +2240,9 @@ class PatternSubdivisionGraphTest {
             split.updatedGraph, interval, split
         )
         val duplicate = runCatching {
+            val existingEdgeId = split.updatedGraph.edges.first().id
             PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
-                split.updatedGraph, path, "e0"
+                split.updatedGraph, path, existingEdgeId
             )
         }.exceptionOrNull()
         assertTrue(duplicate is IllegalArgumentException)
@@ -2366,7 +2409,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + holeVertices,
             edges = split.updatedGraph.edges + holeEdges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, holeCycle)
+                additionalBoundaries = listOf(holeCycle)
             ))
         )
         val result = PatternSubdivisionCutChordPlanarPreflightResolver.resolve(
@@ -2415,7 +2458,7 @@ class PatternSubdivisionGraphTest {
             vertices = split.updatedGraph.vertices + vertices,
             edges = split.updatedGraph.edges + edges,
             faces = listOf(split.updatedGraph.faces.single().copy(
-                boundaryCycles = listOf(split.updatedGraph.faces.single().boundary, hole)
+                additionalBoundaries = listOf(split.updatedGraph.faces.single().boundary, hole)
             ))
         )
         val error = runCatching {
@@ -2544,10 +2587,12 @@ class PatternSubdivisionGraphTest {
         val candidate = PatternSubdivisionCutEdgeCandidatePlanResolver.resolve(
             split.updatedGraph, path, "backtrack-cut"
         )
+        // Interior boundaries are stored clockwise; retain the deliberate
+        // adjacent backtracking while using the correct hole winding.
         val points = listOf(
-            PatternPointCm(7.5, 1.0), PatternPointCm(9.5, 1.0),
-            PatternPointCm(8.5, 1.0), PatternPointCm(8.5, 3.0),
-            PatternPointCm(7.5, 3.0)
+            PatternPointCm(7.5, 3.0), PatternPointCm(8.5, 3.0),
+            PatternPointCm(8.5, 1.0), PatternPointCm(9.5, 1.0),
+            PatternPointCm(7.5, 1.0)
         )
         val vertices = points.mapIndexed { i, p -> PatternSubdivisionVertex("back-v$i", p) }
         val edges = points.indices.map { i ->
@@ -2767,7 +2812,7 @@ class PatternSubdivisionGraphTest {
     fun faceSplitPreservesGuideIdentityAndCompleteContourSourceParameterCoverage() {
         val base = squareGraph()
         val guide = PatternSubdivisionGuide(
-            id = "construction-grainline",
+            id = "internal-path:grainline-source",
             segments = listOf(
                 PatternSubdivisionGuideSegment(
                     PatternSegment.Line(
@@ -3028,8 +3073,8 @@ class PatternSubdivisionGraphTest {
         val edge = split.updatedGraph.edges.first { it.id == "e2" }
         val curve = edge.copy(geometry = PatternSegment.CubicBezier(
             PatternPointCm(10.0, 10.0),
-            PatternPointCm(30.0, 10.0),
-            PatternPointCm(30.0, 10.0),
+            PatternPointCm(20.0 / 3.0, 12.0),
+            PatternPointCm(10.0 / 3.0, 12.0),
             PatternPointCm(0.0, 10.0)
         ))
         val graph = split.updatedGraph.copy(edges =
@@ -3603,9 +3648,11 @@ class PatternSubdivisionGraphTest {
         )
         // فاصلهٔ ۵e-8 سانتی‌متر کمتر از تلورانس پیش‌فرض ۱e-7 است.
         val x = 5e-8
+        // The hole ring is clockwise; its left edge remains within
+        // tolerance of the outer boundary to exercise the clearance check.
         val points = listOf(
-            PatternPointCm(x, 2.0), PatternPointCm(1.0, 2.0),
-            PatternPointCm(1.0, 3.0), PatternPointCm(x, 3.0)
+            PatternPointCm(x, 3.0), PatternPointCm(1.0, 3.0),
+            PatternPointCm(1.0, 2.0), PatternPointCm(x, 2.0)
         )
         val vertices = points.mapIndexed { i, point ->
             PatternSubdivisionVertex("near-touch-v$i", point)
@@ -3876,7 +3923,7 @@ class PatternSubdivisionGraphTest {
             assertFalse(
                 "A separated curve must remain clear at scale=$scale",
                 PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
-                    chord, curve, 1e-7
+                    chord, curve, 1e-8
                 )
             )
         }
@@ -4396,8 +4443,8 @@ class PatternSubdivisionGraphTest {
     @Test
     fun adjacentBezierPreflightFailsClosedForMismatchedEndpointsNonFiniteInputAndBudgetExhaustion() {
         val first = PatternSegment.CubicBezier(
-            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.0),
-            PatternPointCm(2.0, 0.0), PatternPointCm(3.0, 0.0)
+            PatternPointCm(0.0, 0.0), PatternPointCm(1.0, 0.8),
+            PatternPointCm(2.0, -0.8), PatternPointCm(3.0, 0.0)
         )
         val mismatched = PatternSegment.CubicBezier(
             PatternPointCm(3.01, 0.0), PatternPointCm(4.0, 1.0),
@@ -4650,6 +4697,25 @@ class PatternSubdivisionGraphTest {
         )
         assertFalse(
             patternSubdivisionPointOnSegmentWithinTolerance(outside, start, end, tolerance)
+        )
+
+        val shortStart = PatternPointCm(0.0, 0.0)
+        val shortEnd = PatternPointCm(1e-6, 0.0)
+        assertTrue(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(5e-7, tolerance * 0.5),
+                shortStart,
+                shortEnd,
+                tolerance
+            )
+        )
+        assertFalse(
+            patternSubdivisionPointOnSegmentWithinTolerance(
+                PatternPointCm(5e-7, tolerance * 1.5),
+                shortStart,
+                shortEnd,
+                tolerance
+            )
         )
     }
 

@@ -797,7 +797,7 @@ class PatternGeometryMetricsTest {
             PatternGeometryMetrics.sampleSeamPathInAssembly(document, path, disconnected, 15.0)
         }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)
-        assertTrue(failure!!.message!!.contains("پیوسته نیست"))
+        assertTrue(failure!!.message!!.contains("در دستگاه مونتاژ به هم متصل نیستند"))
     }
 
     @Test
@@ -831,7 +831,7 @@ class PatternGeometryMetricsTest {
         }.exceptionOrNull()
 
         assertTrue(failure is IllegalArgumentException)
-        assertTrue(failure!!.message!!.contains("داخل لبه"))
+        assertTrue(failure!!.message!!.contains("قطعات داخلی لبه مسیر پیوسته نیستند"))
     }
 
     @Test
@@ -850,7 +850,7 @@ class PatternGeometryMetricsTest {
             )
         }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)
-        assertTrue(failure!!.message!!.contains("تبدیل مونتاژ"))
+        assertTrue(failure!!.message!!.contains("تبدیل صلب قطعه مسیر مشخص نشده است"))
     }
 
     @Test
@@ -1062,8 +1062,8 @@ class PatternGeometryMetricsTest {
                     listOf(
                         PatternSegment.CubicBezier(
                             PatternPointCm(0.0, 0.0),
-                            PatternPointCm(0.0, 100.0),
-                            PatternPointCm(100.0, 100.0),
+                            PatternPointCm(0.0, 80.0),
+                            PatternPointCm(100.0, 110.0),
                             PatternPointCm(100.0, 0.0)
                         )
                     )

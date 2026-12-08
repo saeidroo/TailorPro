@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-    branches: ["main", "setup/**"]
+    branches: ["main", "setup/**", "audit/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -24,9 +24,31 @@ jobs:
         run: node scripts/verify-pattern-engine-models.mjs
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Upload production geometry baseline snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-refactor-bodice-geometry-baseline
+          path: |
+            app/build/reports/geometry-baseline/pre-refactor-bodice-snapshot.txt
+            app/build/reports/geometry-baseline/post-solver-document-observation.txt
+          if-no-files-found: warn
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: warn
+
       - name: Build debug APK
+        id: build_debug_apk
+        if: always()
         run: ./gradlew --no-daemon assembleDebug
       - name: Upload APK
+        if: always() && steps.build_debug_apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: tailorpro-debug-apk

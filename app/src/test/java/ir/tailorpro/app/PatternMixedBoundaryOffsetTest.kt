@@ -643,11 +643,11 @@ class PatternMixedBoundaryOffsetTest {
     }
 
     @Test
-    fun rejectsMixedBoundaryWhenCubicJoinIsNotTangent() {
+    fun supportsMixedBoundaryWhenNonTangentCubicJoinHasValidMiter() {
         val piece = roundedCornerPiece().let { original ->
             val changed = original.edges.toMutableList()
             changed[1] = PatternEdge(
-                "bad-cubic",
+                "non-tangent-cubic",
                 listOf(PatternSegment.CubicBezier(
                     PatternPointCm(8.0, 0.0),
                     PatternPointCm(9.0, 2.0),
@@ -658,9 +658,10 @@ class PatternMixedBoundaryOffsetTest {
             )
             original.copy(edges = changed)
         }
-        assertTrue(runCatching {
-            PatternMixedBoundaryOffset.offset(piece, allowanceCm = 0.5)
-        }.isFailure)
+        val result = PatternMixedBoundaryOffset.offset(piece, allowanceCm = 0.5)
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.boundary.all { it.isFinite() })
+        assertTrue(result.signedAreaCm2 > 0.0)
     }
 
     @Test
@@ -758,7 +759,7 @@ class PatternMixedBoundaryOffsetTest {
             PatternPointCm(1.0, 1.0)
         )
         assertTrue(runCatching {
-            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, 1.0, 0.0)
+            PatternCubicOffsetSampler.offsetDerivativeAt(curve, 0.5, -1.0, 0.0)
         }.isFailure)
         assertTrue(runCatching {
             PatternCubicOffsetSampler.flatten(

@@ -64,9 +64,14 @@ internal object PatternCubicOffsetSampler {
         require(hasRegularTangent(speed, curve, singularityTolerance)) {
             "مماس منحنی صفر یا نامعتبر است."
         }
+        // Normalize the tangent before multiplying by the allowance.
+        // Multiplying allowance * derivative first underflows for tiny patterns
+        // and overflows for large finite patterns, even though the normal is unit-sized.
+        val normalX = dy / speed
+        val normalY = -dx / speed
         return PatternPointCm(
-            x + allowanceCm * side * dy / speed,
-            y - allowanceCm * side * dx / speed
+            x + allowanceCm * side * normalX,
+            y + allowanceCm * side * normalY
         ).also { require(it.isFinite()) { "مختصات Offset معتبر نیست." } }
     }
 

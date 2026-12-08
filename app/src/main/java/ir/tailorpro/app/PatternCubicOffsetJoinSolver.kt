@@ -44,6 +44,50 @@ internal object PatternCubicOffsetJoinSolver {
         require(initialFirstT.isFinite() && initialFirstT in 0.0..1.0)
         require(initialSecondT.isFinite() && initialSecondT in 0.0..1.0)
 
+        // A tangent, already-coincident endpoint is a valid shared join even
+        // though its two-parameter Jacobian is singular. In that case Newton
+        // is unnecessary: both offset paths meet at their declared endpoints
+        // and advance in the same tangent direction.
+        val endpointJoin = runCatching {
+            val firstPoint = PatternCubicOffsetSampler.offsetPointAt(
+                first, allowanceCm, firstSide, initialFirstT, singularityTolerance
+            )
+            val secondPoint = PatternCubicOffsetSampler.offsetPointAt(
+                second, allowanceCm, secondSide, initialSecondT, singularityTolerance
+            )
+            val residual = firstPoint.distanceTo(secondPoint)
+            val firstDerivative = PatternCubicOffsetSampler.offsetDerivativeAt(
+                first, allowanceCm, firstSide, initialFirstT, singularityTolerance
+            )
+            val secondDerivative = PatternCubicOffsetSampler.offsetDerivativeAt(
+                second, allowanceCm, secondSide, initialSecondT, singularityTolerance
+            )
+            val firstSpeed = kotlin.math.hypot(firstDerivative.first, firstDerivative.second)
+            val secondSpeed = kotlin.math.hypot(secondDerivative.first, secondDerivative.second)
+            require(firstSpeed.isFinite() && secondSpeed.isFinite() &&
+                firstSpeed > 0.0 && secondSpeed > 0.0)
+            val ux = firstDerivative.first / firstSpeed
+            val uy = firstDerivative.second / firstSpeed
+            val vx = secondDerivative.first / secondSpeed
+            val vy = secondDerivative.second / secondSpeed
+            val tangentCross = ux * vy - uy * vx
+            val tangentDot = ux * vx + uy * vy
+            if (residual <= toleranceCm && tangentCross.isFinite() &&
+                tangentDot.isFinite() && abs(tangentCross) <= singularityTolerance &&
+                tangentDot > 0.0
+            ) {
+                Intersection(
+                    initialFirstT, initialSecondT,
+                    PatternPointCm(
+                        firstPoint.x + (secondPoint.x - firstPoint.x) / 2.0,
+                        firstPoint.y + (secondPoint.y - firstPoint.y) / 2.0
+                    ),
+                    residual, 0
+                )
+            } else null
+        }.getOrNull()
+        if (endpointJoin != null) return listOf(endpointJoin)
+
         // Multiple intersections are possible for cubic curves. Explore a small,
         // deterministic seed grid and prefer the root requiring the least trim
         // relative to the caller's expected join parameters.
@@ -139,14 +183,14 @@ internal object PatternCubicOffsetJoinSolver {
             val fy = a.y - b.y
             residual = kotlin.math.hypot(fx, fy)
             require(residual.isFinite()) { "باقیمانده تقاطع غیرمعتبر است." }
-            if (residual <= toleranceCm) {
-                intersection = PatternPointCm((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
-                return Intersection(tA, tB, intersection, residual, iteration)
-            }
-            require(iteration < maxIterations) {
+            require(iteration < maxIterations || residual <= toleranceCm) {
                 "حل‌گر تقاطع منحنی-منحنی در تعداد تکرار مجاز همگرا نشد."
             }
 
+            // Even a tiny residual is not enough to certify a stable join:
+            // nearly parallel offset tangents make the intersection parameter
+            // ill-conditioned. Validate the normalized Jacobian before accepting
+            // the point, including when the initial seed is already within tolerance.
             val da = PatternCubicOffsetSampler.offsetDerivativeAt(
                 first, allowanceCm, firstSide, tA, singularityTolerance
             )
@@ -171,6 +215,10 @@ internal object PatternCubicOffsetJoinSolver {
             require(normalizedDeterminant.isFinite() &&
                 abs(normalizedDeterminant) > singularityTolerance) {
                 "مماس‌های دو Offset در محل تقاطع موازی یا ژاکوبین تکین است."
+            }
+            if (residual <= toleranceCm) {
+                intersection = PatternPointCm((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+                return Intersection(tA, tB, intersection, residual, iteration)
             }
 
             val rhsX = -fx

@@ -3,6 +3,7 @@ package ir.tailorpro.app
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
+import kotlin.math.abs
 
 /**
  * Legacy native drafting prototype for three women's upper-body models.
@@ -10,6 +11,37 @@ import kotlin.math.sqrt
  * Chapter 3 front/back drafting sequence. All coordinates and measurements are
  * centimetres. Do not treat this prototype as a production-approved pattern.
  */
+/**
+ * Structured fail-closed diagnostic for an armhole target outside the current
+ * one-cubic-per-half sleeve-cap family. This does not imply the bodice block
+ * or the supported curve family is production-approved.
+ */
+internal class PatternSleeveCapFitOutOfRangeException(
+    val frontHalf: Boolean,
+    val targetLengthCm: Double,
+    val straightLineLowerBoundCm: Double,
+    val minimumSupportedLengthCm: Double,
+    val maximumSupportedLengthCm: Double,
+    val shortestWithCrownLevelCm: Double
+) : IllegalArgumentException(
+    "Armhole target ${targetLengthCm} cm cannot be matched by the supported sleeve-cap curve family; " +
+        "the straight-line lower bound from underarm to crown is ${straightLineLowerBoundCm} cm, " +
+        "so a valid cap cannot be shorter than this distance; supported curve range is " +
+        "[${minimumSupportedLengthCm}, ${maximumSupportedLengthCm}] cm " +
+        "(shortest with crown level: ${shortestWithCrownLevelCm} cm)"
+) {
+    fun toPersianUserMessage(): String {
+        val side = if (frontHalf) "جلو" else "پشت"
+        fun cm(value: Double): String = String.format(java.util.Locale.ROOT, "%.2f", value)
+        return "ساخت الگو متوقف شد: طول قوس حلقه آستین $side " +
+            "(${cm(targetLengthCm)} سانتی‌متر) با شکل فعلی تاج قابل تطبیق نیست. " +
+            "بازه قابل‌ساخت این شکل ${cm(minimumSupportedLengthCm)} تا " +
+            "${cm(maximumSupportedLengthCm)} سانتی‌متر است؛ حد مستقیم هندسی " +
+            "${cm(straightLineLowerBoundCm)} سانتی‌متر است. " +
+            "اندازه‌ها و مبنای ترسیم باید بازبینی شوند؛ این الگو برای برش تأیید نشد."
+    }
+}
+
 object PatternDraftingEngine {
     val SUPPORTED_GARMENT_IDS = setOf("w_blouse", "w_shirt", "w_tunic")
 
@@ -54,7 +86,8 @@ object PatternDraftingEngine {
         measurementsCm: Map<GarmentMeasurementKey, Double>,
         revision: Int = 1,
         bustEaseCm: Double = 6.0,
-        seamAllowanceCm: Double = 1.0
+        seamAllowanceCm: Double = 1.0,
+        geometryObserver: ((String, String) -> Unit)? = null
     ): TailorPatternDocument {
         requireSupportedMeasurementShape(measurementsCm)
         require(garmentId in SUPPORTED_GARMENT_IDS) {
@@ -431,14 +464,19 @@ object PatternDraftingEngine {
             val armholeCurve = PatternSegment.CubicBezier(
                 shoulderTip, armControl1, armControl2, armholeEnd
             )
-            val sideUpperSegments = if (front) {
-                listOf(
-                    PatternSegment.Line(armholeEnd, underarm),
-                    PatternSegment.Line(underarm, waistSide)
-                )
+            // A fold edge has no seam allowance; a button-front shirt center edge is a cut edge.
+            val centerAllowanceCm = if (front && garmentId == "w_shirt") seamAllowanceCm else 0.0
+            // The front French-curve construction stops at M, but the
+            // source boundary continues from M to underarm point O before the
+            // side seam begins. Keep that straight transition in the measured
+            // armscye seam (not in the side seam), otherwise sleeve fitting
+            // silently omits the M–O segment.
+            val armholeSegments = if (front) {
+                listOf(armholeCurve, PatternSegment.Line(armholeEnd, underarm))
             } else {
-                listOf(PatternSegment.Line(underarm, waistSide))
+                listOf(armholeCurve)
             }
+            val sideUpperSegments = listOf(PatternSegment.Line(underarm, waistSide))
             val edges = listOf(
                 PatternEdge("$id-neck", listOf(PatternSegment.CubicBezier(
                     centerNeck,
@@ -446,12 +484,12 @@ object PatternDraftingEngine {
                     PatternPointCm(neckOuter.x * 0.55, neckOuter.y), neckOuter
                 )), seamAllowanceCm),
                 PatternEdge("$id-shoulder", listOf(PatternSegment.Line(neckOuter, shoulderTip)), seamAllowanceCm),
-                PatternEdge("$id-armhole", listOf(armholeCurve), seamAllowanceCm),
+                PatternEdge("$id-armhole", armholeSegments, seamAllowanceCm),
                 PatternEdge("$id-side-upper", sideUpperSegments, seamAllowanceCm),
                 PatternEdge("$id-side-waist-to-hip", listOf(PatternSegment.Line(waistSide, hipSide)), seamAllowanceCm),
                 PatternEdge("$id-side-hip-to-hem", listOf(PatternSegment.Line(hipSide, hemSide)), seamAllowanceCm),
                 PatternEdge("$id-hem", listOf(PatternSegment.Line(hemSide, hemCenter)), seamAllowanceCm),
-                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), seamAllowanceCm)
+                PatternEdge("$id-center", listOf(PatternSegment.Line(hemCenter, centerNeck)), centerAllowanceCm)
             )
             // شماره ۲۰ محل پایه آغازین پنس را از خط مرکزی مشخص می‌کند.
             // پایه دوم به اندازه بازشدگی پنس از آن فاصله می‌گیرد.
@@ -493,7 +531,11 @@ object PatternDraftingEngine {
                 )
             }
             val dartLegEnd = if (front) {
-                requireNotNull(frontWaistDart).pointR
+                requireNotNull(frontWaistDart).finalDartLegEnd(
+                    bustPointK = frontBustPointK,
+                    finalApex = dartApex,
+                    pointF = dartLegStart
+                )
             } else {
                 PatternPointCm(
                     dartCenter + dartHalf + backDartLegExtension,
@@ -642,8 +684,8 @@ object PatternDraftingEngine {
                 grainline = PatternGrainline(PatternPointCm(quarterHip * 0.45, waistY + 2.0),
                     PatternPointCm(quarterHip * 0.45, garmentLength - 2.0)),
                 label = PatternLabel(title + " — نیم‌الگوی " + if (front) "جلو" else "پشت",
-                    cutQuantity = if (front && garmentId == "w_shirt") 2 else if (front) 1 else 2,
-                    cutOnFold = front && garmentId != "w_shirt")
+                    cutQuantity = if (front && garmentId == "w_shirt") 2 else 1,
+                    cutOnFold = !(front && garmentId == "w_shirt"))
             )
         }
 
@@ -669,6 +711,9 @@ object PatternDraftingEngine {
             upperWidthCm = backBustWidth,
             front = false
         )
+        // Capture-only seam: observers receive the exact immutable production objects.
+        // The default null path performs no work and preserves normal drafting behavior.
+        geometryObserver?.invoke(frontBody.toString(), backBody.toString())
         // All lengths used for sleeve fitting and notch offsets share the
         // converged adaptive arc-length measurement, not polyline sampling.
         fun measuredEdgeLengthCm(edge: PatternEdge): Double {
@@ -689,6 +734,9 @@ object PatternDraftingEngine {
         val sleeveCapDepthCm = max(18.0, bust / 6.0 + 6.0)
         val sleeveTopLeft = PatternPointCm(0.0, sleeveCapDepthCm * 0.35)
         val sleeveTopRight = PatternPointCm(sleeveWidth, sleeveCapDepthCm * 0.35)
+        require(sleeveLength > sleeveTopLeft.y && sleeveLength > sleeveTopRight.y) {
+            "Sleeve length must extend below both sleeve-cap underarm endpoints"
+        }
         val sleeveCrown = PatternPointCm(sleeveWidth / 2.0, 0.0)
         val frontCapCurve = fitSleeveCapHalf(
             start = sleeveTopLeft,
@@ -789,13 +837,17 @@ object PatternDraftingEngine {
      * sleeve-walking procedure or proof of a correct cap shape. The bounded
      * handle search changes curvature; impossible targets are rejected.
      */
-    private fun fitSleeveCapHalf(
+    internal fun fitSleeveCapHalf(
         start: PatternPointCm,
         crown: PatternPointCm,
         widthCm: Double,
         targetLengthCm: Double,
         frontHalf: Boolean
     ): PatternSegment.CubicBezier {
+        require(start.isFinite() && crown.isFinite() &&
+            widthCm.isFinite() && widthCm > 0.0 &&
+            targetLengthCm.isFinite() && targetLengthCm > 0.0
+        ) { "Sleeve-cap solver inputs must be finite and positive" }
         // Armstrong's walking method fixes the target arc from the matching
         // armscye. First adjust the crown handle; only then adjust the underarm
         // handle. This keeps the crown as the highest point of the cap.
@@ -846,9 +898,17 @@ object PatternDraftingEngine {
             MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
             MIN_SLEEVE_CAP_CROWN_HANDLE_FRACTION
         )
-        require(targetLengthCm.isFinite() &&
-            targetLengthCm in shortestWithLevelUnderarm..longestWithCrownLevel) {
-            "Armhole length cannot be matched by the supported sleeve-cap curve family"
+        val straightLineLowerBoundCm = start.distanceTo(crown)
+        if (targetLengthCm < straightLineLowerBoundCm ||
+            targetLengthCm !in shortestWithLevelUnderarm..longestWithCrownLevel) {
+            throw PatternSleeveCapFitOutOfRangeException(
+                frontHalf = frontHalf,
+                targetLengthCm = targetLengthCm,
+                straightLineLowerBoundCm = straightLineLowerBoundCm,
+                minimumSupportedLengthCm = shortestWithLevelUnderarm,
+                maximumSupportedLengthCm = longestWithCrownLevel,
+                shortestWithCrownLevelCm = shortestWithCrownLevel
+            )
         }
 
         if (targetLengthCm >= shortestWithCrownLevel) {
@@ -862,10 +922,11 @@ object PatternDraftingEngine {
                     high = middle
                 }
             }
-            return curve(
+            val fitted = curve(
                 MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR,
                 (low + high) / 2.0
             )
+            return validateSleeveCapFit(fitted, targetLengthCm)
         }
 
         // For a shorter target, keep the crown handle at its bounded maximum
@@ -883,10 +944,33 @@ object PatternDraftingEngine {
                 high = middle
             }
         }
-        return curve(
+        val fitted = curve(
             (low + high) / 2.0,
             MAX_SLEEVE_CAP_CROWN_HANDLE_FRACTION
         )
+        return validateSleeveCapFit(fitted, targetLengthCm)
+    }
+
+    private fun validateSleeveCapFit(
+        curve: PatternSegment.CubicBezier,
+        targetLengthCm: Double
+    ): PatternSegment.CubicBezier {
+        val measurement = PatternGeometryMetrics.edgeArcLengthMeasurementCm(
+            PatternEdge("sleeve-cap-solver-result", listOf(curve)),
+            absoluteToleranceCm = SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM / 10.0
+        )
+        require(measurement.converged && measurement.lengthCm.isFinite() &&
+            measurement.estimatedAbsoluteErrorCm.isFinite()
+        ) { "Sleeve-cap solver result could not be measured reliably" }
+        val residualCm = abs(measurement.lengthCm - targetLengthCm)
+        val allowedResidualCm = SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM +
+            measurement.estimatedAbsoluteErrorCm
+        require(residualCm <= allowedResidualCm) {
+            "Sleeve-cap solver did not converge: target=" + targetLengthCm +
+                " cm, actual=" + measurement.lengthCm + " cm, residual=" +
+                residualCm + " cm, allowed=" + allowedResidualCm + " cm"
+        }
+        return curve
     }
 
     // Armstrong Chapter 3, Figure 8: standard back-waist dart intake is 1 1/2 in.
@@ -904,4 +988,5 @@ object PatternDraftingEngine {
     private const val MIN_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR = 0.0
     private const val MAX_SLEEVE_CAP_VERTICAL_SHAPE_FACTOR = 0.45
     private const val SLEEVE_CAP_SOLVER_ITERATIONS = 48
+    internal const val SLEEVE_CAP_SOLVER_LENGTH_TOLERANCE_CM = 0.01
 }

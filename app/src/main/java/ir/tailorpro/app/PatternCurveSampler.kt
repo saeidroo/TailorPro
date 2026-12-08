@@ -460,6 +460,135 @@ object PatternCurveSampler {
             return CurveIntersectionResult(IntersectionStatus.OVERLAP, emptyList())
         }
 
+        // A monotone collinear cubic traces its endpoint chord without
+        // backtracking. Route it through the exact line/cubic polynomial solver,
+        // while converting the chord fraction back to the cubic's real parameter.
+        // This covers degree-elevated lines with non-uniform parameterization too.
+        data class MonotoneCollinearChord(
+            val line: PatternSegment.Line,
+            val parameterAtChordFraction: (Double) -> Double
+        )
+        fun asMonotoneCollinearChord(
+            curve: PatternSegment.CubicBezier
+        ): MonotoneCollinearChord? {
+            val dx = curve.end.x - curve.start.x
+            val dy = curve.end.y - curve.start.y
+            val lengthSquared = dx * dx + dy * dy
+            if (!lengthSquared.isFinite() || lengthSquared <= 0.0) return null
+            val length = hypot(dx, dy)
+            val localScale = maxOf(
+                1.0, length,
+                curve.control1.distanceTo(curve.start),
+                curve.control2.distanceTo(curve.start)
+            )
+            val collinearTolerance = maxOf(
+                length * 1e-12,
+                toleranceCm * 1e-8,
+                64.0 * Math.ulp(localScale)
+            )
+            fun chordFraction(point: PatternPointCm): Double =
+                ((point.x - curve.start.x) * dx +
+                    (point.y - curve.start.y) * dy) / lengthSquared
+            fun distanceFromChord(point: PatternPointCm): Double =
+                kotlin.math.abs(
+                    dx * (point.y - curve.start.y) -
+                        dy * (point.x - curve.start.x)
+                ) / length
+            if (distanceFromChord(curve.control1) > collinearTolerance ||
+                distanceFromChord(curve.control2) > collinearTolerance
+            ) return null
+
+            val control1Fraction = chordFraction(curve.control1)
+            val control2Fraction = chordFraction(curve.control2)
+            val parameterTolerance = 64.0 * Math.ulp(1.0)
+            if (!control1Fraction.isFinite() || !control2Fraction.isFinite() ||
+                control1Fraction < -parameterTolerance ||
+                control2Fraction + parameterTolerance < control1Fraction ||
+                control2Fraction > 1.0 + parameterTolerance
+            ) return null
+            val c1 = control1Fraction.coerceIn(0.0, 1.0)
+            val c2 = control2Fraction.coerceIn(c1, 1.0)
+            fun fractionAt(t: Double): Double {
+                val u = 1.0 - t
+                return 3.0 * u * u * t * c1 +
+                    3.0 * u * t * t * c2 + t * t * t
+            }
+            fun parameterAtFraction(fraction: Double): Double {
+                if (fraction <= 0.0) return 0.0
+                if (fraction >= 1.0) return 1.0
+                var low = 0.0
+                var high = 1.0
+                repeat(80) {
+                    val middle = (low + high) / 2.0
+                    if (fractionAt(middle) < fraction) low = middle else high = middle
+                }
+                return (low + high) / 2.0
+            }
+            return MonotoneCollinearChord(
+                PatternSegment.Line(curve.start, curve.end),
+                ::parameterAtFraction
+            )
+        }
+        fun restoreOrigin(
+            result: CurveIntersectionResult,
+            swapParameters: Boolean = false,
+            mapFirstParameter: (Double) -> Double = { it },
+            mapSecondParameter: (Double) -> Double = { it }
+        ) = CurveIntersectionResult(
+            result.status,
+            result.intersections.map { hit ->
+                CurveIntersection(
+                    firstParameter = mapFirstParameter(
+                        if (swapParameters) hit.secondParameter else hit.firstParameter
+                    ),
+                    secondParameter = mapSecondParameter(
+                        if (swapParameters) hit.firstParameter else hit.secondParameter
+                    ),
+                    point = PatternPointCm(
+                        origin.x + hit.point.x,
+                        origin.y + hit.point.y
+                    ),
+                    residualCm = hit.residualCm
+                )
+            }
+        )
+
+        asMonotoneCollinearChord(localFirst)?.let { chord ->
+            val otherIsSameLine = asMonotoneCollinearChord(localSecond)?.let { other ->
+                val lineDx = chord.line.end.x - chord.line.start.x
+                val lineDy = chord.line.end.y - chord.line.start.y
+                val scale = hypot(lineDx, lineDy)
+                kotlin.math.abs(
+                    lineDx * (other.line.start.y - chord.line.start.y) -
+                        lineDy * (other.line.start.x - chord.line.start.x)
+                ) / scale <= toleranceCm * 1e-8
+            } ?: false
+            if (!otherIsSameLine) {
+                return restoreOrigin(
+                    intersectLineWithCubicCm(chord.line, localSecond),
+                    mapFirstParameter = chord.parameterAtChordFraction
+                )
+            }
+        }
+        asMonotoneCollinearChord(localSecond)?.let { chord ->
+            val otherIsSameLine = asMonotoneCollinearChord(localFirst)?.let { other ->
+                val lineDx = chord.line.end.x - chord.line.start.x
+                val lineDy = chord.line.end.y - chord.line.start.y
+                val scale = hypot(lineDx, lineDy)
+                kotlin.math.abs(
+                    lineDx * (other.line.start.y - chord.line.start.y) -
+                        lineDy * (other.line.start.x - chord.line.start.x)
+                ) / scale <= toleranceCm * 1e-8
+            } ?: false
+            if (!otherIsSameLine) {
+                return restoreOrigin(
+                    intersectLineWithCubicCm(chord.line, localFirst),
+                    swapParameters = true,
+                    mapSecondParameter = chord.parameterAtChordFraction
+                )
+            }
+        }
+
         // Exact, monotone collinear cubics can be classified without subdivision.
         // This handles partial straight-line overlap while avoiding the unsafe
         // assumption that intersecting control-point boxes imply curve overlap.
@@ -780,6 +909,30 @@ object PatternCurveSampler {
             PatternPointCm(normalized[2], 0.0),
             PatternPointCm(normalized[3], 0.0)
         )
+        val polynomialA = -normalized[0] + 3.0 * normalized[1] -
+            3.0 * normalized[2] + normalized[3]
+        val polynomialB = 3.0 * normalized[0] - 6.0 * normalized[1] +
+            3.0 * normalized[2]
+        val polynomialC = -3.0 * normalized[0] + 3.0 * normalized[1]
+        val polynomialD = normalized[0]
+        fun signedValue(t: Double): Double =
+            ((polynomialA * t + polynomialB) * t + polynomialC) * t + polynomialD
+        val roots = cubicXRoots(signedCurve, 0.0)
+        val stationaryParameters = quadraticRoots(
+            3.0 * polynomialA, 2.0 * polynomialB, polynomialC
+        )
+        val uncertifiedTangency = roots.any { root ->
+            stationaryParameters.any { stationary ->
+                kotlin.math.abs(root - stationary) <= 64.0 * Math.ulp(1.0)
+            } && signedValue(root) != 0.0
+        }
+        if (uncertifiedTangency) {
+            // A non-dyadic stationary near-zero value can be either a true
+            // tangency or a floating-point near miss. Without an exact zero or
+            // a certified sign change, preserve that distinction as unresolved.
+            return CurveIntersectionResult(IntersectionStatus.AMBIGUOUS, emptyList())
+        }
+
         val localScale = listOf(
             kotlin.math.abs(localLineEnd.x), kotlin.math.abs(localLineEnd.y),
             kotlin.math.abs(localCurve.start.x), kotlin.math.abs(localCurve.start.y),
@@ -791,7 +944,7 @@ object PatternCurveSampler {
             4.0 * Math.ulp(localScale),
             1e-10 * lineLength
         )
-        val intersections = cubicXRoots(signedCurve, 0.0).mapNotNull { curveT ->
+        val intersections = roots.mapNotNull { curveT ->
             val localPoint = cubicPoint(localCurve, curveT)
             val lineT = (
                 localPoint.x * dx + localPoint.y * dy

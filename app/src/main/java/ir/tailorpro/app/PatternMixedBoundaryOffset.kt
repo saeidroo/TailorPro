@@ -352,6 +352,7 @@ object PatternMixedBoundaryOffset {
         // intersection is accepted only if the complete boundary validates.
         val candidateEvaluationBudget = 64
         var candidateEvaluations = 0
+        var lastCandidateRejection: String? = null
 
         fun lineOrMixedJoin(
             index: Int,
@@ -420,14 +421,35 @@ object PatternMixedBoundaryOffset {
         ): Result? {
             if (joins.any { it == null }) return null
             val output = ArrayList<PatternPointCm>()
-            output.addAll(joins.last()!!)
             paths.forEachIndexed { index, path ->
-                output.addAll(path.drop(1))
-                output.addAll(joins[index]!!)
+                val join = joins[index]!!
+                // A bevel/round join starts at the prior offset endpoint, which
+                // is already emitted by this path. A miter join is a replacement
+                // vertex: remove the path endpoint and let the intersection
+                // connect directly to the next path's interior.
+                val beginsAtOffsetEndpoint =
+                    join.first().distanceTo(path.last()) <= toleranceCm
+                if (beginsAtOffsetEndpoint) {
+                    output.addAll(path.drop(1))
+                    output.addAll(join.drop(1))
+                } else {
+                    output.addAll(path.drop(1).dropLast(1))
+                    output.addAll(join)
+                }
             }
             val compact = output.fold(mutableListOf<PatternPointCm>()) { acc, p ->
-                if (acc.isEmpty() || acc.last().distanceTo(p) > toleranceCm * 0.1) acc += p
+                // PatternBoundaryValidation rejects every boundary edge whose
+                // length is <= toleranceCm. Use the same threshold here so
+                // near-duplicate join vertices are removed before validation.
+                if (acc.isEmpty() || acc.last().distanceTo(p) > toleranceCm) acc += p
                 acc
+            }
+            // The first/last join is also a cyclic adjacency. Remove its duplicate
+            // representation before checking the closed polygon.
+            if (compact.size > 1 &&
+                compact.first().distanceTo(compact.last()) <= toleranceCm
+            ) {
+                compact.removeAt(compact.lastIndex)
             }
             return try {
                 require(compact.size >= 3 && compact.all(PatternPointCm::isFinite))
@@ -438,9 +460,10 @@ object PatternMixedBoundaryOffset {
                     "مرز Offset شده مساحت معتبر یا جهت اولیه را حفظ نکرده است."
                 }
                 Result(compact + compact.first(), resultArea, maxDeviation)
-            } catch (_: IllegalArgumentException) {
+            } catch (error: IllegalArgumentException) {
                 // A candidate can be locally sound but invalidate the complete
-                // polygon. The caller then backtracks to the next candidate.
+                // polygon. Preserve the rejection cause for a useful final diagnostic.
+                lastCandidateRejection = error.message ?: error::class.java.simpleName
                 null
             }
         }
@@ -480,7 +503,9 @@ object PatternMixedBoundaryOffset {
                     val nextJoins = joins.toMutableList()
                     nextJoins[index] = try {
                         lineOrMixedJoin(index, paths)
-                    } catch (_: IllegalArgumentException) {
+                    } catch (error: IllegalArgumentException) {
+                        lastCandidateRejection =
+                            "اتصال ${index} به ${next}: ${error.message ?: error::class.java.simpleName}"
                         return null
                     }
                     joins = nextJoins
@@ -498,7 +523,9 @@ object PatternMixedBoundaryOffset {
                         initialSecondT = 0.0,
                         toleranceCm = minOf(toleranceCm, 1e-7)
                     )
-                } catch (_: IllegalArgumentException) {
+                } catch (error: IllegalArgumentException) {
+                    lastCandidateRejection =
+                        "حل کاندید اتصال ${index} به ${next}: ${error.message ?: error::class.java.simpleName}"
                     emptyList()
                 }
 
@@ -550,8 +577,10 @@ object PatternMixedBoundaryOffset {
                             joinOrder, position + 1,
                             nextPaths, nextParameters, nextJoins
                         )
-                    } catch (_: IllegalArgumentException) {
+                    } catch (error: IllegalArgumentException) {
                         // Reject only this candidate branch; continue deterministically.
+                        lastCandidateRejection =
+                            "کاندید (${candidate.firstT}, ${candidate.secondT}): ${error.message ?: error::class.java.simpleName}"
                         null
                     }
                 }
@@ -575,7 +604,8 @@ object PatternMixedBoundaryOffset {
         ) ?: throw IllegalArgumentException(
             if (candidateEvaluations >= candidateEvaluationBudget)
                 "اتصال مرز در بودجه جست‌وجوی محدود به $candidateEvaluationBudget کاندید معتبر نشد."
-            else "هیچ ترکیب اتصال Offset، مرز ساده و با جهت معتبر تولید نکرد."
+            else "هیچ ترکیب اتصال Offset، مرز ساده و با جهت معتبر تولید نکرد." +
+                (lastCandidateRejection?.let { " آخرین علت رد: $it" } ?: "")
         )
         return result
     }

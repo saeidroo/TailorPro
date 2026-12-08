@@ -69,6 +69,26 @@ object CustomerPatternDraftAdapter {
                 value.isFinite() && value > 0.0 && value <= 500.0
         }
 
+    /**
+     * Reuses the newest valid value for each body measurement across this customer's
+     * saved sessions. Newer valid values win; missing/invalid keys fall back to older
+     * sessions. Garment dimensions and legacy-only keys are never reused as body data.
+     */
+    fun latestKnownBodyValues(newestFirst: List<Map<GarmentMeasurementKey, Double>>): Map<GarmentMeasurementKey, Double> =
+        buildMap {
+            newestFirst.forEach { sessionValues ->
+                sessionValues.forEach { (key, value) ->
+                    if (
+                        key !in this &&
+                        MeasurementCatalog.definition(key).kind == MeasurementValueKind.BODY &&
+                        value.isFinite() && value > 0.0 && value <= 500.0
+                    ) {
+                        put(key, value)
+                    }
+                }
+            }
+        }
+
     fun missingMeasurements(valuesCm: Map<GarmentMeasurementKey, Double>): List<GarmentMeasurementKey> =
         requiredKeys.filter { key ->
             val value = valuesCm[key]

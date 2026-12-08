@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -111,8 +112,42 @@ private fun TailorProApp() {
     var phone by remember { mutableStateOf(prefs.getString("phone", "") ?: "") }
     var userId by remember { mutableStateOf(prefs.getString("user_id", "") ?: "") }
     var page by remember { mutableStateOf(AppPage.HOME) }
+    val pageHistory = remember { mutableStateListOf<AppPage>() }
+    var showExitDialog by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+
+    fun navigateTo(target: AppPage, clearBackStack: Boolean = false) {
+        if (target == page) return
+        if (clearBackStack) pageHistory.clear() else pageHistory.add(page)
+        page = target
+    }
+
+    BackHandler(enabled = true) {
+        when {
+            drawerState.isOpen -> scope.launch { drawerState.close() }
+            pageHistory.isNotEmpty() -> page = pageHistory.removeAt(pageHistory.lastIndex)
+            page != AppPage.HOME -> page = AppPage.HOME
+            else -> showExitDialog = true
+        }
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("خروج از برنامه") },
+            text = { Text("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitDialog = false
+                    (context as? android.app.Activity)?.finish()
+                }) { Text("خروج") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) { Text("ماندن در برنامه") }
+            }
+        )
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -137,15 +172,15 @@ private fun TailorProApp() {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    DrawerEntry("⌂", "صفحه اصلی") { page = AppPage.HOME; scope.launch { drawerState.close() } }
-                    DrawerEntry("▣", "خرید اشتراک ماهانه") { page = AppPage.SUBSCRIPTION; scope.launch { drawerState.close() } }
-                    DrawerEntry("♙", "ثبت‌نام / اطلاعات حساب") { page = AppPage.REGISTER; scope.launch { drawerState.close() } }
-                    DrawerEntry("☏", "پشتیبانی روبیکا") { page = AppPage.SUPPORT; scope.launch { drawerState.close() } }
+                    DrawerEntry("⌂", "صفحه اصلی") { navigateTo(AppPage.HOME, clearBackStack = true); scope.launch { drawerState.close() } }
+                    DrawerEntry("▣", "خرید اشتراک ماهانه") { navigateTo(AppPage.SUBSCRIPTION); scope.launch { drawerState.close() } }
+                    DrawerEntry("♙", "ثبت‌نام / اطلاعات حساب") { navigateTo(AppPage.REGISTER); scope.launch { drawerState.close() } }
+                    DrawerEntry("☏", "پشتیبانی روبیکا") { navigateTo(AppPage.SUPPORT); scope.launch { drawerState.close() } }
                     Divider(color = Line, modifier = Modifier.padding(vertical = 8.dp))
-                    DrawerEntry("▤", "سفارش‌ها") { page = AppPage.ORDERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("◷", "یادآوری‌ها") { page = AppPage.REMINDERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("♧", "مشتریان") { page = AppPage.CUSTOMERS; scope.launch { drawerState.close() } }
-                    DrawerEntry("⚙", "حساب کاربری") { page = AppPage.PROFILE; scope.launch { drawerState.close() } }
+                    DrawerEntry("▤", "سفارش‌ها") { navigateTo(AppPage.ORDERS); scope.launch { drawerState.close() } }
+                    DrawerEntry("◷", "یادآوری‌ها") { navigateTo(AppPage.REMINDERS); scope.launch { drawerState.close() } }
+                    DrawerEntry("♧", "مشتریان") { navigateTo(AppPage.CUSTOMERS); scope.launch { drawerState.close() } }
+                    DrawerEntry("⚙", "حساب کاربری") { navigateTo(AppPage.PROFILE); scope.launch { drawerState.close() } }
                     Spacer(Modifier.weight(1f))
                     Text("نسخه ۰.۲.۰", color = MutedBrown, fontSize = 10.sp)
                 }
@@ -178,7 +213,7 @@ private fun TailorProApp() {
                         activeOrderCount = orders.count { it.status != "تحویل‌شده" && it.status != "لغوشده" },
                         readyOrderCount = orders.count { it.status == "آماده تحویل" },
                         recentOrders = orders.take(3),
-                        onOpenPage = { page = it },
+                        onOpenPage = { navigateTo(it) },
                         onOpenDrawer = { scope.launch { drawerState.open() } }
                     )
                     AppPage.REGISTER -> RegistrationPage(
@@ -188,14 +223,14 @@ private fun TailorProApp() {
                             firstName = f; lastName = l; phone = p; userId = id
                             prefs.edit().putString("first_name", f).putString("last_name", l)
                                 .putString("phone", p).putString("user_id", id).apply()
-                            page = AppPage.PROFILE
+                            navigateTo(AppPage.PROFILE)
                         }
                     )
-                    AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { page = AppPage.REGISTER })
+                    AppPage.SUBSCRIPTION -> SubscriptionPage(firstName, userId, onRegister = { navigateTo(AppPage.REGISTER) })
                     AppPage.SUPPORT -> SupportPage(userId)
-                    AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { page = AppPage.REGISTER }, onSubscription = { page = AppPage.SUBSCRIPTION })
-                    AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
-                    AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { page = AppPage.ORDERS })
+                    AppPage.PROFILE -> ProfilePage(firstName, lastName, phone, userId, onRegister = { navigateTo(AppPage.REGISTER) }, onSubscription = { navigateTo(AppPage.SUBSCRIPTION) })
+                    AppPage.CALENDAR -> WorkshopCalendarPage(orders = orders, onOpenOrders = { navigateTo(AppPage.ORDERS) })
+                    AppPage.REMINDERS -> ReminderCenterPage(orders = orders, onOpenOrders = { navigateTo(AppPage.ORDERS) })
                     AppPage.ORDERS -> OrdersPage(
                         customers = customers,
                         orders = orders,
@@ -221,7 +256,7 @@ private fun TailorProApp() {
                         },
                         onOpenCustomer = { customer ->
                             selectedCustomerId = customer.id
-                            page = AppPage.CUSTOMER_PROFILE
+                            navigateTo(AppPage.CUSTOMER_PROFILE)
                         }
                     )
                     AppPage.CUSTOMER_PROFILE -> {
@@ -242,9 +277,9 @@ private fun TailorProApp() {
                                 customers.clear()
                                 customers.addAll(database.getCustomers())
                             },
-                            onOpenMeasurements = { page = AppPage.MEASUREMENTS },
-                            onOpenPattern = { page = AppPage.FABRIC_CALCULATOR },
-                            onBack = { page = AppPage.CUSTOMERS }
+                            onOpenMeasurements = { navigateTo(AppPage.MEASUREMENTS) },
+                            onOpenPattern = { navigateTo(AppPage.FABRIC_CALCULATOR) },
+                            onBack = { navigateTo(AppPage.CUSTOMERS) }
                         )
                     }
                     AppPage.MEASUREMENTS -> {
@@ -292,14 +327,14 @@ private fun TailorProApp() {
                                     notes = notes
                                 )
                                 measurementRefresh++
-                                page = AppPage.MEASUREMENTS
+                                navigateTo(AppPage.MEASUREMENTS)
                             },
                             onUpdate = { measurementId, values, notes ->
                                 val updated = database.updateDetailedMeasurement(customer.id, measurementId, values, notes)
                                 if (updated) measurementRefresh++
                                 updated
                             },
-                            onBack = { page = AppPage.CUSTOMER_PROFILE }
+                            onBack = { navigateTo(AppPage.CUSTOMER_PROFILE) }
                         )
                     }
                 }
@@ -411,7 +446,7 @@ private fun FabricCalculatorPage(
     var validationPassed by remember { mutableStateOf(false) }
     val measurementValues = remember(selectedCustomerId) {
         val storedBodyValues = selectedCustomer?.let { customer ->
-            CustomerPatternDraftAdapter.latestSessionBodyValues(
+            CustomerPatternDraftAdapter.latestKnownBodyValues(
                 database.getMeasurements(customer.id).map { it.detailedValues() }
             )
         }.orEmpty()
@@ -777,7 +812,10 @@ private fun FabricCalculatorPage(
                                             )
                                             patternMessage = "پیش‌نویس پایه ساخته شد؛ پیش از برش باید توسط خیاط بازبینی و پرو شود."
                                         }.onFailure { error ->
-                                            patternMessage = error.message ?: "ساخت پیش‌نویس الگو ناموفق بود."
+                                            patternMessage = when (error) {
+                                                is PatternSleeveCapFitOutOfRangeException -> error.toPersianUserMessage()
+                                                else -> error.message ?: "ساخت پیش‌نویس الگو ناموفق بود."
+                                            }
                                         }
                                     }
                                 } else {
@@ -899,7 +937,6 @@ private fun TailorProHome(firstName: String, customerCount: Int, activeOrderCoun
                 ModuleItem("طراحی لباس", "مدل و جزئیات", "✧", AppPage.HOME),
                 ModuleItem("الگوسازی", "الگو و اصلاح", "⌗", AppPage.HOME),
                 ModuleItem("محاسبه پارچه", "متراژ موردنیاز", "▤", AppPage.FABRIC_CALCULATOR),
-                ModuleItem("عکس به الگو", "تحلیل تصویر لباس", "▧", AppPage.HOME),
                 ModuleItem("آموزش خیاطی", "آموزش‌های منتخب", "✎", AppPage.TRAINING),
                 ModuleItem("تقویم و سفارش‌ها", "برنامه تحویل", "◷", AppPage.CALENDAR)
             )
@@ -1801,24 +1838,132 @@ private fun MeasurementsPage(
     onUpdate: (Long, Map<GarmentMeasurementKey, Double>, String) -> Boolean,
     onBack: () -> Unit
 ) {
-    val activeFields = remember { MeasurementCatalog.entryFields }
-    val values = remember(customer.id) { mutableStateMapOf<GarmentMeasurementKey, String>() }
+    val storedBodyValues = remember(customer.id, measurements) {
+        CustomerPatternDraftAdapter.latestKnownBodyValues(
+            measurements.sortedWith(compareByDescending<TailorMeasurement> { it.measuredAt }.thenByDescending { it.id })
+                .map { it.detailedValues() }
+        )
+    }
+    val values = remember(customer.id) {
+        mutableStateMapOf<GarmentMeasurementKey, String>().apply {
+            storedBodyValues.forEach { (key, value) -> put(key, value.toString()) }
+        }
+    }
+    val editedMeasurementKeys = remember(customer.id) { mutableSetOf<GarmentMeasurementKey>() }
+    var selectedGroup by remember(customer.id) { mutableStateOf(GarmentGroup.WOMENS) }
+    var selectedGarment by remember(customer.id) {
+        mutableStateOf(GarmentCatalog.inGroup(GarmentGroup.WOMENS).first())
+    }
+    var groupMenuExpanded by remember { mutableStateOf(false) }
+    var garmentMenuExpanded by remember { mutableStateOf(false) }
     var notes by remember(customer.id) { mutableStateOf("") }
     var measurementError by remember(customer.id) { mutableStateOf("") }
     var editingMeasurementId by remember(customer.id) { mutableStateOf<Long?>(null) }
+
+    val activeFields = if (editingMeasurementId != null) {
+        MeasurementCatalog.fields.filter {
+            it.key in values.keys && it.kind == MeasurementValueKind.BODY
+        }
+    } else {
+        MeasurementCatalog.fieldsFor(selectedGarment).filter {
+            it.kind == MeasurementValueKind.BODY
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            "‹ بازگشت به مشتریان",
+            "‹ بازگشت به پرونده مشتری",
             color = Brown,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable(onClick = onBack)
         )
-        PageTitle(customer.fullName, "دفتر اندازه‌گیری • واحد تمام مقادیر سانتی‌متر است")
+        PageTitle(customer.fullName, "ثبت فقط اندازه‌های ضروری مدل انتخابی • واحد سانتی‌متر")
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Paper)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text("انتخاب لباس مشتری", color = DarkBrown, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "ابتدا گروه و مدل لباسی را که مشتری سفارش داده انتخاب کن؛ فقط اندازه‌های بدنی لازم برای همان مدل نمایش داده می‌شوند.",
+                    color = MutedBrown,
+                    fontSize = 10.sp
+                )
+                Box {
+                    OutlinedButton(
+                        onClick = { groupMenuExpanded = true },
+                        enabled = editingMeasurementId == null,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(selectedGroup.title, modifier = Modifier.weight(1f), color = DarkBrown)
+                        Text("⌄", color = Brown)
+                    }
+                    DropdownMenu(
+                        expanded = groupMenuExpanded,
+                        onDismissRequest = { groupMenuExpanded = false }
+                    ) {
+                        GarmentCatalog.categories.forEach { group ->
+                            DropdownMenuItem(
+                                text = { Text(group.title, color = DarkBrown) },
+                                onClick = {
+                                    selectedGroup = group
+                                    GarmentCatalog.inGroup(group).firstOrNull()?.let { selectedGarment = it }
+                                    measurementError = ""
+                                    groupMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                Box {
+                    OutlinedButton(
+                        onClick = { garmentMenuExpanded = true },
+                        enabled = editingMeasurementId == null,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(selectedGarment.name, modifier = Modifier.weight(1f), color = DarkBrown)
+                        Text("⌄", color = Brown)
+                    }
+                    DropdownMenu(
+                        expanded = garmentMenuExpanded,
+                        onDismissRequest = { garmentMenuExpanded = false },
+                        modifier = Modifier.heightIn(max = 380.dp)
+                    ) {
+                        GarmentCatalog.inGroup(selectedGroup)
+                            .groupBy { it.subcategory }
+                            .forEach { (subcategory, garments) ->
+                                DropdownMenuItem(
+                                    text = { Text(subcategory, color = Brown, fontWeight = FontWeight.Bold) },
+                                    onClick = {},
+                                    enabled = false
+                                )
+                                garments.forEach { garment ->
+                                    DropdownMenuItem(
+                                        text = { Text(garment.name, color = DarkBrown) },
+                                        onClick = {
+                                            selectedGarment = garment
+                                            measurementError = ""
+                                            garmentMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                    }
+                }
+            }
+        }
+
         Card(
             Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -1829,34 +1974,46 @@ private fun MeasurementsPage(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    if (editingMeasurementId == null) "ثبت اندازه‌های جدید" else "ویرایش سابقه اندازه‌گیری",
-                    color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                    if (editingMeasurementId == null) "اندازه‌های لازم برای " + selectedGarment.name else "ویرایش اندازه‌های همین سابقه",
+                    color = DarkBrown,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "فقط اندازه‌های لازم را وارد کن؛ خانه‌های خالی ذخیره نمی‌شوند. هر ثبت، سابقه‌ای جداگانه است.",
+                    if (editingMeasurementId == null)
+                        "اندازه‌های قبلی مشتری خودکار پر می‌شوند. فقط مواردی را که برای این مدل جدید لازم است و هنوز ثبت نشده یا تغییر کرده‌اند وارد کن؛ فقط مقادیر تغییرکرده ذخیره می‌شوند."
+                    else
+                        "در این حالت فقط اندازه‌هایی نمایش داده می‌شوند که در همین سابقه ثبت شده‌اند.",
                     color = MutedBrown,
                     fontSize = 10.sp
                 )
-                MeasurementSection.entries.forEach { section ->
-                    val sectionFields = activeFields.filter { it.section == section }
-                    if (sectionFields.isNotEmpty()) {
-                        Text(section.title, color = Brown, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+
+                if (activeFields.isEmpty()) {
+                    InfoCard("اندازه‌ای برای نمایش وجود ندارد", "مدل دیگری انتخاب کن", "برای این مدل هنوز اندازه بدنی مشخصی در کاتالوگ ثبت نشده است.")
+                } else {
+                    activeFields.groupBy { it.section }.forEach { (section, sectionFields) ->
+                        Text(section.title, color = Brown, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         sectionFields.forEach { field ->
                             MeasurementField(
-                                label = "${field.key.label} (cm)",
+                                label = field.key.label + " (cm)",
                                 value = values[field.key].orEmpty(),
-                                onValueChange = { values[field.key] = it },
+                                onValueChange = {
+                                    values[field.key] = it
+                                    editedMeasurementKeys.add(field.key)
+                                    measurementError = ""
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Text(field.instruction, color = MutedBrown, fontSize = 10.sp)
                         }
                     }
                 }
+
                 OutlinedTextField(
                     notes,
                     { notes = it },
                     Modifier.fillMaxWidth(),
-                    label = { Text("توضیحات و روش/شرایط خاص اندازه‌گیری") },
+                    label = { Text("توضیح تکمیلی (اختیاری)") },
                     minLines = 2
                 )
                 if (measurementError.isNotBlank()) {
@@ -1864,9 +2021,14 @@ private fun MeasurementsPage(
                 }
                 Button(
                     onClick = {
+                        val keysToSave = if (editingMeasurementId == null) {
+                            editedMeasurementKeys.intersect(activeFields.map { it.key }.toSet())
+                        } else {
+                            activeFields.map { it.key }.toSet()
+                        }
                         val parsed = linkedMapOf<GarmentMeasurementKey, Double>()
                         val invalid = mutableListOf<String>()
-                        activeFields.forEach { field ->
+                        activeFields.filter { it.key in keysToSave }.forEach { field ->
                             val raw = values[field.key].orEmpty().trim()
                             if (raw.isNotEmpty()) {
                                 val value = parseMeasurementCentimeters(raw)
@@ -1875,10 +2037,12 @@ private fun MeasurementsPage(
                             }
                         }
                         when {
-                            parsed.isEmpty() && invalid.isEmpty() ->
-                                measurementError = "حداقل یک اندازه را وارد کن."
+                            keysToSave.isEmpty() ->
+                                measurementError = "اندازه جدیدی تغییر نکرده است؛ مقادیر ذخیره‌شده قبلی قابل استفاده‌اند."
                             invalid.isNotEmpty() ->
-                                measurementError = "این اندازه‌ها عدد معتبر بر حسب سانتی‌متر نیستند: ${invalid.joinToString("، ")}"
+                                measurementError = "این اندازه‌ها عدد معتبر بر حسب سانتی‌متر نیستند: " + invalid.joinToString("، ")
+                            parsed.isEmpty() ->
+                                measurementError = "حداقل یک اندازه معتبر وارد کن."
                             else -> {
                                 val editingId = editingMeasurementId
                                 val saved = if (editingId == null) {
@@ -1888,7 +2052,14 @@ private fun MeasurementsPage(
                                     onUpdate(editingId, parsed, notes)
                                 }
                                 if (saved) {
-                                    values.clear()
+                                    if (editingId != null) {
+                                        values.clear()
+                                        storedBodyValues.forEach { (key, value) -> values[key] = value.toString() }
+                                        parsed.forEach { (key, value) -> values[key] = value.toString() }
+                                    }
+                                    // Preserve edits made for another garment that were not
+                                    // part of this save; only mark the committed keys as clean.
+                                    editedMeasurementKeys.removeAll(keysToSave)
                                     notes = ""
                                     editingMeasurementId = null
                                     measurementError = ""
@@ -1902,11 +2073,13 @@ private fun MeasurementsPage(
                     colors = ButtonDefaults.buttonColors(containerColor = Brown),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(if (editingMeasurementId == null) "ذخیره اندازه‌گیری جدید" else "ثبت اصلاحات")
+                    Text(if (editingMeasurementId == null) "ذخیره اندازه‌های جدید مشتری" else "ثبت اصلاحات سابقه")
                 }
                 if (editingMeasurementId != null) {
                     TextButton(onClick = {
                         values.clear()
+                        storedBodyValues.forEach { (key, value) -> values[key] = value.toString() }
+                        editedMeasurementKeys.clear()
                         notes = ""
                         editingMeasurementId = null
                         measurementError = ""
@@ -1915,12 +2088,12 @@ private fun MeasurementsPage(
             }
         }
 
-        Text("سوابق اندازه‌گیری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("سوابق اندازه‌گیری مشتری", color = DarkBrown, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (measurements.isEmpty()) {
             InfoCard(
                 "هنوز اندازه‌ای ثبت نشده",
-                "اولین اندازه‌گیری را وارد کن",
-                "سوابق قبلی پس از ذخیره در همین پرونده نمایش داده می‌شوند."
+                "اولین سفارش را انتخاب و اندازه‌های لازم را وارد کن",
+                "هر بار فقط اندازه‌های جدید یا اصلاح‌شده ذخیره می‌شوند و مقادیر قبلی برای مدل‌های بعدی حفظ خواهند شد."
             )
         } else measurements.forEach { item ->
             Card(
@@ -1941,7 +2114,12 @@ private fun MeasurementsPage(
                         TextButton(onClick = {
                             editingMeasurementId = item.id
                             values.clear()
-                            item.detailedValues().forEach { (key, value) -> values[key] = value.toString() }
+                            val snapshot = item.detailedValues().filterKeys {
+                                MeasurementCatalog.isBodyMeasurement(it)
+                            }
+                            snapshot.forEach { (key, value) -> values[key] = value.toString() }
+                            editedMeasurementKeys.clear()
+                            editedMeasurementKeys.addAll(snapshot.keys)
                             notes = item.notes
                             measurementError = ""
                         }) { Text("ویرایش") }
@@ -1951,9 +2129,9 @@ private fun MeasurementsPage(
                         .filter { it.key != GarmentMeasurementKey.FRONT_CROSS_BACK }
                         .mapNotNull { field ->
                             savedValues[field.key]?.let { value ->
-                                "${field.key.label}: ${NumberFormat.getNumberInstance(Locale("fa", "IR")).apply {
+                                field.key.label + ": " + NumberFormat.getNumberInstance(Locale("fa", "IR")).apply {
                                     maximumFractionDigits = 2
-                                }.format(value)} cm"
+                                }.format(value) + " cm"
                             }
                         }
                     if (displayValues.isNotEmpty()) {

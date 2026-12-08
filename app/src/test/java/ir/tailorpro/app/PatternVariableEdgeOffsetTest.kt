@@ -77,10 +77,19 @@ class PatternVariableEdgeOffsetTest {
     fun zeroAllowanceLeavesItsEdgeOnOriginalBoundary() {
         val input = withAllowances(rectangle(), listOf(0.0, 2.0, 0.0, 2.0))
         val result = PatternVariableEdgeOffset.offset(input)
-        assertEquals(PatternPointCm(0.0, 0.0), result.boundary[0])
-        assertEquals(PatternPointCm(12.0, 0.0), result.boundary[1])
-        assertEquals(PatternPointCm(12.0, 8.0), result.boundary[2])
-        assertEquals(PatternPointCm(0.0, 8.0), result.boundary[3])
+        fun containsDirectedSegment(start: PatternPointCm, end: PatternPointCm): Boolean =
+            result.boundary.zipWithNext().any { (a, b) ->
+                a.distanceTo(start) <= 1e-8 && b.distanceTo(end) <= 1e-8
+            }
+
+        // Both zero-allowance edges must remain exactly on their original
+        // sewing lines, while their adjacent 2 cm edges keep the outer offset.
+        assertTrue(containsDirectedSegment(PatternPointCm(0.0, 0.0), PatternPointCm(10.0, 0.0)))
+        assertTrue(containsDirectedSegment(PatternPointCm(10.0, 8.0), PatternPointCm(0.0, 8.0)))
+        assertTrue(containsDirectedSegment(PatternPointCm(12.0, 0.0), PatternPointCm(12.0, 8.0)))
+        assertTrue(containsDirectedSegment(PatternPointCm(-2.0, 8.0), PatternPointCm(-2.0, 0.0)))
+        assertEquals(result.boundary.first(), result.boundary.last())
+        assertTrue(result.signedAreaCm2 > 0.0)
     }
 
     @Test

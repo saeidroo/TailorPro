@@ -334,10 +334,17 @@ object PatternSubdivisionGraphFactory {
             if (signedArea > 0.0) edge.copy(leftFaceId = faceId)
             else edge.copy(rightFaceId = faceId)
         }
+        // Face cycles are always traversed with their material on the left.
+        // A clockwise source contour therefore needs both reversed use order
+        // and reversed edge traversal; flipping only edge ownership leaves an
+        // invalid face whose boundary uses select the opposite (empty) side.
+        val faceBoundary = if (signedArea > 0.0) boundary else {
+            boundary.asReversed().map { use -> use.copy(forward = false) }
+        }
         return PatternSubdivisionGraph(
             vertices = vertices,
             edges = edgesWithOwnership,
-            faces = listOf(PatternSubdivisionFace(faceId, boundary)),
+            faces = listOf(PatternSubdivisionFace(faceId, faceBoundary)),
             guides = guides
         )
     }
@@ -834,7 +841,9 @@ object PatternSubdivisionGrainlineOwnershipResolver {
         kotlin.math.hypot(a.x - b.x, a.y - b.y)
 
     private fun onSegment(a: Point2, b: Point2, p: Point2, eps: Double): Boolean {
-        val crossTolerance = eps * maxOf(1.0, aDistance(b))
+        val length = aDistance(a, b)
+        val crossTolerance = eps * length
+        if (!length.isFinite() || !crossTolerance.isFinite()) return false
         if (kotlin.math.abs(cross(a, b, p)) > crossTolerance) return false
         return p.x >= minOf(a.x, b.x) - eps && p.x <= maxOf(a.x, b.x) + eps &&
             p.y >= minOf(a.y, b.y) - eps && p.y <= maxOf(a.y, b.y) + eps
@@ -845,8 +854,12 @@ object PatternSubdivisionGrainlineOwnershipResolver {
         val abD = cross(a, b, d)
         val cdA = cross(c, d, a)
         val cdB = cross(c, d, b)
-        val abTolerance = eps * maxOf(1.0, aDistance(a, b))
-        val cdTolerance = eps * maxOf(1.0, aDistance(c, d))
+        val abLength = aDistance(a, b)
+        val cdLength = aDistance(c, d)
+        val abTolerance = eps * abLength
+        val cdTolerance = eps * cdLength
+        if (!abLength.isFinite() || !cdLength.isFinite() ||
+            !abTolerance.isFinite() || !cdTolerance.isFinite()) return true
         if (((abC > abTolerance && abD < -abTolerance) ||
                 (abC < -abTolerance && abD > abTolerance)) &&
             ((cdA > cdTolerance && cdB < -cdTolerance) ||
@@ -1907,11 +1920,13 @@ object PatternSubdivisionCutEdgeCandidatePlanResolver {
 
 
 /** تقاطع عددیِ کنترل‌شدهٔ یک وتر با منحنی مکعبی؛ ریشه‌های مماسی نیز بررسی می‌شوند. */
-private object PatternSubdivisionCubicChordIntersection {
+internal object PatternSubdivisionCubicChordIntersection {
     fun hasForbiddenIntersection(
         chord: PatternSegment.Line,
         curve: PatternSegment.CubicBezier,
-        toleranceCm: Double
+        toleranceCm: Double,
+        allowedSharedEndpoint: PatternPointCm? = null,
+        allowedCurveParameter: Double? = null
     ): Boolean {
         require(toleranceCm.isFinite() && toleranceCm > 0.0)
         val allPoints = listOf(chord.start, chord.end, curve.start, curve.control1, curve.control2, curve.end)
@@ -2038,6 +2053,12 @@ private object PatternSubdivisionCubicChordIntersection {
                     3.0*u*t*t*curve.control2.y + t*t*t*curve.end.y
             )
         }
+        if ((allowedSharedEndpoint == null) != (allowedCurveParameter == null)) {
+            return true
+        }
+        if (allowedCurveParameter != null &&
+            (!allowedCurveParameter.isFinite() || allowedCurveParameter !in 0.0..1.0)
+        ) return true
         return candidateRoots.any { root ->
             val point = pointAt(root)
             if (!point.isFinite()) return@any true
@@ -2051,7 +2072,14 @@ private object PatternSubdivisionCubicChordIntersection {
             } else {
                 val atChordStart = point.distanceTo(chord.start) <= toleranceCm
                 val atChordEnd = point.distanceTo(chord.end) <= toleranceCm
-                !(atChordStart || atChordEnd)
+                val isDeclaredSharedContact = allowedSharedEndpoint != null &&
+                    allowedCurveParameter != null &&
+                    kotlin.math.abs(root - allowedCurveParameter) <= 64.0 *
+                        maxOf(Math.ulp(root), Math.ulp(allowedCurveParameter)) &&
+                    point.distanceTo(allowedSharedEndpoint) <= toleranceCm &&
+                    (atChordStart || atChordEnd)
+                if (allowedSharedEndpoint != null) !isDeclaredSharedContact
+                else !(atChordStart || atChordEnd)
             }
         }
     }
@@ -2130,6 +2158,46 @@ object PatternSubdivisionCubicBezierPairPreflight {
         if (allPoints.any { !it.isFinite() }) return true
         val toleranceSquared = toleranceCm * toleranceCm
         if (!toleranceSquared.isFinite()) return true
+
+        // Exact reversed/forward Bézier translations have a constant pointwise
+        // separation. Prove that relation directly instead of exploring the
+        // Cartesian product of two subdivision trees whose AABBs overlap along
+        // the complete curve (a common case for near-parallel reverse edges).
+        fun constantTranslationContactStatus(reverseSecond: Boolean): Boolean? {
+            val firstPoints = listOf(first.start, first.control1, first.control2, first.end)
+            val secondPoints = listOf(second.start, second.control1, second.control2, second.end)
+            val deltas = firstPoints.indices.map { index ->
+                val otherIndex = if (reverseSecond) 3 - index else index
+                val a = firstPoints[index]
+                val b = secondPoints[otherIndex]
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                if (!dx.isFinite() || !dy.isFinite()) return null
+                dx to dy
+            }
+            val translation = deltas.first()
+            val coordinateScale = allPoints.maxOf {
+                maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y))
+            }.coerceAtLeast(Double.MIN_VALUE)
+            val arithmeticBound = 64.0 * Math.ulp(coordinateScale)
+            if (!arithmeticBound.isFinite()) return null
+            if (deltas.any { (dx, dy) ->
+                kotlin.math.hypot(dx - translation.first, dy - translation.second) > arithmeticBound
+            }) return null
+
+            val distance = kotlin.math.hypot(translation.first, translation.second)
+            if (!distance.isFinite()) return null
+            return when {
+                distance - arithmeticBound > toleranceCm -> false
+                distance + arithmeticBound <= toleranceCm -> true
+                else -> null
+            }
+        }
+        val provenTranslationRelation =
+            constantTranslationContactStatus(reverseSecond = false)
+                ?: constantTranslationContactStatus(reverseSecond = true)
+        if (provenTranslationRelation != null) return provenTranslationRelation
+
         val pending = java.util.ArrayDeque<PairNode>()
         pending.addLast(PairNode(first, second, 0))
         var visited = 0
@@ -2202,6 +2270,99 @@ object PatternSubdivisionCubicBezierPairPreflight {
             endpointNeighborhoodRadiusCm * endpointNeighborhoodRadiusCm
         if (!toleranceSquared.isFinite() ||
             !endpointNeighborhoodRadiusSquared.isFinite()) return true
+
+        // Exact monotone straight Béziers have no interior curvature or secondary
+        // roots: their only possible contact is determined by the two rays that
+        // leave the known shared endpoint. Classify this case directly to avoid
+        // a large Cartesian subdivision tree for ordinary straight boundary runs.
+        fun monotoneStraightRay(
+            curve: PatternSegment.CubicBezier,
+            sharedAtStart: Boolean
+        ): PatternPointCm? {
+            val ordered = if (sharedAtStart) {
+                listOf(curve.start, curve.control1, curve.control2, curve.end)
+            } else {
+                listOf(curve.end, curve.control2, curve.control1, curve.start)
+            }
+            val origin = ordered.first()
+            val destination = ordered.last()
+            val dx = destination.x - origin.x
+            val dy = destination.y - origin.y
+            val length = kotlin.math.hypot(dx, dy)
+            if (!length.isFinite() || length <= toleranceCm) return null
+            val coordinateScale = points.maxOf {
+                maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y))
+            }.coerceAtLeast(Double.MIN_VALUE)
+            val arithmeticBound = 64.0 * Math.ulp(coordinateScale)
+            if (!arithmeticBound.isFinite()) return null
+            val lengthSquared = dx * dx + dy * dy
+            if (!lengthSquared.isFinite() || lengthSquared <= 0.0) return null
+            val fractions = ordered.map { point ->
+                val crossDistance = kotlin.math.abs(
+                    dx * (point.y - origin.y) - dy * (point.x - origin.x)
+                ) / length
+                if (!crossDistance.isFinite() || crossDistance > arithmeticBound) return null
+                ((point.x - origin.x) * dx + (point.y - origin.y) * dy) / lengthSquared
+            }
+            if (fractions.any { !it.isFinite() } ||
+                fractions.first() != 0.0 || fractions.last() != 1.0 ||
+                fractions.zipWithNext().any { (a, b) -> b + 64.0 * Math.ulp(1.0) < a }
+            ) return null
+            return destination
+        }
+        if (shared.distanceTo(secondShared) <= 64.0 * Math.ulp(
+                points.maxOf { maxOf(kotlin.math.abs(it.x), kotlin.math.abs(it.y)) }
+                    .coerceAtLeast(Double.MIN_VALUE)
+            )
+        ) {
+            val firstDestination = monotoneStraightRay(first, firstSharedAtStart)
+            val secondDestination = monotoneStraightRay(second, secondSharedAtStart)
+            if (firstDestination != null && secondDestination != null) {
+                val firstDx = firstDestination.x - shared.x
+                val firstDy = firstDestination.y - shared.y
+                val secondDx = secondDestination.x - shared.x
+                val secondDy = secondDestination.y - shared.y
+                val firstLength = kotlin.math.hypot(firstDx, firstDy)
+                val secondLength = kotlin.math.hypot(secondDx, secondDy)
+                val normalizedCross =
+                    (firstDx / firstLength) * (secondDy / secondLength) -
+                        (firstDy / firstLength) * (secondDx / secondLength)
+                val normalizedDot =
+                    (firstDx / firstLength) * (secondDx / secondLength) +
+                        (firstDy / firstLength) * (secondDy / secondLength)
+                if (normalizedCross.isFinite() && normalizedDot.isFinite()) {
+                    if (kotlin.math.abs(normalizedCross) > 64.0 * Math.ulp(1.0)) {
+                        return false
+                    }
+                    // Same ray means a positive-length overlap; opposite rays
+                    // have only the declared common endpoint.
+                    return normalizedDot > 0.0
+                }
+            }
+            // If only one curve is a straight monotone chord, solve its contact
+            // with the other cubic analytically. Allow exactly the declared
+            // shared endpoint parameter; a second contact anywhere else remains
+            // forbidden, including a hit at the far chord endpoint.
+            if (firstDestination != null) {
+                return PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    PatternSegment.Line(shared, firstDestination),
+                    second,
+                    toleranceCm,
+                    allowedSharedEndpoint = shared,
+                    allowedCurveParameter = if (secondSharedAtStart) 0.0 else 1.0
+                )
+            }
+            if (secondDestination != null) {
+                return PatternSubdivisionCubicChordIntersection.hasForbiddenIntersection(
+                    PatternSegment.Line(shared, secondDestination),
+                    first,
+                    toleranceCm,
+                    allowedSharedEndpoint = shared,
+                    allowedCurveParameter = if (firstSharedAtStart) 0.0 else 1.0
+                )
+            }
+        }
+
         val pending = java.util.ArrayDeque<EndpointPairNode>()
         pending.addLast(EndpointPairNode(first, second, true, true, 0))
         var visited = 0
@@ -2227,8 +2388,13 @@ object PatternSubdivisionCubicBezierPairPreflight {
                             distanceSquared <= endpointNeighborhoodRadiusSquared
                     }
 
-            if (node.firstHasSharedEndpoint && node.secondHasSharedEndpoint &&
-                confinedToSharedNeighborhood(node.first) &&
+            // The non-shared child produced by subdivision can still lie
+            // entirely inside the same endpoint neighborhood. It must also be
+            // exempted: otherwise a pair of naturally adjacent curves is
+            // rejected while the away-from-vertex child is repeatedly refined.
+            // The geometric radius remains the guard; a secondary contact
+            // outside the shared neighborhood cannot be hidden by this rule.
+            if (confinedToSharedNeighborhood(node.first) &&
                 confinedToSharedNeighborhood(node.second)) continue
 
             val firstSize = firstBounds.diagonalSquared
@@ -2274,6 +2440,31 @@ data class PatternSubdivisionCutChordPlanarPreflight(
     val checkedBoundaryEdgeCount: Int,
     val midpointInsideFace: Boolean
 )
+
+/**
+ * آزمون فاصلهٔ نقطه تا پاره‌خط با تلورانس بر حسب سانتی‌متر.
+ * cross بر حسب cm² است؛ بنابراین حد آن باید toleranceCm * segmentLength باشد.
+ */
+internal fun patternSubdivisionPointOnSegmentWithinTolerance(
+    point: PatternPointCm,
+    start: PatternPointCm,
+    end: PatternPointCm,
+    toleranceCm: Double
+): Boolean {
+    require(toleranceCm.isFinite() && toleranceCm > 0.0)
+    if (!point.isFinite() || !start.isFinite() || !end.isFinite()) return false
+    val segmentLength = start.distanceTo(end)
+    if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
+    val crossTolerance = toleranceCm * segmentLength
+    if (!crossTolerance.isFinite()) return false
+    val cross = (end.x - start.x) * (point.y - start.y) -
+        (end.y - start.y) * (point.x - start.x)
+    if (!cross.isFinite() || kotlin.math.abs(cross) > crossTolerance) return false
+    return point.x >= minOf(start.x, end.x) - toleranceCm &&
+        point.x <= maxOf(start.x, end.x) + toleranceCm &&
+        point.y >= minOf(start.y, end.y) - toleranceCm &&
+        point.y <= maxOf(start.y, end.y) + toleranceCm
+}
 
 /**
  * بررسی محافظه‌کارانهٔ وتر برش در Face با مرز خطی یا Bézier مکعبی.
@@ -2365,31 +2556,6 @@ object PatternSubdivisionCutChordPlanarPreflightResolver {
             }
         fun cross(a: PatternPointCm, b: PatternPointCm, c: PatternPointCm): Double =
             (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-/**
- * آزمون فاصلهٔ نقطه تا پاره‌خط با تلورانس بر حسب سانتی‌متر.
- * cross بر حسب cm² است؛ بنابراین حد آن باید toleranceCm * segmentLength باشد.
- */
-internal fun patternSubdivisionPointOnSegmentWithinTolerance(
-    point: PatternPointCm,
-    start: PatternPointCm,
-    end: PatternPointCm,
-    toleranceCm: Double
-): Boolean {
-    require(toleranceCm.isFinite() && toleranceCm > 0.0)
-    if (!point.isFinite() || !start.isFinite() || !end.isFinite()) return false
-    val segmentLength = start.distanceTo(end)
-    if (!segmentLength.isFinite() || segmentLength <= toleranceCm) return false
-    val crossTolerance = toleranceCm * segmentLength
-    if (!crossTolerance.isFinite()) return false
-    val cross = (end.x - start.x) * (point.y - start.y) -
-        (end.y - start.y) * (point.x - start.x)
-    if (!cross.isFinite() || kotlin.math.abs(cross) > crossTolerance) return false
-    return point.x >= minOf(start.x, end.x) - toleranceCm &&
-        point.x <= maxOf(start.x, end.x) + toleranceCm &&
-        point.y >= minOf(start.y, end.y) - toleranceCm &&
-        point.y <= maxOf(start.y, end.y) + toleranceCm
-}
-
         fun onSegment(p: PatternPointCm, a: PatternPointCm, b: PatternPointCm): Boolean =
             patternSubdivisionPointOnSegmentWithinTolerance(p, a, b, toleranceCm)
         fun properIntersection(a: PatternPointCm, b: PatternPointCm,
@@ -2599,7 +2765,10 @@ object PatternSubdivisionFaceSplitPlanResolver {
             cycle[(startIndex + offset) % cycle.size]
         }
         require(complement.isNotEmpty())
-        val edgesById = graph.edges.associateBy { it.id }
+        // The two child cycles already reference the proposed cut edge. Include
+        // that candidate in the local lookup before computing their geometry;
+        // it is appended to the persisted graph after face ownership is resolved.
+        val edgesById = (graph.edges + candidate.edge).associateBy { it.id }
         val verticesById = graph.vertices.associateBy { it.id }
         fun directedSegments(uses: List<PatternSubdivisionBoundaryUse>): List<PatternSegment> =
             uses.map { use ->

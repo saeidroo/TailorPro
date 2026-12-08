@@ -115,6 +115,8 @@ object PatternVariableEdgeOffset {
         }
 
         val output = mutableListOf<PatternPointCm>()
+        val concaveJoinOutputIndices = mutableListOf<Int>()
+        val inputWindingSign = if (inputArea > 0.0) 1.0 else -1.0
         for (i in vertices.indices) {
             val previous = (i - 1 + vertices.size) % vertices.size
             val vertex = vertices[i]
@@ -127,6 +129,18 @@ object PatternVariableEdgeOffset {
             val prevPoint = point(vertex, prevNormal, prevAllowance)
             val nextPoint = point(vertex, nextNormal, nextAllowance)
             val cross = cross(prevDirection, nextDirection)
+
+            if ((prevAllowance <= toleranceCm || nextAllowance <= toleranceCm) &&
+                abs(prevAllowance - nextAllowance) > toleranceCm
+            ) {
+                // A change in seam allowance at a corner is a real discontinuity:
+                // bridge the two independently offset edge endpoints instead of
+                // intersecting their support lines. A miter would move the endpoint
+                // of a zero-allowance edge off the original sewing boundary.
+                output += prevPoint
+                output += nextPoint
+                continue
+            }
 
             if (abs(cross) <= 1e-12) {
                 require(dot(prevDirection, nextDirection) > 0.0) {
@@ -151,7 +165,7 @@ object PatternVariableEdgeOffset {
             require(intersection.isFinite()) { "تقاطع خطوط زاپاس از محدوده عددی خارج شد." }
             val limitDistance = maxOf(prevAllowance, nextAllowance) * miterLimit + toleranceCm
             val tooLong = intersection.distanceTo(vertex) > limitDistance
-            val orientationSign = if (inputArea > 0.0) 1.0 else -1.0
+            val orientationSign = inputWindingSign
             val convex = cross * orientationSign > 0.0
             if (convex) {
                 when (joinStyle) {
@@ -173,10 +187,30 @@ object PatternVariableEdgeOffset {
             } else {
                 require(!tooLong) { "گوشه مقعر با miter بیش از حد قابل Offset ایمن نیست." }
                 output += intersection
+                concaveJoinOutputIndices += output.lastIndex
             }
         }
 
         require(output.size >= 3 && output.all { it.isFinite() }) { "مرز زاپاس‌دار معتبر نیست." }
+        // A large local allowance can erase a concave notch while leaving a
+        // superficially simple polygon. Every original concave corner must
+        // remain concave after offsetting; otherwise the offset has crossed
+        // the local feature and cannot be sewn as the intended boundary.
+        concaveJoinOutputIndices.forEach { index ->
+            val previousPoint = output[(index - 1 + output.size) % output.size]
+            val currentPoint = output[index]
+            val nextPoint = output[(index + 1) % output.size]
+            val incomingLength = previousPoint.distanceTo(currentPoint)
+            val outgoingLength = currentPoint.distanceTo(nextPoint)
+            val turn = cross(
+                Vec(currentPoint.x - previousPoint.x, currentPoint.y - previousPoint.y),
+                Vec(nextPoint.x - currentPoint.x, nextPoint.y - currentPoint.y)
+            )
+            val turnTolerance = toleranceCm * maxOf(1.0, incomingLength, outgoingLength)
+            require(turn * inputWindingSign < -turnTolerance) {
+                "زاپاس باعث بسته‌شدن یا وارونگی گوشه مقعر شده است؛ مرز Offset ایمن نیست."
+            }
+        }
         validateSimple(output, toleranceCm)
         val outputArea = area(output)
         require(outputArea.isFinite() && abs(outputArea) > toleranceCm * toleranceCm) {

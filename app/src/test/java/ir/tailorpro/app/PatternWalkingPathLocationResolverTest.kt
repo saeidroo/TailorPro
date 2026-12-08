@@ -54,7 +54,7 @@ class PatternWalkingPathLocationResolverTest {
         val t = 0.375
         val u = 1.0 - t
         val point = PatternPointCm(
-            3.0 * u * t * t + 3.0 * t * t * t,
+            9.0 * u * t * t + 3.0 * t * t * t,
             9.0 * u * u * t + 9.0 * u * t * t
         )
 

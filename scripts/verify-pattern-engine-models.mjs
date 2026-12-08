@@ -6,6 +6,8 @@ const enginePaths = [
   "app/src/main/assets/tailorpro/addon.js",
 ];
 
+const patternUi = readFileSync(enginePaths[0], "utf8");
+
 const kotlin = readFileSync(kotlinPath, "utf8");
 const engine = enginePaths.map(path => readFileSync(path, "utf8")).join("\n");
 const profiles = [...kotlin.matchAll(/PatternEngineProfile\(\s*"([^"]+)"/g)]
@@ -52,7 +54,6 @@ if (/assets\.open\("tailorpro\/addon\.js"\)|evaluateJavascript\(it,\s*null\)/.te
 }
 console.log("PATTERN_ADDON_SINGLE_LOAD=OK");
 
-const patternUi = readFileSync(enginePaths[0], "utf8");
 const renderStart = patternUi.indexOf("function render(){");
 const renderEnd = patternUi.indexOf("\nfunction pages()", renderStart);
 if (renderStart < 0 || renderEnd < 0) {
@@ -66,6 +67,27 @@ if (!patternUi.includes("Android.updatePatternDraft(window.tpDraftId,source)")) 
   throw new Error("Pattern UI must route dirty saved drafts through updatePatternDraft()");
 }
 console.log("PATTERN_DRAFT_UPDATE_TRACKING=OK");
+
+const packMatch = patternUi.match(/function pack\(items,FW\)\{[\s\S]*?\n\}/);
+if (!packMatch) throw new Error("Could not locate fabric packing function");
+const pack = new Function(packMatch[0] + "; return pack;")();
+const validPackHeight = pack([{ w: 20, h: 10 }], 30);
+if (Math.abs(validPackHeight - 14) > 1e-9) {
+  throw new Error("Valid fabric packing height is incorrect: " + validPackHeight);
+}
+let oversizedRejected = false;
+try { pack([{ w: 27, h: 10 }], 30); } catch (error) {
+  oversizedRejected = /عرض مفید پارچه/.test(String(error && error.message));
+}
+if (!oversizedRejected) throw new Error("Fabric packing must reject a piece wider than usable fabric width");
+if (/items\.push\(\{\s*cal:1/.test(renderBody)) {
+  throw new Error("Calibration square must not be included in fabric consumption packing");
+}
+if (!/calibrationY=H\+2/.test(renderBody) || !/Hprint=H\+14/.test(renderBody)) {
+  throw new Error("Calibration square must be rendered below the fabric layout, outside consumption height");
+}
+console.log("FABRIC_PACKING_WIDTH_GUARD=OK");
+console.log("FABRIC_CALIBRATION_EXCLUDED_FROM_CONSUMPTION=OK");
 
 const cubicMatch = engine.match(/const cub=\(a,b,c,d,n=16\)=>\{[\s\S]*?\};/);
 if (!cubicMatch) {

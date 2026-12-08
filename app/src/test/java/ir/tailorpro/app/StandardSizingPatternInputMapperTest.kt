@@ -60,9 +60,12 @@ class StandardSizingPatternInputMapperTest {
             GarmentMeasurementKey.WAIST to 0.0,
             GarmentMeasurementKey.HIP to 96.0
         )))
-        assertEquals(setOf(GarmentMeasurementKey.HIP), result.mappedValuesCm.keys)
-        assertTrue(result.unresolvedKeys.contains(GarmentMeasurementKey.BUST))
-        assertTrue(result.unresolvedKeys.contains(GarmentMeasurementKey.WAIST))
+        assertTrue(result.mappedValuesCm.isEmpty())
+        assertTrue(result.unresolvedKeys.containsAll(setOf(
+            GarmentMeasurementKey.BUST,
+            GarmentMeasurementKey.WAIST,
+            GarmentMeasurementKey.HIP
+        )))
     }
 
     @Test

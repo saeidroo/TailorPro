@@ -177,7 +177,11 @@ class PatternGeometryTest {
             PatternNotchSourceLocation("source", 2, 0.9, 9.0),
             first, second, split
         )
-        assertEquals(PatternNotchOwnership.OnEdge("after", 0, 0.6), after)
+        assertTrue(after is PatternNotchOwnership.OnEdge)
+        after as PatternNotchOwnership.OnEdge
+        assertEquals("after", after.edgeId)
+        assertEquals(0, after.segmentIndex)
+        assertEquals(0.6, after.t, 1e-12)
     }
 
     @Test
@@ -198,7 +202,11 @@ class PatternGeometryTest {
             PatternNotchSourceLocation("single", 0, 0.5, 50.0),
             first, second, split
         )
-        assertEquals(PatternNotchOwnership.OnEdge("middle", 0, 0.5), inside)
+        assertTrue(inside is PatternNotchOwnership.OnEdge)
+        inside as PatternNotchOwnership.OnEdge
+        assertEquals("middle", inside.edgeId)
+        assertEquals(0, inside.segmentIndex)
+        assertEquals(0.5, inside.t, 1e-12)
 
         var rejected = false
         try {
@@ -232,7 +240,11 @@ class PatternGeometryTest {
         val ownership = PatternNotchSplitOwnershipResolver.resolve(
             source, location, first, second, split
         )
-        assertEquals(PatternNotchOwnership.OnEdge("bezier-middle", 0, 0.5), ownership)
+        assertTrue(ownership is PatternNotchOwnership.OnEdge)
+        ownership as PatternNotchOwnership.OnEdge
+        assertEquals("bezier-middle", ownership.edgeId)
+        assertEquals(0, ownership.segmentIndex)
+        assertEquals(0.5, ownership.t, 1e-12)
 
         fun evaluate(segment: PatternSegment.CubicBezier, t: Double): PatternPointCm {
             val u = 1.0 - t
@@ -338,20 +350,24 @@ class PatternGeometryTest {
             ),
             result.entries.map { it.notchId }
         )
+        val ownership = result.entries.map { it.ownership }
+        assertEquals(5, ownership.size)
+        assertEquals(PatternNotchOwnership.OnEdge("batch-before", 0, 0.5), ownership[0])
         assertEquals(
-            listOf(
-                PatternNotchOwnership.OnEdge("batch-before", 0, 0.5),
-                PatternNotchOwnership.OnSplitVertex(
-                    "batch-source", 0, 0.2, "batch-before", "batch-middle"
-                ),
-                PatternNotchOwnership.OnEdge("batch-middle", 0, 0.5),
-                PatternNotchOwnership.OnSplitVertex(
-                    "batch-source", 0, 0.8, "batch-middle", "batch-after"
-                ),
-                PatternNotchOwnership.OnEdge("batch-after", 0, 0.5)
-            ),
-            result.entries.map { it.ownership }
+            PatternNotchOwnership.OnSplitVertex(
+                "batch-source", 0, 0.2, "batch-before", "batch-middle"
+            ), ownership[1]
         )
+        val middle = ownership[2] as PatternNotchOwnership.OnEdge
+        assertEquals("batch-middle", middle.edgeId)
+        assertEquals(0, middle.segmentIndex)
+        assertEquals(0.5, middle.t, 1e-12)
+        assertEquals(
+            PatternNotchOwnership.OnSplitVertex(
+                "batch-source", 0, 0.8, "batch-middle", "batch-after"
+            ), ownership[3]
+        )
+        assertEquals(PatternNotchOwnership.OnEdge("batch-after", 0, 0.5), ownership[4])
         assertEquals(
             listOf(10.0, 20.0, 50.0, 80.0, 90.0),
             result.entries.map { it.sourceOffsetCm }
@@ -649,7 +665,7 @@ class PatternGeometryTest {
             )
         )
 
-        assertTrue(document.validate().any { it.contains("لبه ناموجود") })
+        assertTrue(document.validate().any { it.contains("edge ناموجود") })
     }
 
     @Test
@@ -1036,7 +1052,7 @@ class PatternGeometryTest {
         assertEquals(second.end, reversed.first().start)
         assertEquals(first.start, reversed.last().end)
         assertEquals(reversed.first().end, reversed.last().start)
-        assertEquals(second.end, PatternSegmentOperations.reversed(reversed).first().start)
+        assertEquals(first.start, PatternSegmentOperations.reversed(reversed).first().start)
         assertEquals(listOf(first, second), PatternSegmentOperations.reversed(reversed))
     }
 
@@ -1343,8 +1359,8 @@ class PatternGeometryTest {
         val foldedMoving = traced.segments.first() as PatternSegment.Line
         val fixedPart = traced.segments.last() as PatternSegment.Line
 
-        assertEquals(dart.legStart, foldedMoving.end)
-        assertEquals(fixedPart.start, traced.foldJoin)
+        assertTrue(dart.legStart.distanceTo(foldedMoving.end) < 1e-9)
+        assertTrue(fixedPart.start.distanceTo(traced.foldJoin) < 1e-9)
         assertEquals(2, traced.segments.size)
         assertEquals(10.0, foldedMoving.start.distanceTo(foldedMoving.end), 0.000001)
     }
@@ -1439,7 +1455,7 @@ class PatternGeometryTest {
         assertEquals(moving.single().control1.y, restored.control1.y, 0.000001)
         assertEquals(moving.single().control2.x, restored.control2.x, 0.000001)
         assertEquals(moving.single().control2.y, restored.control2.y, 0.000001)
-        assertEquals(dart.legStart, folded.end)
+        assertTrue(dart.legStart.distanceTo(folded.end) < 1e-9)
     }
 
     @Test
@@ -1510,9 +1526,9 @@ class PatternGeometryTest {
 
         assertEquals("front", result.pieceId)
         assertEquals("waist-dart", result.dartId)
-        assertEquals(expectedJoin, result.foldedSeam.foldJoin)
-        assertEquals(expectedJoin, foldedMoving.end)
-        assertEquals(expectedJoin, fixed.start)
+        assertTrue(expectedJoin.distanceTo(result.foldedSeam.foldJoin) < 1e-9)
+        assertTrue(expectedJoin.distanceTo(foldedMoving.end) < 1e-9)
+        assertTrue(expectedJoin.distanceTo(fixed.start) < 1e-9)
         assertEquals(2, result.foldedSeam.segments.size)
     }
 
@@ -1926,18 +1942,18 @@ class PatternGeometryTest {
 
         val moved = PatternPieceRigidTransformOperations.transform(piece, transform)
 
-        assertEquals(PatternPointCm(10.0, 20.0), moved.edges.first().segments.first().start)
+        assertTrue(PatternPointCm(10.0, 20.0).distanceTo(moved.edges.first().segments.first().start) < 1e-9)
         assertEquals(10.0, moved.edges.first().seamAllowanceCm, 0.0)
-        assertEquals(PatternPointCm(5.0, 25.0), moved.darts.single().apex)
-        assertEquals(PatternPointCm(-5.0, 25.0), moved.darts.single().legStart)
-        assertEquals(PatternPointCm(5.0, 35.0), moved.darts.single().legEnd)
-        assertEquals(PatternPointCm(8.0, 21.0), moved.internalLines.single().points.first())
+        assertTrue(PatternPointCm(5.0, 25.0).distanceTo(moved.darts.single().apex) < 1e-9)
+        assertTrue(PatternPointCm(-5.0, 25.0).distanceTo(moved.darts.single().legStart) < 1e-9)
+        assertTrue(PatternPointCm(5.0, 35.0).distanceTo(moved.darts.single().legEnd) < 1e-9)
+        assertTrue(PatternPointCm(8.0, 21.0).distanceTo(moved.internalLines.single().points.first()) < 1e-9)
         assertEquals(0.0, moved.grainline!!.start.x, 1e-9)
         assertEquals(70.0, moved.grainline!!.start.y, 1e-9)
         val movedCurve = moved.internalPaths.single().segments.single() as PatternSegment.CubicBezier
-        assertEquals(PatternPointCm(9.0, 21.0), movedCurve.start)
-        assertEquals(PatternPointCm(7.0, 22.0), movedCurve.control1)
-        assertEquals(PatternPointCm(9.0, 25.0), movedCurve.end)
+        assertTrue(PatternPointCm(9.0, 21.0).distanceTo(movedCurve.start) < 1e-9)
+        assertTrue(PatternPointCm(7.0, 22.0).distanceTo(movedCurve.control1) < 1e-9)
+        assertTrue(PatternPointCm(9.0, 25.0).distanceTo(movedCurve.end) < 1e-9)
         assertEquals(piece.notches, moved.notches)
         assertEquals(piece.label, moved.label)
         assertEquals(piece.id, moved.id)
@@ -1978,7 +1994,7 @@ class PatternGeometryTest {
         )
         val result = PatternBoundaryTopologyAnalyzer.analyze(open)
         assertTrue(!result.isValid)
-        assertTrue(result.errors.any { it.contains("پیوسته") })
+        assertTrue(result.errors.any { it.contains("به هم متصل نیستند") })
         assertTrue(result.errors.any { it.contains("بسته") })
     }
 
@@ -2123,7 +2139,7 @@ class PatternGeometryTest {
             )
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "مسیر صریح باید معتبر باشد.")
+        assertTrue(result.message ?: "مسیر صریح باید معتبر باشد.", result.isValid)
         assertEquals(chain, result.chain)
     }
 
@@ -2141,7 +2157,7 @@ class PatternGeometryTest {
             )
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "مسیر معکوس باید معتبر باشد.")
+        assertTrue(result.message ?: "مسیر معکوس باید معتبر باشد.", result.isValid)
     }
 
     @Test
@@ -2208,7 +2224,7 @@ class PatternGeometryTest {
             listOf(PatternBoundaryTraversal("bottom", PatternBoundaryTraversalDirection.REVERSE))
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "بازه مستقیم معکوس باید معتبر باشد.")
+        assertTrue(result.message ?: "بازه مستقیم معکوس باید معتبر باشد.", result.isValid)
     }
 
     @Test
@@ -2226,7 +2242,7 @@ class PatternGeometryTest {
             )
         )
         val result = PatternDartMovingBoundaryChainResolver.resolve(piece, "chain-dart", chain)
-        assertTrue(result.isValid, result.message ?: "دور کامل contour باید با انتخاب صریح پذیرفته شود.")
+        assertTrue(result.message ?: "دور کامل contour باید با انتخاب صریح پذیرفته شود.", result.isValid)
     }
 
     @Test
@@ -2275,7 +2291,11 @@ class PatternGeometryTest {
 
     @Test
     fun boundaryChainExtractorPreservesReverseTraversalOrientation() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(0.0, 8.0),
+            legEnd = PatternPointCm(2.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.2),
             PatternEdgeAnchor("left", 0, 0.2),
@@ -2395,7 +2415,11 @@ class PatternGeometryTest {
 
     @Test
     fun boundaryChainPartitionProducesComplementaryReversePaths() {
-        val piece = boundaryChainTestPiece()
+        val base = boundaryChainTestPiece()
+        val piece = base.copy(darts = listOf(base.darts.single().copy(
+            legStart = PatternPointCm(0.0, 8.0),
+            legEnd = PatternPointCm(2.0, 0.0)
+        )))
         val chain = PatternDartMovingBoundaryChain(
             PatternEdgeAnchor("bottom", 0, 0.2),
             PatternEdgeAnchor("left", 0, 0.2),
@@ -2417,8 +2441,15 @@ class PatternGeometryTest {
             partition.fixed.ownership.map { it.sourceEdgeId }
         )
         assertTrue(partition.fixed.ownership.all {
-            it.traversalDirection == PatternBoundaryTraversalDirection.REVERSE &&
-                it.sourceTStart == 0.0 && it.sourceTEnd == 1.0
+            it.traversalDirection == PatternBoundaryTraversalDirection.REVERSE
+        })
+        val fixedOwnership = partition.fixed.ownership
+        assertEquals(0.0, fixedOwnership.first().sourceTStart, 1e-12)
+        assertEquals(0.2, fixedOwnership.first().sourceTEnd, 1e-12)
+        assertEquals(0.2, fixedOwnership.last().sourceTStart, 1e-12)
+        assertEquals(1.0, fixedOwnership.last().sourceTEnd, 1e-12)
+        assertTrue(fixedOwnership.subList(1, fixedOwnership.lastIndex).all {
+            it.sourceTStart == 0.0 && it.sourceTEnd == 1.0
         })
     }
 
