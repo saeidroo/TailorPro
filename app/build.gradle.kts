@@ -4,6 +4,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseStoreFile = providers.environmentVariable("TAILORPRO_UPLOAD_STORE_FILE").orNull
+val releaseStorePassword = providers.environmentVariable("TAILORPRO_UPLOAD_STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("TAILORPRO_UPLOAD_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("TAILORPRO_UPLOAD_KEY_PASSWORD").orNull
+val releaseSigningConfigured = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "ir.tailorpro.app"
     compileSdk = 36
@@ -11,7 +22,8 @@ android {
     defaultConfig {
         applicationId = "ir.tailorpro.app"
         minSdk = 24
-        targetSdk = 35
+        // Google Play submissions for new apps and updates now require API 36.
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -27,8 +39,32 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-}
 
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(requireNotNull(releaseStoreFile))
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            // Keep shrinking disabled until a minified release has passed device smoke tests.
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
 
 tasks.withType<Test>().configureEach {
     testLogging {
