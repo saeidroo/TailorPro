@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#4b210e"/><stop offset="1" stop-color="#1d0e08"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff0a8"/><stop offset=".42" stop-color="#e5a72f"/><stop offset="1" stop-color="#9d5a12"/></linearGradient>
+ <linearGradient id="linen" x2="1" y2="1"><stop stop-color="#f5e3bf"/><stop offset="1" stop-color="#b99566"/></linearGradient>
+</defs>
+<rect x="8" y="8" width="496" height="496" rx="92" fill="url(#bg)" stroke="url(#gold)" stroke-width="8"/>
+<rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="#d99b36" stroke-width="3" stroke-dasharray="12 12" opacity=".8"/>
+<path d="M104 118H405L380 164H293V408H219V164H129Z" fill="url(#gold)" stroke="#ffe6a0" stroke-width="4" stroke-linejoin="round"/>
+<path d="M252 74L274 84L205 423L188 438Z" fill="url(#gold)" stroke="#fff0bd" stroke-width="5" stroke-linejoin="round"/>
+<ellipse cx="265" cy="85" rx="10" ry="18" transform="rotate(12 265 85)" fill="#321707" stroke="#ffe6a0" stroke-width="7"/>
+<path d="M270 86C360 18 452 84 426 145C409 185 354 190 315 204C214 240 104 260 115 321C123 366 203 368 250 399" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+<path d="M351 198C331 206 318 222 315 244L303 321Q301 358 318 386L344 432H426L450 384Q466 350 450 318L438 244Q434 211 404 198Z" fill="url(#linen)" stroke="#f8dfae" stroke-width="5"/>
+<path d="M349 222Q375 239 405 222M328 279Q375 298 434 279M321 344Q376 365 447 344" fill="none" stroke="#fff4d9" stroke-width="4" stroke-dasharray="8 7"/>
+<circle cx="389" cy="184" r="14" fill="url(#gold)" stroke="#fff0bd" stroke-width="4"/>
+<path d="M70 330Q70 312 91 312H145Q166 312 166 330V402Q166 421 145 421H91Q70 421 70 402Z" fill="url(#gold)" stroke="#ffe6a0" stroke-width="5"/>
+<ellipse cx="118" cy="330" rx="48" ry="15" fill="#5a2b0e" stroke="#ffe6a0" stroke-width="5"/>
+<ellipse cx="118" cy="402" rx="48" ry="15" fill="#a76619" stroke="#ffe6a0" stroke-width="5"/>
+<path d="M77 345H159M77 359H159M77 373H159M77 387H159" stroke="#8a4b12" stroke-width="5"/>
+<path d="M325 437Q371 414 443 432L464 461Q391 484 317 458Z" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round"/>
+<path d="M343 432L351 460M365 426L373 463M388 423L396 465M411 424L419 464M434 429L442 460" stroke="#f6d58b" stroke-width="4"/>
+</svg>

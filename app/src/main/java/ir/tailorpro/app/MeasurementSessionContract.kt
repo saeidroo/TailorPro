@@ -291,6 +291,19 @@ object MeasurementSessionValidator {
     ): Set<GarmentMeasurementKey> =
         requiredKeys - observations.map { it.measurementKey }.toSet()
 
+    /**
+     * Snapshot قدیمی و مشاهده‌های ساختاریافته دو نمایش از یک برداشت‌اند؛
+     * کلیدها و مقدارهایشان باید دقیقاً یکسان بماند تا دو سابقه متناقض ساخته نشود.
+     */
+    fun validateSnapshotConsistency(
+        values: Map<GarmentMeasurementKey, Double>,
+        observations: List<MeasurementObservation>
+    ): List<String> {
+        val observationValues = observations.associate { it.measurementKey to it.valueCm }
+        return if (values == observationValues) emptyList()
+        else listOf("مقادیر Snapshot قدیمی باید دقیقاً با مشاهده‌های ساختاریافته یکسان باشند.")
+    }
+
     /** Snapshot سازگار با نسخه‌های قبلی فقط باید شامل اندازه‌های بدن معتبر باشد. */
     fun validateSnapshotValues(values: Map<GarmentMeasurementKey, Double>): List<String> =
         buildList {
